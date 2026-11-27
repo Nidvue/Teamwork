@@ -3648,4 +3648,67 @@ worktree until the slot expires - the safe direction to fail.
 - re-pointed SHAs: c3360e0e, 67a56992, 450d5ede, 19351498, a6826a30, 4b283ac1, 10d7f514 — each replaced only in its `- branch / merge:` field (plus the T-0038 pending line); evidence prose about the purged 67a56992 commit is left truthful.
 - evidence: python3 scripts/teamwork.py loop -> archive test failures listing 7 SHAs; git log --oneline origin/main..main -> e10c6d41 clean squash; git cat-file -e <old sha> -> absent; follow-up CI run 46384270468 was docs-only and skipped tests, so it did not certify this gate
 - falsified by: test_archive_merge_revisions still fails, or any replacement SHA is not an ancestor of origin/main
+
+## D-20261127-CEO-7 - tw-learn: google-gemini/demolab skill authoring - reject
+
+- date: 2026-11-27
+- kind: technical
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0007
+- context: -
+- options considered: -
+- decision: Adopt nothing from demolab for skill authoring. Our description-indexed frontmatter, writing standard and Designer visual-review gate already cover the transferable axes; an explicit 'Do not use' trigger clause has no measured misfire to justify its always-on cost.
+- why: One axis at a time. Discovery: theirs name/description/licence/metadata, ours name/description/compatibility/kind - no gap. Completion gate: theirs a 245-line checklist in the body, ours the Designer role renders and reviews assets plus the ui test layer - no gap. Machine enforcement: theirs none, ours check_comments.py, links, preflight and tests - ours stronger. Negative scope is the only real difference and no skill-misfire incident is recorded.
+- evidence: [demolab deep-research SKILL.md:1-9](https://github.com/google-gemini/demolab@6a5e364114af46a31afd64f833a41e3d83271da6#skills/deep-research/SKILL.md:1-9); #skills/gemini-frontend-design/SKILL.md:205-245 - accessed 2026-11-27; SKILL.md:1-4 and AGENTS.md 'Writing standard (hard)' @d1b75685
+- falsified by: A recorded case where one of our skills was loaded for an out-of-scope task because its description lacked a negative clause, or a delivered artifact violated a checklist item that our gates missed.
+- consequences: -
+
+## D-20261127-CEO-8 - tw-learn: deep-research parallel orchestration - reject
+
+- date: 2026-11-27
+- kind: technical
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0008
+- context: -
+- options considered: -
+- decision: Adopt nothing from deep-research's orchestration. Our five-probe rounds, slot leases, PM stall reporting and CEO arbitration already enforce disjoint scoped work with bounded time; an 8-12 tool-step cap would be a second budget on the same lanes.
+- why: One axis at a time. Decomposition: theirs 3-5 disjoint sub-questions, ours five fixed probes per round - no gap. Bounded work: theirs at most 8-12 searches per worker, ours time leases and right-sized slices - same invariant in a different unit, with no recorded looping incident. Straggler: theirs cancel a stalled worker, ours PM reports stalled lanes each pulse, CEO arbitrates and reclaim --force handles a confirmed dead lane - no gap. Evidence: theirs primary-source quotes, ours strong/medium/weak/noise grading and Reviewer credit - ours stronger.
+- evidence: [demolab deep-research SKILL.md:17-21](https://github.com/google-gemini/demolab@6a5e364114af46a31afd64f833a41e3d83271da6#skills/deep-research/SKILL.md:17-21) - accessed 2026-11-27; roles/project-manager.md:26-46 and roles/ceo.md:84-96 @d1b75685
+- falsified by: A research lane that looped to lease expiry and held a deliverable, with a post-mortem showing a tool-step cap would have stopped it.
+- consequences: -
+
+## D-20261127-CEO-9 - tw-learn: demolab eval percentages are UNVERIFIED - reject
+
+- date: 2026-11-27
+- kind: process
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0009
+- context: -
+- options considered: -
+- decision: Do not treat the >90%, 67% and 75% preference figures as evidence, and do not copy a percentage-only eval practice. Record the claim as UNVERIFIED and keep tests-run records with baseline, revision, replay and decisions with a falsifier.
+- why: The repo at this SHA has 11 files and no evaluation script, dataset, rubric, judge prompt, sample size or link (README.md:24-31 is the only statement). CONTRIBUTING.md:35-48 asks for a CLA, a PR, one approving review and four content checks - none about measurement. Our evidence grades require command@rev -> result and our decisions require a falsifier, so a bare percentage fails both gates.
+- evidence: [demolab tree @6a5e364](https://github.com/google-gemini/demolab@6a5e364114af46a31afd64f833a41e3d83271da6) 11 files, no eval artifact; #README.md:24-31; #CONTRIBUTING.md:35-48 - accessed 2026-11-27
+- falsified by: Publication of a reproducible artifact (task set, paired outputs, judge rubric, sample size) that replays the stated percentages; until then the claim stays UNVERIFIED.
+- consequences: -
+
+## D-20261127-CEO-10 - tw-learn: demolab multi-host manifests - reject
+
+- date: 2026-11-27
+- kind: technical
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0010
+- context: -
+- options considered: -
+- decision: Adopt nothing for distribution. One canonical skills tree plus scripts/sync_skill.py already gives single-source mirroring; six host manifests would duplicate the version string and add drift risk without reaching a host we cannot already reach.
+- why: One axis at a time. Canonical source: theirs skills/ plus six manifests, ours sync_skill.py mirroring bundle and companion via bundle.sync_siblings - both single-source, no gap. Host reach: theirs host-native manifests, ours a sync command plus the team skill registry - different shape, same reach, no failed host recorded. Version: theirs 1.1.0 repeated across six files, ours one source - ours stronger. K-0006 records the one real mirror defect and its fix.
+- evidence: [demolab plugin.json:4](https://github.com/google-gemini/demolab@6a5e364114af46a31afd64f833a41e3d83271da6#plugin.json:4); #.codex-plugin/plugin.json:8; #.cursor-plugin/plugin.json:8; #README.md:63-103 - accessed 2026-11-27; K-0006 @d1b75685
+- falsified by: A host that fails to see an updated skill after make sync-skill, or a recorded version drift in our mirror.
 - consequences: -
