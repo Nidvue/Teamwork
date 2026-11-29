@@ -112,7 +112,7 @@ under two roles is two tasks.
 | developer | T-0010 | privacy | done | P-0023 | 1dcba7d1 |
 | developer | T-0011 | gate | done | P-0024 | 49b6fb17 |
 | developer | T-0012 | spdx | done | P-0027 | 90835f14 |
-| developer | T-0013 | - | doing | - | - |
+| developer | T-0013 | config | done | P-0028 | bf53504a |
 | developer | T-0014 | - | doing | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | reviewer | T-0001 | lanes | dropped | - | - |
@@ -141,7 +141,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0001 · Archive shards: migrate entries and non-engine readers | P0 | doing | - |
-| developer | T-0013 · Externalise identity domain and SCAN_ROUTE | P0 | doing | - |
 | developer | T-0014 · Engine P0: offline switch, task shards, archive readers | P0 | doing | - |
 | tester | T-0001 · M32 integration and gate certification | P0 | todo | - |
 
