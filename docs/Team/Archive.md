@@ -1170,3 +1170,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet: 1 file docs/Team/Project.md, 24 insertions, status=review/self_check=passed/PR=P-0062; git show --stat aa7ec5ad -> docs/Team/Project.md | 24 +++ (1 file); diff adds M38 brief moving only the memory command family, consistent with Architecture §22 frozen pattern (one family/PR, byte-identical CLI, engine re-exports, no CLI/gate change); criteria list | grep AC-M38 -> 4 records (AC-M38-1..4); task check -> 0 problems in 7 role queues (exit 0); links in branch worktree aa7ec5ad -> 0 issues (118 md files, 571 links)
 - findings history: 
 - branch / merge: ceo/t-0031-m38-intake-memory-family-extraction-brie / b02d2713
+
+## T-0024 · Extract memory command family from engine.py  (developer)
+- date: 2026-11-29
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] The 319-line memory block is byte-identical; helpers stay in engine.py and are imported. One test that hardcoded the old source path was repointed to the new module under CEO authorization; its assertions are unchanged. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @fa3142f3 -> 2986 passed 8 skipped; identity True True; mypy -> Success 42 files; links -> 0 issues | preflight: PF-597692f5706e @fa3142f349b9 (10 checks, 0 failed)
+- author evidence: commit fa3142f3
+- reviewer evidence: PR P-0063 @fa3142f3: git show --stat -> 3 files (388+/322-). Byte-for-byte: diff -u of engine.py:8182..8500 @HEAD~1 vs commands/memory.py cmd_remember..EOF (319 lines) -> exit 0, identical. Helpers imported not duplicated: defined∩imported = []. Late re-export of all 11 symbols @engine.py:20443-20454; import identity cmd_memory True, cmd_recall True, RECALL_LAYERS True, all 10 command functions True. build_parser HEAD~1 vs HEAD -> IDENTICAL True (35 lines). Test repoint tests/unit/test_global_memory_provenance.py: exactly 1 line changed (@@ -31,7 +31,7 @@), assertions unchanged, CEO-authorized. Gates in worktree: pytest -q tests/unit -n auto --dist worksteal -> 2986 passed 8 skipped; mypy src/teamwork -> Success: no issues found in 42 source files; ruff check . -> All checks passed!; selftest -> 5/5 checks passed; links -> issues: 0. No verified findings; refused: none.
+- findings history: 
+- branch / merge: developer/t-0024-extract-memory-command-family-from-engin / pending
