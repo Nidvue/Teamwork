@@ -9563,3 +9563,16 @@ NOTE FOR CEO (not a finding against this deliverable): Memory.md:238 (section 8,
 - reviewer evidence: git show --stat b296f0df -> 2 files changed, 69 insertions(+), 4 deletions(-); PYTHONPATH=<wt>/src .venv/bin/python -m pytest -q tests/unit/test_release_consistency.py @b296f0df -> 115 passed in 1.44s; 3 named tests (six surfaces / injected LICENSE drift / corrected assertion) -> 3 passed; .venv/bin/python scripts/check_release_consistency.py @b296f0df -> R10 ok 6 licence surface(s) agree on AGPL-3.0-or-later, # release consistency: 0 problem(s); .venv/bin/python scripts/check_comments.py -> 288 files, 0 explanatory commentary; ruff check . -> All checks passed!; teamwork.py links -> issues 0; fidelity: _licence_file_claims calls shipped _licence_grant (no hardcoded id), _surface_lines returns None -> SKIP for absent file, only deletions are a docstring rewrite and stale assertion 5->6, no test or gate removed, worktree clean at b296f0df
 - findings history: 
 - branch / merge: developer/t-0012-single-spdx-consistency-gate / 90835f14
+
+## T-0001 · Make mypy a blocking CI gate  (release-engineer)
+- date: 2026-11-29
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: ci
+- self-check: [pass] Re-read the two-file diff: only the typecheck job name, the bypass line and its comment changed; scope filter, timeout and pinned actions are intact. The new stdlib-only test parses the workflow and fails on either mutant (bypass restored or mypy step removed). No gate weakened. | test: PYTHONPATH=<worktree>/src .venv/bin/python -m pytest -q tests/unit/test_ci_typecheck_gate.py @df4da251 -> 6 passed; .venv/bin/python -m mypy src/teamwork @df4da251 -> Success, 36 files; python3 scripts/teamwork.py links -> 0 issues | preflight: PF-e90dd350ace7 @df4da2519500 (10 checks, 0 failed)
+- author evidence: commit df4da251
+- reviewer evidence: review --packet @df4da251: 2 files (.github/workflows/ci.yml, tests/unit/test_ci_typecheck_gate.py), 89+/3-. Diff: typecheck name 'typecheck (mypy, non-blocking)' -> 'typecheck (mypy)', removed 'continue-on-error: true' + its comment; scope filter if-line, timeout-minutes: 10, pinned checkout/setup-python SHAs all unchanged; no gate weakened/deleted. PYTHONPATH=<wt>/src .venv/bin/python -m pytest -q tests/unit/test_ci_typecheck_gate.py @df4da251 -> 6 passed. .venv/bin/python -m mypy src/teamwork @df4da251 -> Success: no issues found in 36 source files. python3 scripts/teamwork.py links @df4da251 -> issues: 0. Independent mutant run (scratch /tmp/opencode/mutant-continue): restoring continue-on-error: true -> 2 failed, 4 passed (test_typecheck_job_has_no_continue_on_error + test_real_workflow_gate_is_fully_clean); mutant with mypy run step removed -> 2 failed, 4 passed. Gate discriminates. AC-P0-1 satisfied (no continue-on-error; mypy green). Closed workflow path authorized: ReleaseEngineer/TaskQueue.md:56 undo_authorized by CEO (Q-0001 option 1, brief M32 AC-P0-1, frozen interface 19.5). Worktree clean; git diff-tree shows only M ci.yml + A test file. No citable peer credit at this rev (packet: none). PASS with --no-merge per CEO merge sequencing.
+- findings history: 
+- branch / merge: releaseengineer/t-0001-make-mypy-a-blocking-ci-gate / pending
