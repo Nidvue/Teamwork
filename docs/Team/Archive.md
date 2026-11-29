@@ -883,7 +883,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 26fed94c
 - reviewer evidence: git show --stat 26fed94c -> 1 file changed, 16 insertions(+), 0 deletions, only docs/Team/Decisions.md; git show 26fed94c:docs/Team/Decisions.md -> D-20261129-CEO-2 status accepted: rejects rev-list set, seven runs 23.67/3.92/22.59/15.85/9.29/4.04/3.19 s plus CEO 3.96 s, cold-cache ~16.5 s caveat, options considered named, falsifier warmed-cache >10 s, no coverage removed; python3 scripts/teamwork.py links @26fed94c worktree -> 0 issues; decision list resolves the main checkout so a branch-only decision is not listed pre-merge, committed status line reads accepted
 - findings history: 
-- branch / merge: ceo/t-0021-land-m33-archive-optimization-decision / pending
+- branch / merge: ceo/t-0021-land-m33-archive-optimization-decision / 1205f1b1
 
 ## T-0003 · Enable xdist in test-fast and test-scope  (release-engineer)
 - date: 2026-11-29
