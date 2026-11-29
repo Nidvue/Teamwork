@@ -1369,6 +1369,7 @@ def test_automatic_routing_is_documented_everywhere(root):
 
 
 HISTORICAL_RECORDS = {"docs/Team/Archive.md", "docs/Team/AuditReport.md"}
+HISTORICAL_PREFIXES = ("docs/Team/Archive/",)
 
 
 def _text_files(root: Path):
@@ -1398,7 +1399,7 @@ def test_repository_namespace_is_nidvue(root):
     offenders = []
     for path in _text_files(root):
         rel = path.relative_to(root).as_posix()
-        if rel in HISTORICAL_RECORDS:
+        if rel in HISTORICAL_RECORDS or rel.startswith(HISTORICAL_PREFIXES):
             continue
         stale = "Vision" + "PZ"
         if stale in path.read_text(encoding="utf-8"):

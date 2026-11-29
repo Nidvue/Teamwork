@@ -521,6 +521,8 @@ def sensitive_path(rel: str):
     return None
 
 
+_ARCHIVE_DIR = "docs/Team/Archive/"
+
 _QUOTED_EVIDENCE = re.compile(
     r"^- (?:self-check|author evidence|reviewer evidence|findings history): "
 )
@@ -907,7 +909,8 @@ def scan_lines(text, path, source, rules, allow, commit=None):
         elif rule["regex"] is not None:
             compiled.append((rule, rule["regex"]))
 
-    flags = (path.endswith(".gitignore"), path.endswith("Archive.md"), source == "stores")
+    archive = path.endswith("Archive.md") or path.startswith(_ARCHIVE_DIR)
+    flags = (path.endswith(".gitignore"), archive, source == "stores")
     allow_key = tuple(pattern.pattern for pattern in allow)
     domain_key = private_re.pattern if private_re is not None else ""
     cache = _LINE_CACHE if rules is RULES else None
