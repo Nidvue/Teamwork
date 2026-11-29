@@ -3600,3 +3600,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: Reviewer-1 REVIEW FAIL on P-0025 / ceo T-0018 @2026-11-29: P-0009 Prompt.md:440 says fail closed, Architecture.md:3295 says shipped defaults; criteria list AC-P0-3 contains no fail-closed clause
 - falsified by: A shipped-default install fails an existing scan-route test after this change, or a reviewer finds a lane implemented fail-closed
 - consequences: -
+
+## D-20261129-CEO-2 - M33: reject the archive merge-revision git-subprocess optimization
+
+- date: 2026-11-29
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0018
+- context: -
+- options considered: implement rev-list set (rejected: no stable gain); keep per-entry checks and record the measurement (chosen)
+- decision: Do not replace the per-entry git checks in tests/unit/test_archive_merge_revisions.py with a single git rev-list ancestor set. The M32 sharding already reduced the steady-state module time from the claimed 16.5 s to 3.19-4.04 s, so the change would add risk for no measured gain. No coverage is removed.
+- why: The user's 16.5 s figure was measured on the old 4.7 MB single Archive.md; the evidence now comes from the sharded tree.
+- evidence: Seven fresh module runs at 2921ec21: 23.67, 3.92, 22.59, 15.85, 9.29, 4.04, 3.19 s; cold-cache runs reproduce ~16.5 s but steady state converges to 3.19-4.04 s; CEO run at c7458c3f -> 3.96 s for the whole module; sharded archive has 731 entries across 10 shards
+- falsified by: A warmed-cache module run consistently over 10 s, or a fresh regression that pushes it above 10 s
+- consequences: -
