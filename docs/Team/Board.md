@@ -81,6 +81,7 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
+| architect | T-0001 | - | todo | - | - |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -98,6 +99,7 @@ under two roles is two tasks.
 | ceo | T-0015 | - | done | - | - |
 | ceo | T-0016 | - | done | - | - |
 | ceo | T-0017 | - | done | - | - |
+| ceo | T-0018 | m32 | done | P-0025 | 14e11339 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -109,6 +111,10 @@ under two roles is two tasks.
 | developer | T-0009 | ci | done | P-0021 | 56e29bd9 |
 | developer | T-0010 | privacy | done | P-0023 | 1dcba7d1 |
 | developer | T-0011 | gate | done | P-0024 | 49b6fb17 |
+| developer | T-0012 | - | todo | - | - |
+| developer | T-0013 | - | todo | - | - |
+| developer | T-0014 | - | todo | - | - |
+| release-engineer | T-0001 | - | todo | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -116,6 +122,7 @@ under two roles is two tasks.
 | reviewer | T-0005 | lanes | dropped | - | - |
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
+| tester | T-0001 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -133,6 +140,12 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| architect | T-0001 · Archive shards: migrate entries and non-engine readers | P0 | todo | - |
+| developer | T-0012 · Single-SPDX consistency gate | P0 | todo | - |
+| developer | T-0013 · Externalise identity domain and SCAN_ROUTE | P0 | todo | - |
+| developer | T-0014 · Engine P0: offline switch, task shards, archive readers | P0 | todo | - |
+| release-engineer | T-0001 · Make mypy a blocking CI gate | P0 | todo | - |
+| tester | T-0001 · M32 integration and gate certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
