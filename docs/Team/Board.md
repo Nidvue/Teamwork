@@ -111,6 +111,7 @@ under two roles is two tasks.
 | ceo | T-0025 | m35 | done | P-0050 | 3335beff |
 | ceo | T-0026 | audit | done | P-0053 | 81988a25 |
 | ceo | T-0027 | m36 | done | P-0054 | 54a2e0d9 |
+| ceo | T-0028 | audit | done | P-0057 | d7d3c662 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
