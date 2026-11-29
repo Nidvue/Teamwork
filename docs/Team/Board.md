@@ -125,7 +125,7 @@ under two roles is two tasks.
 | developer | T-0018 | traceability | done | P-0039 | 0a713212 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
-| release-engineer | T-0003 | build | done | P-0040 | - |
+| release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
