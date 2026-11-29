@@ -125,7 +125,7 @@ under two roles is two tasks.
 | developer | T-0016 | portability | done | P-0035 | 8d734e14 |
 | developer | T-0017 | autostar | done | P-0038 | 49ae6730 |
 | developer | T-0018 | traceability | done | P-0039 | 0a713212 |
-| developer | T-0019 | - | todo | - | - |
+| developer | T-0019 | retrieval | done | P-0045 | 0ae9ff29 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -156,7 +156,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0019 · Implement stdlib SQLite FTS5 retrieval index | P0 | todo | - |
 | tester | T-0003 · M34 equivalence certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
