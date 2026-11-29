@@ -870,4 +870,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ed8f7e5b
 - reviewer evidence: packet+git show --stat ed8f7e5b: 1 file changed, 1 insertion (tests/unit/test_traceability_matrix.py); diff: <redacted-personal-email> on test_every_deterministic_state_matches_a_real_run only, no test deleted/xfailed/assertion weakened; plain pytest module @ed8f7e5b -> 21 passed,1 skipped (31.02s), named nodeid direct -> 1 passed; -m 'not slow' -> 20 passed,1 skipped,1 deselected (2.43s), collect 22->21 and named test absent; .github/workflows/ci.yml test steps (L391,L402,L636) have no -m filter so CI still runs it; ruff check . -> All checks passed (exit 0); links -> # issues: 0; D-20261129-CEO-2 in docs/Team/Decisions.md L3604-3618: seven runs 23.67/3.92/22.59/15.85/9.29/4.04/3.19s + cold-cache caveat; tests/unit/test_archive_merge_revisions.py unchanged in PR, 6 tests collected
 - findings history: 
-- branch / merge: developer-2/t-0018-mark-traceability-matrix-test-slow-rule / pending
+- branch / merge: developer-2/t-0018-mark-traceability-matrix-test-slow-rule / 0a713212
