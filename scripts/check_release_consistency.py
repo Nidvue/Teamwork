@@ -216,6 +216,8 @@ R2_HOST_MERGE_REF = (
 )
 
 SCAN_EXCLUDED = "docs/Team/Archive.md"
+SCAN_EXCLUDED_DIR = "docs/Team/Archive/"
+ARCHIVE_SHARD = re.compile(r"\d{4}-\d{2}-\d+\.md")
 BOARD_PATH = "docs/Team/Board.md"
 BOARD_IN_FLIGHT_HEAD = "## In flight"
 
@@ -978,17 +980,37 @@ def _all_tags(repo_root: Path) -> list[str]:
     return [line.strip() for line in listed.splitlines() if line.strip()]
 
 
+def _is_historical_record(rel: str) -> bool:
+    """Whether ``rel`` is an archive record: the index or one of its shards.
+
+    The ADR D-20261102-Architect-ADR moved archive entries unchanged from
+    ``docs/Team/Archive.md`` into ``docs/Team/Archive/<YYYY-MM>-<n>.md``. The
+    quoted evidence in those shards is the same unauthored text that was masked
+    at the old path, so the exclusion moves with the entries. The exact shard
+    name is required: a prose file inside the directory is authored and stays
+    in scope, which is the same boundary ``strip_quoted_evidence`` and the
+    privacy scanner use.
+    """
+    if rel == SCAN_EXCLUDED:
+        return True
+    if not rel.startswith(SCAN_EXCLUDED_DIR):
+        return False
+    name = rel[len(SCAN_EXCLUDED_DIR) :]
+    return "/" not in name and bool(ARCHIVE_SHARD.fullmatch(name))
+
+
 def markdown_paths(repo_root: Path, globs: Sequence[str] = ("*.md",)) -> list[str]:
     """Tracked markdown, read from the working tree, minus historical evidence.
 
-    ``docs/Team/Archive.md`` is out of scope for every scanner (11.2.4), and a
-    tracked path that no longer exists on disk is skipped rather than drifted.
+    Every archive record - the index and its ``<YYYY-MM>-<n>.md`` shards - is
+    out of scope for every scanner (11.2.4), and a tracked path that no longer
+    exists on disk is skipped rather than drifted.
     """
     listed = _git(repo_root, "ls-files", "--", *globs) or ""
     found: list[str] = []
     for line in listed.splitlines():
         rel = line.strip()
-        if not rel or rel == SCAN_EXCLUDED:
+        if not rel or _is_historical_record(rel):
             continue
         if globs != ("*.md",) and not any(fnmatch.fnmatchcase(rel, glob) for glob in globs):
             continue

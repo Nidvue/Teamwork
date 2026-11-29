@@ -9,7 +9,8 @@ legitimate reason.
 The rules, their exit codes and the exception record are frozen by
 [Architecture](../../../docs/Team/Architecture.md) section 11. No test opens a
 socket: the offline switch is ``fetch=None`` and the online half is exercised
-with a fake callable.
+with a fake callable. The archive-shard regressions additionally read the real
+tree, because the defect they pin is that the historical evidence moved there.
 
 Owner: developer. Task: T-0006.
 """
@@ -1275,6 +1276,98 @@ def test_r9_archive_is_out_of_scope_for_every_scanner(tmp_path):
     assert crc.rule_r9_markdown_tags(root).status == "ok"
     assert crc.rule_r8_install_channels(root).status == "SKIP"
     assert crc.rule_r6_markdown_versions(root).status == "ok"
+
+
+def test_real_repository_r8_and_r9_have_no_drift():
+    """The M32 archive sharding moved quoted evidence into path-keyed shards.
+
+    Before the move the same text lived in ``docs/Team/Archive.md`` and was
+    masked. Measured at a92c72da: R8 reported 2 DRIFT findings and R9 65, all
+    inside ``docs/Team/Archive/<YYYY-MM>-<n>.md``. R8 is a network rule and can
+    only SKIP offline, so "no drift" means no findings and no DRIFT status; R9
+    must be ``ok``. The whole gate must end at 0 problems.
+    """
+    if _CHECKER_MODULE is None:
+        pytest.skip(CHECKER_MISSING_REASON)
+
+    r8 = crc.rule_r8_install_channels(REPO_ROOT)
+    r9 = crc.rule_r9_markdown_tags(REPO_ROOT)
+
+    assert r8.findings == ()
+    assert r8.status != "DRIFT"
+    assert r9.status == "ok"
+    assert r9.findings == ()
+
+    assert not [
+        rel for rel in crc.markdown_paths(REPO_ROOT) if rel.startswith(crc.SCAN_EXCLUDED_DIR)
+    ]
+    code, stdout, stderr = run_main(["--offline", "--repo-root", str(REPO_ROOT)])
+    assert (code, stderr) == (0, "")
+    assert "R8 SKIP" in stdout
+    assert "R8 DRIFT" not in stdout
+    assert "R9 ok" in stdout
+    assert stdout.splitlines()[-1] == "# release consistency: 0 problem(s)"
+
+
+def test_authored_version_and_channel_drift_still_fails(tmp_path):
+    """Masking the shards must not mask an authored doc or the whole directory."""
+    drift = (
+        "# Process\n\nInstall:\n\n```\npip install teamwork\n```\n\nPin the checkout to v9.9.9.\n"
+    )
+    root = make_repo(tmp_path / "repo", version="1.1.0")
+    git(root, "tag", "v1.1.0")
+    commit(
+        root,
+        {
+            "docs/Team/Process.md": drift,
+            "docs/Team/Archive/2026-10-1.md": f"# Archive\n\n{drift}",
+        },
+        message="authored drift beside a quoted shard",
+    )
+
+    r8 = crc.rule_r8_install_channels(root)
+    r9 = crc.rule_r9_markdown_tags(root)
+
+    assert r8.status == "DRIFT"
+    assert r9.status == "DRIFT"
+    assert any("docs/Team/Process.md" in finding for finding in r8.findings)
+    assert any("docs/Team/Process.md" in finding for finding in r9.findings)
+    assert not any("docs/Team/Archive/" in finding for finding in r8.findings + r9.findings)
+
+
+@pytest.mark.parametrize(
+    ("rel", "is_record"),
+    [
+        ("docs/Team/Archive.md", True),
+        ("docs/Team/Archive/2026-10-1.md", True),
+        ("docs/Team/Archive/2026-11-12.md", True),
+        ("docs/Team/Archive/notes.md", False),
+        ("docs/Team/Archive/2026-10-1.extra.md", False),
+        ("docs/Team/Archive/nested/2026-10-1.md", False),
+        ("docs/Team/Process.md", False),
+    ],
+)
+def test_archive_exclusion_covers_only_shard_shaped_records(tmp_path, rel, is_record):
+    """A path inside the archive directory is not automatically historical."""
+    root = make_repo(tmp_path / "repo", version="1.1.0")
+    git(root, "tag", "v1.1.0")
+    commit(
+        root,
+        {rel: "# Doc\n\n```\npip install teamwork\n```\n\nPin the checkout to v9.9.9.\n"},
+        message="one candidate path",
+    )
+
+    scanned = crc.markdown_paths(root)
+    r8 = crc.rule_r8_install_channels(root)
+    r9 = crc.rule_r9_markdown_tags(root)
+
+    assert (rel in scanned) is not is_record
+    if is_record:
+        assert r8.findings == ()
+        assert r9.status == "ok"
+    else:
+        assert r8.status == "DRIFT"
+        assert r9.status == "DRIFT"
 
 
 def clean_root(tmp_path: Path) -> Path:
