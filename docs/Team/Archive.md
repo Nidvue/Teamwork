@@ -1001,3 +1001,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 561e2b09 -> only docs/Team/AuditManifest.json + AuditManifest.md (2 files, 31+/31-); branch head 561e2b09 = PR P-0049. python3 manifest parse @561e2b09 -> git.dirty=false, git.head=115f444d8d7d559eae90f06d8390d3f174d794b2, ledger.records=1443, ledger.verified=true, checkpoint=records=1443, 4 artifacts + 34 local_state, md/json consistent; sha256 of 4 artifacts -> all match reviewed tree. git merge-base --is-ancestor 115f444d 561e2b09 -> exit 0. teamwork.py ledger verify -> chain intact (1448 records, head 28a24ff2). teamwork.py links -> issues: 0. teamwork.py review --queue -> only ceo T-0024 / P-0049. teamwork.py loop -> CONTINUE and audit -> 4 problems, all solely T-0024/P-0049 itself (1 awaiting review + 3 completion gates); ledger #1443 shows manifest exported from clean pre-T-0024 state (1442 records) where loop STOP / audit 0 were true; these clear on this merge. No unrelated changes, secrets or weakened tests.
 - findings history: 
 - branch / merge: ceo/t-0024-m34-close-export-and-land-the-audit-mani / a8c7b80a
+
+## T-0025 · M35 intake: frozen task-family extraction  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m35
+- self-check: [pass] The brief moves only the task family; section 22 freezes the module path, re-export rule and late-import boundary. P-0014's path-string original was corrected by P-0015 before any lane started. | test: python3 scripts/teamwork.py criteria list | grep -c AC-M35- -> 4; python3 scripts/teamwork.py task check -> 0 problems; python3 scripts/teamwork.py links -> 0 issues | preflight: PF-81e318535923 @a46c70e5d8a0 (10 checks, 0 failed)
+- author evidence: commit a46c70e5
+- reviewer evidence: git show --stat a46c70e5 -> 2 files (Architecture.md, Project.md), 38 insertions; prompt show -> P-0015 verbatim original (user chose option 1 milestone-by-milestone) + P1 engine split one family/PR, boundaries no publish/history rewrite/gate weakened (P-0014 path-string superseded); K-0033 -> P1/P2 active, autostar/AGPL/stdlib-only/no publish/no rewrite; Project.md M35 brief moves only task family, non-goals exclude other families/interface change/gate weakened; Architecture.md section 22 freezes module path src/teamwork/commands/<family>.py, re-export via engine.py byte-for-byte, late-import at bottom, per ADR D-20261102-Architect-ADR; criteria list | grep AC-M35 -> 4 records; task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 md, 571 links)
+- findings history: 
+- branch / merge: ceo/t-0025-m35-intake-frozen-task-family-extraction / pending
