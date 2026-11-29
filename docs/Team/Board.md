@@ -117,6 +117,7 @@ under two roles is two tasks.
 | developer | T-0013 | config | done | P-0028 | bf53504a |
 | developer | T-0014 | engine | done | P-0029 | d01692c3 |
 | developer | T-0015 | consistency | done | P-0032 | 04fb9992 |
+| developer | T-0016 | portability | done | P-0035 | 8d734e14 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
