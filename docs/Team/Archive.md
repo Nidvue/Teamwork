@@ -1248,3 +1248,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat @ef82902b -> 3 files; engine.py lines 1227..2351 @HEAD~1 vs commands/merge.py body byte-identical (48925 B, hash compare True); 48 helpers imported from ..engine with 0 duplicates, all resolvable in engine.py; late re-export 31/31 symbols present; engine.cmd_pr is commands.merge.cmd_pr -> True; build_parser byte-identical @HEAD~1; test_commit_signing.py diff = one rglob repoint + formatter wrap, assertion unchanged (CEO authorized both); Reviewer-only merge guard intact; PYTHONPATH=src TEAMWORK_STAR_ONCE=0 pytest -q tests/unit -n auto --dist worksteal @ef82902b -> 2990 passed 8 skipped; mypy src/teamwork -> Success: no issues found in 43 source files; ruff format --check . -> 426 files already formatted; ruff check . -> All checks passed!; teamwork.py selftest -> 5/5 checks passed; teamwork.py links -> 0 issues
 - findings history: 
 - branch / merge: developer/t-0026-extract-pr-merge-command-family-from-eng / 200d3da3
+
+## T-0009 · M39 PR CLI parity certification  (tester)
+- date: 2026-11-30
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m39
+- self-check: [pass] Checks prove re-export identity, freeze pr parser subcommands and flags, run real CLI with structural assertions, and verify an unauthorized pr merge is still refused by the Reviewer-only rule. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m39_pr_family.py -n auto --dist worksteal -rs @c0781e83 -> 3 passed 1 skipped in 2.45s; full suite @c0781e83 -> 3531 passed 16 skipped in 84.27s; privacy --tree -> 0 findings; links -> 0 issues | preflight: PF-cdeda717941d @c0781e83541f (10 checks, 0 failed)
+- author evidence: commit c0781e83
+- reviewer evidence: @c0781e83541f in worktree: git show --stat = 2 files (new tests/integration/test_m39_pr_family.py + one-line ci.yml shard registration); CEO authorization ledger #1805; targeted pytest -q tests/integration/test_m39_pr_family.py -n auto --dist worksteal -rs -> 3 passed 1 skipped (skip at :180 = no local team tree, the only skip gate); full suite -q -n auto --dist worksteal -> 3531 passed 16 skipped; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 finding(s) in tree; mypy src/teamwork -> Success: no issues found in 43 source files; ruff check . -> All checks passed!; teamwork.py links -> # issues: 0; criteria pin 33 verified against real Criteria.md; key-shaped-constant scan -> none; ci.yml diff = 1 line (+1/-1) in integration-m-z-rest shard only; four tests prove re-export identity, freeze pr parser subcommands/flags, run real CLI with structural assertions, and refuse unauthorized pr merge ('only the Reviewer may merge'); no weakened test and no other shard changed; self-check totals match observation
+- findings history: 
+- branch / merge: tester/t-0009-m39-pr-cli-parity-certification / pending
