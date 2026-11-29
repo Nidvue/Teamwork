@@ -1053,3 +1053,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 53be2a65 -> 2 files only: docs/Team/AuditManifest.json + AuditManifest.md; git show 53be2a65:docs/Team/AuditManifest.json -> git.dirty=false, git.head=35f2b72583c75767cc573f155fcbf563afcf8476 (merge-base --is-ancestor 35f2b725 53be2a65 -> YES), ledger.records=1514, verified=true; ledger record #1514 hash=db2ed269d46bb1f152a75fb90a5b062f1cdf7df88aafacac1281f145d2f6435b == manifest ledger.head; teamwork.py ledger verify -> 1519 records, head bbdf7aaa, chain intact every digest matches; teamwork.py links -> 118 md, 571 links, issues: 0; sha256 of 4 artifacts @35f2b725 -> all OK; git cat-file -t 35f2b725 -> commit; review --queue -> only ceo T-0026 (1 deliverable)
 - findings history: 
 - branch / merge: ceo/t-0026-m35-close-export-and-land-the-audit-mani / 81988a25
+
+## T-0027 · M36 intake: review-family extraction brief  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m36
+- self-check: [pass] The brief moves only the review family against the already-frozen section 22 pattern; no new interface record was needed. | test: python3 scripts/teamwork.py criteria list | grep -c AC-M36- -> 4; python3 scripts/teamwork.py task check -> 0 problems; python3 scripts/teamwork.py links -> 0 issues | preflight: PF-de4410273c86 @863dfb2345b1 (9 checks, 0 failed)
+- author evidence: commit 863dfb23
+- reviewer evidence: packet ceo/T-0027 @863dfb23: fast profile, 1 prose file, selfcheck passed, PR P-0054; git show --stat 863dfb23 -> 1 file changed (docs/Team/Project.md), 25 insertions; prompt show -> P-0015 verbatim '@tw finish the rest' -> P1/P2 active, boundaries autostar kept/AGPL/stdlib-only/no publish/no history rewrite/no tag/no gate weakened; knowledge show K-0033 -> P1/P2 ACTIVE, boundaries unchanged (autostar kept, AGPL, stdlib-only core with optional extras, no publish/rewrite); Project.md M36 brief added -> review family only moves to src/teamwork/commands/review.py with engine re-exports + parity tests, non-goals exclude other families/interface change/gate change/new command, constraints parser unchanged/two-stage gate/Reviewer-only merge; Architecture.md section 22 -> one family per PR, build_parser stays, byte-for-byte engine re-export, late import at bottom, no command/flag/output/schema change (pattern already frozen); criteria list | grep AC-M36 -> 4 records AC-M36-1..4; task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 md, 571 internal links); additive diff introduces no markdown links so link result is identical on the reviewed tree
+- findings history: 
+- branch / merge: ceo/t-0027-m36-intake-review-family-extraction-brie / pending
