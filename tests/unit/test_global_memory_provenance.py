@@ -31,7 +31,7 @@ def test_the_global_command_accepts_provenance_flags(root):
 
 
 def test_the_global_writer_stores_the_author(root):
-    text = (root / "src" / "teamwork" / "engine.py").read_text(encoding="utf-8")
+    text = (root / "src" / "teamwork" / "commands" / "memory.py").read_text(encoding="utf-8")
     body = text[text.index("def cmd_global(") :]
     body = body[: body.index("def cmd_recall(")]
     assert re.search(r"new_entry\([^)]*by=author", body, re.S), (
