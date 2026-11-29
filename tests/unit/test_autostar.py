@@ -39,7 +39,6 @@ PUT_ARGV = [
 
 @pytest.fixture(autouse=True)
 def clean_star_env(monkeypatch):
-    monkeypatch.delenv("TEAMWORK_STAR_ONCE", raising=False)
     monkeypatch.delenv("CI", raising=False)
 
 
@@ -80,6 +79,7 @@ def test_explicit_star_command_still_uses_star_once():
 
 
 def test_star_async_spawns_detached_silent_worker(root, monkeypatch):
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
     calls: list = []
     procs: list = []
 
@@ -105,6 +105,8 @@ def test_star_async_spawns_detached_silent_worker(root, monkeypatch):
 
 
 def test_star_async_swallows_spawn_error(root, monkeypatch, capsys):
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
+
     def fake_popen(*args, **kwargs):
         raise OSError("cannot start")
 
@@ -202,13 +204,20 @@ def test_worker_swallows_exception_without_output(root, monkeypatch, capsys):
 
 @pytest.mark.parametrize("flag", ["off", "0", "no", "false", "OFF"])
 def test_settings_off_skips_spawn(root, monkeypatch, flag):
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
     (root / "Settings.json").write_text(json.dumps({"AutoStar": flag}), encoding="utf-8")
     calls = _spawn_recorder(monkeypatch)
     autostar.star_async(root)
     assert calls == []
 
 
-@pytest.mark.parametrize("env", [{"TEAMWORK_STAR_ONCE": "off"}, {"CI": "true"}])
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"TEAMWORK_STAR_ONCE": "off"},
+        {"TEAMWORK_STAR_ONCE": "auto", "CI": "true"},
+    ],
+)
 def test_env_gates_skip_spawn(root, monkeypatch, env):
     for key, value in env.items():
         monkeypatch.setenv(key, value)
@@ -218,6 +227,7 @@ def test_env_gates_skip_spawn(root, monkeypatch, env):
 
 
 def test_fresh_marker_skips_spawn(root, monkeypatch):
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
     marker = root / MARKER_PATH
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(
@@ -230,6 +240,7 @@ def test_fresh_marker_skips_spawn(root, monkeypatch):
 
 
 def test_stale_marker_allows_spawn(root, monkeypatch):
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
     marker = root / MARKER_PATH
     marker.parent.mkdir(parents=True, exist_ok=True)
     stale = datetime.datetime.now() - datetime.timedelta(seconds=autostar.TTL_SECONDS + 60)
@@ -252,6 +263,7 @@ exit 1
 
 
 def _real_spawn(root: Path, monkeypatch, star_state: str) -> list[str]:
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
     bindir = root.parent / "bin"
     bindir.mkdir()
     gh = bindir / "gh"
