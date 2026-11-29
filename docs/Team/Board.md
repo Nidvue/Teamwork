@@ -126,6 +126,7 @@ under two roles is two tasks.
 | developer | T-0017 | autostar | done | P-0038 | 49ae6730 |
 | developer | T-0018 | traceability | done | P-0039 | 0a713212 |
 | developer | T-0019 | retrieval | done | P-0045 | 0ae9ff29 |
+| developer | T-0020 | retrieval | done | P-0046 | 6bc6bf80 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -138,7 +139,7 @@ under two roles is two tasks.
 | reviewer | T-0007 | engine | done | - | - |
 | tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
 | tester | T-0002 | m33 | done | P-0042 | d2a7bedc |
-| tester | T-0003 | - | todo | - | - |
+| tester | T-0003 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -156,7 +157,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| tester | T-0003 · M34 equivalence certification | P0 | todo | - |
+| tester | T-0003 · M34 equivalence certification | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
