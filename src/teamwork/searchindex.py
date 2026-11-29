@@ -60,7 +60,7 @@ def require_fts5() -> None:
 
 
 def _read_only_uri(path: Path) -> str:
-    return path.resolve().as_uri() + "?mode=ro&immutable=1"
+    return path.resolve().as_uri() + "?mode=ro"
 
 
 def _documents(root: Path) -> list[dict]:
@@ -134,8 +134,8 @@ def rebuild(root: Path) -> dict:
         finally:
             connection.close()
         _clear_wal(temporary)
-        _clear_wal(target)
         os.replace(temporary, target)
+        _clear_wal(target)
     finally:
         if temporary.exists():
             temporary.unlink()
@@ -229,12 +229,20 @@ def query(root: Path, text: str, scope: str | None = None) -> list[dict]:
             "WHERE documents MATCH ?",
             (expression,),
         ).fetchall()
-        known = [row[0] for row in connection.execute("SELECT uri FROM documents")]
+        scope_ok = True
+        if scope is not None and scope != CONTEXT_ROOT:
+            prefix = scope.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "/%"
+            scope_ok = (
+                connection.execute(
+                    "SELECT 1 FROM documents WHERE uri = ? OR uri LIKE ? ESCAPE '\\' LIMIT 1",
+                    (scope, prefix),
+                ).fetchone()
+                is not None
+            )
     finally:
         connection.close()
-    if scope is not None and scope != CONTEXT_ROOT:
-        if not any(_in_scope(uri, scope) for uri in known):
-            raise ValueError(f"unknown context URI '{scope}'")
+    if not scope_ok:
+        raise ValueError(f"unknown context URI '{scope}'")
     hits = []
     for uri, node_type, l0, l1, tags, rank in rows:
         if scope is not None and not _in_scope(uri, scope):

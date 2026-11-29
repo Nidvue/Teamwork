@@ -456,12 +456,63 @@ def urgent_for(root: Path, instance: str, bus_keys: tuple = ()) -> list:
     return [m for m in inbox(root, instance, bus_keys=bus_keys) if m.get("priority") == "urgent"]
 
 
-def packet_lines(root: Path, instance: str, bus_keys: tuple = ()) -> list:
+DIR_WATERMARKS = "watermarks"
+
+
+def watermark_path(root: Path, session: str) -> Path:
+    """Per-session read watermark file for bus announcements."""
+    return bus_root(root) / DIR_WATERMARKS / f"{safe_component(session)}.json"
+
+
+def read_watermark(root: Path, session: str) -> set[str]:
+    """Return the set of bus message ids already delivered to ``session``."""
+    if not session:
+        return set()
+    path = watermark_path(root, session)
+    if not path.is_file():
+        return set()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    seen = data.get("seen") if isinstance(data, dict) else None
+    if not isinstance(seen, list):
+        return set()
+    return {str(item) for item in seen if isinstance(item, str) and item}
+
+
+def mark_seen(root: Path, session: str, refs: list[str]) -> set[str]:
+    """Persist delivered bus message ids for ``session``."""
+    if not session or not refs:
+        return read_watermark(root, session)
+    path = watermark_path(root, session)
+    seen = read_watermark(root, session)
+    seen.update(ref for ref in refs if ref)
+    atomic_write(path, json.dumps({"session": session, "seen": sorted(seen)}, indent=2) + "\n")
+    return seen
+
+
+def packet_lines(
+    root: Path, instance: str, bus_keys: tuple = (), *, session: str = "", mark: bool = False
+) -> list:
     """The block a lane packet opens with: pending messages, priority order."""
     pending = inbox(root, instance, bus_keys=bus_keys)
+    if session:
+        seen = read_watermark(root, session)
+        pending = [
+            m for m in pending if ":" not in str(m.get("id", "")) or str(m["id"]) not in seen
+        ]
     if not pending:
         return []
-    tally = counts(root, instance, bus_keys=bus_keys)
+    tally = {name: 0 for name in PRIORITIES}
+    for record in pending:
+        name = record.get("priority", "normal")
+        tally[name] = tally.get(name, 0) + 1
+    tally["pending"] = sum(tally[name] for name in PRIORITIES)
+    if mark and session:
+        bus_refs = [str(m["id"]) for m in pending if ":" in str(m.get("id", ""))]
+        if bus_refs:
+            mark_seen(root, session, bus_refs)
     head = (
         f"## Messages for you ({tally['pending']} pending: "
         f"{tally['urgent']} urgent, {tally['high']} high, "

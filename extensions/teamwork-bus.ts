@@ -198,14 +198,41 @@ export function writeTarget(tool: string, input: Record<string, unknown> | undef
 }
 
 const DELIVERED = new Map<string, Set<string>>();
+const WATERMARKS = "watermarks";
 
-function delivered(session: string): Set<string> {
+function watermarkFile(bus: string, session: string): string | null {
+  if (!bus || !session) return null;
+  const safe = session.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "session";
+  return join(bus, WATERMARKS, `${safe}.json`);
+}
+
+function delivered(session: string, bus = ""): Set<string> {
   let seen = DELIVERED.get(session);
   if (!seen) {
     seen = new Set<string>();
+    const path = watermarkFile(bus, session);
+    if (path && existsSync(path)) {
+      const saved = readJson(path);
+      if (Array.isArray(saved?.seen)) {
+        for (const item of saved.seen) {
+          if (typeof item === "string" && item) seen.add(item);
+        }
+      }
+    }
     DELIVERED.set(session, seen);
   }
   return seen;
+}
+
+function saveDelivered(bus: string, session: string, seen: Set<string>): void {
+  const path = watermarkFile(bus, session);
+  if (!path) return;
+  try {
+    mkdirSync(join(bus, WATERMARKS), { recursive: true });
+    writeFileSync(path, JSON.stringify({ session, seen: [...seen].sort() }, null, 2) + "\n", "utf-8");
+  } catch {
+    // Best-effort persistence; in-memory DELIVERED still guards the active process.
+  }
 }
 
 function ref(row: Mail & { key?: string }): string {
@@ -244,13 +271,15 @@ export default function teamworkBus(pi: ExtensionAPI): void {
 
   pi.on("before_agent_start", async (_event, ctx) => {
     const root = projectRoot(cwdOf(ctx));
+    const bus = busRoot(root);
     const session = sessionId();
-    const seen = delivered(session);
+    const seen = delivered(session, bus);
     const rows = pendingMail(root, addresses()).filter((row) => !seen.has(ref(row)));
     if (!rows.length) return;
     pi.sendMessage({ customType: KEY, content: mailText(rows) }, { deliverAs: "nextTurn" });
     for (const row of rows) seen.add(ref(row));
-    take(busRoot(root), rows, session);
+    saveDelivered(bus, session, seen);
+    take(bus, rows, session);
   });
 
   pi.on("tool_call", async (event, ctx) => {

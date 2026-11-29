@@ -772,6 +772,66 @@ def _branch_engine_cli(root: Path, first) -> tuple:
     return quoted, note
 
 
+RETRY_LOG_LINES = 12
+RETRY_LOG_CHARS = 800
+
+
+def retry_delta_lines(root: Path, item: Assignment) -> list:
+    """Bounded digest of the prior attempt when a lane retries after timeout/failure."""
+    if item.attempt <= 1 or not item.source_run:
+        return []
+    prior_file = run_path(root, item.source_run)
+    prior_run: dict = {}
+    if prior_file.is_file():
+        try:
+            loaded = json.loads(prior_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                prior_run = loaded
+        except (OSError, ValueError):
+            prior_run = {}
+    outcome_file = lanerun.outcome_path(prior_file)
+    outcome: dict = {}
+    if outcome_file.is_file():
+        try:
+            loaded_out = json.loads(outcome_file.read_text(encoding="utf-8"))
+            if isinstance(loaded_out, dict):
+                outcome = loaded_out
+        except (OSError, ValueError):
+            outcome = {}
+    state = str(outcome.get("state") or prior_run.get("state") or "unknown")
+    exit_code = outcome.get("exit", prior_run.get("exit", "?"))
+    seconds = outcome.get("seconds", prior_run.get("seconds", "?"))
+    error = str(outcome.get("error") or prior_run.get("error") or "").strip()
+    prior_agent = str(prior_run.get("agent") or item.instance)
+    prior_log = log_path(root, prior_agent, item.source_run)
+    tail: list[str] = []
+    if prior_log.is_file():
+        try:
+            raw_lines = [
+                line.rstrip()
+                for line in prior_log.read_text(encoding="utf-8", errors="replace").splitlines()
+                if line.strip()
+            ]
+            tail = raw_lines[-RETRY_LOG_LINES:]
+        except OSError:
+            tail = []
+    out = [
+        f"## Retry delta (from {item.source_run}, attempt {item.attempt - 1})",
+        f"- prior outcome: state={state} exit={exit_code} seconds={seconds}"
+        + (f" error={error}" if error else ""),
+    ]
+    if tail:
+        snippet = "\n".join(tail)
+        if len(snippet) > RETRY_LOG_CHARS:
+            snippet = "..." + snippet[-RETRY_LOG_CHARS:]
+        out += ["```text", snippet, "```"]
+    out += [
+        "- Do not repeat the same failing step unchanged; inspect the failure above first.",
+        "",
+    ]
+    return out
+
+
 def build_packet(
     root: Path,
     assignments: list,
@@ -806,6 +866,7 @@ def build_packet(
         *_assignment_lines(assignments),
         "",
         *(returned_lines(root, first)),
+        *(retry_delta_lines(root, first)),
         *(
             [*messages.packet_lines(root, instance), ""]
             if messages.packet_lines(root, instance)

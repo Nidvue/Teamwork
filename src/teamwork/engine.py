@@ -5710,7 +5710,30 @@ def cmd_context(args) -> int:
             root, args.query or "", datetime.datetime.now(), memorypack.SEARCH_LIMIT
         ):
             print(f"- {fact['id']} -> {fact['pointer']} {fact['statement']}")
-        scope = _context_require(nodes, args.scope or CONTEXT_ROOT)
+        query_text = args.query or ""
+        scope_uri = args.scope or CONTEXT_ROOT
+        if searchindex.index_path(root).is_file() and not searchindex._needs_file_scan(query_text):
+            try:
+                indexed_hits = searchindex.query(root, query_text, scope=scope_uri)
+            except ValueError as exc:
+                die(str(exc), 2)
+            except (searchindex.FTS5Unavailable, searchindex.IndexMissing, OSError):
+                indexed_hits = None
+            except Exception as exc:
+                if type(exc).__module__ == "sqlite3":
+                    indexed_hits = None
+                else:
+                    raise
+            if indexed_hits is not None:
+                if args.limit:
+                    indexed_hits = indexed_hits[: args.limit]
+                if not indexed_hits:
+                    print(f'# no context node matched "{args.query}"')
+                    return 0
+                for hit in indexed_hits:
+                    print(f"- {hit['score']} {hit['uri']} [{hit['type']}] {hit['l0']}")
+                return 0
+        scope = _context_require(nodes, scope_uri)
         tokens = [token.casefold() for token in (args.query or "").split()]
         normalised = " ".join(tokens)
         hits = []
