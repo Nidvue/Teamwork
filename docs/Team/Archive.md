@@ -1014,3 +1014,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat a46c70e5 -> 2 files (Architecture.md, Project.md), 38 insertions; prompt show -> P-0015 verbatim original (user chose option 1 milestone-by-milestone) + P1 engine split one family/PR, boundaries no publish/history rewrite/gate weakened (P-0014 path-string superseded); K-0033 -> P1/P2 active, autostar/AGPL/stdlib-only/no publish/no rewrite; Project.md M35 brief moves only task family, non-goals exclude other families/interface change/gate weakened; Architecture.md section 22 freezes module path src/teamwork/commands/<family>.py, re-export via engine.py byte-for-byte, late-import at bottom, per ADR D-20261102-Architect-ADR; criteria list | grep AC-M35 -> 4 records; task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 md, 571 links)
 - findings history: 
 - branch / merge: ceo/t-0025-m35-intake-frozen-task-family-extraction / 3335beff
+
+## T-0021 · Extract task command family from engine.py  (developer)
+- date: 2026-11-29
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] All 694 moved lines are byte-identical to the original block; helpers are imported not duplicated; engine.py re-exports the family at the bottom after helpers are defined, so import has no cycle. The ledger-action test's AST scan now uses rglob to see the new commands/ directory; the declared action set and assertions are unchanged. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @18c65230 -> 2986 passed 8 skipped; import identity -> True; .venv/bin/python -m mypy src/teamwork -> Success 39 files; links -> 0 issues | preflight: PF-48ae3b3997ed @18c65230fbe8 (10 checks, 0 failed)
+- author evidence: commit 18c65230
+- reviewer evidence: review packet @18c65230: 4 files (commands/__init__.py, commands/task.py, engine.py, test_ledger_actions.py). Byte-identity: git show HEAD~1:engine.py lines 9898-10591 vs task.py lines 66-759 (694 lines) -> sha256 e98643e60cf2f9a1fdf06980516192946954af2b382983d4205fd826d2bb7716 identical both, diff exit 0; engine hunk3 removed exactly those 694 lines + 2 blank separators, no other def lost. Helpers imported from ..engine, not duplicated (top-level defs in task.py are only cmd_task_* + their own local helpers). Re-exports added at bottom of engine.py after helpers. Identity: from teamwork.engine import cmd_task_add/rm/set is teamwork.commands.task.cmd_task_add/rm/set -> True (module teamwork.commands.task). build_parser sha 348294e9... identical old vs new; all moved output strings byte-identical; engine.py other hunks are comment-only noqa:F401. Ledger test diff exactly glob -> rglob; declared actions/assertions unchanged. Gates in worktree @18c65230: PYTHONPATH=<wt>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal -> 2986 passed 8 skipped; .venv/bin/python -m mypy src/teamwork -> Success 39 files; ruff check . -> All checks passed; teamwork.py selftest -> 5/5; teamwork.py links -> 0 issues. No other command family moved; no CLI flag/name/output changed (build_parser identical).
+- findings history: 
+- branch / merge: developer/t-0021-extract-task-command-family-from-engine / pending
