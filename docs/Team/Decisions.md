@@ -3584,3 +3584,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: git status --short -> empty; git status -sb -> main...origin/main [ahead 9]; git ls-remote origin refs/heads/main -> 31c7f5ef5dd1e67981af53f58cbe600a73dc6ee9; audit --no-gates -> 0 problems; pr list --open -> none
 - falsified by: If origin/main is not an ancestor of the local tip at push time, or a gate is red on that tip, the push is cancelled and reported instead of forced.
 - consequences: -
+
+## D-20261129-CEO - M32: drop the invented fail-closed clause from P-0009
+
+- date: 2026-11-29
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0018
+- context: -
+- options considered: keep shipped defaults (chosen); fail closed (rejected: unrequested and breaking)
+- decision: A repository with no teamwork.config.json keeps the shipped SCAN_ROUTE defaults; no fail-closed behaviour is introduced. The phrase in P-0009 was an unrequested addition and is void. Architecture section 19.3 is the frozen contract.
+- why: The user chose P0 only; the original prompt asks to de-hardcode the engine, not to change the missing-config behaviour. A fail-closed switch could break every existing install of teamwork-agents.
+- evidence: Reviewer-1 REVIEW FAIL on P-0025 / ceo T-0018 @2026-11-29: P-0009 Prompt.md:440 says fail closed, Architecture.md:3295 says shipped defaults; criteria list AC-P0-3 contains no fail-closed clause
+- falsified by: A shipped-default install fails an existing scan-route test after this change, or a reviewer finds a lane implemented fail-closed
+- consequences: -

@@ -3294,6 +3294,8 @@ a lane that changes one re-opens the interface and returns to the Architect.
 - `TEAMWORK_IDENTITY_DOMAIN` remains the environment override and wins.
 - A repo that declares no own route keeps the shipped defaults; the generic
   engine carries no Nidvue-specific domain or path.
+- No fail-closed behaviour is introduced. The phrase in P-0009 was an unrequested
+  addition and is void by `docs/Team/Decisions.md` D-20261129-CEO.
 
 ### 19.4 Offline switch
 
