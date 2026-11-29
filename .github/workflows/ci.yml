@@ -217,13 +217,11 @@ jobs:
           python scripts/teamwork.py identity --guard-committer --range "${RANGE}"
 
   typecheck:
-    name: typecheck (mypy, non-blocking)
+    name: typecheck (mypy)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: scope
     if: github.event_name != 'push' || needs.scope.outputs.code == 'true'
-    # mypy is a report, not a gate: keep the signal without blocking the lane.
-    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
