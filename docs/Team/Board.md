@@ -82,6 +82,7 @@ under two roles is two tasks.
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
 | architect | T-0001 | archive | done | P-0030 | 1c298fc2 |
+| architect | T-0002 | archive | done | P-0031 | 7046e11c |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
