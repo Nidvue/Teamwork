@@ -113,14 +113,14 @@ ci-fast: python-floor lint typecheck test-scope ## The single local gate: lint, 
 	fi
 
 test-fast: ## Run the unit suite without the slow, history-walking tests.
-	$(PYTHON) -m pytest -q tests/unit -m "not slow"
+	$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow"
 
 test-scope: ## Run the fast suite only when this checkout ships code; prose costs seconds.
 	@scope=$$($(PYTHON) $(HERE)scripts/ci_scope.py --local) || exit 1; \
 	echo "$$scope" | grep -E '^scope:' | tail -1; \
 	case "$$scope" in \
 		*code=true*) echo "test-scope: shipping change set - running the fast suite"; \
-			$(PYTHON) -m pytest -q tests/unit -m "not slow" ;; \
+			$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow" ;; \
 		*) echo "test-scope: prose-only change set - the fast suite is skipped" ;; \
 	esac
 
