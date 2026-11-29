@@ -1040,3 +1040,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: Independent review @abaf61ca. Delivery: git show --stat -> 2 files, new tests/integration/test_m35_task_family.py (173 lines) + 1-line ci.yml shard registration; CEO auth recorded in ledger #1482 ('closed lane authorized ... one-line CI shard registration follows M32/M33/M34'). Test proves object identity via engine re-exports (cmd_task_* is extracted_*), all 8 task subcommands + flags via engine.build_parser introspection, real CLI runs in tmp_path fresh tree (init/task add/task next --peek/task check with structural asserts), criteria count with declared skip: count of AC-P0/M33/M34 lines in Criteria.md = 17 matches test assert count==17; skip branch observed live ('no local team tree in CI'). No existing test deleted/weakened (new file only), no comments (check_comments.py -> 0 explanatory commentary), no new dependency (stdlib+pytest). ci.yml numstat 1/1, 9 shards before and after, only test_m35_task_family.py added to integration-m-z-rest; pins/timeouts unchanged. Gates in worktree: PYTHONPATH=<wt>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m35_task_family.py -n auto --dist worksteal -rs -> 3 passed 1 skipped in 2.65s; full suite -> 3515 passed 12 skipped in 68.68s; mypy src/teamwork -> Success: no issues found in 39 source files; ruff check . -> All checks passed!; teamwork.py links -> 0 issues; privacy_scan --tree --history --stores -> PASS 0 findings; code-scanning -> 0 open alerts. All bound self-check totals reproduced (3 passed 1 skipped / 3515 passed 12 skipped / 39 files / 0 issues).
 - findings history: 
 - branch / merge: tester/t-0005-m35-cli-parity-certification / 6d242354
+
+## T-0026 · M35 close: export and land the audit manifest  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is the pushed M35 head and dirty is false. | test: python3 -c 'json.load(AuditManifest.json)' @53be2a65 -> dirty False, head 35f2b725, records 1514; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-5047d1c49486 @53be2a65c5fa (9 checks, 0 failed)
+- author evidence: commit 53be2a65
+- reviewer evidence: git show --stat 53be2a65 -> 2 files only: docs/Team/AuditManifest.json + AuditManifest.md; git show 53be2a65:docs/Team/AuditManifest.json -> git.dirty=false, git.head=35f2b72583c75767cc573f155fcbf563afcf8476 (merge-base --is-ancestor 35f2b725 53be2a65 -> YES), ledger.records=1514, verified=true; ledger record #1514 hash=db2ed269d46bb1f152a75fb90a5b062f1cdf7df88aafacac1281f145d2f6435b == manifest ledger.head; teamwork.py ledger verify -> 1519 records, head bbdf7aaa, chain intact every digest matches; teamwork.py links -> 118 md, 571 links, issues: 0; sha256 of 4 artifacts @35f2b725 -> all OK; git cat-file -t 35f2b725 -> commit; review --queue -> only ceo T-0026 (1 deliverable)
+- findings history: 
+- branch / merge: ceo/t-0026-m35-close-export-and-land-the-audit-mani / pending
