@@ -231,6 +231,31 @@ moves the first family, `task`, out of `engine.py` without changing the CLI.
 | 9 | Unknowns and assumptions | Helpers still defined in engine.py are imported, not duplicated (owner: architect). |
 | 10 | Evidence plan | Focused command tests, full suite, CI, CEO gate battery. |
 
+## Brief (M36 - engine split, review family)
+
+The user chose milestone-by-milestone continuation (P-0015). Architecture §22
+already freezes `<family>.py` extraction, so this milestone only moves the
+`review` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `review` command family lives in `src/teamwork/commands/review.py` with byte-identical CLI behaviour. |
+| 2 | User and job | The owner wants engine.py conflicts bounded to one family per PR; good = no CLI change and a smaller engine. |
+| 3 | Deliverables | `commands/review.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M36-1 family moved and re-exported; AC-M36-2 CLI/review queue/packet parity; AC-M36-3 import has no cycle or side effect; AC-M36-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no interface or gate change, no new command. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate; Reviewer-only merge. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen): module path, re-export rule, late-import boundary. |
+| 8 | Lanes | Developer extracts; Tester certifies parity; Reviewers verdict. |
+| 9 | Unknowns and assumptions | `_review_tree_lines` stays in engine.py and is imported (owner: developer). |
+| 10 | Evidence plan | Focused review tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
