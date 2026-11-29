@@ -30,7 +30,7 @@ def _action_literals(node: ast.expr) -> list[str]:
 
 def _written_actions() -> dict[str, list[str]]:
     written: dict[str, list[str]] = {}
-    for path in sorted(SRC.glob("*.py")):
+    for path in sorted(SRC.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
