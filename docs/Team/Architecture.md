@@ -3308,3 +3308,38 @@ a lane that changes one re-opens the interface and returns to the Architect.
 - `mypy src/teamwork` is a required CI check: `continue-on-error` is removed.
 - `check_release_consistency.py` reports one SPDX id across CITATION.cff, NOTICE,
   pyproject.toml, npm `package.json`, README and LICENSE, and fails on a mismatch.
+
+## 20. M33 test runtime interfaces (frozen for M33)
+
+Owner: Architect. These three contracts are frozen before any M33 lane starts.
+
+### 20.1 Fast pytest command
+
+- `make test-fast` and the `code=true` branch of `make test-scope` run
+  `$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow"`.
+- The `-m "not slow"` filter is unchanged; xdist is a dev-only dependency.
+- `Settings.json` continues to name `make ci-fast PYTHON=.venv/bin/python` as
+  the preflight command, so the speed-up applies to every author gate.
+
+### 20.2 Autostar in tests
+
+- `tests/conftest.py` sets `TEAMWORK_STAR_ONCE=0` in `isolated_workspace` and
+  `hermetic_team_environment` so unit tests never spawn a detached gh worker.
+- `tests/unit/test_autostar.py` explicitly overrides the env to prove the
+  default init hook and the `off` switch; AC-STAR-3/4/5 stay verified.
+
+### 20.3 Slow marker semantics
+
+- `@pytest.mark.slow` on `test_every_deterministic_state_matches_a_real_run`
+  removes it only from `-m "not slow"` sweeps (preflight, `test-fast`).
+- The CI full matrix runs that test with no `-m` filter, so its coverage is
+  unchanged. No test is deleted or xfailed.
+
+### 20.4 Archive test measurement
+
+- `tests/unit/test_archive_merge_revisions.py` was measured at 3.96 s for the
+  whole module on the M32-sharded tree, against the prompt's 16.5 s claim on the
+  old single 4.7 MB file. The optimization is accepted only if a fresh
+  measurement still justifies it; the ruling is a recorded decision, not a prose
+  note.
+

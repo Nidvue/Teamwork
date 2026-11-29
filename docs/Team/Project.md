@@ -156,6 +156,31 @@ The full verbatim prompt is kept in `.pi/Teamwork/Teams/Teamwork/Prompt.md`
 | 9 | Unknowns and assumptions | Month attribution for entries without a date is assumed derivable from the enclosing merge record (owner: architect; settled by the ADR probe); `TaskArchive.md` follows the same 512 KiB roll as the archive (owner: architect); `TEAMWORK_OFFLINE` also gates code-scanning API calls, not only star (owner: ceo; settled by an additive-env test). |
 | 10 | Evidence plan | Developer runs focused unit layers; Tester runs integration + full battery and certifies CI on the pushed SHA; Reviewer verdicts each deliverable with `--credit`; CEO reads `criteria`, `tests plan`, `coordination --strict`, `audit`, `links`, `ledger verify`, `loop` at the merged head. |
 
+## Brief (M33 - fast local test runtime)
+
+Intake records P-0011 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree. The user asked for four permanent speed fixes and one drop-in
+command shape. M32 is closed before this milestone starts.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw 1. Immediate Drop-In Optimization (~8+ min → 29.8s, or < 2s targeted) ... 2. Permanent Repo Fixes ...` (full text: P-0011)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The local fast-suite wall clock drops with measured before/after numbers and no test, gate or CI coverage removed. |
+| 2 | User and job | The owner runs preflight on every lane and wants the 24-core host used; good = a fast inner loop, the same green suite, and an honest measurement. |
+| 3 | Deliverables | `Makefile` `test-fast`/`test-scope` use `-n auto --dist worksteal`; `tests/conftest.py` sets `TEAMWORK_STAR_ONCE=0` with explicit override in `tests/unit/test_autostar.py`; `tests/unit/test_traceability_matrix.py` slow marker; a recorded decision on the archive optimization. |
+| 4 | Acceptance criteria | AC-M33-1 xdist fast suite green with measured before/after; AC-M33-2 offline default in fixtures, explicit override keeps AC-STAR-3/4/5; AC-M33-3 archive test optimization measured and accepted or rejected with evidence; AC-M33-4 slow marker keeps CI and preflight coverage; AC-M33-5 all M32 criteria stay green, gates and loop clean. |
+| 5 | Non-goals | No gate weakened or deleted, no test deleted, no engine redesign, no external publish, no history rewrite, no AGPL/license change. |
+| 6 | Constraints and invariants | stdlib-only runtime; pytest-xdist is dev-only; two-stage gate; Reviewer-only merge; one task one worktree; AC-STAR-* remain verified. |
+| 7 | Interfaces to freeze | `Makefile` `test-fast`/`test-scope` pytest argument shape; `TEAMWORK_STAR_ONCE` fixture default; `@pytest.mark.slow` semantics (preflight excludes, CI full matrix includes). Frozen by Architect in Architecture.md section 20. |
+| 8 | Lanes | A: Makefile xdist (ReleaseEngineer); B: conftest offline default (Developer); C: traceability slow marker + measurement ruling (Developer-2); Tester certifies full suite and CI; Reviewers own verdicts. |
+| 9 | Unknowns and assumptions | The 16.5s archive-test measurement is assumed obsolete after M32 sharding; owner Architect, settled by the measured 3.96s module run in P-0011 round 2. The 12.0s traceability test measured 10.31s here; the marker is justified by cost, not by failure. |
+| 10 | Evidence plan | Wall-clock before/after with the same command, focused and full suite runs by their owning layers, CI on the pushed revision, Reviewer verdicts, CEO reads loop/audit/links/ledger. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
