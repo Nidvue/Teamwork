@@ -139,6 +139,7 @@ under two roles is two tasks.
 | developer | T-0022 | engine | done | P-0055 | bbf664f5 |
 | developer | T-0023 | engine | done | P-0059 | 1c1df02b |
 | developer | T-0024 | engine | done | P-0063 | 142200ee |
+| developer | T-0025 | context | done | P-0065 | 1a2811a0 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
