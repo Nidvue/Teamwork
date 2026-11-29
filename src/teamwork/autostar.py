@@ -66,6 +66,8 @@ def _fresh(root: Path) -> bool:
 def _should_spawn(root: Path) -> bool:
     if (os.environ.get("TEAMWORK_STAR_ONCE") or "auto").strip().lower() in OFF:
         return False
+    if (os.environ.get("TEAMWORK_OFFLINE") or "auto").strip().lower() in OFF:
+        return False
     if os.environ.get("CI", "").strip():
         return False
     if not _setting_enabled(root):

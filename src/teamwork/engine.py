@@ -1524,17 +1524,58 @@ def merge_tree_blockers(root: Path, project: Path, base: str) -> list[str]:
 
 
 MERGE_RECORD_NAMES = ("Archive.md",)
+ARCHIVE_DIR_NAME = "Archive"
+ARCHIVE_SEGMENT_RE = re.compile(r"^\d{4}-\d{2}-\d+\.md$")
 
 
-def merge_record_paths() -> list[str]:
+def archive_segment_for_task(root: Path, task_id: str) -> str:
+    """Project-relative shard holding ``task_id``'s archive entry, or ``""``.
+
+    Record ids repeat across entries, so the index alone cannot name the file a
+    merge must stage: the shard is found by its entry heading.
+    """
+    want = (task_id or "").strip()
+    if not want:
+        return ""
+    folder = root.joinpath(*DIR_DOCS, ARCHIVE_DIR_NAME)
+    if not folder.is_dir():
+        return ""
+    heads = (f"## {want} ", f"## {want}\n")
+    for path in sorted(folder.glob("*.md")):
+        if not ARCHIVE_SEGMENT_RE.fullmatch(path.name):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if any(head in text for head in heads):
+            return "/".join(DIR_DOCS) + f"/{ARCHIVE_DIR_NAME}/{path.name}"
+    return ""
+
+
+def merge_record_paths(root: Path | None = None, task_id: str = "") -> list[str]:
     """Project-relative paths a merge's records commit owns.
 
     Ownership is "this pass wrote it", never "it happens to be dirty": an
     uncommitted file under ``docs/`` belongs to the lane that wrote it and stays
-    that lane's to commit.
+    that lane's to commit. With a root and a task id the index is joined by the
+    shard that holds that task's entry, so a merge stages both.
     """
     docs = "/".join(DIR_DOCS)
-    return [f"{docs}/{name}" for name in MERGE_RECORD_NAMES]
+    owned = [f"{docs}/{name}" for name in MERGE_RECORD_NAMES]
+    segment = archive_segment_for_task(root, task_id) if root is not None else ""
+    if segment and segment not in owned:
+        owned.append(segment)
+    return owned
+
+
+def _merge_owned_paths(root: Path, task_id: str) -> list[str]:
+    """Zero-arg-safe call form: test doubles replace ``merge_record_paths``."""
+    owned = list(merge_record_paths())
+    segment = archive_segment_for_task(root, task_id)
+    if segment and segment not in owned:
+        owned.append(segment)
+    return owned
 
 
 def _merge_pr_index(prs: list, handle: str, branch: str = "") -> int | None:
@@ -1910,7 +1951,7 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
                 + f" (merged paths: {merged_paths})",
             )
         was_on = current_branch(here)
-        owned = merge_record_paths()
+        owned = _merge_owned_paths(here, pr["task"])
         rendered = [rel for rel in owned if rel in dirty]
         if was_on != base and rendered:
             blocked = (
@@ -9957,6 +9998,11 @@ def cmd_task_list(args) -> int:
 
 
 ARCHIVED_TASK_FIELDS = ("self_note", "review_evidence", "findings", "body")
+TASK_ARCHIVE_DIR = "TaskArchive"
+TASK_ARCHIVE_MAX_BYTES = 512 * 1024
+TASK_ARCHIVE_MAX_ENTRIES = 200
+TASK_ARCHIVE_SEGMENT_RE = re.compile(r"^\d{4}-\d{2}-\d+\.md$")
+TASK_ARCHIVE_INDEX_HEAD = "| id | month | segment |"
 
 
 def _archived_section(t: dict) -> str:
@@ -9970,16 +10016,88 @@ def _archived_section(t: dict) -> str:
     return "\n".join(lines)
 
 
+def _task_archive_month(t: dict) -> str:
+    for field in ("created", "updated"):
+        value = (t.get(field) or "").strip()
+        if re.match(r"^\d{4}-\d{2}", value):
+            return value[:7]
+    return datetime.date.today().strftime("%Y-%m")
+
+
+def _task_archive_header(role: str) -> str:
+    return (
+        f"# Task archive - {role}\n\nOwner: {role}. Closed evidence moved out of"
+        f" `{F_TASKS}` so the queue stays a starting point, not a history.\n\n"
+        f"Related: [{F_TASKS}]({F_TASKS})\n"
+    )
+
+
+def _task_archive_index_rows(text: str) -> dict[tuple[str, str, str], str]:
+    rows: dict[tuple[str, str, str], str] = {}
+    for line in text.splitlines():
+        m = re.match(r"^\|\s*(T-\d+)\s*\|\s*(\d{4}-\d{2})\s*\|\s*(.*?)\s*\|\s*$", line)
+        if not m:
+            continue
+        segment = m.group(3)
+        linked = re.search(r"\((TaskArchive/[^)]+)\)", segment)
+        if linked:
+            segment = linked.group(1)
+        elif not segment.startswith(TASK_ARCHIVE_DIR + "/"):
+            segment = TASK_ARCHIVE_DIR + "/" + segment
+        rows[(m.group(1), m.group(2), segment)] = ""
+    return rows
+
+
+def _write_task_archive_index(path: Path, role: str, rows: dict) -> None:
+    base = path.read_text(encoding="utf-8") if path.is_file() else _task_archive_header(role)
+    if TASK_ARCHIVE_INDEX_HEAD in base:
+        head = base.split(TASK_ARCHIVE_INDEX_HEAD, 1)[0] + TASK_ARCHIVE_INDEX_HEAD
+    else:
+        head = base.rstrip() + "\n\n## Index\n\n" + TASK_ARCHIVE_INDEX_HEAD
+    lines = [head.rstrip(), "|---|---|---|"]
+    for task_id, month, segment in sorted(rows):
+        name = segment.rsplit("/", 1)[-1]
+        lines.append(f"| {task_id} | {month} | [{name}]({segment}) |")
+    write_lf(path, "\n".join(lines) + "\n")
+
+
+def _task_archive_target(folder: Path, month: str, section: str) -> tuple[str, str]:
+    names = sorted(
+        p.name for p in folder.glob(f"{month}-*.md") if TASK_ARCHIVE_SEGMENT_RE.fullmatch(p.name)
+    )
+    number = int(names[-1].split("-")[-1][:-3]) if names else 0
+    if not number:
+        return f"{month}-1.md", ""
+    name = f"{month}-{number}.md"
+    text = (folder / name).read_text(encoding="utf-8")
+    size = len(text.encode("utf-8")) + len(section.encode("utf-8")) + 2
+    entries = sum(1 for line in text.splitlines() if line.startswith("## ")) + 1
+    if size > TASK_ARCHIVE_MAX_BYTES or entries > TASK_ARCHIVE_MAX_ENTRIES:
+        return f"{month}-{number + 1}.md", ""
+    return name, text
+
+
 def _archived_evidence(root: Path, role: str, t: dict) -> bool:
-    """True when a task's evidence lives in the role's TaskArchive.md.
+    """True when a task's evidence lives in one of the role's archive shards.
 
     A section that carries only the status is not evidence: archiving must never
-    turn a fabricated completion into a clean record.
+    turn a fabricated completion into a clean record. The legacy index pointer is
+    still resolved so evidence written before sharding stays auditable.
     """
     pointer = (t.get("archived") or "").strip()
-    if not pointer.startswith(F_TASK_ARCHIVE + "#"):
+    rel, sep, _ = pointer.partition("#")
+    if not sep:
         return False
-    path = role_dir(root, role) / F_TASK_ARCHIVE
+    base = role_dir(root, role)
+    if rel == F_TASK_ARCHIVE:
+        path = base / F_TASK_ARCHIVE
+    elif rel.startswith(TASK_ARCHIVE_DIR + "/"):
+        name = rel[len(TASK_ARCHIVE_DIR) + 1 :]
+        if "/" in name or not TASK_ARCHIVE_SEGMENT_RE.fullmatch(name):
+            return False
+        path = base / TASK_ARCHIVE_DIR / name
+    else:
+        return False
     if not path.is_file():
         return False
     text = path.read_text(encoding="utf-8")
@@ -9999,7 +10117,8 @@ def cmd_task_archive(args) -> int:
     root = project_root(args)
     role = resolve_role(args.agent)
     path = task_file(root, role)
-    archive = role_dir(root, role) / F_TASK_ARCHIVE
+    folder = role_dir(root, role) / TASK_ARCHIVE_DIR
+    index = role_dir(root, role) / F_TASK_ARCHIVE
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
         closed = [t for t in tasks if t["status"] in ("done", "dropped") and not t.get("archived")]
@@ -10013,31 +10132,37 @@ def cmd_task_archive(args) -> int:
         if not closed:
             print(f"# nothing to archive in {role}")
             return 1 if kept else 0
-        for t in closed:
-            t["archived"] = f"{F_TASK_ARCHIVE}#{t['id'].lower()}"
-        existing = (
-            archive.read_text(encoding="utf-8")
-            if archive.is_file()
-            else f"# Task archive - {role}\n\nOwner: {role}. Closed evidence moved out of"
-            f" `{F_TASKS}` so the queue stays a starting point, not a history.\n\n"
-            f"Related: [{F_TASKS}]({F_TASKS})\n"
+        rows = (
+            _task_archive_index_rows(index.read_text(encoding="utf-8")) if index.is_file() else {}
         )
-        sections = [_archived_section(t) for t in closed]
-        write_lf(archive, existing.rstrip() + "\n\n" + "\n\n".join(sections) + "\n")
+        written: list[str] = []
+        for t in closed:
+            month = _task_archive_month(t)
+            section = _archived_section(t)
+            segment, text = _task_archive_target(folder, month, section)
+            write_lf(
+                folder / segment,
+                section + "\n" if not text else text.rstrip() + "\n\n" + section + "\n",
+            )
+            rows[(t["id"], month, f"{TASK_ARCHIVE_DIR}/{segment}")] = ""
+            t["archived"] = f"{TASK_ARCHIVE_DIR}/{segment}#{t['id'].lower()}"
+            written.append(f"{TASK_ARCHIVE_DIR}/{segment}")
+        _write_task_archive_index(index, role, rows)
         for t in closed:
             for field in ARCHIVED_TASK_FIELDS:
                 t[field] = ""
         write_tasks(path, tasks, role)
+    summary = ", ".join(sorted(set(written)))
     ledger_append(
         root,
         "task.archive",
         args.agent,
         role,
-        f"{len(closed)} task(s) -> {archive.name}",
+        f"{len(closed)} task(s) -> {summary}",
         "",
         role,
     )
-    print(f"# archived {len(closed)} closed task(s) from {role} into {archive}")
+    print(f"# archived {len(closed)} closed task(s) from {role} into {summary}")
     return 0
 
 
@@ -14386,6 +14511,22 @@ ARCHIVE_ENTRY_LINE_RE = re.compile(
 )
 
 
+def is_archive_record_path(rel: str) -> bool:
+    """True for `Archive.md` and its `docs/Team/Archive/<YYYY-MM>-<n>.md` shards.
+
+    Every segment carries the same verbatim quotations as the index, so the link
+    check must strip them there too or a moved entry fails a gate it never broke.
+    """
+    rel = rel.replace("\\", "/").lstrip("./")
+    if rel.endswith("Archive.md"):
+        return True
+    prefix = "/".join(DIR_DOCS) + "/Archive/"
+    if not rel.startswith(prefix):
+        return False
+    name = rel[len(prefix) :]
+    return "/" not in name and bool(re.fullmatch(r"\d{4}-\d{2}-\d+\.md", name))
+
+
 def strip_quoted_evidence(rel: str, text: str) -> str:
     """Drop quoted evidence lines: a quotation is not a link the team maintains.
 
@@ -14403,7 +14544,7 @@ def strip_quoted_evidence(rel: str, text: str) -> str:
     line-based match left every continuation line authored, which put a bare URL from
     a quoted ``FIDELITY:`` paragraph back into the check at each merge (T-0061).
     """
-    if not rel.endswith("Archive.md"):
+    if not is_archive_record_path(rel):
         return text
     kept, quoting = [], False
     for line in text.split("\n"):
@@ -15376,7 +15517,7 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
             f"# archive: entry written, but {base} is not checked out here, so it "
             "stays uncommitted until a merge or a rebase lands it"
         )
-    owned = merge_record_paths()
+    owned = _merge_owned_paths(repo, t["id"])
     dirty = [rel for rel in owned if rel in _uncommitted_paths(repo)]
     if not dirty:
         return "# archive: entry already committed on the base"
@@ -18115,6 +18256,12 @@ def render_board_at_merge(root: Path, repo: Path, pr: dict) -> str:
 
 
 UNREADABLE_SCAN = "unreadable: "
+OFFLINE_SCAN = "offline: "
+OFF_VALUES = ("0", "off", "no", "false")
+
+
+def _is_offline() -> bool:
+    return (os.environ.get("TEAMWORK_OFFLINE") or "auto").strip().lower() in OFF_VALUES
 
 
 def _scan_remote(project: Path) -> tuple[str, str]:
@@ -18153,7 +18300,11 @@ def _scan_alerts(project: Path, limit: int, full: bool) -> tuple[list, str]:
     produced them, so the report can carry an evidence line instead of a claim.
     A host without a scanner is not an error: it returns ``([], "<why>")`` and the
     caller prints the degraded mode rather than pretending there are zero alerts.
+    ``TEAMWORK_OFFLINE`` set to an off value skips the API call entirely with an
+    explicit offline provenance, never a false "zero alerts" claim.
     """
+    if _is_offline():
+        return [], OFFLINE_SCAN + "skipped - TEAMWORK_OFFLINE is set, no gh api call"
     owner, repo = _scan_remote(project)
     if not owner:
         return [], UNREADABLE_SCAN + "no origin remote here"
@@ -18196,6 +18347,10 @@ def cmd_code_scanning(args) -> int:
     project = project_of(root)
     alerts, provenance = _scan_alerts(project, args.limit, args.full)
     print(f"# code scanning ({provenance})")
+    if provenance.startswith(OFFLINE_SCAN):
+        print(f"- skipped: {provenance}")
+        print("# the release gate is UNVERIFIED; rerun without TEAMWORK_OFFLINE")
+        return 2
     if provenance.startswith(UNREADABLE_SCAN):
         print(f"- cannot verify: {provenance}")
         print("# the release gate is UNVERIFIED for this revision; fix the read first")
