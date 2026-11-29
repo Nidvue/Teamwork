@@ -1234,4 +1234,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 9ae5cc06
 - reviewer evidence: packet@9ae5cc06: fast, self_check passed, pr P-0067, 1 file (docs/Team/Project.md); git show --stat 9ae5cc06 -> 1 file changed, 24 insertions; diff: Brief (M39 merge/pr family) moves only pr/merge family to commands/merge.py, non-goal 'no merge-policy change', Reviewer-only merge unchanged, cites Architecture §22 (frozen one-family-per-PR pattern) -> conformant; criteria list | grep AC-M39 -> 4 records (AC-M39-1..4); task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 files, 571 links)
 - findings history: 
-- branch / merge: ceo/t-0033-m39-intake-merge-family-extraction-brief / pending
+- branch / merge: ceo/t-0033-m39-intake-merge-family-extraction-brief / 13dd407d
