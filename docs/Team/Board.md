@@ -103,6 +103,7 @@ under two roles is two tasks.
 | ceo | T-0017 | - | done | - | - |
 | ceo | T-0018 | m32 | done | P-0025 | 14e11339 |
 | ceo | T-0019 | audit | done | P-0036 | 4547b16f |
+| ceo | T-0020 | m33 | done | P-0037 | 81c7fec3 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -119,8 +120,11 @@ under two roles is two tasks.
 | developer | T-0014 | engine | done | P-0029 | d01692c3 |
 | developer | T-0015 | consistency | done | P-0032 | 04fb9992 |
 | developer | T-0016 | portability | done | P-0035 | 8d734e14 |
+| developer | T-0017 | - | todo | - | - |
+| developer | T-0018 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
+| release-engineer | T-0003 | - | todo | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -129,6 +133,7 @@ under two roles is two tasks.
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
 | tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
+| tester | T-0002 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -146,6 +151,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0017 · Disable autostar in unit-test fixtures | P0 | todo | - |
+| developer | T-0018 · Mark traceability matrix test slow, rule on archive test | P0 | todo | - |
+| release-engineer | T-0003 · Enable xdist in test-fast and test-scope | P0 | todo | - |
+| tester | T-0002 · M33 certification and CI | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
