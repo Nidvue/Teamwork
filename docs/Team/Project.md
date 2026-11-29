@@ -256,6 +256,30 @@ already freezes `<family>.py` extraction, so this milestone only moves the
 | 9 | Unknowns and assumptions | `_review_tree_lines` stays in engine.py and is imported (owner: developer). |
 | 10 | Evidence plan | Focused review tests, full suite, CI, CEO gate battery. |
 
+## Brief (M37 - engine split, audit family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `audit` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `audit` command family lives in `src/teamwork/commands/audit.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/audit.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M37-1 moved and re-exported; AC-M37-2 audit output parity; AC-M37-3 no import cycle; AC-M37-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Audit helper sections outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused audit tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
