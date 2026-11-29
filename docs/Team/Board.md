@@ -134,7 +134,7 @@ under two roles is two tasks.
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
 | tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
-| tester | T-0002 | - | todo | - | - |
+| tester | T-0002 | m33 | done | P-0042 | d2a7bedc |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -152,7 +152,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| tester | T-0002 · M33 certification and CI | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
