@@ -1092,3 +1092,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet + git show --stat @d4a89db0 -> 2 files: new tests/integration/test_m36_review_family.py (137 lines) + one-line ci.yml registration in integration-m-z-rest shard only; CEO closed-lane authorization @ledger #1552. Four tests verified: re-export identity (cmd_review/_review_queue is extracted), parser freeze of exactly 22 flags + (agent,handle) positions, real CLI queue/packet structural assertions with no traceback, criteria count 21 skipped only when Criteria.md absent. No key-shaped constants, no weakened/unconditional skip, no other shard changed. Targeted pytest @d4a89db0 -> 3 passed 1 skipped in 2.50s; full suite @d4a89db0 -> 3518 passed 13 skipped in 76.47s; privacy_scan.py --tree --allow .github/privacy-allow.txt @d4a89db0 -> 0 findings; mypy src/teamwork @d4a89db0 -> Success no issues in 40 files; ruff check . @d4a89db0 -> All checks passed; teamwork.py links @d4a89db0 -> issues: 0. Self-check bound totals match observation.
 - findings history: 
 - branch / merge: tester/t-0006-m36-review-cli-parity-certification / 4e83f939
+
+## T-0028 · M36 close: export and land the audit manifest  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is the pushed M36 head and dirty is false. | test: python3 -c 'json.load(AuditManifest.json)' @c424e43a -> dirty False, head a0ec9d7e, records 1588; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-03d0391fc002 @c424e43a48f0 (9 checks, 0 failed)
+- author evidence: commit c424e43a
+- reviewer evidence: git show --stat c424e43a -> only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, 28+/28-); git show c424e43a:docs/Team/AuditManifest.json -> git.dirty=false, git.head=a0ec9d7e9b5d8b0ecd84b11b93d2faa0aa1506b6, ledger.records=1588, checkpoint_n=1588, verified=true, problems=[]; git merge-base --is-ancestor a0ec9d7e c424e43a -> exit 0 (ancestor); sed -n 1588p .pi/Teamwork/Teams/Teamwork/Ledger.jsonl -> n=1588 action=ledger.export hash=aa4f3f6a73e7d95207eccaa5da777da197f6c31c73fee0c1b0443635d033a787 matches manifest ledger.head; python3 scripts/teamwork.py ledger verify -> records 1593, chain intact, every digest matches; python3 scripts/teamwork.py links -> issues: 0, 118 markdown/571 internal links; python3 scripts/teamwork.py review --queue -> 1 deliverable, only ceo T-0028 / PR P-0057
+- findings history: 
+- branch / merge: ceo/t-0028-m36-close-export-and-land-the-audit-mani / pending
