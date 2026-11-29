@@ -1105,3 +1105,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat c424e43a -> only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, 28+/28-); git show c424e43a:docs/Team/AuditManifest.json -> git.dirty=false, git.head=a0ec9d7e9b5d8b0ecd84b11b93d2faa0aa1506b6, ledger.records=1588, checkpoint_n=1588, verified=true, problems=[]; git merge-base --is-ancestor a0ec9d7e c424e43a -> exit 0 (ancestor); sed -n 1588p .pi/Teamwork/Teams/Teamwork/Ledger.jsonl -> n=1588 action=ledger.export hash=aa4f3f6a73e7d95207eccaa5da777da197f6c31c73fee0c1b0443635d033a787 matches manifest ledger.head; python3 scripts/teamwork.py ledger verify -> records 1593, chain intact, every digest matches; python3 scripts/teamwork.py links -> issues: 0, 118 markdown/571 internal links; python3 scripts/teamwork.py review --queue -> 1 deliverable, only ceo T-0028 / PR P-0057
 - findings history: 
 - branch / merge: ceo/t-0028-m36-close-export-and-land-the-audit-mani / d7d3c662
+
+## T-0029 · M37 intake: audit-family extraction brief  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m37
+- self-check: [pass] The brief moves only the audit command against the frozen section 22 pattern. | test: criteria list | grep -c AC-M37- -> 4; task check -> 0 problems; links -> 0 issues | preflight: PF-6c81ed7812ce @7016549d6a33 (9 checks, 0 failed)
+- author evidence: commit 7016549d
+- reviewer evidence: git show --stat @7016549d -> 1 file changed (docs/Team/Project.md, +24); criteria list | grep -c AC-M37 @7016549d -> 4 (AC-M37-1..4); task check @7016549d -> 0 problems in 7 role queue(s); links @7016549d -> 0 issues (118 files, 571 links); brief moves only the audit family against frozen Architecture §22 (one family per PR, byte-identical CLI, non-goal: no other family) - all gates run in a worktree at 7016549d
+- findings history: 
+- branch / merge: ceo/t-0029-m37-intake-audit-family-extraction-brief / pending
