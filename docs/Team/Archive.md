@@ -1066,3 +1066,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet ceo/T-0027 @863dfb23: fast profile, 1 prose file, selfcheck passed, PR P-0054; git show --stat 863dfb23 -> 1 file changed (docs/Team/Project.md), 25 insertions; prompt show -> P-0015 verbatim '@tw finish the rest' -> P1/P2 active, boundaries autostar kept/AGPL/stdlib-only/no publish/no history rewrite/no tag/no gate weakened; knowledge show K-0033 -> P1/P2 ACTIVE, boundaries unchanged (autostar kept, AGPL, stdlib-only core with optional extras, no publish/rewrite); Project.md M36 brief added -> review family only moves to src/teamwork/commands/review.py with engine re-exports + parity tests, non-goals exclude other families/interface change/gate change/new command, constraints parser unchanged/two-stage gate/Reviewer-only merge; Architecture.md section 22 -> one family per PR, build_parser stays, byte-for-byte engine re-export, late import at bottom, no command/flag/output/schema change (pattern already frozen); criteria list | grep AC-M36 -> 4 records AC-M36-1..4; task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 md, 571 internal links); additive diff introduces no markdown links so link result is identical on the reviewed tree
 - findings history: 
 - branch / merge: ceo/t-0027-m36-intake-review-family-extraction-brie / 54a2e0d9
+
+## T-0022 · Extract review command family from engine.py  (developer)
+- date: 2026-11-29
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] The 863-line block is byte-identical to the original apart from two trailing blank lines; helpers are imported not duplicated; engine.py re-exports the family at the bottom after helpers are defined. Parser registration, flags, strings and schemas are unchanged. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @2c81a780 -> 2986 passed 8 skipped; import identity -> True; selftest 5/5; review --queue -> no crash; .venv/bin/python -m mypy src/teamwork -> Success 40 files; links -> 0 issues | preflight: PF-3a2e0f348b43 @2c81a7807d65 (10 checks, 0 failed)
+- author evidence: commit 2c81a780
+- reviewer evidence: git show --stat 2c81a780 -> 2 files; review --packet -> P0/review selfcheck=passed P-0055; moved block byte-identical to git show HEAD~1:engine.py 15275-16137 apart from 2 trailing blank lines (37719 bytes equal); helpers imported not duplicated (_review_tree_lines # noqa:F401, not defined); engine re-exports 22 symbols at bottom; cmd_review identity engine is commands.review -> True; build_parser diff HEAD~1..HEAD -> identical; engine diff only 2 hunks (remove 863-line block + add 24-line re-export) -> no other family moved; pytest tests/unit -n auto --dist worksteal @2c81a780 -> 2986 passed 8 skipped; mypy src/teamwork -> Success 40 files; ruff check . -> All checks passed; selftest -> 5/5; review --queue -> no crash; links -> 0 issues
+- findings history: 
+- branch / merge: developer/t-0022-extract-review-command-family-from-engin / pending
