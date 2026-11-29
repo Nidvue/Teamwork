@@ -3263,3 +3263,46 @@ the design; repeated injection is its cost, and a long session pays it in contex
 - The team mailbox is unchanged; the bus is additive.
 - A refused `take` and a refused `write` to a held path both name the holder.
 - No daemon, no socket, no cross-machine transport, no change to the team tree.
+
+## 19. P0 compliance interfaces (frozen for M32)
+
+Owner: Architect. All four contracts below are frozen before any M32 lane starts;
+a lane that changes one re-opens the interface and returns to the Architect.
+
+### 19.1 Archive shards
+
+- Entries move unchanged into `docs/Team/Archive/<YYYY-MM>-<n>.md`.
+- A segment rolls at 512 KiB or 200 entries, whichever comes first.
+- `docs/Team/Archive.md` keeps the header, the rules and an index keyed by
+  `(record id, month, segment)`; it is never deleted.
+- `merge_record_paths` resolves the segment that holds the merged task's entry.
+- The three path-keyed readers move in the same change as the entries:
+  `strip_quoted_evidence`, the path list in `scripts/privacy_scan.py`, and
+  `HISTORICAL_RECORDS` in `tests/unit/test_skill_contracts.py`.
+- Source: `docs/Team/Decisions.md` D-20261102-Architect-ADR.
+
+### 19.2 Task evidence shards
+
+- Closed evidence lives in `Roles/<Role>/TaskArchive.md`, sharded by the same
+  512 KiB roll; `TaskQueue.md` holds only live work.
+- `task archive <role>` keeps every id resolvable across shards.
+
+### 19.3 Repo-level config
+
+- `IDENTITY_DOMAIN` and `SCAN_ROUTE` load from `teamwork.config.json` at the
+  repository root, with keys `identity_domain` and `scan_route`.
+- `TEAMWORK_IDENTITY_DOMAIN` remains the environment override and wins.
+- A repo that declares no own route keeps the shipped defaults; the generic
+  engine carries no Nidvue-specific domain or path.
+
+### 19.4 Offline switch
+
+- `TEAMWORK_OFFLINE` is additive to `TEAMWORK_STAR_ONCE`: when set to an off
+  value, autostar and code-scanning API calls are skipped.
+- The default remains `auto`; AC-STAR-3/4/5 stay verified and unchanged.
+
+### 19.5 Gates
+
+- `mypy src/teamwork` is a required CI check: `continue-on-error` is removed.
+- `check_release_consistency.py` reports one SPDX id across CITATION.cff, NOTICE,
+  pyproject.toml, npm `package.json`, README and LICENSE, and fails on a mismatch.

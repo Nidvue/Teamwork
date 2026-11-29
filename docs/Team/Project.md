@@ -130,6 +130,32 @@ accordingly; T-0023's plugin was redirected before merge.
 | 9 | Unknowns and assumptions | Local plugin types are v1.18.28 while the CLI is v2.3.0 (owner: ceo); the exact v2 authoring signature must be proved by a minimal plugin before it is shipped. <!-- release-consistency: illustrative --> |
 | 10 | Evidence plan | Plugin load/render probe, focused and full pytest, `ui status` host matrix, links/lint and release consistency provide the evidence. |
 
+## Brief (M32 - P0 enterprise compliance)
+
+Intake records P-0008 (verbatim prompt, two research rounds) and P-0009 (final
+scoped prompt) are in the team tree. Q-0001 was answered with option 1: P0 only.
+The full verbatim prompt is kept in `.pi/Teamwork/Teams/Teamwork/Prompt.md`
+(P-0008); the one-line original below is the same text the brief decomposes.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw 按照以下的计划和方案对当前项目进行修改：… P0（立即可做 / 扫清企业红线）…` (full text: P-0008; exact scope: P-0009)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The four P0 deliverables ship with blocking gates and all existing verified criteria still green at the merged revision. |
+| 2 | User and job | The owner wants enterprise red lines cleared without breaking the shipped tool; good = mypy and SPDX actually block, the generic engine carries no self-repo hardcoding, and the two growing records are sharded without losing evidence. |
+| 3 | Deliverables | `.github/workflows/ci.yml` blocking typecheck; SPDX consistency rule in `scripts/check_release_consistency.py`; repo-level config for identity domain and `SCAN_ROUTE`; `docs/Team/Archive/<YYYY-MM>-<n>.md` shards + keyed index in `docs/Team/Archive.md`; role `TaskArchive.md` shards; `TEAMWORK_OFFLINE` opt-out additive to `TEAMWORK_STAR_ONCE`; tests and docs for each. |
+| 4 | Acceptance criteria | AC-P0-1 mypy blocks; AC-P0-2 one SPDX id across six surfaces; AC-P0-3 generic engine has no self-repo domain/route; AC-P0-4 archive sharded with every entry resolvable by (id, month, segment); AC-P0-5 task evidence sharded with all ids preserved; AC-P0-6 offline switch suppresses external calls without changing default; AC-P0-7 all layers + full battery + CI green; AC-P0-8 loop STOP, audit/links/ledger clean, main synced. |
+| 5 | Non-goals | No engine.py split, no SQLite/MCP, no capability tokens, no sandbox, no license change, no Postgres/Redis, no autostar deletion, no AC-STAR rewrite, no history rewrite, no external publish. |
+| 6 | Constraints and invariants | stdlib-only runtime; Python >= 3.11; two-stage gate; Reviewer-only merge; one task one worktree; no gate weakened or deleted; no secret; the archive remains Git-auditable Source of Truth. |
+| 7 | Interfaces to freeze | ADR D-20261102-Architect-ADR: shards at `docs/Team/Archive/<YYYY-MM>-<n>.md`, rolled at 512 KiB or 200 entries, index keyed by (id, month, segment), `merge_record_paths` resolves the segment, and the three path-keyed readers (`strip_quoted_evidence`, `privacy_scan` path list, `HISTORICAL_RECORDS`) move with it. Frozen by Architect before any lane starts. |
+| 8 | Lanes | A: CI typecheck (`ci.yml`, workflow test); B: SPDX gate (`check_release_consistency.py`, gate test); C: config externalisation (`config.py`, repo config, config test); D: archive sharding engine + migration + path-keyed readers; E: TaskQueue/TaskArchive sharding; F: offline switch. Tester owns integration; two Reviewers own verdicts. Interfaces from lane D are frozen by Architect first. |
+| 9 | Unknowns and assumptions | Month attribution for entries without a date is assumed derivable from the enclosing merge record (owner: architect; settled by the ADR probe); `TaskArchive.md` follows the same 512 KiB roll as the archive (owner: architect); `TEAMWORK_OFFLINE` also gates code-scanning API calls, not only star (owner: ceo; settled by an additive-env test). |
+| 10 | Evidence plan | Developer runs focused unit layers; Tester runs integration + full battery and certifies CI on the pushed SHA; Reviewer verdicts each deliverable with `--credit`; CEO reads `criteria`, `tests plan`, `coordination --strict`, `audit`, `links`, `ledger verify`, `loop` at the merged head. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
