@@ -114,7 +114,7 @@ under two roles is two tasks.
 | developer | T-0012 | spdx | done | P-0027 | 90835f14 |
 | developer | T-0013 | - | doing | - | - |
 | developer | T-0014 | - | doing | - | - |
-| release-engineer | T-0001 | ci | review | P-0026 | - |
+| release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -143,7 +143,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | architect | T-0001 · Archive shards: migrate entries and non-engine readers | P0 | doing | - |
 | developer | T-0013 · Externalise identity domain and SCAN_ROUTE | P0 | doing | - |
 | developer | T-0014 · Engine P0: offline switch, task shards, archive readers | P0 | doing | - |
-| release-engineer | T-0001 · Make mypy a blocking CI gate | P0 | review | - |
 | tester | T-0001 · M32 integration and gate certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
