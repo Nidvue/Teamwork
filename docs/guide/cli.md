@@ -284,6 +284,27 @@ has: the record keeps its text, but the drifted evidence is named instead of
 reading as verified. `load` shows the role's memory; these commands decide what
 belongs in it.
 
+### `index`
+
+```text
+teamwork index rebuild
+teamwork index query TEXT [--scope URI]
+teamwork index status
+```
+
+A disposable, stdlib-only SQLite FTS5 index over the same `ctx://` corpus as
+`context find`. The Markdown and JSONL records stay the Source of Truth: deleting
+`Runtime/search.sqlite` and rebuilding restores the same answers, and no source
+file is rewritten. `PRAGMA journal_mode=WAL` and BM25 ranking are the defaults.
+When the interpreter has no FTS5, `rebuild` is refused and `query` exits non-zero
+with a clear message; the file-scan `context find` keeps working.
+
+| Command | What it does |
+|---|---|
+| `rebuild` | Reads memory, lessons, knowledge, docs and task records, then replaces `<Team>/Runtime/search.sqlite` atomically. |
+| `query` | Prints the same `(score, uri, type, L0)` rows as `context find`; `--scope` limits the search to one `ctx://` subtree. |
+| `status` | Reports index presence, document count and last build time without modifying anything. |
+
 ## Tasks, board and scheduling
 
 ### `task`

@@ -65,7 +65,7 @@ except ImportError:  # pragma: no cover
     from version import __version__ as VERSION  # type: ignore
 
 
-from . import autostar, ctxepoch, grades, memorypack, memverify, transcripts, wiki
+from . import autostar, ctxepoch, grades, memorypack, memverify, searchindex, transcripts, wiki
 from .attention import (
     ATTENTION_KINDS,
     STAGE_ORDER,
@@ -5834,6 +5834,46 @@ def cmd_context(args) -> int:
             f"--evidence {_context_quote(evidence)} "
             f"--task {tid}"
         )
+    return 0
+
+
+def cmd_index(args) -> int:
+    root = project_root(args)
+    verb = args.index_cmd
+    if verb == "rebuild":
+        try:
+            result = searchindex.rebuild(root)
+        except searchindex.FTS5Unavailable as exc:
+            die(str(exc), 2)
+        print(
+            f"- index: {result['path']}\n"
+            f"- documents: {result['documents']}\n"
+            f"- built: {result['built']}"
+        )
+        return 0
+    if verb == "query":
+        try:
+            hits = searchindex.query(root, args.text, scope=args.scope)
+        except searchindex.FTS5Unavailable as exc:
+            die(str(exc), 2)
+        except searchindex.IndexMissing as exc:
+            die(str(exc), 2)
+        except ValueError as exc:
+            die(str(exc), 2)
+        if not hits:
+            print(f'# no context node matched "{args.text}"')
+            return 0
+        for hit in hits:
+            print(f"- {hit['score']} {hit['uri']} [{hit['type']}] {hit['l0']}")
+        return 0
+
+    result = searchindex.status(root)
+    print(
+        f"- index: {result['path']}\n"
+        f"- state: {'present' if result['exists'] else 'missing'}\n"
+        f"- documents: {result['documents']}\n"
+        f"- built: {result['built'] or '-'}"
+    )
     return 0
 
 
@@ -21888,6 +21928,21 @@ def _parsers_governance(sub, common) -> None:
     )
     s.add_argument("task_id", metavar="T_ID")
     s.set_defaults(func=cmd_context)
+
+    s = sub.add_parser("index", parents=[common], help="disposable SQLite FTS5 retrieval index")
+    isub = s.add_subparsers(dest="index_cmd", required=True)
+    s = isub.add_parser("rebuild", parents=[common], help="rebuild the index from the records")
+    s.set_defaults(func=cmd_index)
+    s = isub.add_parser("query", parents=[common], help="search the index with BM25 ranking")
+    s.add_argument("text", metavar="TEXT")
+    s.add_argument(
+        "--scope", default=CONTEXT_ROOT, metavar="URI", help="limit hits to one ctx:// subtree"
+    )
+    s.set_defaults(func=cmd_index)
+    s = isub.add_parser(
+        "status", parents=[common], help="report index presence, count and build time"
+    )
+    s.set_defaults(func=cmd_index)
 
     s = sub.add_parser(
         "skill", parents=[common], help="create/share a reusable team skill with same-role peers"

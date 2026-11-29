@@ -67,6 +67,7 @@ Teamwork/
 │   ├── messages.py           # the agent mailbox: priority queue, take/done, preemption
 │   ├── names.py              # names, roles, commit identities
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
+│   ├── searchindex.py        # disposable SQLite FTS5 index over the team records (M34)
 │   ├── resources.py          # locate the skill bundle (checkout or wheel)
 │   ├── sparse.py             # the sparse read gate: bounded, source-anchored evidence packs
 │   ├── portable.py           # OS portability seam
