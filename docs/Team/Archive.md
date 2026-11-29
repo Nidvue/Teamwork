@@ -949,3 +949,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet+git show @2ac3d7d8 -> 5 files; searchindex.py stdlib-only (datetime/os/re/sqlite3/tempfile/pathlib), WAL, FTS5 BM25, atomic os.replace, records read-only; index path project/.pi/Teamwork/Teams/<Team>/Runtime/search.sqlite; CLI index rebuild/query/status registered, context find unchanged, docs/guide/cli.md documents all three; Architecture.md +1 module row only, section 21 unchanged; pytest -q tests/unit -n auto --dist worksteal @2ac3d7d8 -> 2982 passed 8 skipped; mypy src/teamwork -> Success 37 files; ruff check . -> All checks passed; teamwork links -> 0 issues; independent tmp fixture build->delete->rebuild->query -> digest sha256 6f18db1ed582cc97e952f48156b8140255afc6144d02cc8a50946dd58a8e3288 identical before/after, records unchanged; FTS5-absent CLI exits non-zero with clear message and file-scan context find still works
 - findings history: 
 - branch / merge: developer/t-0019-implement-stdlib-sqlite-fts5-retrieval-i / 0ae9ff29
+
+## T-0020 · Make FTS5 query substring-equivalent to file scan  (developer)
+- date: 2026-11-29
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: retrieval
+- self-check: [pass] Switched FTS5 to the sqlite trigram tokenizer so substring terms match, and delegated tokens shorter than three characters to the frozen file-scan path rather than returning wrong results. WAL, BM25, rebuild determinism and the CLI surface are unchanged; no existing test was weakened. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit/test_searchindex.py -n auto --dist worksteal @79724340 -> 10 passed; 21-term equivalence probe -> 21 passed; direct query('tree') -> 10 hits including worktree; .venv/bin/python -m mypy src/teamwork -> Success 37 files; links -> 0 issues | preflight: PF-9175f86db586 @79724340b3fd (9 checks, 0 failed)
+- author evidence: commit 79724340
+- reviewer evidence: review --packet @79724340: 2 files, self_check passed, no credits; git show --stat 79724340 -> src/teamwork/searchindex.py + tests/unit/test_searchindex.py, 2 files (+137/-10; tests 87+/0-, 6 existing tests kept, 4 added), no gate/CLI/Architecture change; source diff: SCHEMA tokenize='trigram', WAL + bm25() retained, os.replace rebuild intact, _needs_file_scan delegates any <3-char token to engine._context_score file-scan, missing trigram -> FTS5Unavailable naming trigram; gates in worktree: PYTHONPATH=<wt>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit/test_searchindex.py -n auto --dist worksteal -> 10 passed; mypy src/teamwork -> Success 37 files; ruff check . -> All checks passed; teamwork.py links -> # issues: 0. Scratch fixture /tmp/opencode/t0020-isolated-{base,fixed}: base index query tree -> no match while context find tree -> K-0001 via worktree:; fixed index query tree -> same 2 hits as file scan; short term 'go' -> indexed == scanned; source hashes unchanged across rebuild; schema has trigram + journal_mode=wal; simulated missing trigram -> FTS5Unavailable with clear message, file-scan nodes 35. Worktree clean.
+- findings history: 
+- branch / merge: developer/t-0020-make-fts5-query-substring-equivalent-to / pending
