@@ -248,7 +248,12 @@ def _spawn(command: list[str], out, err, env: dict | None = None, stdin=None) ->
 
 
 def _kill_tree(process: subprocess.Popen) -> None:
-    """End the leader and everything it started, then reap it."""
+    """End the leader and everything it started, then reap it.
+
+    POSIX names are looked up dynamically: ``os.killpg``, ``os.getpgid`` and
+    ``signal.SIGKILL`` are absent from the Windows stubs, so a direct reference
+    fails ``mypy --platform win32`` even behind an ``os.name`` check.
+    """
     if os.name == "nt":
         try:
             subprocess.run(
@@ -260,10 +265,14 @@ def _kill_tree(process: subprocess.Popen) -> None:
         except subprocess.TimeoutExpired:
             pass
     else:
-        try:
-            os.killpg(os.getpgid(process.pid), signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
+        killpg = getattr(os, "killpg", None)
+        getpgid = getattr(os, "getpgid", None)
+        sigkill = getattr(signal, "SIGKILL", None)
+        if killpg is not None and getpgid is not None and sigkill is not None:
+            try:
+                killpg(getpgid(process.pid), sigkill)
+            except (ProcessLookupError, PermissionError):
+                pass
     try:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired:
