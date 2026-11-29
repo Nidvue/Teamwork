@@ -1169,4 +1169,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit aa7ec5ad
 - reviewer evidence: packet: 1 file docs/Team/Project.md, 24 insertions, status=review/self_check=passed/PR=P-0062; git show --stat aa7ec5ad -> docs/Team/Project.md | 24 +++ (1 file); diff adds M38 brief moving only the memory command family, consistent with Architecture §22 frozen pattern (one family/PR, byte-identical CLI, engine re-exports, no CLI/gate change); criteria list | grep AC-M38 -> 4 records (AC-M38-1..4); task check -> 0 problems in 7 role queues (exit 0); links in branch worktree aa7ec5ad -> 0 issues (118 md files, 571 links)
 - findings history: 
-- branch / merge: ceo/t-0031-m38-intake-memory-family-extraction-brie / pending
+- branch / merge: ceo/t-0031-m38-intake-memory-family-extraction-brie / b02d2713
