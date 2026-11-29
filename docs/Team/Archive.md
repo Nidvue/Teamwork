@@ -884,3 +884,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 26fed94c -> 1 file changed, 16 insertions(+), 0 deletions, only docs/Team/Decisions.md; git show 26fed94c:docs/Team/Decisions.md -> D-20261129-CEO-2 status accepted: rejects rev-list set, seven runs 23.67/3.92/22.59/15.85/9.29/4.04/3.19 s plus CEO 3.96 s, cold-cache ~16.5 s caveat, options considered named, falsifier warmed-cache >10 s, no coverage removed; python3 scripts/teamwork.py links @26fed94c worktree -> 0 issues; decision list resolves the main checkout so a branch-only decision is not listed pre-merge, committed status line reads accepted
 - findings history: 
 - branch / merge: ceo/t-0021-land-m33-archive-optimization-decision / pending
+
+## T-0003 · Enable xdist in test-fast and test-scope  (release-engineer)
+- date: 2026-11-29
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer
+- task / issue: -
+- area: build
+- self-check: [pass] Both targets now pass -n auto --dist worksteal with the -m not slow filter unchanged. The earlier test-scope flake was autostar writing AutoStar.json into the test workspace; it disappeared after rebasing onto the conftest fix. Measured after the rebase: 29.230 s against the 232.912 s serial baseline, same suite green. | test: TIMEFORMAT=AFTER_SECONDS; make test-fast PYTHON=<base venv> @495738e6 -> 29.230 s, 2915 passed 8 skipped; make test-scope PYTHON=<base venv> @495738e6 -> 2915 passed 8 skipped; make ci-fast -> green; links -> 0 issues | preflight: PF-bf3d5aa5b13f @495738e6c604 (10 checks, 0 failed)
+- author evidence: commit 465b5a10
+- reviewer evidence: review --packet @495738e6: 1 file Makefile, 2+/2-. git show --stat @495738e6 -> one file, Makefile. Diff @495738e6: test-fast and the code=true branch of test-scope both now '$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow"'; -m filter, scope probe, prose-skip branch, target names and all other targets byte-identical; git diff --name-only main...495738e6 -> Makefile only (no CI/gate file). make test-fast PYTHON=<base venv> @495738e6 -> 29.35s (AFTER=29.604), 2915 passed 8 skipped, green vs 232.912s serial baseline @c7458c3f (~8x). make test-scope @495738e6 -> green, 2915 passed 8 skipped. teamwork.py links @495738e6 -> # issues: 0. make ci-fast @495738e6 -> identity 0 problems, ruff/format/comments/mypy green, test-scope green, links 0, docs contracts and ledger verify green; ONLY the final audit --no-gates step reports 9 layered-test coverage gaps (build/traceability/m33) which reproduce IDENTICALLY on base main -> pre-existing team-record state, not introduced by this change. -m 'not slow' byte-identical -> no new deselection; 61 pre-existing slow tests deselected; 2915 passed 8 skipped matches.
+- findings history: 
+- branch / merge: releaseengineer/t-0003-enable-xdist-in-test-fast-and-test-scope / pending
