@@ -287,6 +287,7 @@ PYPROJECT_LICENCE_CLASSIFIER = re.compile(r'^\s*"(License\s*::[^"]*)"\s*,?\s*$')
 NPM_LICENCE_FIELD = re.compile(r'^\s*"license"\s*:\s*"([^"]+)"')
 README_LICENCE_BULLET = re.compile(r"(?i)^\s*[-*+]\s+(?:\*\*|__)?licen[cs]e(?:\*\*|__)?\b")
 MARKDOWN_LINK = re.compile(r"\[(?P<label>[^\]]*)\]\((?P<target>[^)]*)\)")
+LICENCE_TEXT_PARAGRAPH = re.compile(r"(?i)\bfree software\b[^.]*\bunder the terms of\b")
 
 
 class InputError(RuntimeError):
@@ -1975,12 +1976,38 @@ def _readme_claims(rel: str, lines: Sequence[str]) -> list[LicenceClaim]:
     return claims
 
 
+def _licence_file_claims(rel: str, lines: Sequence[str]) -> list[LicenceClaim]:
+    """The grant in the LICENSE text, read from the licence's own notice template.
+
+    The full file restates the family and its version many times - the preamble
+    names version 3 without an "or later", the "new versions" section names
+    later versions without a version number - so joining the whole file would
+    mix statements that belong to different clauses. Only the paragraph that
+    grants the software "under the terms of" a named licence is read, and the
+    normaliser turns that one statement into the SPDX-shaped id. A LICENSE that
+    states no readable grant is an input error, never a silent skip of a file
+    that exists.
+    """
+    start = 0
+    for number, line in enumerate([*lines, ""], 1):
+        if line.strip():
+            continue
+        paragraph = " ".join(lines[start : number - 1]).strip()
+        if LICENCE_TEXT_PARAGRAPH.search(paragraph):
+            claim = _licence_grant(paragraph)
+            if claim is not None:
+                return [LicenceClaim(rel, start + 1, claim)]
+        start = number
+    raise InputError(f"{rel}: no licence grant sentence")
+
+
 LICENCE_READERS = (
     ("CITATION.cff", _citation_claims),
     ("pyproject.toml", _pyproject_claims),
     ("scripts/build_pi_package.py", _npm_metadata_claims),
     ("NOTICE", _notice_claims),
     ("README.md", _readme_claims),
+    ("LICENSE", _licence_file_claims),
 )
 
 
@@ -1992,9 +2019,10 @@ def rule_r10_licence_grant(repo_root: Path) -> RuleResult:
     different grants. The rule reads each surface that carries a statement -
     CITATION's ``license:``, pyproject's inline id and its classifiers, the
     ``license`` field of the package.json the pi build writes, NOTICE's grant
-    sentence and the README's licence bullet (its link and its prose as two
-    statements) - and reports every surface whose grant differs from the most
-    common one, naming the file, both values and the line of each.
+    sentence, the README's licence bullet (its link and its prose as two
+    statements) and the grant paragraph in the LICENSE text - and reports every
+    surface whose grant differs from the most common one, naming the file, both
+    values and the line of each.
 
     A surface that states nothing is not compared: a fixture without a NOTICE
     proves nothing about NOTICE. With fewer than two surfaces there is nothing

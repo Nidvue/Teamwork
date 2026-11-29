@@ -2245,7 +2245,7 @@ def test_r10_this_repository_states_one_licence_grant():
 
     assert result.status == "ok", result
     assert "AGPL-3.0-or-later" in result.detail, result.detail
-    assert "5 licence surface(s)" in result.detail, result.detail
+    assert "6 licence surface(s)" in result.detail, result.detail
 
 
 def test_r10_the_pyproject_classifier_is_read_not_only_its_licence_key(tmp_path):
@@ -2481,3 +2481,40 @@ def test_a_detached_single_parent_checkout_is_still_evaluated(tmp_path: Path) ->
 
     assert result.status == "DRIFT", result
     assert "is not greater than tag v1.0.0" in " ".join(result.findings), result.findings
+
+
+def test_r10_this_repository_reports_six_agreeing_surfaces_including_licence():
+    """AC-P0-2: the LICENSE text is the sixth surface, not a file the gate ignores."""
+    result = crc.rule_r10_licence_grant(REPO_ROOT)
+
+    assert result.status == "ok", result
+    assert "6 licence surface(s) agree on AGPL-3.0-or-later" in result.detail, result.detail
+    claims = [
+        claim
+        for rel, reader in crc.LICENCE_READERS
+        for claim in reader(rel, (REPO_ROOT / rel).read_text(encoding="utf-8").splitlines())
+    ]
+    licence_claims = [claim for claim in claims if claim.file == "LICENSE"]
+    assert len(licence_claims) == 1, claims
+    assert licence_claims[0].value == GRANT, licence_claims
+
+
+def test_r10_a_drifted_licence_file_is_drift_naming_the_file_and_both_values(tmp_path):
+    """A LICENSE granting -only disagrees with the other five surfaces."""
+    root = licence_tree(tmp_path / "repo")
+    clause = re.compile(
+        r"either version 3 of the License, or\s*\(at your option\) any later version\."
+    )
+    text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+    drifted, count = clause.subn("version 3 of the License only.", text)
+    assert count == 1
+    write(root, {"LICENSE": drifted})
+
+    result = crc.rule_r10_licence_grant(root)
+
+    assert result.status == "DRIFT", result
+    assert len(result.findings) == 1, result.findings
+    finding = result.findings[0]
+    assert finding.startswith("LICENSE:"), finding
+    assert ONLY in finding, finding
+    assert GRANT in finding, finding
