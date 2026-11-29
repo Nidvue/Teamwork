@@ -181,6 +181,31 @@ command shape. M32 is closed before this milestone starts.
 | 9 | Unknowns and assumptions | The 16.5s archive-test measurement is assumed obsolete after M32 sharding; owner Architect, settled by the measured 3.96s module run in P-0011 round 2. The 12.0s traceability test measured 10.31s here; the marker is justified by cost, not by failure. |
 | 10 | Evidence plan | Wall-clock before/after with the same command, focused and full suite runs by their owning layers, CI on the pushed revision, Reviewer verdicts, CEO reads loop/audit/links/ledger. |
 
+## Brief (M34 - SQLite FTS5 retrieval index)
+
+Intake record P-0013 ("finish the rest") activates the P1/P2 roadmap queued in
+K-0033. This milestone delivers the first P1 foundation: a rebuildable local
+full-text index using only the Python standard library.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` (scope resolution: P1+P2 from K-0032/0033)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | recall/knowledge/context searches use a rebuildable SQLite FTS5 index over the existing Git-auditable records. |
+| 2 | User and job | The owner wants enterprise-scale retrieval without a third-party runtime dependency; good = faster search and byte-identical answers to the file-scan path. |
+| 3 | Deliverables | `src/teamwork/searchindex.py`, `teamwork index rebuild|query|status`, `Runtime/search.sqlite`, tests and docs. |
+| 4 | Acceptance criteria | AC-M34-1 stdlib-only sqlite3 + FTS5; AC-M34-2 index rebuildable from Markdown/JSONL with no data loss; AC-M34-3 FTS5 results equal the current scan results on a fixture; AC-M34-4 source files remain the source of truth and all gates stay green. |
+| 5 | Non-goals | No runtime state migration into SQLite yet, no capability tokens, no MCP, no engine split, no license change, no autostar removal. |
+| 6 | Constraints and invariants | stdlib-only; Python >= 3.11; Markdown/JSONL is Source of Truth; SQLite is a disposable materialized index; two-stage gate; Reviewer-only merge. |
+| 7 | Interfaces to freeze | Architecture.md section 21: index location, schema, `rebuild`/`query`/`status` command surface and the equivalence rule. |
+| 8 | Lanes | Developer builds the module and unit tests; Architect freezes the interface; Tester certifies integration and equivalence; Reviewers verdict. |
+| 9 | Unknowns and assumptions | FTS5 availability is assumed in the supported Python builds (owner: architect; settled by a build-time probe with a file-scan fallback). |
+| 10 | Evidence plan | Developer runs unit layer; Tester runs integration and full suite; CEO reads criteria, tests plan, loop, audit, links, ledger. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,

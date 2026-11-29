@@ -3343,3 +3343,33 @@ Owner: Architect. These three contracts are frozen before any M33 lane starts.
   measurement still justifies it; the ruling is a recorded decision, not a prose
   note.
 
+## 21. SQLite FTS5 retrieval index (frozen for M34)
+
+Owner: Architect. Additive only: the Markdown/JSONL records stay the Source of
+Truth and every indexed answer must be reproducible from them.
+
+### 21.1 Location and lifecycle
+
+- The index lives at `.pi/Teamwork/Teams/<Team>/Runtime/search.sqlite`.
+- It is disposable: deleting it and running `teamwork index rebuild` restores it
+  byte-for-byte from the tracked records.
+- `PRAGMA journal_mode=WAL` is enabled; FTS5 with BM25 ranking is the default
+  query mode. `sqlite3` is imported from the standard library only.
+
+### 21.2 Command surface
+
+- `teamwork index rebuild` re-reads memory, lessons, knowledge, docs and task
+  records and replaces the index atomically.
+- `teamwork index query <text> [--scope <uri>]` returns the same `(uri, score)`
+  records as the file-scan `context find` on the same corpus.
+- `teamwork index status` reports index presence, document count and last build
+  time without modifying anything.
+
+### 21.3 Equivalence and fallback
+
+- A query result set must match the file-scan path on the fixture corpus; when
+  they disagree the file-scan path wins and a finding is recorded.
+- If the running interpreter lacks FTS5, `query` exits non-zero with a clear
+  message and `rebuild` is refused; the existing file-scan commands keep working
+  unchanged.
+
