@@ -206,6 +206,31 @@ full-text index using only the Python standard library.
 | 9 | Unknowns and assumptions | FTS5 availability is assumed in the supported Python builds (owner: architect; settled by a build-time probe with a file-scan fallback). |
 | 10 | Evidence plan | Developer runs unit layer; Tester runs integration and full suite; CEO reads criteria, tests plan, loop, audit, links, ledger. |
 
+## Brief (M35 - engine split, task family)
+
+The user chose "continue milestone-by-milestone" (prompt P-0014). ADR
+D-20261102-Architect-ADR freezes one command family per PR. This milestone
+moves the first family, `task`, out of `engine.py` without changing the CLI.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `task` command family lives in `src/teamwork/commands/task.py` with byte-identical CLI behaviour. |
+| 2 | User and job | The owner wants merge conflicts bounded to one module; good = a smaller engine.py and no CLI change. |
+| 3 | Deliverables | `src/teamwork/commands/task.py`, engine re-exports, tests proving command parity. |
+| 4 | Acceptance criteria | AC-M35-1 family moved and re-exported; AC-M35-2 CLI and traceability contracts unchanged; AC-M35-3 no circular import at module import time; AC-M35-4 all prior criteria and gates green. |
+| 5 | Non-goals | No other command family moved, no interface change, no new command, no gate weakened. |
+| 6 | Constraints and invariants | stdlib-only; Python >= 3.11; `build_parser()` unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md section 22: module path, re-export rule, late-import boundary. |
+| 8 | Lanes | Developer extracts the family; Tester proves parity; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers still defined in engine.py are imported, not duplicated (owner: architect). |
+| 10 | Evidence plan | Focused command tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,

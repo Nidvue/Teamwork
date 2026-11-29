@@ -3374,3 +3374,16 @@ Truth and every indexed answer must be reproducible from them.
   message and `rebuild` is refused; the existing file-scan commands keep working
   unchanged.
 
+## 22. Command family extraction (frozen for M35)
+
+- One top-level command family moves per PR into
+  `src/teamwork/commands/<family>.py` (ADR D-20261102-Architect-ADR).
+- `build_parser()` stays in `engine.py`; every moved `cmd_*` function is
+  imported back into `engine.py` so `from teamwork.engine import cmd_task_add`
+  and every existing CLI path keep working byte-for-byte.
+- The new module imports helpers from `engine.py`; `engine.py` imports the
+  family at the bottom of the file, after all helpers are defined. A module
+  import alone must not raise or execute a command.
+- No command name, flag, output string or record schema changes in the PR that
+  moves the family.
+
