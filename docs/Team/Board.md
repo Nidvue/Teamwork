@@ -135,7 +135,7 @@ under two roles is two tasks.
 | developer | T-0020 | retrieval | done | P-0046 | 6bc6bf80 |
 | developer | T-0021 | engine | done | P-0051 | 3513cab8 |
 | developer | T-0022 | engine | done | P-0055 | bbf664f5 |
-| developer | T-0023 | - | doing | - | - |
+| developer | T-0023 | engine | done | P-0059 | 1c1df02b |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -170,7 +170,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0023 · Extract audit command family from engine.py | P0 | doing | - |
 | tester | T-0007 · M37 audit CLI parity certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
