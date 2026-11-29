@@ -35,16 +35,33 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = REPO_ROOT / "docs" / "Team" / "Archive.md"
+ARCHIVE_DIR = ARCHIVE.parent / "Archive"
+SHARD_NAME = re.compile(r"\d{4}-\d{2}-\d+\.md")
 
 MERGE_FIELD = re.compile(r"^- branch / merge: (\S+) / (\S+)$", re.MULTILINE)
 
 PENDING = {"pending", "-"}
 
 
+def shard_files() -> list[Path]:
+    """The segment files the index's entries were moved into verbatim."""
+    return sorted(p for p in ARCHIVE_DIR.glob("*.md") if SHARD_NAME.fullmatch(p.name))
+
+
 def filled_fields() -> list[tuple[str, str]]:
-    """(branch, revision) for every archive entry that claims a merge revision."""
-    text = ARCHIVE.read_text(encoding="utf-8")
-    return [(branch, rev) for branch, rev in MERGE_FIELD.findall(text) if rev not in PENDING]
+    """(branch, revision) for every archive entry that claims a merge revision.
+
+    The index is now a table of contents: its entries live in the shards, so
+    reading only ``Archive.md`` found one field and made this guard vacuous.
+    The field shape and the pending filter are unchanged; only the file set grows.
+    """
+    fields: list[tuple[str, str]] = []
+    for path in (ARCHIVE, *shard_files()):
+        text = path.read_text(encoding="utf-8")
+        fields.extend(
+            (branch, rev) for branch, rev in MERGE_FIELD.findall(text) if rev not in PENDING
+        )
+    return fields
 
 
 def git(*argv: str, root: Path = REPO_ROOT) -> subprocess.CompletedProcess:

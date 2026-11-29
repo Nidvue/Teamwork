@@ -1,5 +1,8 @@
 # Archive shard migration - before/after proof
 
+Owner: Architect.
+Related: the Archive index (Archive.md) and the prior remap report (T-0084-archive-remap.md), named here rather than linked: neither carries an authored back-link to this record, and a one-way markdown edge fails `teamwork links` - the precedent is docs/Team/reports/M26-code-audit.md, which names its peers the same way.
+
 - Source: `docs/Team/Archive.md` at `efe0c397` (sha256
   `87f51371dc16439f0defc7a4f31736dda28f3e44a4dfda67e870aedc213cc4e1`). The
   migration was regenerated after the M32 lanes merged, so the five archive
