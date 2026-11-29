@@ -9562,4 +9562,4 @@ NOTE FOR CEO (not a finding against this deliverable): Memory.md:238 (section 8,
 - author evidence: commit b296f0df
 - reviewer evidence: git show --stat b296f0df -> 2 files changed, 69 insertions(+), 4 deletions(-); PYTHONPATH=<wt>/src .venv/bin/python -m pytest -q tests/unit/test_release_consistency.py @b296f0df -> 115 passed in 1.44s; 3 named tests (six surfaces / injected LICENSE drift / corrected assertion) -> 3 passed; .venv/bin/python scripts/check_release_consistency.py @b296f0df -> R10 ok 6 licence surface(s) agree on AGPL-3.0-or-later, # release consistency: 0 problem(s); .venv/bin/python scripts/check_comments.py -> 288 files, 0 explanatory commentary; ruff check . -> All checks passed!; teamwork.py links -> issues 0; fidelity: _licence_file_claims calls shipped _licence_grant (no hardcoded id), _surface_lines returns None -> SKIP for absent file, only deletions are a docstring rewrite and stale assertion 5->6, no test or gate removed, worktree clean at b296f0df
 - findings history: 
-- branch / merge: developer/t-0012-single-spdx-consistency-gate / pending
+- branch / merge: developer/t-0012-single-spdx-consistency-gate / 90835f14
