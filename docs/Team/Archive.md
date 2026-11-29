@@ -1157,3 +1157,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 21b9070a -> only docs/Team/AuditManifest.json + AuditManifest.md (2 files, 28+/28-); git show 21b9070a:docs/Team/AuditManifest.json -> git.dirty=false, git.head=01a4a667c3f2d8c8654a8d45ddde171f944601f0, ledger.records=1659, ledger.verified=true, problems=[]; git merge-base --is-ancestor 01a4a667 21b9070a -> exit 0 (ancestor); python3 scripts/teamwork.py ledger verify -> chain intact, every digest matches (exit 0); python3 scripts/teamwork.py links -> # issues: 0 (exit 0); review --queue -> 1 deliverable, ceo T-0030 only
 - findings history: 
 - branch / merge: ceo/t-0030-m37-close-export-and-land-the-audit-mani / a7178ff5
+
+## T-0031 · M38 intake: memory-family extraction brief  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m38
+- self-check: [pass] The brief moves only the memory family against the frozen section 22 pattern. | test: criteria list | grep -c AC-M38- -> 4; task check -> 0 problems; links -> 0 issues | preflight: PF-83d751b02f72 @aa7ec5ade7d7 (9 checks, 0 failed)
+- author evidence: commit aa7ec5ad
+- reviewer evidence: packet: 1 file docs/Team/Project.md, 24 insertions, status=review/self_check=passed/PR=P-0062; git show --stat aa7ec5ad -> docs/Team/Project.md | 24 +++ (1 file); diff adds M38 brief moving only the memory command family, consistent with Architecture §22 frozen pattern (one family/PR, byte-identical CLI, engine re-exports, no CLI/gate change); criteria list | grep AC-M38 -> 4 records (AC-M38-1..4); task check -> 0 problems in 7 role queues (exit 0); links in branch worktree aa7ec5ad -> 0 issues (118 md files, 571 links)
+- findings history: 
+- branch / merge: ceo/t-0031-m38-intake-memory-family-extraction-brie / pending
