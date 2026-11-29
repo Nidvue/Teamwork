@@ -910,3 +910,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: Packet+diff: git -C <wt> show --stat 9a4d3146 -> 2 files, +23/-1 (tests/integration/test_m33_runtime.py +22; .github/workflows/ci.yml one-line shard path only). Contracts: Makefile:116,123 -> '-n auto --dist worksteal tests/unit -m "not slow"' x2; tests/conftest.py:78,110 -> both TEAMWORK_STAR_ONCE=0 pins; test_traceability_matrix slow marker present; grep '-m "not slow"' ci.yml -> none. Integration: PYTHONPATH=<wt>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m33_runtime.py -n auto --dist worksteal -> 3 passed. Full suite (same env, <wt>): pytest -q -n auto --dist worksteal -> 3492 passed, 10 skipped in 72.46s, green -- matches final self-check note bound at @9a4d3146 (base-checkout 3499/3 figure was explicitly corrected). ruff check . -> All checks passed. teamwork.py links -> issues: 0. criteria list -> AC-M33-1..4 verified (AC-M33-5 open, CEO CI certification). Ledger n=1279 -> CEO authorization for the ci.yml shard change recorded on T-0002. No test deleted or weakened; no gate weakened. Note (non-blocking): commit message body still carries the superseded 3499/3 total, but the final bound self-check evidence is correct and matches the observed run.
 - findings history: 
 - branch / merge: tester/t-0002-m33-certification-and-ci / d2a7bedc
+
+## T-0022 · M33 close: export and land the audit manifest  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is 4fa6bc2d, the final code head, and dirty is false. loop STOP, audit 0 and links 0 were re-run immediately before export. | test: python3 -c 'json.load(AuditManifest.json)' @1f7d7a18 -> dirty False, head 4fa6bc2d, records 1312; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-57986d509be5 @1f7d7a185de9 (9 checks, 0 failed)
+- author evidence: commit 1f7d7a18
+- reviewer evidence: git show --stat 1f7d7a18 -> 2 files only: docs/Team/AuditManifest.json + AuditManifest.md, 36+/36-; git merge-base --is-ancestor 4fa6bc2d 1f7d7a18 -> exit 0; git show 1f7d7a18:docs/Team/AuditManifest.json -> git.dirty=false, git.head=4fa6bc2d5ea0dd32a76179a8ccf919f115da6b3d, ledger.records=1312, ledger.verified=true, problems=[]; Ledger.jsonl record #1312 (ledger.export, 17:15:43) hash 5dd622e175e9f97d3e == manifest ledger.head; sha256sum -c on 4 artifacts -> 4 OK; ledger verify -> 1317 records, chain intact; links -> 0 issues; review --queue -> only P-0043; only M33 branch is ceo/t-0022, no M33 worktree. loop -> CONTINUE and audit -> 4 problems on re-run today, all from T-0022 itself (1 open task, 1 unreviewed deliverable, 1 unmerged branch): ledger #1313 created the task one second AFTER export #1312, so at export the gates held; they clear on this merge. Not a defect in the manifest.
+- findings history: 
+- branch / merge: ceo/t-0022-m33-close-export-and-land-the-audit-mani / pending
