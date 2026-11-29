@@ -61,7 +61,9 @@ def test_an_unreadable_team_setting_falls_back_to_the_repository(tmp_path):
 
 
 def test_every_engine_record_commit_carries_the_signature_args():
-    lines = Path(engine.__file__).read_text(encoding="utf-8").splitlines()
+    lines = "\n".join(
+        p.read_text(encoding="utf-8") for p in Path(engine.__file__).parent.rglob("*.py")
+    ).splitlines()
     commits = [index for index, line in enumerate(lines) if '"commit", "-q"' in line]
     assert len(commits) >= 6, commits
     for index in commits:
