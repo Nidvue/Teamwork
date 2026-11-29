@@ -1144,3 +1144,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet+git show --stat @9dc0a5e7 -> 2 files (new tests/integration/test_m37_audit_family.py +124; ci.yml 1-line registration), CEO closed-lane auth ledger n=1626 by CEO; ci.yml diff -> only test_m37 path added to integration-m-z-rest, no other shard/SHA/timeout changed; four tests verified: re-export identity cmd_audit is extracted_audit, parser freeze of exactly 4 audit flags with no positionals, two fresh fixtures equal exit codes + no Traceback + equal structural markers, criteria count skipped only when Criteria.md absent; no key-shaped constants, no weakened test, no comments (check_comments.py -> 0 commentary). Gates in worktree: PYTHONPATH=wt/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m37_audit_family.py -n auto --dist worksteal -rs -> 3 passed 1 skipped in 2.84s; full suite same flags -> 3521 passed 14 skipped in 68.16s (all skips declared); mypy src/teamwork -> Success 41 files; ruff check . -> All checks passed; teamwork.py links -> issues: 0; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 findings. Bound self-check totals match observation.
 - findings history: 
 - branch / merge: tester/t-0007-m37-audit-cli-parity-certification / 723dd2c8
+
+## T-0030 · M37 close: export and land the audit manifest  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is the pushed M37 head and dirty is false. | test: python3 -c 'json.load(AuditManifest.json)' @21b9070a -> dirty False, head 01a4a667, records 1659; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-81ab8833ab4b @21b9070a68f4 (9 checks, 0 failed)
+- author evidence: commit 21b9070a
+- reviewer evidence: git show --stat 21b9070a -> only docs/Team/AuditManifest.json + AuditManifest.md (2 files, 28+/28-); git show 21b9070a:docs/Team/AuditManifest.json -> git.dirty=false, git.head=01a4a667c3f2d8c8654a8d45ddde171f944601f0, ledger.records=1659, ledger.verified=true, problems=[]; git merge-base --is-ancestor 01a4a667 21b9070a -> exit 0 (ancestor); python3 scripts/teamwork.py ledger verify -> chain intact, every digest matches (exit 0); python3 scripts/teamwork.py links -> # issues: 0 (exit 0); review --queue -> 1 deliverable, ceo T-0030 only
+- findings history: 
+- branch / merge: ceo/t-0030-m37-close-export-and-land-the-audit-mani / pending
