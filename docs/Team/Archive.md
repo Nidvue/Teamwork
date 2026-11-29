@@ -1156,4 +1156,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 21b9070a
 - reviewer evidence: git show --stat 21b9070a -> only docs/Team/AuditManifest.json + AuditManifest.md (2 files, 28+/28-); git show 21b9070a:docs/Team/AuditManifest.json -> git.dirty=false, git.head=01a4a667c3f2d8c8654a8d45ddde171f944601f0, ledger.records=1659, ledger.verified=true, problems=[]; git merge-base --is-ancestor 01a4a667 21b9070a -> exit 0 (ancestor); python3 scripts/teamwork.py ledger verify -> chain intact, every digest matches (exit 0); python3 scripts/teamwork.py links -> # issues: 0 (exit 0); review --queue -> 1 deliverable, ceo T-0030 only
 - findings history: 
-- branch / merge: ceo/t-0030-m37-close-export-and-land-the-audit-mani / pending
+- branch / merge: ceo/t-0030-m37-close-export-and-land-the-audit-mani / a7178ff5
