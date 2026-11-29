@@ -923,3 +923,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 1f7d7a18 -> 2 files only: docs/Team/AuditManifest.json + AuditManifest.md, 36+/36-; git merge-base --is-ancestor 4fa6bc2d 1f7d7a18 -> exit 0; git show 1f7d7a18:docs/Team/AuditManifest.json -> git.dirty=false, git.head=4fa6bc2d5ea0dd32a76179a8ccf919f115da6b3d, ledger.records=1312, ledger.verified=true, problems=[]; Ledger.jsonl record #1312 (ledger.export, 17:15:43) hash 5dd622e175e9f97d3e == manifest ledger.head; sha256sum -c on 4 artifacts -> 4 OK; ledger verify -> 1317 records, chain intact; links -> 0 issues; review --queue -> only P-0043; only M33 branch is ceo/t-0022, no M33 worktree. loop -> CONTINUE and audit -> 4 problems on re-run today, all from T-0022 itself (1 open task, 1 unreviewed deliverable, 1 unmerged branch): ledger #1313 created the task one second AFTER export #1312, so at export the gates held; they clear on this merge. Not a defect in the manifest.
 - findings history: 
 - branch / merge: ceo/t-0022-m33-close-export-and-land-the-audit-mani / 0d38347e
+
+## T-0023 · M34 intake: brief and frozen FTS5 interface  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m34
+- self-check: [pass] The brief is bounded to an additive FTS5 index; section 21 freezes the index path, rebuild/query/status surface, equivalence rule and the FTS5-absent fallback. No gate or record format changed. | test: python3 scripts/teamwork.py criteria list | grep -c AC-M34- -> 4; python3 scripts/teamwork.py task check -> 0 problems; python3 scripts/teamwork.py links -> 0 issues | preflight: PF-e7180e682c05 @b91225a74a8e (10 checks, 0 failed)
+- author evidence: commit b91225a7
+- reviewer evidence: review packet P-0044 @b91225a7: fast profile, 2 prose files, self_check passed; git show --stat b91225a7 -> 2 files (Architecture.md +30, Project.md +25, 55 insertions). P-0013 (Prompt.md:705) 'finish the rest' resolves P1/P2 active; K-0033 (Knowledge.md:427) confirms boundaries unchanged. Project.md M34 brief @b91225a7 delivers the first P1 foundation (rebuildable stdlib-only FTS5 index); non-goals exclude autostar removal, license change, engine split, capability tokens, MCP and runtime-state migration. Architecture.md section 21 freezes .pi/Teamwork/Teams/<Team>/Runtime/search.sqlite; PRAGMA journal_mode=WAL with FTS5 BM25; index rebuild|query|status surface; byte-for-byte rebuild from tracked Markdown/JSONL; file-scan equivalence with file-scan winning on disagreement; FTS5-absent refusal with file-scan fallback. criteria list | grep AC-M34 -> 4 records AC-M34-1..4; task check -> 0 problems in 7 role queues; links -> 0 issues (118 md files, 571 links). Author preflight PF-e7180e682c05 @b91225a7 -> 10 checks, 0 failed. Note: base checkout @b8617f3e lacks the diff; criteria/task state is local .pi state and the additive diff introduces no markdown links, so the link result is identical on the reviewed tree.
+- findings history: 
+- branch / merge: ceo/t-0023-m34-intake-brief-and-frozen-fts5-interfa / pending
