@@ -1078,4 +1078,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 2c81a780
 - reviewer evidence: git show --stat 2c81a780 -> 2 files; review --packet -> P0/review selfcheck=passed P-0055; moved block byte-identical to git show HEAD~1:engine.py 15275-16137 apart from 2 trailing blank lines (37719 bytes equal); helpers imported not duplicated (_review_tree_lines # noqa:F401, not defined); engine re-exports 22 symbols at bottom; cmd_review identity engine is commands.review -> True; build_parser diff HEAD~1..HEAD -> identical; engine diff only 2 hunks (remove 863-line block + add 24-line re-export) -> no other family moved; pytest tests/unit -n auto --dist worksteal @2c81a780 -> 2986 passed 8 skipped; mypy src/teamwork -> Success 40 files; ruff check . -> All checks passed; selftest -> 5/5; review --queue -> no crash; links -> 0 issues
 - findings history: 
-- branch / merge: developer/t-0022-extract-review-command-family-from-engin / pending
+- branch / merge: developer/t-0022-extract-review-command-family-from-engin / bbf664f5
