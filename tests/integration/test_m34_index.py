@@ -226,6 +226,8 @@ def test_index_status_on_fresh_team_reports_missing_without_writing(tmp_path: Pa
 
 
 def test_m32_m33_criteria_remain_verified() -> None:
+    if not (REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md").is_file():
+        pytest.skip("no local team tree in CI")
     env = os.environ.copy()
     env.pop("TEAMWORK_ROOT", None)
     env.pop("TEAMWORK_TEAM", None)
