@@ -108,6 +108,7 @@ under two roles is two tasks.
 | ceo | T-0022 | audit | done | P-0043 | 0d38347e |
 | ceo | T-0023 | m34 | done | P-0044 | a4f80fa9 |
 | ceo | T-0024 | audit | done | P-0049 | a8c7b80a |
+| ceo | T-0025 | m35 | done | P-0050 | 3335beff |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -128,6 +129,7 @@ under two roles is two tasks.
 | developer | T-0018 | traceability | done | P-0039 | 0a713212 |
 | developer | T-0019 | retrieval | done | P-0045 | 0ae9ff29 |
 | developer | T-0020 | retrieval | done | P-0046 | 6bc6bf80 |
+| developer | T-0021 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -142,6 +144,7 @@ under two roles is two tasks.
 | tester | T-0002 | m33 | done | P-0042 | d2a7bedc |
 | tester | T-0003 | m34 | done | P-0047 | ddb9b0be |
 | tester | T-0004 | m34 | done | P-0048 | 61ce788e |
+| tester | T-0005 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -159,6 +162,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0021 · Extract task command family from engine.py | P0 | todo | - |
+| tester | T-0005 · M35 CLI parity certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
