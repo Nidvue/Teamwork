@@ -81,7 +81,7 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | - | todo | - | - |
+| architect | T-0001 | - | doing | - | - |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -111,10 +111,10 @@ under two roles is two tasks.
 | developer | T-0009 | ci | done | P-0021 | 56e29bd9 |
 | developer | T-0010 | privacy | done | P-0023 | 1dcba7d1 |
 | developer | T-0011 | gate | done | P-0024 | 49b6fb17 |
-| developer | T-0012 | - | todo | - | - |
-| developer | T-0013 | - | todo | - | - |
-| developer | T-0014 | - | todo | - | - |
-| release-engineer | T-0001 | - | todo | - | - |
+| developer | T-0012 | spdx | done | P-0027 | 90835f14 |
+| developer | T-0013 | - | doing | - | - |
+| developer | T-0014 | - | doing | - | - |
+| release-engineer | T-0001 | ci | review | P-0026 | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -140,11 +140,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0001 · Archive shards: migrate entries and non-engine readers | P0 | todo | - |
-| developer | T-0012 · Single-SPDX consistency gate | P0 | todo | - |
-| developer | T-0013 · Externalise identity domain and SCAN_ROUTE | P0 | todo | - |
-| developer | T-0014 · Engine P0: offline switch, task shards, archive readers | P0 | todo | - |
-| release-engineer | T-0001 · Make mypy a blocking CI gate | P0 | todo | - |
+| architect | T-0001 · Archive shards: migrate entries and non-engine readers | P0 | doing | - |
+| developer | T-0013 · Externalise identity domain and SCAN_ROUTE | P0 | doing | - |
+| developer | T-0014 · Engine P0: offline switch, task shards, archive readers | P0 | doing | - |
+| release-engineer | T-0001 · Make mypy a blocking CI gate | P0 | review | - |
 | tester | T-0001 · M32 integration and gate certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
