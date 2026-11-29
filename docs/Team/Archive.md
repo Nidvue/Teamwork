@@ -1079,3 +1079,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 2c81a780 -> 2 files; review --packet -> P0/review selfcheck=passed P-0055; moved block byte-identical to git show HEAD~1:engine.py 15275-16137 apart from 2 trailing blank lines (37719 bytes equal); helpers imported not duplicated (_review_tree_lines # noqa:F401, not defined); engine re-exports 22 symbols at bottom; cmd_review identity engine is commands.review -> True; build_parser diff HEAD~1..HEAD -> identical; engine diff only 2 hunks (remove 863-line block + add 24-line re-export) -> no other family moved; pytest tests/unit -n auto --dist worksteal @2c81a780 -> 2986 passed 8 skipped; mypy src/teamwork -> Success 40 files; ruff check . -> All checks passed; selftest -> 5/5; review --queue -> no crash; links -> 0 issues
 - findings history: 
 - branch / merge: developer/t-0022-extract-review-command-family-from-engin / bbf664f5
+
+## T-0006 · M36 review CLI parity certification  (tester)
+- date: 2026-11-29
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m36
+- self-check: [pass] The checks prove object identity through engine re-exports, freeze all 22 review flags and positionals via parser introspection, run the real CLI with structural assertions and no traceback, and skip the criteria count only when the gitignored tree is absent. Key-shaped constants were avoided after the M34 privacy finding. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m36_review_family.py -n auto --dist worksteal -rs @d4a89db0 -> 3 passed 1 skipped in 2.55s; full suite @d4a89db0 -> 3518 passed 13 skipped in 70.66s; privacy_scan --tree -> 0 findings; links -> 0 issues | preflight: PF-d00aab6659da @d4a89db0fe0c (10 checks, 0 failed)
+- author evidence: commit d4a89db0
+- reviewer evidence: packet + git show --stat @d4a89db0 -> 2 files: new tests/integration/test_m36_review_family.py (137 lines) + one-line ci.yml registration in integration-m-z-rest shard only; CEO closed-lane authorization @ledger #1552. Four tests verified: re-export identity (cmd_review/_review_queue is extracted), parser freeze of exactly 22 flags + (agent,handle) positions, real CLI queue/packet structural assertions with no traceback, criteria count 21 skipped only when Criteria.md absent. No key-shaped constants, no weakened/unconditional skip, no other shard changed. Targeted pytest @d4a89db0 -> 3 passed 1 skipped in 2.50s; full suite @d4a89db0 -> 3518 passed 13 skipped in 76.47s; privacy_scan.py --tree --allow .github/privacy-allow.txt @d4a89db0 -> 0 findings; mypy src/teamwork @d4a89db0 -> Success no issues in 40 files; ruff check . @d4a89db0 -> All checks passed; teamwork.py links @d4a89db0 -> issues: 0. Self-check bound totals match observation.
+- findings history: 
+- branch / merge: tester/t-0006-m36-review-cli-parity-certification / pending
