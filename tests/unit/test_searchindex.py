@@ -234,6 +234,93 @@ def test_fts5_absence_refuses_rebuild_and_query_but_not_context_find(
     assert "ctx://" in capsys.readouterr().out
 
 
+def test_query_matches_trigram_substring_inside_a_word(cli, ws: Path, capsys) -> None:
+    root = team_root(ws)
+    assert cli("--project", ws, "index", "rebuild") == 0
+    capsys.readouterr()
+    hits = searchindex.query(root, "tree")
+    assert any(hit["uri"] == "ctx://role/developer/tasks/T-0001" for hit in hits)
+    assert all(isinstance(hit["bm25"], float) for hit in hits)
+    assert cli("--project", ws, "context", "find", "tree", "--limit", "0") == 0
+    scanned = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("- ") and not line.startswith("- no context")
+    ]
+    assert cli("--project", ws, "index", "query", "tree") == 0
+    indexed = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("- ") and not line.startswith("- no context")
+    ]
+    assert indexed == scanned
+    assert any("ctx://role/developer/tasks/T-0001" in line for line in indexed)
+
+
+def test_short_term_query_delegates_to_the_file_scan_path(cli, ws: Path, capsys) -> None:
+    assert cli("--project", ws, "index", "rebuild") == 0
+    capsys.readouterr()
+    for term in ("st", "go"):
+        assert cli("--project", ws, "context", "find", term, "--limit", "0") == 0
+        scanned = [
+            line
+            for line in capsys.readouterr().out.splitlines()
+            if line.startswith("- ") and not line.startswith("- no context")
+        ]
+        assert scanned, term
+        assert cli("--project", ws, "index", "query", term) == 0
+        indexed = [
+            line
+            for line in capsys.readouterr().out.splitlines()
+            if line.startswith("- ") and not line.startswith("- no context")
+        ]
+        assert indexed == scanned, term
+    hits = searchindex.query(team_root(ws), "st")
+    assert any(hit["uri"] == "ctx://role/developer/tasks/T-0001" for hit in hits)
+
+
+def test_rebuild_determinism_is_unchanged_with_the_trigram_index(cli, ws: Path, capsys) -> None:
+    root = team_root(ws)
+    before = tree_hash(ws)
+    assert cli("--project", ws, "index", "rebuild") == 0
+    capsys.readouterr()
+    assert cli("--project", ws, "index", "query", "tree") == 0
+    first = capsys.readouterr().out
+    assert first
+    assert cli("--project", ws, "index", "rebuild") == 0
+    capsys.readouterr()
+    assert cli("--project", ws, "index", "query", "tree") == 0
+    second = capsys.readouterr().out
+    assert output_hash(second) == output_hash(first)
+    assert tree_hash(ws, skip_sqlite=True) == before
+    connection = sqlite3.connect(searchindex.index_path(root))
+    schema = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'documents'"
+    ).fetchone()[0]
+    assert "trigram" in schema
+    assert connection.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    connection.close()
+
+
+def test_missing_trigram_refuses_query_but_not_context_find(
+    cli, ws: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_connect = sqlite3.connect
+
+    def connect(database, *args, **kwargs):
+        if database == ":memory:":
+            raise sqlite3.OperationalError("no such module: trigram")
+        return real_connect(database, *args, **kwargs)
+
+    monkeypatch.setattr(searchindex.sqlite3, "connect", connect)
+    assert cli("--project", ws, "index", "query", "tree") != 0
+    message = capsys.readouterr().err
+    assert "FTS5 is unavailable" in message
+    assert "trigram tokenizer is required" in message
+    assert cli("--project", ws, "context", "find", "tree") == 0
+    assert "ctx://" in capsys.readouterr().out
+
+
 def test_index_command_is_registered_and_documented() -> None:
     import argparse
 

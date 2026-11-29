@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import datetime
 import os
-import re
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -21,14 +20,14 @@ TABLE = "documents"
 SCHEMA = (
     "CREATE VIRTUAL TABLE documents USING fts5("
     "uri UNINDEXED, type UNINDEXED, l0 UNINDEXED, l1 UNINDEXED, "
-    "tags UNINDEXED, content)"
+    "tags UNINDEXED, content, tokenize='trigram')"
 )
 INSERT = "INSERT INTO documents (uri, type, l0, l1, tags, content) VALUES (?, ?, ?, ?, ?, ?)"
-TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+TRIGRAM_MIN = 3
 
 
 class FTS5Unavailable(RuntimeError):
-    """The running interpreter cannot create an FTS5 virtual table."""
+    """The running interpreter cannot create an FTS5 trigram virtual table."""
 
 
 class IndexMissing(RuntimeError):
@@ -42,6 +41,7 @@ def index_path(root: Path) -> Path:
 def _fts5_error(exc: sqlite3.Error) -> FTS5Unavailable:
     message = (
         f"SQLite FTS5 is unavailable in this interpreter ({exc}); "
+        "a trigram tokenizer is required for substring queries; "
         "the file-scan `teamwork context find` still works"
     )
     return FTS5Unavailable(message)
@@ -149,12 +149,50 @@ def _in_scope(uri: str, scope: str) -> bool:
     return uri == scope or uri.startswith(scope + "/")
 
 
+def _tokens(text: str) -> list[str]:
+    return [token.casefold() for token in (text or "").split()]
+
+
 def _match_expression(text: str) -> str:
-    terms: list[str] = []
-    for token in TOKEN_RE.findall(text):
-        quoted = '"' + token.replace('"', '""') + '"'
-        terms.extend((quoted, quoted + "*"))
-    return " OR ".join(terms)
+    return " OR ".join(
+        '"' + token.replace('"', '""') + '"' for token in _tokens(text) if len(token) >= TRIGRAM_MIN
+    )
+
+
+def _needs_file_scan(text: str) -> bool:
+    tokens = _tokens(text)
+    return bool(tokens) and any(len(token) < TRIGRAM_MIN for token in tokens)
+
+
+def _file_scan_hits(root: Path, text: str, scope: str | None) -> list[dict]:
+    from . import engine
+
+    _tree, nodes = engine.context_tree(root)
+    if scope is not None and scope != CONTEXT_ROOT:
+        if not any(_in_scope(uri, scope) for uri in nodes):
+            raise ValueError(f"unknown context URI '{scope}'")
+    tokens = _tokens(text)
+    normalised = " ".join(tokens)
+    hits = []
+    for uri, node in nodes.items():
+        if scope is not None and not _in_scope(uri, scope):
+            continue
+        l0 = engine._context_l0(node)
+        l1 = "\n".join(engine._context_l1_lines(node))
+        score = engine._context_score(node, tokens, normalised, l0, l1)
+        if score <= 0:
+            continue
+        hits.append(
+            {
+                "uri": uri,
+                "score": score,
+                "bm25": 0.0,
+                "type": node.type,
+                "l0": l0,
+            }
+        )
+    hits.sort(key=lambda hit: (-hit["score"], hit["uri"]))
+    return hits
 
 
 def _score(tokens: list[str], normalised: str, l0: str, l1: str, tags: list[str]) -> int:
@@ -177,10 +215,12 @@ def query(root: Path, text: str, scope: str | None = None) -> list[dict]:
     target = index_path(root)
     if not target.is_file():
         raise IndexMissing(f"no retrieval index at {target}; run `teamwork index rebuild` first")
+    if _needs_file_scan(text):
+        return _file_scan_hits(root, text, scope)
     expression = _match_expression(text)
     if not expression:
         return []
-    tokens = [token.casefold() for token in (text or "").split()]
+    tokens = _tokens(text)
     normalised = " ".join(tokens)
     connection = sqlite3.connect(_read_only_uri(target), uri=True)
     try:
