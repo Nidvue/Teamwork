@@ -1013,4 +1013,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit a46c70e5
 - reviewer evidence: git show --stat a46c70e5 -> 2 files (Architecture.md, Project.md), 38 insertions; prompt show -> P-0015 verbatim original (user chose option 1 milestone-by-milestone) + P1 engine split one family/PR, boundaries no publish/history rewrite/gate weakened (P-0014 path-string superseded); K-0033 -> P1/P2 active, autostar/AGPL/stdlib-only/no publish/no rewrite; Project.md M35 brief moves only task family, non-goals exclude other families/interface change/gate weakened; Architecture.md section 22 freezes module path src/teamwork/commands/<family>.py, re-export via engine.py byte-for-byte, late-import at bottom, per ADR D-20261102-Architect-ADR; criteria list | grep AC-M35 -> 4 records; task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 md, 571 links)
 - findings history: 
-- branch / merge: ceo/t-0025-m35-intake-frozen-task-family-extraction / pending
+- branch / merge: ceo/t-0025-m35-intake-frozen-task-family-extraction / 3335beff
