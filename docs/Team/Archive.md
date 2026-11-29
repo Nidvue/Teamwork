@@ -754,3 +754,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 | T-0001 | 2026-11 | `2026-11-5.md` | <a id="t-0001-make-mypy-a-blocking-ci-gate-release-engineer"></a>[T-0001 · Make mypy a blocking CI gate  (release-engineer)](Archive/2026-11-5.md) |
 | T-0013 | 2026-11 | `2026-11-5.md` | <a id="t-0013-externalise-identity-domain-and-scan-route-developer"></a>[T-0013 · Externalise identity domain and SCAN_ROUTE  (developer)](Archive/2026-11-5.md) |
 | T-0014 | 2026-11 | `2026-11-5.md` | <a id="t-0014-engine-p0-offline-switch-task-shards-archive-readers-developer"></a>[T-0014 · Engine P0: offline switch, task shards, archive readers  (developer)](Archive/2026-11-5.md) |
+
+## T-0002 · Relocate archive migration report into docs/Team/reports  (architect)
+- date: 2026-11-29
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer
+- task / issue: -
+- area: archive
+- self-check: [pass] The report is a byte-identical git mv from the accidental root Reports/ into docs/Team/reports/, where the other migration and audit reports live. No content changed, no new link added, and the CEO recorded the delete authorization. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit/test_hygiene.py -n auto --dist worksteal -m 'not slow' @949745a0 -> 13 passed; python3 scripts/teamwork.py links -> # issues: 0 | preflight: PF-1f96cebcc349 @949745a0b6ce (9 checks, 0 failed)
+- author evidence: commit 949745a0
+- reviewer evidence: Independently verified @949745a0 (P-0031, deep profile, self_check passed, no credits, uncovered layer system). review --packet: status review, changed files Reports/archive-shard-migration.md + docs/Team/reports/archive-shard-migration.md. git show --stat 949745a0 -> '{Reports => docs/Team/reports}/archive-shard-migration.md | 0', 1 file changed, 0 insertions(+), 0 deletions(-). Blob hashes identical: git rev-parse 949745a0^:Reports/archive-shard-migration.md = e3235c5004e7040747707d556e701905a88bbda6 = git rev-parse 949745a0:docs/Team/reports/archive-shard-migration.md; git diff --name-status 949745a0^ 949745a0 -> R100 only (byte-identical rename, no other file changed); git ls-tree 949745a0 Reports -> empty and worktree Reports/ absent. CEO delete authorization recorded at Architect/TaskQueue.md:111 on the T-0002 record (undo_authorized: CEO: relocating into docs/Team/reports/ removes the root-hygiene failure; evidence pytest test_repository_root_contains_only_expected_entries @f5895db8 -> unexpected ['Reports']). Independent gates in worktree: PYTHONPATH=<wt>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit/test_hygiene.py -n auto --dist worksteal -m 'not slow' @949745a0 -> 13 passed in 1.36s; python3 scripts/teamwork.py links @949745a0 -> # issues: 0. git status --short in worktree -> clean. Byte-identical move, no content/interface change, gates green; PASS with --no-merge per CEO merge sequencing.
+- findings history: 
+- branch / merge: architect/t-0002-relocate-archive-migration-report-into-d / pending
