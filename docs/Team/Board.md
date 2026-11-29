@@ -121,7 +121,7 @@ under two roles is two tasks.
 | developer | T-0015 | consistency | done | P-0032 | 04fb9992 |
 | developer | T-0016 | portability | done | P-0035 | 8d734e14 |
 | developer | T-0017 | autostar | done | P-0038 | 49ae6730 |
-| developer | T-0018 | traceability | review | P-0039 | - |
+| developer | T-0018 | traceability | done | P-0039 | 0a713212 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | - | doing | - | - |
@@ -151,7 +151,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0018 · Mark traceability matrix test slow, rule on archive test | P0 | review | - |
 | release-engineer | T-0003 · Enable xdist in test-fast and test-scope | P0 | doing | - |
 | tester | T-0002 · M33 certification and CI | P0 | todo | - |
 
