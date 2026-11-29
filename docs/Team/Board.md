@@ -83,6 +83,7 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | archive | done | P-0030 | 1c298fc2 |
 | architect | T-0002 | archive | done | P-0031 | 7046e11c |
+| architect | T-0003 | - | doing | - | - |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -115,7 +116,9 @@ under two roles is two tasks.
 | developer | T-0012 | spdx | done | P-0027 | 90835f14 |
 | developer | T-0013 | config | done | P-0028 | bf53504a |
 | developer | T-0014 | engine | done | P-0029 | d01692c3 |
+| developer | T-0015 | consistency | done | P-0032 | 04fb9992 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
+| release-engineer | T-0002 | - | doing | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -123,7 +126,7 @@ under two roles is two tasks.
 | reviewer | T-0005 | lanes | dropped | - | - |
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
-| tester | T-0001 | - | todo | - | - |
+| tester | T-0001 | m32 | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -141,7 +144,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| tester | T-0001 · M32 integration and gate certification | P0 | todo | - |
+| architect | T-0003 · Make archive shards conform to the docs contract | P0 | doing | - |
+| release-engineer | T-0002 · Register M32 integration test in a CI shard | P0 | doing | - |
+| tester | T-0001 · M32 integration and gate certification | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
