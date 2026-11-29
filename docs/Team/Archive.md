@@ -1222,3 +1222,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 8053f3e6 -> only 2 files (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 28+/28-); git show 8053f3e6:docs/Team/AuditManifest.json -> git.dirty=false, git.head=15e81eb2b065ba3d388251ec3a65199975be928c, ledger.records=1766, checkpoint_n=1766, verified=true, problems=[]; git merge-base --is-ancestor 15e81eb2 8053f3e6 -> exit 0; record #1766 hash b0d560e733d79d3ed0c9795f44394dbe15983128c9e756c8b3d31aba2a0bc783 = manifest ledger.head; sha256sum of 4 artifacts all match manifest; teamwork.py ledger verify -> chain intact (1773 records now, post-export growth expected); teamwork.py links -> 0 issues; review --queue -> only ceo T-0032; self-check note corrected 1757->1766, corrected note binds observed 1766
 - findings history: 
 - branch / merge: ceo/t-0032-m38-close-export-and-land-the-audit-mani / f8d4d86e
+
+## T-0033 · M39 intake: merge-family extraction brief  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m39
+- self-check: [pass] The brief moves only the pr/merge family against the frozen section 22 pattern. | test: criteria list | grep -c AC-M39- -> 4; task check -> 0 problems; links -> 0 issues | preflight: PF-0b75a514aad2 @9ae5cc064886 (9 checks, 0 failed)
+- author evidence: commit 9ae5cc06
+- reviewer evidence: packet@9ae5cc06: fast, self_check passed, pr P-0067, 1 file (docs/Team/Project.md); git show --stat 9ae5cc06 -> 1 file changed, 24 insertions; diff: Brief (M39 merge/pr family) moves only pr/merge family to commands/merge.py, non-goal 'no merge-policy change', Reviewer-only merge unchanged, cites Architecture §22 (frozen one-family-per-PR pattern) -> conformant; criteria list | grep AC-M39 -> 4 records (AC-M39-1..4); task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 files, 571 links)
+- findings history: 
+- branch / merge: ceo/t-0033-m39-intake-merge-family-extraction-brief / pending
