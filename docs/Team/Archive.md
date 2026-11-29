@@ -1117,4 +1117,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 7016549d
 - reviewer evidence: git show --stat @7016549d -> 1 file changed (docs/Team/Project.md, +24); criteria list | grep -c AC-M37 @7016549d -> 4 (AC-M37-1..4); task check @7016549d -> 0 problems in 7 role queue(s); links @7016549d -> 0 issues (118 files, 571 links); brief moves only the audit family against frozen Architecture §22 (one family per PR, byte-identical CLI, non-goal: no other family) - all gates run in a worktree at 7016549d
 - findings history: 
-- branch / merge: ceo/t-0029-m37-intake-audit-family-extraction-brief / pending
+- branch / merge: ceo/t-0029-m37-intake-audit-family-extraction-brief / cd00c0fa
