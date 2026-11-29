@@ -1052,4 +1052,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 53be2a65
 - reviewer evidence: git show --stat 53be2a65 -> 2 files only: docs/Team/AuditManifest.json + AuditManifest.md; git show 53be2a65:docs/Team/AuditManifest.json -> git.dirty=false, git.head=35f2b72583c75767cc573f155fcbf563afcf8476 (merge-base --is-ancestor 35f2b725 53be2a65 -> YES), ledger.records=1514, verified=true; ledger record #1514 hash=db2ed269d46bb1f152a75fb90a5b062f1cdf7df88aafacac1281f145d2f6435b == manifest ledger.head; teamwork.py ledger verify -> 1519 records, head bbdf7aaa, chain intact every digest matches; teamwork.py links -> 118 md, 571 links, issues: 0; sha256 of 4 artifacts @35f2b725 -> all OK; git cat-file -t 35f2b725 -> commit; review --queue -> only ceo T-0026 (1 deliverable)
 - findings history: 
-- branch / merge: ceo/t-0026-m35-close-export-and-land-the-audit-mani / pending
+- branch / merge: ceo/t-0026-m35-close-export-and-land-the-audit-mani / 81988a25
