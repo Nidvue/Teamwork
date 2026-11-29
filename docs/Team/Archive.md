@@ -988,3 +988,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git -C <wt> show --stat 3f81de8c -> 1 file tests/integration/test_m34_index.py, 2 insertions, 0 deletions; full diff -> only guard +2 at line 229-230, assert count == 13 at line 250 unchanged, no test deleted/weakened, no allow-list change. git check-ignore -v .pi/Teamwork/Teams/Teamwork/Criteria.md -> .gitignore:2:.pi/ (gitignored). Targeted: PYTHONPATH=<wt>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m34_index.py -n auto --dist worksteal -rs @3f81de8c -> 10 passed, 1 skipped (no local team tree in CI). Full suite @3f81de8c -> 3512 passed, 11 skipped in 69.81s, exit 0. ruff check . -> All checks passed, exit 0. mypy src -> Success: no issues found in 37 source files, exit 0. teamwork.py links -> 0 issues, exit 0. Scratch CI-absence sim: copy of test module at /tmp/opencode/t0004_ci_sim with no .pi tree, run single test -> 1 skipped with declared reason, exit 0. CI evidence: GitHub run 46294245529 (api.github.com/repos/Nidvue/Teamwork/actions/runs/46294245529/jobs + HTML) -> status Failure; jobs test (windows-latest / py3.13 / integration-m-z-rest), test (ubuntu-latest / py3.11), test (ubuntu-latest / py3.13) conclusion failure; Tester TaskQueue.md:229 records test_m32_m33_criteria_remain_verified failing because Criteria.md is gitignored/absent on runners; src/teamwork/engine.py:2490 prints "# no criteria yet ({path})" when no criteria; docs/guide/cli-records.md:216 documents that output. Worktree HEAD 3f81de8c, git status clean.
 - findings history: 
 - branch / merge: tester/t-0004-skip-criteria-count-test-without-a-local / 61ce788e
+
+## T-0024 · M34 close: export and land the audit manifest  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is the pushed M34 head and dirty is false. | test: python3 -c 'json.load(AuditManifest.json)' @561e2b09 -> dirty False, head 115f444d, records 1443; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-d9c5c3d3e333 @561e2b0926e2 (9 checks, 0 failed)
+- author evidence: commit 561e2b09
+- reviewer evidence: git show --stat 561e2b09 -> only docs/Team/AuditManifest.json + AuditManifest.md (2 files, 31+/31-); branch head 561e2b09 = PR P-0049. python3 manifest parse @561e2b09 -> git.dirty=false, git.head=115f444d8d7d559eae90f06d8390d3f174d794b2, ledger.records=1443, ledger.verified=true, checkpoint=records=1443, 4 artifacts + 34 local_state, md/json consistent; sha256 of 4 artifacts -> all match reviewed tree. git merge-base --is-ancestor 115f444d 561e2b09 -> exit 0. teamwork.py ledger verify -> chain intact (1448 records, head 28a24ff2). teamwork.py links -> issues: 0. teamwork.py review --queue -> only ceo T-0024 / P-0049. teamwork.py loop -> CONTINUE and audit -> 4 problems, all solely T-0024/P-0049 itself (1 awaiting review + 3 completion gates); ledger #1443 shows manifest exported from clean pre-T-0024 state (1442 records) where loop STOP / audit 0 were true; these clear on this merge. No unrelated changes, secrets or weakened tests.
+- findings history: 
+- branch / merge: ceo/t-0024-m34-close-export-and-land-the-audit-mani / pending
