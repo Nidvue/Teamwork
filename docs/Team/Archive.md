@@ -1235,3 +1235,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet@9ae5cc06: fast, self_check passed, pr P-0067, 1 file (docs/Team/Project.md); git show --stat 9ae5cc06 -> 1 file changed, 24 insertions; diff: Brief (M39 merge/pr family) moves only pr/merge family to commands/merge.py, non-goal 'no merge-policy change', Reviewer-only merge unchanged, cites Architecture §22 (frozen one-family-per-PR pattern) -> conformant; criteria list | grep AC-M39 -> 4 records (AC-M39-1..4); task check -> 0 problems in 7 role queue(s); links -> 0 issues (118 files, 571 links)
 - findings history: 
 - branch / merge: ceo/t-0033-m39-intake-merge-family-extraction-brief / 13dd407d
+
+## T-0026 · Extract pr/merge command family from engine.py  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] The 1125-line pr/merge block is byte-identical; helpers outside it are imported. One test scanning only engine.py for signed commit sites was repointed to rglob and formatted; its assertion is unchanged. Reviewer-only merge rule and parser are unchanged. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @ef82902b -> 2990 passed 8 skipped; identity True; mypy -> Success 43 files; ruff format --check . -> 426 files; links -> 0 issues | preflight: PF-47eda4270d33 @ef82902bc478 (10 checks, 0 failed)
+- author evidence: commit ef82902b
+- reviewer evidence: git show --stat @ef82902b -> 3 files; engine.py lines 1227..2351 @HEAD~1 vs commands/merge.py body byte-identical (48925 B, hash compare True); 48 helpers imported from ..engine with 0 duplicates, all resolvable in engine.py; late re-export 31/31 symbols present; engine.cmd_pr is commands.merge.cmd_pr -> True; build_parser byte-identical @HEAD~1; test_commit_signing.py diff = one rglob repoint + formatter wrap, assertion unchanged (CEO authorized both); Reviewer-only merge guard intact; PYTHONPATH=src TEAMWORK_STAR_ONCE=0 pytest -q tests/unit -n auto --dist worksteal @ef82902b -> 2990 passed 8 skipped; mypy src/teamwork -> Success: no issues found in 43 source files; ruff format --check . -> 426 files already formatted; ruff check . -> All checks passed!; teamwork.py selftest -> 5/5 checks passed; teamwork.py links -> 0 issues
+- findings history: 
+- branch / merge: developer/t-0026-extract-pr-merge-command-family-from-eng / pending
