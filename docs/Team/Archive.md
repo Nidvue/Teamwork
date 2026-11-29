@@ -1183,3 +1183,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PR P-0063 @fa3142f3: git show --stat -> 3 files (388+/322-). Byte-for-byte: diff -u of engine.py:8182..8500 @HEAD~1 vs commands/memory.py cmd_remember..EOF (319 lines) -> exit 0, identical. Helpers imported not duplicated: defined∩imported = []. Late re-export of all 11 symbols @engine.py:20443-20454; import identity cmd_memory True, cmd_recall True, RECALL_LAYERS True, all 10 command functions True. build_parser HEAD~1 vs HEAD -> IDENTICAL True (35 lines). Test repoint tests/unit/test_global_memory_provenance.py: exactly 1 line changed (@@ -31,7 +31,7 @@), assertions unchanged, CEO-authorized. Gates in worktree: pytest -q tests/unit -n auto --dist worksteal -> 2986 passed 8 skipped; mypy src/teamwork -> Success: no issues found in 42 source files; ruff check . -> All checks passed!; selftest -> 5/5 checks passed; links -> issues: 0. No verified findings; refused: none.
 - findings history: 
 - branch / merge: developer/t-0024-extract-memory-command-family-from-engin / 142200ee
+
+## T-0008 · M38 memory CLI parity certification  (tester)
+- date: 2026-11-29
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m38
+- self-check: [pass] Checks prove re-export identity for six commands plus RECALL_LAYERS, freeze all memory parser flags and subcommands, run real CLI commands in a fresh fixture with structural assertions, and skip only the criteria count when the gitignored tree is absent. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m38_memory_family.py -n auto --dist worksteal -rs @702eb13b -> 3 passed 1 skipped in 2.62s; full suite @702eb13b -> 3524 passed 15 skipped in 79.68s; privacy --tree -> 0 findings; links -> 0 issues | preflight: PF-c46799beda44 @702eb13bc0df (10 checks, 0 failed)
+- author evidence: commit 702eb13b
+- reviewer evidence: Reviewed packet + git show --stat @702eb13b -> 2 files: new tests/integration/test_m38_memory_family.py and one-line ci.yml registration of test_m38_memory_family.py into integration-m-z-rest shard only; T-0008 carries CEO undo_authorized for closed .github/workflows/ci.yml. Four tests verified: engine re-export identity for 6 commands + RECALL_LAYERS (is against .commands.memory); flags/positions for remember/global/recall/touch/forget and all 11 memory subcommands + --project/--team parent flags match engine.py build_parser; real CLI commands in fresh init fixture with structural stdout assertions and no Traceback; criteria count (29, verified on base tree) skipped only when Criteria.md is absent. No key-shaped constants, no weakened/deleted test, no other shard changed. Gates run in worktree @702eb13b: targeted pytest -> 3 passed 1 skipped; full suite -> 3524 passed 15 skipped; privacy_scan.py --tree --allow .github/privacy-allow.txt -> 0 findings; mypy src/teamwork -> Success 42 files; ruff check . -> All checks passed; teamwork.py links -> # issues: 0. All totals match the bound self-check note.
+- findings history: 
+- branch / merge: tester/t-0008-m38-memory-cli-parity-certification / pending
