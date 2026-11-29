@@ -79,12 +79,25 @@ ROOT_ALLOWLIST = {
     "site",
     "skills",
     "src",
+    "teamwork.config.json",
     "templates",
     "NOTICE",
     "tests",
     "reports",
     "coverage",
 }
+
+ROOT_ALLOWLIST_REASONS = {
+    "teamwork.config.json": (
+        "Architecture.md section 19.3 / D-20261102-Architect-ADR: config externalisation"
+    ),
+}
+
+
+def test_repo_config_root_entry_names_its_frozen_interface() -> None:
+    assert set(ROOT_ALLOWLIST_REASONS) <= ROOT_ALLOWLIST
+    reason = ROOT_ALLOWLIST_REASONS["teamwork.config.json"]
+    assert "19.3" in reason and "D-20261102-Architect-ADR" in reason
 
 
 @pytest.fixture(scope="module")

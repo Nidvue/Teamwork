@@ -6,8 +6,10 @@ workspace, and no module imports the command layer to read it.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
+from pathlib import Path
 
 from . import resources as _resources
 
@@ -87,7 +89,29 @@ DIR_WORKTREES = "Worktrees"
 
 F_SETTINGS = "Settings.json"
 
-IDENTITY_DOMAIN = os.environ.get("TEAMWORK_IDENTITY_DOMAIN", "agents.nidvue.com")
+F_REPO_CONFIG = "teamwork.config.json"
+
+DEFAULT_IDENTITY_DOMAIN = "agents.example.com"
+
+
+def _repo_config() -> dict[str, object]:
+    """Read repo-local overrides; no file, bad JSON or a non-object is a no-op."""
+    path = Path(__file__).resolve().parents[2] / F_REPO_CONFIG
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+_REPO_CONFIG = _repo_config()
+
+_domain_override = os.environ.get("TEAMWORK_IDENTITY_DOMAIN")
+IDENTITY_DOMAIN = (
+    _domain_override
+    if _domain_override is not None
+    else str(_REPO_CONFIG.get("identity_domain", DEFAULT_IDENTITY_DOMAIN))
+)
 
 TEST_LAYERS = (
     "goal",
@@ -425,16 +449,11 @@ TRIBUNAL_MIN_SIGNERS = 2
 
 SCAN_OWNER_ROLE = "release-engineer"
 
-SCAN_ROUTE = (
+DEFAULT_SCAN_ROUTE = (
     (".github/**", "release-engineer"),
-    ("scripts/privacy_scan.py", "security-auditor"),
     ("scripts/**", "developer"),
     ("src/**", "developer"),
     ("tests/**", "developer"),
-    ("docs/guide/**", "technical-writer"),
-    ("docs/Team/Architecture.md", "architect"),
-    ("docs/Team/Release.md", "release-engineer"),
-    ("docs/Team/AuditReport.md", "security-auditor"),
     ("docs/**", "technical-writer"),
     ("templates/**", "ceo"),
     ("roles/**", "ceo"),
@@ -442,6 +461,28 @@ SCAN_ROUTE = (
     ("README.md", "designer"),
     ("assets/**", "designer"),
 )
+
+
+def _scan_route(config: dict[str, object]) -> tuple[tuple[str, str], ...]:
+    """Convert the repo's ordered pairs to the shipped tuple-of-tuples type."""
+    raw = config.get("scan_route")
+    if not isinstance(raw, list) or not raw:
+        return DEFAULT_SCAN_ROUTE
+    route: list[tuple[str, str]] = []
+    for pair in raw:
+        if (
+            isinstance(pair, list)
+            and len(pair) == 2
+            and isinstance(pair[0], str)
+            and isinstance(pair[1], str)
+        ):
+            route.append((pair[0], pair[1]))
+        else:
+            return DEFAULT_SCAN_ROUTE
+    return tuple(route)
+
+
+SCAN_ROUTE = _scan_route(_REPO_CONFIG)
 
 SCAN_BLOCKING = ("error", "critical", "high")
 

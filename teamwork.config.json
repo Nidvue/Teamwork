@@ -1,0 +1,20 @@
+{
+  "identity_domain": "agents.nidvue.com",
+  "scan_route": [
+    [".github/**", "release-engineer"],
+    ["scripts/privacy_scan.py", "security-auditor"],
+    ["scripts/**", "developer"],
+    ["src/**", "developer"],
+    ["tests/**", "developer"],
+    ["docs/guide/**", "technical-writer"],
+    ["docs/Team/Architecture.md", "architect"],
+    ["docs/Team/Release.md", "release-engineer"],
+    ["docs/Team/AuditReport.md", "security-auditor"],
+    ["docs/**", "technical-writer"],
+    ["templates/**", "ceo"],
+    ["roles/**", "ceo"],
+    ["references/**", "ceo"],
+    ["README.md", "designer"],
+    ["assets/**", "designer"]
+  ]
+}
