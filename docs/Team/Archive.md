@@ -858,3 +858,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git -C /home/pingz/Storage/Projects/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0017 show --stat 72243aba -> 2 files (tests/conftest.py, tests/unit/test_autostar.py); full diff -> test files only, no product code; conftest: session-scoped hermetic_team_environment save/set/restore TEAMWORK_STAR_ONCE=0 + function-scoped isolated_workspace monkeypatch.setenv TEAMWORK_STAR_ONCE=0, existing TEAM_ENV/launcher/UI/SKILL_DIR/chdir pins unchanged; test_autostar: all star_async call sites set TEAMWORK_STAR_ONCE explicitly (auto/off), worker() tests unaffected; PYTHONPATH=<wt>/src .venv/bin/python -m pytest -q tests/unit/test_autostar.py tests/unit/test_context.py -n auto --dist worksteal @72243aba -> 53 passed; pytest -q tests/unit -m 'not slow' -n auto --dist worksteal @72243aba -> 2916 passed 8 skipped; ruff check . -> All checks passed; teamwork.py links -> 0 issues; criteria list | grep AC-STAR -> AC-STAR-3/4/5 [verified]; scratch mutation: removing explicit setenv from test_star_async_spawns_detached_silent_worker -> 1 failed (assert 0==1), pin restored -> 1 passed
 - findings history: 
 - branch / merge: developer/t-0017-disable-autostar-in-unit-test-fixtures / 49ae6730
+
+## T-0018 · Mark traceability matrix test slow, rule on archive test  (developer)
+- date: 2026-11-29
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: traceability
+- self-check: [pass] One line changed. The marker deselects only in -m 'not slow' sweeps; plain pytest and CI (no -m filter in .github/workflows/ci.yml) still run the test. The archive optimization was rejected by the CEO with decision D-20261129-CEO-2 after seven fresh measured runs; no coverage removed. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit/test_traceability_matrix.py --durations=3 @ed8f7e5b -> 21 passed 1 skipped, named test 22.95 s; with -m 'not slow' -> 20 passed 1 skipped 1 deselected; ruff check . -> All checks passed; links -> 0 issues | preflight: PF-0dd2a3b98bbc @ed8f7e5bca59 (9 checks, 0 failed)
+- author evidence: commit ed8f7e5b
+- reviewer evidence: packet+git show --stat ed8f7e5b: 1 file changed, 1 insertion (tests/unit/test_traceability_matrix.py); diff: <redacted-personal-email> on test_every_deterministic_state_matches_a_real_run only, no test deleted/xfailed/assertion weakened; plain pytest module @ed8f7e5b -> 21 passed,1 skipped (31.02s), named nodeid direct -> 1 passed; -m 'not slow' -> 20 passed,1 skipped,1 deselected (2.43s), collect 22->21 and named test absent; .github/workflows/ci.yml test steps (L391,L402,L636) have no -m filter so CI still runs it; ruff check . -> All checks passed (exit 0); links -> # issues: 0; D-20261129-CEO-2 in docs/Team/Decisions.md L3604-3618: seven runs 23.67/3.92/22.59/15.85/9.29/4.04/3.19s + cold-cache caveat; tests/unit/test_archive_merge_revisions.py unchanged in PR, 6 tests collected
+- findings history: 
+- branch / merge: developer-2/t-0018-mark-traceability-matrix-test-slow-rule / pending
