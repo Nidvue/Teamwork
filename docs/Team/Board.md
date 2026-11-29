@@ -104,6 +104,7 @@ under two roles is two tasks.
 | ceo | T-0018 | m32 | done | P-0025 | 14e11339 |
 | ceo | T-0019 | audit | done | P-0036 | 4547b16f |
 | ceo | T-0020 | m33 | done | P-0037 | 81c7fec3 |
+| ceo | T-0021 | m33 | done | P-0041 | 1205f1b1 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -124,7 +125,7 @@ under two roles is two tasks.
 | developer | T-0018 | traceability | done | P-0039 | 0a713212 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
-| release-engineer | T-0003 | - | doing | - | - |
+| release-engineer | T-0003 | build | done | P-0040 | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -151,7 +152,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0003 · Enable xdist in test-fast and test-scope | P0 | doing | - |
 | tester | T-0002 · M33 certification and CI | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
