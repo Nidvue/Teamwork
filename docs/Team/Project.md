@@ -280,6 +280,30 @@ the extraction pattern; this milestone moves the `audit` command family.
 | 9 | Unknowns and assumptions | Audit helper sections outside the moved block stay in engine.py and are imported. |
 | 10 | Evidence plan | Focused audit tests, full suite, CI, CEO gate battery. |
 
+## Brief (M38 - engine split, memory family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `memory` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `memory` command family lives in `src/teamwork/commands/memory.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/memory.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M38-1 moved and re-exported; AC-M38-2 memory CLI parity; AC-M38-3 no import cycle; AC-M38-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Memory helper sections outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused memory tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
