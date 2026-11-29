@@ -871,3 +871,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: packet+git show --stat ed8f7e5b: 1 file changed, 1 insertion (tests/unit/test_traceability_matrix.py); diff: <redacted-personal-email> on test_every_deterministic_state_matches_a_real_run only, no test deleted/xfailed/assertion weakened; plain pytest module @ed8f7e5b -> 21 passed,1 skipped (31.02s), named nodeid direct -> 1 passed; -m 'not slow' -> 20 passed,1 skipped,1 deselected (2.43s), collect 22->21 and named test absent; .github/workflows/ci.yml test steps (L391,L402,L636) have no -m filter so CI still runs it; ruff check . -> All checks passed (exit 0); links -> # issues: 0; D-20261129-CEO-2 in docs/Team/Decisions.md L3604-3618: seven runs 23.67/3.92/22.59/15.85/9.29/4.04/3.19s + cold-cache caveat; tests/unit/test_archive_merge_revisions.py unchanged in PR, 6 tests collected
 - findings history: 
 - branch / merge: developer-2/t-0018-mark-traceability-matrix-test-slow-rule / 0a713212
+
+## T-0021 · Land M33 archive-optimization decision  (ceo)
+- date: 2026-11-29
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m33
+- self-check: [pass] The decision names the user's 16.5 s claim as a cold-cache artifact of the old single archive and records the steady-state 3.19-4.04 s after sharding, with a falsifier. No code was changed by this record. | test: python3 scripts/teamwork.py decision list | grep D-20261129-CEO-2 -> accepted; grep -n '23.67' docs/Team/Decisions.md -> seven runs recorded; python3 scripts/teamwork.py links -> 0 issues | preflight: PF-c0986a82ca8b @26fed94c5d1f (9 checks, 0 failed)
+- author evidence: commit 26fed94c
+- reviewer evidence: git show --stat 26fed94c -> 1 file changed, 16 insertions(+), 0 deletions, only docs/Team/Decisions.md; git show 26fed94c:docs/Team/Decisions.md -> D-20261129-CEO-2 status accepted: rejects rev-list set, seven runs 23.67/3.92/22.59/15.85/9.29/4.04/3.19 s plus CEO 3.96 s, cold-cache ~16.5 s caveat, options considered named, falsifier warmed-cache >10 s, no coverage removed; python3 scripts/teamwork.py links @26fed94c worktree -> 0 issues; decision list resolves the main checkout so a branch-only decision is not listed pre-merge, committed status line reads accepted
+- findings history: 
+- branch / merge: ceo/t-0021-land-m33-archive-optimization-decision / pending
