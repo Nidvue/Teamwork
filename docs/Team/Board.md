@@ -118,7 +118,7 @@ under two roles is two tasks.
 | developer | T-0014 | engine | done | P-0029 | d01692c3 |
 | developer | T-0015 | consistency | done | P-0032 | 04fb9992 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
-| release-engineer | T-0002 | - | doing | - | - |
+| release-engineer | T-0002 | - | dropped | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -126,7 +126,7 @@ under two roles is two tasks.
 | reviewer | T-0005 | lanes | dropped | - | - |
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
-| tester | T-0001 | m32 | doing | - | - |
+| tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -144,8 +144,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0002 · Register M32 integration test in a CI shard | P0 | doing | - |
-| tester | T-0001 · M32 integration and gate certification | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
