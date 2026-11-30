@@ -1299,4 +1299,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 1cd87b97
 - reviewer evidence: git show --stat @1cd87b97 -> 2 files, 379+/336-; cmp engine.py@HEAD~1:16450..16783 (334 lines) vs commands/dispute.py:30..363 -> exit 0, sha256 fc2eddc3 both; 14 symbols re-exported in engine.py:19000..19016, no duplicate defs; runtime identity all 14 engine.X is dispute.X -> ALL TRUE; build_parser AST source byte-identical HEAD~1 vs HEAD -> True; MAX_ROUNDS=3 TRIBUNAL_MIN_SIGNERS=2 intact; PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @1cd87b97 -> 2990 passed 8 skipped; mypy src/teamwork -> Success 44 files; ruff format --check -> 2 files already formatted; ruff check -> All checks passed; teamwork.py selftest -> 5/5; teamwork.py links -> 0 issues; worktree clean
 - findings history: 
-- branch / merge: developer/t-0027-extract-dispute-command-family-from-engi / pending
+- branch / merge: developer/t-0027-extract-dispute-command-family-from-engi / 2d2f05f4
