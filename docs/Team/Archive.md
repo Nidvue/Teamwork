@@ -2508,4 +2508,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e6b2fc3b
 - reviewer evidence: make ci-fast @e6b2fc3b -> 0 problems; CLI/export tests 130 passed; engine reduced to 15421 lines
 - findings history: 
-- branch / merge: developer/t-0086-p27-w0-finish-r-26-by-moving-all-remaini / pending
+- branch / merge: developer/t-0086-p27-w0-finish-r-26-by-moving-all-remaini / 1bc40a32
