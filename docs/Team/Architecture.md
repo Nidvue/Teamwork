@@ -3619,3 +3619,125 @@ def scan_fingerprint(path: Path) -> dict: ...
 - No existing command name, flag, output string or record schema changes.
 - Invariant: default behaviour is byte-identical.
 
+## 25. M49 B3 new surfaces (frozen)
+
+This section ratifies the public contracts the M49 B3 implementation lanes build
+against. They are frozen: a signature, its argument names, its return keys and
+its invariants do not change without a recorded decision in
+[Decisions](Decisions.md). The core of every module below is standard-library
+only (section 7); the extras in 25.3 are lazy and opt-in. The signatures are
+normative; the implementation and its unit tests belong to the Developer lane,
+the integration tests to the Tester lane. Each surface is inert until a caller
+selects it: the existing engine path stays byte-identical (section 22).
+
+### 25.1 `src/teamwork/mcp.py` - native stdlib MCP server (no dependency)
+
+```python
+TOOLS: tuple[dict, ...] = ...
+
+
+class MCPServer:
+    def __init__(self, root: Path, team: str | None = None): ...
+
+    def handle(self, message: dict) -> dict: ...
+
+    def serve(self, stream_in, stream_out) -> int: ...
+```
+
+- `TOOLS` holds exactly four read-only tools in this order: `team_board`,
+  `task_list`, `criteria_list`, `health_check`. Each entry is a `dict` with
+  `name`, `description` and `inputSchema`.
+- `handle()` implements JSON-RPC 2.0 methods `initialize`, `ping`, `tools/list`
+  and `tools/call`, each with the matching result envelope.
+- An unknown method returns error `-32601` (method not found); bad or missing
+  params return `-32602` (invalid params). Errors are returned objects, never
+  exceptions escaping `handle()`.
+- `tools/call` dispatches only the four named tools; any other name is an
+  invalid-params error. Every tool result is read-only and JSON-serialisable;
+  no tool writes a file, record or memory entry.
+- `serve()` reads newline-delimited JSON from `stream_in` and writes exactly one
+  JSON line per message to `stream_out`; EOF returns `0`. No socket, no network
+  and no new dependency. The streams are injected, so a Tester can use fakes.
+
+### 25.2 `src/teamwork/daemon.py` - explicit local lifecycle
+
+```python
+class Daemon:
+    def __init__(self, root: Path, team: str | None = None): ...
+
+    def start(
+        self, *, foreground: bool = False, host: str = "127.0.0.1", port: int = 0
+    ) -> dict: ...
+
+    def stop(self) -> dict: ...
+
+    def status(self) -> dict: ...
+```
+
+- The pid file lives under `<root>/.pi/.../Runtime/Daemon/<team>.pid`. It holds
+  the pid only: no secret, token, key, DSN or URL.
+- `start()` refuses when a live pid exists: it starts no second process and
+  returns a failure verdict. Otherwise it honours `foreground`, `host` and
+  `port`, which default to a background process on loopback with an
+  OS-assigned port.
+- `stop()` sends `SIGTERM`, waits a bounded interval, then sends `SIGKILL` if the
+  process is still alive. `status()` reports `running` or `stopped` and the pid.
+- No process starts unless `start()` is called explicitly. Every spawn, wait
+  and kill operation has a timeout; nothing blocks indefinitely.
+
+### 25.3 `src/teamwork/backends.py` - optional coordination backends
+
+```python
+class PostgresStore(StorageBackend): ...
+
+
+class RedisLockBackend(LockBackend): ...
+
+
+def available() -> dict: ...
+```
+
+- `PostgresStore` implements the `StorageBackend` protocol and
+  `RedisLockBackend` implements the `LockBackend` protocol.
+- `psycopg` and `redis` are imported lazily inside `__init__` only.
+  `available()` reports each extra as installed or missing without importing
+  either eagerly. A missing extra raises a clear `ImportError` naming the extra
+  at construction, never at import time.
+- DSNs and URLs come only from `TEAMWORK_POSTGRES_DSN` and
+  `TEAMWORK_REDIS_URL`. No endpoint or credential is hard-coded in source or
+  docs.
+- Invariant: importing `backends.py` succeeds with neither extra installed; the
+  stdlib-only core is unchanged and both classes stay inert until selected.
+
+### 25.4 CLI additions (`commands/mcpcmd.py`, `commands/daemoncmd.py`)
+
+```python
+def add_parsers(sub, common): ...
+```
+
+- `build_parser()` calls each module's `add_parsers(sub, common)` alongside the
+  existing enterprise hook. A module adds parsers only; importing it never runs
+  a command.
+- New surfaces:
+
+```text
+teamwork mcp serve
+teamwork daemon {start,stop,status} [--foreground] [--host HOST] [--port PORT]
+```
+
+- `mcp serve` runs `MCPServer.serve()` on stdio; `daemon start|stop|status` call
+  the `Daemon` methods and report their dict verdicts.
+- No existing command name, flag, output string or record schema changes. Every
+  new command exits `2` on failure.
+
+### 25.5 Parser extraction continuation
+
+- Under ADR D-20261102-Architect-ADR, each `_parsers_<family>` body moves to
+  `src/teamwork/parsers/<family>.py`, one family per PR. The new module exposes
+  `add_parsers(sub, common)` and `build_parser()` keeps calling it.
+- All flags and help strings stay byte-identical across a move. `engine.py`
+  keeps its existing re-exports; a module import alone must not raise or run a
+  command.
+- Invariant: no command name, flag, output string or record schema changes, and
+  the command surface is byte-identical after every family move.
+
