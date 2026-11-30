@@ -2144,4 +2144,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0fa3dfde
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @0fa3dfde -> 1 file already formatted; teamwork links --project R @0fa3dfde -> # issues: 0 (120 files, 575 links, no broken/back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @0fa3dfde -> 20 passed
 - findings history: 
-- branch / merge: architect/t-0011-m50-b0-freeze-b4-residual-interfaces-in / pending
+- branch / merge: architect/t-0011-m50-b0-freeze-b4-residual-interfaces-in / aebdcff2
