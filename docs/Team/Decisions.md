@@ -3904,3 +3904,35 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: ask answer Q-0024 choice 1; wc -l src/teamwork/engine.py -> 19072
 - falsified by: engine.py loses lines in P-0021.
 - consequences: R-26 remains open with a clear next step.
+
+## D-20261130-CEO-15 - R-1, R-26 and R-30 dispositions
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Force all now|Record accepted debt with concrete next steps (chosen)
+- decision: Close R-1 as a non-actionable delivery fact. Keep R-26 as accepted structural debt with a one-family-per-PR plan. Keep R-30 as accepted test-maintenance debt with a structure-not-sentences plan.
+- why: R-1 depends on users, not the team; R-26 and R-30 are multi-milestone work that cannot be finished correctly in one round.
+- evidence: Risks.md:10,35,41; wc -l src/teamwork/engine.py -> 19072; tests/unit/test_skill_contracts.py size
+- falsified by: A single round claims to have fully split engine.py or rewritten all prose pins.
+- consequences: Only R-20 is implemented in P-0022; the other three have recorded next steps.
+
+## D-20261130-CEO-16 - R-16 measured: no published history to rewrite
+
+- date: 2026-11-30
+- kind: redline
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Execute authorized rewrite|No rewrite accept disclosure (chosen)
+- decision: Do not execute a force-push or published-history rewrite. Every published ref is clean; the offending commit is local-only and unreachable from published refs, while the forge still serves the object by SHA. A rewrite cannot un-disclose it and would rewrite clean shared history.
+- why: Re-measurement shows the published side is clean and the disclosure is object-level; the previous authorization does not make a harmful ineffective action correct.
+- evidence: docs/Team/Risks.md:44-75; git ls-remote origin; git log --all --remotes shows only role and allowlisted mailboxes
+- falsified by: A published ref is found that carries the operator identity.
+- consequences: R-16 becomes accepted disclosure with a clean published history and a local-only red that cannot be removed.
