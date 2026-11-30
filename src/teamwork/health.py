@@ -1,0 +1,127 @@
+"""Enterprise health and readiness probe for CI runners, operators, and service orchestration."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from . import policy, store
+
+STATUS_OK = "ok"
+STATUS_DEGRADED = "degraded"
+STATUS_FAIL = "fail"
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    """Single subsystem health check result."""
+
+    name: str
+    status: str
+    detail: str
+
+
+@dataclass(frozen=True)
+class HealthReport:
+    """Aggregated enterprise health/readiness report."""
+
+    status: str
+    checks: tuple[CheckResult, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "checks": [
+                {"name": c.name, "status": c.status, "detail": c.detail} for c in self.checks
+            ],
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), sort_keys=True, ensure_ascii=False)
+
+
+def _check_git(repo: Path) -> CheckResult:
+    res = subprocess.run(
+        ["git", "-C", str(repo), "status", "--porcelain"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    if res.returncode != 0:
+        return CheckResult("git", STATUS_DEGRADED, "not a git repository")
+    dirty = [line for line in res.stdout.splitlines() if line.strip()]
+    if dirty:
+        return CheckResult("git", STATUS_DEGRADED, f"{len(dirty)} uncommitted path(s)")
+    return CheckResult("git", STATUS_OK, "clean working tree")
+
+
+def _check_policy(org_policy: Path | None, repo_policy: Path | None) -> CheckResult:
+    try:
+        pol = policy.load_policy(org_policy, repo_policy)
+    except (OSError, ValueError) as exc:
+        return CheckResult("policy", STATUS_FAIL, str(exc))
+    return CheckResult(
+        "policy",
+        STATUS_OK,
+        f"v{pol.policy_version} sandbox={pol.sandbox_mode}",
+    )
+
+
+def _check_store(db_path: Path | None) -> CheckResult:
+    if db_path is None:
+        return CheckResult("store", STATUS_OK, "markdown backend")
+    try:
+        backend = store.SQLiteStore(db_path)
+        ver = backend.schema_version()
+        mode = backend.journal_mode()
+    except Exception as exc:
+        return CheckResult("store", STATUS_FAIL, str(exc))
+    if mode != "wal":
+        return CheckResult("store", STATUS_DEGRADED, f"schema v{ver} journal={mode}")
+    return CheckResult("store", STATUS_OK, f"sqlite wal schema v{ver}")
+
+
+def _check_ledger(team_root: Path | None) -> CheckResult:
+    if team_root is None:
+        return CheckResult("ledger", STATUS_OK, "no team root specified")
+    ledger = team_root / "Ledger.jsonl"
+    if not ledger.is_file():
+        return CheckResult("ledger", STATUS_DEGRADED, "Ledger.jsonl missing")
+    count = 0
+    for line in ledger.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            json.loads(line)
+        except ValueError as exc:
+            return CheckResult("ledger", STATUS_FAIL, f"corrupt json at line {count + 1}: {exc}")
+        count += 1
+    return CheckResult("ledger", STATUS_OK, f"{count} valid record(s)")
+
+
+def run_health_check(
+    repo: Path,
+    team_root: Path | None = None,
+    db_path: Path | None = None,
+    org_policy: Path | None = None,
+    repo_policy: Path | None = None,
+) -> HealthReport:
+    """Run all subsystem checks and roll up status (`fail` > `degraded` > `ok`)."""
+    checks = (
+        _check_git(repo),
+        _check_policy(org_policy, repo_policy),
+        _check_store(db_path),
+        _check_ledger(team_root),
+    )
+    statuses = {c.status for c in checks}
+    if STATUS_FAIL in statuses:
+        overall = STATUS_FAIL
+    elif STATUS_DEGRADED in statuses:
+        overall = STATUS_DEGRADED
+    else:
+        overall = STATUS_OK
+    return HealthReport(status=overall, checks=checks)
