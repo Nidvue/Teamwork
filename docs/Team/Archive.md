@@ -1768,3 +1768,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q -W error tests/unit/test_otlp.py @97f49f52 -> 5 passed (no ResourceWarning); ruff check @97f49f52 -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/otlp.py -> Success: no issues; check_comments.py -> 0 explanatory commentary
 - findings history: 
 - branch / merge: developer-5/t-0053-m47-b1-5-stdlib-otlp-http-exporter / 088889f1
+
+## T-0051 · M47-B1-3 SARIF 2.1.0 import  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer-4
+- task / issue: -
+- area: sarif
+- self-check: [pass] I re-read frozen contract 23.2 and tested a real 2.1.0 fixture, level mapping and scan_route routing; boundary: malformed JSON returns empty, sparse results use empty strings and line 0, absent ruleIndex never borrows rules[0], first matching glob wins, no engine import and no shared writes | test: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_sarif.py @390992cc2a6a8969e31c4d4386062b084d994f1f -> 29 passed | preflight: PF-bf76aa361743 @390992cc2a6a (9 checks, 0 failed)
+- author evidence: commit 390992cc
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sarif.py @390992cc2a6a8969e31c4d4386062b084d994f1f -> 29 passed; ruff check -> All checks passed (exit 0); ruff format --check -> 2 files already formatted (exit 0); mypy src/teamwork/sarif.py -> Success: no issues found in 1 source file (exit 0); preflight developer T-0051 in worktree -> PASS 9 checks 0 failed PF-cac318f43b9e @390992cc2a6a; absent-ruleIndex probe -> result with ruleId B and no ruleIndex yields level "" (does NOT borrow rules[0] warning), explicit-index case also stays "" when ruleId matches; ast.parse feature_version=(3,11) -> both files parse under 3.11 grammar; no engine import, no # comments, stdlib-only; KNOWN cross-cutting gap make ci-fast test_portability.py::test_architecture_lists_exactly_the_shipped_modules routed to CEO/Architect (Architecture.md §2 tree), NOT an author defect
+- findings history: 
+- branch / merge: developer-3/t-0051-m47-b1-3-sarif-2-1-0-import / pending
