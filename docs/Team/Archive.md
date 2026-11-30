@@ -1312,4 +1312,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 14320697
 - reviewer evidence: pytest tests/integration/test_m40_dispute_family.py @14320697 -> 4 passed 1 skipped; ruff check/format -> clean; privacy_scan --tree -> 0 findings
 - findings history: 
-- branch / merge: tester/t-0010-m40-dispute-cli-parity-certification / pending
+- branch / merge: tester/t-0010-m40-dispute-cli-parity-certification / dd176bb1
