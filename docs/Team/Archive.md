@@ -1650,7 +1650,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit cbccb43d
 - reviewer evidence: git show --stat cbccb43d -> 1 file docs/Team/Archive.md, 13 insertions, one archive entry for ceo T-0038/P-0099 only; ledger verify -> chain intact (2274 records, head 2ac789f18e6792ff); links @cbccb43d tree -> # issues: 0; privacy_scan.py --tree --history --allow .github/privacy-allow.txt @cbccb43d tree -> PASS 0 findings (refs=35)
 - findings history: 
-- branch / merge: ceo/t-0039-commit-p-0099-verdict-record-on-main / pending
+- branch / merge: ceo/t-0039-commit-p-0099-verdict-record-on-main / 2a4e5d66
 
 ## T-0038 · Clean publish squash of local main  (ceo)
 - date: 2026-11-30
