@@ -1910,4 +1910,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit c3f4ead9
 - reviewer evidence: links --project R @c3f4ead9 -> 0 issues exit 0; PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @c3f4ead9 -> 20 passed exit 0
 - findings history: 
-- branch / merge: architect/t-0006-m48-b0-freeze-b2-interfaces-in-architect / pending
+- branch / merge: architect/t-0006-m48-b0-freeze-b2-interfaces-in-architect / b7fddb7f
