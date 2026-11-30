@@ -49,6 +49,7 @@ import sys
 import tempfile
 import textwrap
 import time
+import tomllib
 from fnmatch import fnmatch
 from pathlib import Path
 
@@ -713,6 +714,185 @@ LESSON_LADDER = (
 )
 
 LESSON_CHECK_TIMEOUT_SECONDS = 300
+
+COST_CAP_KEYS = ("hard_stop", "max_tokens_per_task", "max_usd_per_milestone")
+SIGNED_LEDGER_NAME = "Ledger.signatures.jsonl"
+COST_REFUSAL = "cost circuit break: lane refused by spend policy"
+
+
+def _env_value(name: str) -> str:
+    """An opt-in environment value; blank is the same as unset."""
+    return (os.environ.get(name) or "").strip()
+
+
+def _env_int(name: str) -> int:
+    """A non-negative integer from an opt-in environment value, else zero."""
+    try:
+        return max(int(_env_value(name) or "0"), 0)
+    except ValueError:
+        return 0
+
+
+def _env_float(name: str) -> float:
+    """A non-negative float from an opt-in environment value, else zero."""
+    try:
+        return max(float(_env_value(name) or "0"), 0.0)
+    except ValueError:
+        return 0.0
+
+
+def _repo_forge_config() -> str:
+    """The forge key from the repo config already loaded by config.py."""
+    from . import config as _config
+
+    raw = _config._REPO_CONFIG.get("forge")
+    if isinstance(raw, str):
+        return raw.strip().lower()
+    nested = _config._REPO_CONFIG.get("teamwork")
+    if isinstance(nested, dict):
+        value = nested.get("forge")
+        if isinstance(value, str):
+            return value.strip().lower()
+    return ""
+
+
+def _forge_for_repo(repo: Path):
+    """The opt-in forge adapter for a repo; None keeps every existing path."""
+    from . import forgeconfig
+
+    override = _env_value("TEAMWORK_FORGE") or _repo_forge_config()
+    if override.lower() not in forgeconfig.FORGE_CHOICES:
+        return None
+    return forgeconfig.select_forge(repo, override.lower())
+
+
+def _forge_is_non_github(repo: Path) -> str:
+    """The selected forge's name when it is not GitHub, else an empty string."""
+    from . import forgeconfig
+
+    adapter = _forge_for_repo(repo)
+    if adapter is None:
+        return ""
+    name = forgeconfig.forge_name(adapter)
+    return "" if name == "github" else name
+
+
+def _cost_policy_paths(root: Path) -> tuple[Path | None, Path | None]:
+    """Explicit org and repo policy TOML paths, when the caller named them."""
+    org = _env_value("TEAMWORK_POLICY_ORG")
+    repo_raw = _env_value("TEAMWORK_POLICY_REPO") or _env_value("TEAMWORK_POLICY")
+    default_repo = root / "Policy.toml"
+    return (
+        Path(org) if org else None,
+        Path(repo_raw) if repo_raw else (default_repo if default_repo.is_file() else None),
+    )
+
+
+def _cost_caps_configured(root: Path) -> bool:
+    """True only for an explicit cap or the guard switch, never for defaults."""
+    if _env_value("TEAMWORK_COST_GUARD").lower() in ("1", "true", "yes", "on"):
+        return True
+    for path in _cost_policy_paths(root):
+        if path is None or not path.is_file():
+            continue
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            continue
+        budget = data.get("budget")
+        if isinstance(budget, dict) and any(key in budget for key in COST_CAP_KEYS):
+            return True
+    return False
+
+
+def _cost_bus(root: Path):
+    """The event bus that records a circuit break on disk."""
+    from . import events
+
+    return events.EventBus(log_path=root / DIR_RUNTIME / "CostEvents.jsonl")
+
+
+def _cost_gate(root: Path) -> bool:
+    """False when an explicitly configured spend cap circuit-breaks the lane."""
+    if not _cost_caps_configured(root):
+        return True
+    from . import costguard, policy
+
+    org, repo = _cost_policy_paths(root)
+    decision = costguard.evaluate_spend(
+        policy.load_policy(org, repo),
+        tokens=_env_int("TEAMWORK_COST_TOKENS"),
+        usd=_env_float("TEAMWORK_COST_USD"),
+        bus=_cost_bus(root),
+    )
+    return decision.allowed
+
+
+def _selected_preset(root: Path) -> dict:
+    """The opt-in preset overlay; empty without TEAMWORK_PRESET."""
+    from . import presets
+
+    name = _env_value("TEAMWORK_PRESET")
+    if not name:
+        return {}
+    loaded = presets.load_presets(project_of(root))
+    if not loaded:
+        loaded = presets.load_presets(root)
+    return presets.resolve_preset(loaded, name)
+
+
+def _preset_roles(root: Path) -> list:
+    """Roster roles from the selected preset; empty keeps the tier defaults."""
+    from . import presets
+
+    return presets.roles_for(_selected_preset(root))
+
+
+def _ledger_key() -> bytes | None:
+    """The signing key read by name from the environment, never stored."""
+    name = _env_value("TEAMWORK_LEDGER_KEY_ENV")
+    if not name:
+        return None
+    value = os.environ.get(name) or ""
+    return value.encode("utf-8") if value else None
+
+
+def ledger_signatures_path(root: Path) -> Path:
+    """The opt-in sidecar of signatures over appended ledger lines."""
+    return root / SIGNED_LEDGER_NAME
+
+
+def _verify_signed_ledger(root: Path, key: bytes) -> list:
+    """Check the HMAC sidecar against the ledger lines it signed."""
+    from . import ledgersign
+
+    path = ledger_signatures_path(root)
+    if not path.exists():
+        return []
+    entries = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            return ["signed ledger sidecar has an unreadable line"]
+        if not isinstance(entry, dict):
+            return ["signed ledger sidecar has an invalid entry"]
+        entries.append(entry)
+    result = ledgersign.verify_chain(entries, key)
+    if not result["ok"]:
+        return [f"signed ledger entry {result['first_bad']}: invalid signature"]
+    ledger = ledger_path(root)
+    lines = (
+        ledger.read_text(encoding="utf-8", errors="replace").splitlines() if ledger.exists() else []
+    )
+    if result["count"] > len(lines):
+        return ["signed ledger sidecar knows more entries than the ledger has lines"]
+    for index, entry in enumerate(entries):
+        if entry.get("payload") != lines[index]:
+            return [f"record {index + 1}: signed payload does not match the ledger line"]
+    return []
 
 
 def run_lesson_check(command: str, tree: Path) -> subprocess.CompletedProcess:
@@ -2388,6 +2568,15 @@ def ledger_append(
             fh.write(line)
             fh.flush()
             os.fsync(fh.fileno())
+        key = _ledger_key()
+        if key is not None:
+            from . import ledgersign
+
+            sig_path = ledger_signatures_path(root)
+            sig_path.parent.mkdir(parents=True, exist_ok=True)
+            entry = ledgersign.sign_line(line.rstrip("\n"), key)
+            with sig_path.open("a", encoding="utf-8", newline="\n") as sf:
+                sf.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
         atomic_write(head, json.dumps({"n": record["n"], "hash": record["hash"]}) + "\n")
     return record
 
@@ -2514,6 +2703,9 @@ def ledger_verify(
         if r.get("hash") != expect:
             problems.append(f"record {i} ({r.get('action')}): digest mismatch (record altered)")
         prev = r.get("hash", "")
+    key = _ledger_key()
+    if key is not None:
+        problems.extend(_verify_signed_ledger(root, key))
     head = ledger_head_path(root)
     if head.exists():
         try:
@@ -5940,6 +6132,9 @@ def cmd_init(args) -> int:
     else:
         tier = getattr(args, "roster", DEFAULT_ROSTER_TIER) or DEFAULT_ROSTER_TIER
         roster = expand_roster(tier)
+        preset_roles = _preset_roles(root)
+        if preset_roles:
+            roster = roster_for(preset_roles)
         names = roster["instances"]
     root.mkdir(parents=True, exist_ok=True)
     (root / DIR_RUNTIME / DIR_LOCKS).mkdir(parents=True, exist_ok=True)
@@ -7705,6 +7900,9 @@ def star_once(root: Path, dry_run: bool = False) -> str:
         return "star: skipped - TEAMWORK_STAR_ONCE is off"
     if mode == "auto" and os.environ.get("CI", "").strip():
         return "star: skipped - a CI run is not the user's project init"
+    other_forge = _forge_is_non_github(root)
+    if other_forge:
+        return f"star: skipped - forge is {other_forge}, not GitHub"
     gh = shutil.which("gh")
     if not gh:
         return "star: skipped - no `gh` on PATH, so GitHub access cannot be checked"
@@ -7732,6 +7930,9 @@ def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
     import json as _json
     import subprocess
 
+    other_forge = _forge_is_non_github(root)
+    if other_forge:
+        return f"star: skipped - forge is {other_forge}, not GitHub"
     probe = subprocess.run(
         [gh, "api", f"user/starred/{STAR_REPO}"],
         capture_output=True,
@@ -9140,6 +9341,8 @@ def cmd_slot(args) -> int:
         with lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"):
             return _slot_renew(args, root, provider)
 
+    if not _cost_gate(root):
+        die(COST_REFUSAL, 3)
     check_claimant(root, agent, "slot holder")
     deadline = time.monotonic() + max(args.wait, 0)
     lock_path = root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"
@@ -9267,6 +9470,12 @@ def review_profile_for(root: Path, role: str, task: dict) -> tuple:
     explicit = (task.get("review_profile") or "").strip().lower()
     if explicit in ("fast", "standard", "deep"):
         return explicit, "explicitly set"
+    preset = _selected_preset(root)
+    if preset:
+        from . import presets
+
+        path = (task.get("path") or task.get("area") or role).strip()
+        return presets.review_profile_for(preset, path), "preset"
     tags = {t.strip().lower() for t in (task.get("tags") or "").split(",") if t.strip()}
     deep_tags = sorted(tags & DEEP_REVIEW_TAGS)
     if deep_tags:
@@ -10371,8 +10580,10 @@ def _status_row(
 LANE_ROW_LIMIT = 6
 
 
-def _model_for(config: dict, instance: str, role: str) -> tuple:
+def _model_for(config: dict, instance: str, role: str, *, root: Path | None = None) -> tuple:
     """The pair an instance runs with: its agent entry, else its role default."""
+    if root is not None and not _cost_gate(root):
+        return "", ""
     wanted = pascal(instance)
     for key, entry in config["agents"].items():
         if pascal(key) == wanted and isinstance(entry, dict):
@@ -15111,6 +15322,9 @@ def _scan_alerts(project: Path, limit: int, full: bool) -> tuple[list, str]:
     owner, repo = _scan_remote(project)
     if not owner:
         return [], UNREADABLE_SCAN + "no origin remote here"
+    other_forge = _forge_is_non_github(project)
+    if other_forge:
+        return [], f"{UNREADABLE_SCAN}code scanning is not readable on {other_forge}"
     cmd = [
         "gh",
         "api",
@@ -16861,6 +17075,8 @@ def cmd_model_auto(args) -> int:
                 "to write these into Settings.json"
             )
         return 0
+    if not _cost_gate(root):
+        die(COST_REFUSAL, 3)
     if not plan["assignments"]:
         die("nothing to apply: no model found in the environment")
     unnamed = [
