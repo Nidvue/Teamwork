@@ -11,7 +11,7 @@ import pytest
 
 from teamwork.capabilities import ROLE_SCOPES, issue_token, verify_token
 
-SECRET = "unit-test-secret"
+SECRET = "your-test-key"
 NOW = 1_700_000_000
 
 
