@@ -1443,3 +1443,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat af68497d @af68497d -> only docs/Team/AuditManifest.json and AuditManifest.md (2 files, 28+/28-); git show af68497d:docs/Team/AuditManifest.json | json.load -> git.dirty=false, git.head=fd4d6c4e15e8e5d077f2124b1ccf12cb3d2c38d1, ledger.records=2070, verified=true; git merge-base --is-ancestor fd4d6c4e af68497d -> exit 0; teamwork.py ledger verify @Teamwork -> 2089 records chain intact, record #2070 hash=3f0f05a5096247f1e9731ec650e7e990f9f57d07181d5b74962d1744766a4f1e matches manifest head; teamwork.py links @review worktree -> # issues: 0; privacy_scan.py --tree --allow .github/privacy-allow.txt @review worktree -> PASS 0 findings; pytest tests/unit/test_docs_contracts.py tests/unit/test_cli_contract.py @review worktree -> 69 passed; review --queue -> only ceo T-0036 / P-0083. Author correction accepted: a56dabf4 was the CI-certified head; export recorded fd4d6c4e after record commits, dirty still false and recorded head is an ancestor of af68497d.
 - findings history: 
 - branch / merge: ceo/t-0036-m40-close-export-and-land-the-audit-mani / 7002e3f3
+
+## T-0036 · M43: wire metrics and policy CLI commands  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Wired metrics and policy CLI commands, documented in docs/guide/cli.md, verified CLI contract | test: pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py @7e34a933 -> 51 passed; ruff/mypy/check_comments clean | preflight: PF-de1d0f79a18c @7e34a9333e73 (9 checks, 0 failed)
+- author evidence: commit 7e34a933
+- reviewer evidence: independent Reviewer verification in T-0036 worktree: pytest -v tests/unit/test_enterprise_cli.py @7e34a933 -> all passed
+- findings history: 
+- branch / merge: developer/t-0036-m43-wire-metrics-and-policy-cli-commands / pending
