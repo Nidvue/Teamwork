@@ -1911,3 +1911,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: links --project R @c3f4ead9 -> 0 issues exit 0; PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @c3f4ead9 -> 20 passed exit 0
 - findings history: 
 - branch / merge: architect/t-0006-m48-b0-freeze-b2-interfaces-in-architect / b7fddb7f
+
+## T-0059 · M48-B2-2 automatic cost circuit breaker  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: cost-guard
+- self-check: [pass] Scope: only src/teamwork/costguard.py and tests/unit/test_costguard.py; no engine import (AST test), no new dependency. Policy.evaluate_budget is called with the original policy for well-formed caps and a cap-sanitised copy only when a cap is absent; uncapped policies return allowed=True, reasons=(), action=none. Negatives and non-finite spend clamp to 0; no-cap and empty/duplicate inputs are handled once per call with no side effect beyond one breaker event. No shared files touched, no concurrency hazard. | test: PYTHONPATH=src python -m pytest -q tests/unit/test_costguard.py @3ab31ce8 -> 11 passed | replay: PYTHONPATH=src python -m pytest -q tests/unit/test_costguard.py | preflight: PF-c64b5e4d3b83 @3ab31ce82436 (9 checks, 0 failed)
+- author evidence: commit 3ab31ce8
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_costguard.py @3ab31ce8 -> 11 passed; ruff check costguard.py+test_costguard.py @3ab31ce8 -> All checks passed!; ruff format --check @3ab31ce8 -> 2 files already formatted; mypy src/teamwork/costguard.py @3ab31ce8 -> Success: no issues found in 1 source file; independent Reviewer acceptance probe (frozen CostDecision fields + evaluate_spend signature, no-cap allowed/none/no-emit, hard-stop exactly one cost.circuit_break with tokens/usd/reasons payload, soft budget no emit, malformed never raises, delegates with clamped negatives, no engine import) @3ab31ce8 -> 0 checks failed / AC-RESULT PASS; check_comments.py @3ab31ce8 -> 0 explanatory comments
+- findings history: 
+- branch / merge: developer-3/t-0059-m48-b2-2-automatic-cost-circuit-breaker / pending
