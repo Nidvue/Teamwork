@@ -1989,3 +1989,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @b82a8864 -> 36 passed; ruff format --check docs/Team/Architecture.md -> 1 file already formatted (exit 0); teamwork.py links -> # issues: 0
 - findings history: 
 - branch / merge: architect/t-0008-m48-b1-list-the-four-b2-modules-in-archi / c41aec87
+
+## T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring  (developer)
+- date: 2026-11-30
+- priority: P1
+- owner: developer role (work by: Developer-6)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Re-read all three files at b6788fdf after rebase onto main. BOUNDARY: launchermapping rejects modes outside VALID_MODES (derived from policy.VALID_SANDBOX_MODES plus docker); local config yields None and the original lanerun.detach(wrapper, handle, child_env(...), str(project_of(root))) path is pinned by test_spawn_keeps_the_existing_local_argv. EMPTY/SECOND CALL: an empty mode raises ValueError; repeated calls build independent launchers with independent _procs maps; an injected launcher is returned identically each time. CONTRACT SURFACE: launcher_for_mode returns a LauncherAdapter, readonly maps to local with READONLY_ENV and readonly=True, container maps to docker with --read-only, lanes.sandbox_adapter is the testable selection seam. CONCURRENCY/SHARED WRITES: only the three declared paths; each spawn owns its adapter; the slot is acquired before selection and released on OSError; no other lane file touched. HOSTILE REVIEWER: readonly local enforcement is env-level only (no OS sandbox), and preflight --run fails at test_portability.py::test_architecture_lists_exactly_the_shipped_modules identically on main HEAD (new modules missing from the Architect-owned Architecture.md tree) plus 11 other lanes test-layer coverage gaps; none is produced by this diff, and unit/sandbox TS-0088 is recorded passing. policy.py and Architecture.md were not edited. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed in 48.16s; with import_direction/policy -> 103 passed; ruff format --check + ruff check -> 3 files clean; mypy -> 0 issues | preflight: PF-5c53a73fb00d @b6788fdf1bf9 (9 checks, 0 failed)
+- author evidence: commit b6788fdf1bf9 (rebased onto main) -- 3 files; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed in 44.10s; ruff check + ruff format --check (3 files) @b6788fdf -> All checks passed / 3 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork/sandbox.py src/teamwork/lanes.py @b6788fdf -> Success: no issues found in 2 source files
+- findings history: 
+- branch / merge: developer-6/t-0062-m48-b2-5-sandbox-mode-reconciliation-and / pending
