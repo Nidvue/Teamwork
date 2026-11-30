@@ -1273,4 +1273,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 150a6b26
 - reviewer evidence: git show --stat 150a6b26 @150a6b26 -> only docs/Team/AuditManifest.json + .md; git show 150a6b26:AuditManifest.json -> records=1839 git.head=b3d60e2998e10281b97d7daa676d8619c8d33794 dirty=false; git merge-base --is-ancestor b3d60e29 150a6b26 -> ANCESTOR_OK; ledger_read+#1839 digest -> 9e35b415a86e45091f31aba16c7a4ddf8ba4ccf6a5fca70d536cda69bd109d16 = manifest ledger.head; teamwork.py ledger verify -> 1844 records, chain intact; teamwork.py links -> issues 0; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 findings; .venv/bin/python -m pytest tests/integration/test_docs_pipeline_flow.py tests/acceptance/test_operator_contracts.py -q -> 15 passed; review --queue -> only ceo T-0034 / P-0070
 - findings history: 
-- branch / merge: ceo/t-0034-m39-close-export-and-land-the-audit-mani / pending
+- branch / merge: ceo/t-0034-m39-close-export-and-land-the-audit-mani / f512aeae
