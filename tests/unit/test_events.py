@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
-from teamwork.events import EventBus, sign_record, verify_chain, verify_record
+import pytest
+
+from teamwork.events import (
+    EventBus,
+    sign_record,
+    ssh_sign_payload,
+    ssh_verify_payload,
+    verify_chain,
+    verify_record,
+)
 
 
 def test_signed_chain_verifies_and_detects_tampering() -> None:
@@ -47,3 +58,26 @@ def test_event_bus_delivers_immediately_and_persists_signed_log(tmp_path: Path) 
     replayed = bus.replay()
     assert len(replayed) == 2
     assert verify_chain(replayed, secret) == (True, "ok")
+
+
+def test_ssh_asymmetric_sign_and_verify_detects_tampering(tmp_path: Path) -> None:
+    if shutil.which("ssh-keygen") is None:
+        pytest.skip("ssh-keygen not available")
+    key_path = tmp_path / "id_ed25519"
+    res = subprocess.run(
+        ["ssh-keygen", "-t", "ed25519", "-N", "", "-f", str(key_path), "-q"],
+        check=False,
+        capture_output=True,
+    )
+    assert res.returncode == 0, res.stderr
+    pub = Path(str(key_path) + ".pub").read_text(encoding="utf-8").strip()
+    allowed = tmp_path / "allowed_signers"
+    allowed.write_text(f"reviewer@agents.nidvue.com {pub}\n", encoding="utf-8")
+
+    payload = {"action": "review.pass", "pr": "P-0082", "rev": "715ac68c"}
+    sig = ssh_sign_payload(payload, key_path)
+    assert ssh_verify_payload(payload, sig, allowed, "reviewer@agents.nidvue.com") is True
+
+    tampered = dict(payload)
+    tampered["action"] = "review.fail"
+    assert ssh_verify_payload(tampered, sig, allowed, "reviewer@agents.nidvue.com") is False

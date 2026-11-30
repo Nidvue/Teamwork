@@ -6,6 +6,8 @@ import datetime
 import hashlib
 import hmac
 import json
+import subprocess
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -101,3 +103,60 @@ class EventBus:
             if line.strip():
                 out.append(json.loads(line))
         return out
+
+
+def ssh_sign_payload(
+    payload: Mapping[str, Any],
+    private_key: Path,
+    namespace: str = "teamwork-ledger",
+) -> str:
+    """Sign canonical JSON payload with an OpenSSH private key (`ssh-keygen -Y sign`)."""
+    raw = _canonical_json(payload)
+    with tempfile.TemporaryDirectory() as tmp:
+        data_file = Path(tmp) / "payload.json"
+        data_file.write_bytes(raw)
+        res = subprocess.run(
+            ["ssh-keygen", "-Y", "sign", "-f", str(private_key), "-n", namespace, str(data_file)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"ssh-keygen sign failed: {res.stderr.strip()}")
+        sig_file = Path(str(data_file) + ".sig")
+        return sig_file.read_text(encoding="utf-8")
+
+
+def ssh_verify_payload(
+    payload: Mapping[str, Any],
+    signature: str,
+    allowed_signers: Path,
+    principal: str,
+    namespace: str = "teamwork-ledger",
+) -> bool:
+    """Verify an OpenSSH signature against ``allowed_signers`` (`ssh-keygen -Y verify`)."""
+    raw = _canonical_json(payload)
+    with tempfile.TemporaryDirectory() as tmp:
+        sig_file = Path(tmp) / "payload.sig"
+        sig_file.write_text(signature, encoding="utf-8")
+        res = subprocess.run(
+            [
+                "ssh-keygen",
+                "-Y",
+                "verify",
+                "-f",
+                str(allowed_signers),
+                "-I",
+                principal,
+                "-n",
+                namespace,
+                "-s",
+                str(sig_file),
+            ],
+            input=raw,
+            capture_output=True,
+            check=False,
+            timeout=15,
+        )
+        return res.returncode == 0
