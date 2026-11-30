@@ -1416,4 +1416,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 86e9f9ba
 - reviewer evidence: independent Reviewer verification in T-0034 worktree: pytest -v tests/unit/test_events.py @86e9f9ba -> all passed
 - findings history: 
-- branch / merge: developer/t-0034-m42-signed-provenance-chain-and-eventbus / pending
+- branch / merge: developer/t-0034-m42-signed-provenance-chain-and-eventbus / 7ca0a57d
