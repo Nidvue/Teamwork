@@ -1417,3 +1417,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0034 worktree: pytest -v tests/unit/test_events.py @86e9f9ba -> all passed
 - findings history: 
 - branch / merge: developer/t-0034-m42-signed-provenance-chain-and-eventbus / 7ca0a57d
+
+## T-0035 · M42: Prometheus and OTel-JSON telemetry exporter  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Implemented TelemetryCollector with Prometheus text and OTel JSON exporters | test: pytest -q tests/unit/test_telemetry.py @ab6f2925 -> 1 passed; ruff/mypy/check_comments clean | preflight: PF-17c9581f9642 @ab6f2925dba2 (9 checks, 0 failed)
+- author evidence: commit ab6f2925
+- reviewer evidence: independent Reviewer verification in T-0035 worktree: pytest -v tests/unit/test_telemetry.py @ab6f2925 -> all passed
+- findings history: 
+- branch / merge: developer/t-0035-m42-prometheus-and-otel-json-telemetry-e / pending
