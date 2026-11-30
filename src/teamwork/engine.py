@@ -15741,6 +15741,10 @@ def _audit_bug_fixes_without_a_repro_record(root: Path, names: list, args) -> in
                 continue
             if t.get("repro"):
                 continue
+            from .commands.task import _archived_repro
+
+            if _archived_repro(root, name, t):
+                continue
             print(
                 f"- {name} {t['id']}: {t['title']} ({t['status']}) has no "
                 "`tests repro` record: the defect was never shown to fail first"

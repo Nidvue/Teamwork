@@ -34,3 +34,20 @@ def test_replace_archived_section_refuses_a_bad_pointer(tmp_path: Path) -> None:
     assert not taskcmd._replace_archived_section(
         tmp_path, "../escape.md#t-1", "## T-1\n\n- status: done\n"
     )
+
+
+def test_archived_repro_is_read_from_the_shard(tmp_path: Path, monkeypatch) -> None:
+    root = tmp_path / "repo"
+    (root / ".pi/Teamwork/Teams/T/Roles/Developer/TaskArchive").mkdir(parents=True)
+    shard = root / ".pi/Teamwork/Teams/T/Roles/Developer/TaskArchive" / "2026-11-1.md"
+    shard.write_text(
+        "## T-0007 · bug\n\n- status: done\n- repro: pre @a -> 1 failed | post @b -> 3 passed\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        taskcmd, "role_dir", lambda r, role: r / ".pi/Teamwork/Teams/T/Roles" / role.title()
+    )
+    task = {"id": "T-0007", "archived": "TaskArchive/2026-11-1.md#t-0007"}
+    assert taskcmd._archived_repro(root, "developer", task) is True
+    task["archived"] = "TaskArchive/../escape.md#t-0007"
+    assert taskcmd._archived_repro(root, "developer", task) is False

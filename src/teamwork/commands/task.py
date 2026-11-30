@@ -330,6 +330,33 @@ def _archived_evidence(root: Path, role: str, t: dict) -> bool:
     return False
 
 
+def _archived_repro(root: Path, role: str, t: dict) -> bool:
+    """True when a bug task's fail-to-pass repro lives in its archive shard."""
+    pointer = (t.get("archived") or "").strip()
+    rel, sep, _ = pointer.partition("#")
+    if not sep:
+        return False
+    base = role_dir(root, role)
+    if rel == F_TASK_ARCHIVE:
+        path = base / F_TASK_ARCHIVE
+    elif rel.startswith(TASK_ARCHIVE_DIR + "/"):
+        name = rel[len(TASK_ARCHIVE_DIR) + 1 :]
+        if "/" in name or not TASK_ARCHIVE_SEGMENT_RE.fullmatch(name):
+            return False
+        path = base / TASK_ARCHIVE_DIR / name
+    else:
+        return False
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8")
+    header = f"## {t['id']} "
+    if header not in text:
+        return False
+    section = text.split(header, 1)[1].split("\n## ", 1)[0]
+    marker = "- repro: "
+    return marker in section and bool(section.split(marker, 1)[1].split("\n", 1)[0].strip())
+
+
 def _replace_archived_section(base: Path, pointer: str, section: str) -> bool:
     """Replace an existing archived entry in place, so a re-archive cannot duplicate it."""
     rel, sep, _ = pointer.partition("#")
