@@ -2469,4 +2469,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 9f971f07
 - reviewer evidence: pytest tests/unit/test_skill_contracts.py @HEAD -> 111 passed; mutation proof included
 - findings history: 
-- branch / merge: tester/t-0017-p25-w1-convert-wording-pins-to-structura / pending
+- branch / merge: tester/t-0017-p25-w1-convert-wording-pins-to-structura / a12bb725
