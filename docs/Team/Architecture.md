@@ -74,6 +74,7 @@ Teamwork/
 │   ├── layout.py             # team tree paths and cross-links
 │   ├── ledgersign.py         # optional HMAC-signed ledger entries
 │   ├── locks.py              # pluggable lock backends: SQLite-WAL and in-memory TTL leases
+│   ├── logging.py            # stdlib structured JSON logging with correlation ids
 │   ├── mcp.py                # native stdlib MCP JSON-RPC stdio server
 │   ├── memorypack.py         # task-aware memory: score, pack, search, dream (Memory.md 4)
 │   ├── prompts.py            # the prompt record: original, research rounds, enhanced
