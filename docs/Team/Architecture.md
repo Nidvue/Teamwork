@@ -45,13 +45,19 @@ Teamwork/
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
+│   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim
+│   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
+│   ├── events.py             # HMAC-SHA256 signed provenance chain and event-driven scheduling
 │   ├── evolution.py          # the self-evolution books: check + snapshot, wired into audit
+│   ├── federation.py         # multi-repo dependency orchestration: cycles, parallel waves
+│   ├── forge.py              # GitHub/GitLab ForgeAdapter with remote auto-detection
 │   ├── gitutil.py            # git plumbing (branch/merge/LFS)
 │   ├── grades.py             # two pure classifications: evidence grade, undo class (gates)
 │   ├── graph.py              # the task graph: waves, critical path, what one dependency costs
 │   ├── harness.py            # harness surface: registry, whole-proposal lint, always-on budget
+│   ├── health.py             # enterprise health and readiness probe for CI and operators
 │   ├── hooks.py              # the git hooks: install/status/uninstall + the pre-commit/pre-push rules
 │   ├── hunt.py               # a bounded discovery loop: dry rounds, seen set, a page on a stall
 │   ├── imaging.py            # offline image-model probe
@@ -60,16 +66,23 @@ Teamwork/
 │   ├── lanerun.py            # one lane's detached child: budget + outcome file
 │   ├── lanes.py              # the engine's own lane runtime: spawn, supervise, dynamic waves
 │   ├── layout.py             # team tree paths and cross-links
+│   ├── locks.py              # pluggable lock backends: SQLite-WAL and in-memory TTL leases
 │   ├── memorypack.py         # task-aware memory: score, pack, search, dream (Memory.md 4)
 │   ├── prompts.py            # the prompt record: original, research rounds, enhanced
+│   ├── protocols.py          # enterprise runtime Protocols for pluggable backends
 │   ├── questions.py          # clarifying questions with options; a blocking one holds loop
 │   ├── memverify.py          # memory verify: the focused, score-ranked check pass
 │   ├── messages.py           # the agent mailbox: priority queue, take/done, preemption
 │   ├── names.py              # names, roles, commit identities
+│   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
+│   ├── sandbox.py            # sandbox LauncherAdapter: credential scrubbing, isolation
 │   ├── searchindex.py        # disposable SQLite FTS5 index over the team records (M34)
 │   ├── resources.py          # locate the skill bundle (checkout or wheel)
+│   ├── slo.py                # enterprise SLO evaluator and event-driven remediation
 │   ├── sparse.py             # the sparse read gate: bounded, source-anchored evidence packs
+│   ├── store.py              # SQLite-WAL transactional store with versioned schema
+│   ├── telemetry.py          # Prometheus text and OpenTelemetry JSON exporter
 │   ├── portable.py           # OS portability seam
 │   ├── transcripts.py        # transcript reach: the ledger and the worklogs (Memory.md 10)
 │   ├── wiki.py               # the capped wiki: pages of fact lines that point at records (Memory.md 15.5)

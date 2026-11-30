@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from .. import policy, telemetry
+from .. import federation, health, policy, telemetry
 
 
 def cmd_metrics(args: argparse.Namespace) -> int:
@@ -111,3 +112,65 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     pol.add_argument("--tokens", type=int, default=None, help="evaluate token spend against cap")
     pol.add_argument("--usd", type=float, default=None, help="evaluate USD spend against cap")
     pol.set_defaults(func=cmd_policy)
+
+    h = sub.add_parser(
+        "health",
+        parents=[common],
+        help="run enterprise health and readiness checks across git, policy, store, and ledger",
+    )
+    h.add_argument("--json", dest="as_json", action="store_true", help="emit JSON report")
+    h.add_argument("--db", default=None, help="optional SQLiteStore database path")
+    h.add_argument("--org", default=None, help="optional org baseline policy.toml path")
+    h.add_argument("--repo-policy", default=None, help="optional repo override policy.toml path")
+    h.set_defaults(func=cmd_health)
+
+    fed = sub.add_parser(
+        "federate",
+        parents=[common],
+        help="resolve cross-repo dependencies and parallel topological waves from a TOML manifest",
+    )
+    fed.add_argument("--manifest", required=True, help="path to federation.toml manifest")
+    fed.add_argument("--json", dest="as_json", action="store_true", help="emit JSON waves")
+    fed.set_defaults(func=cmd_federate)
+
+
+def cmd_health(args: argparse.Namespace) -> int:
+    from .. import engine
+
+    repo = Path(getattr(args, "project", None) or ".").resolve()
+    team_root: Path | None = None
+    try:
+        team_root = engine.project_root(args)
+    except SystemExit:
+        team_root = None
+    report = health.run_health_check(
+        repo=repo,
+        team_root=team_root,
+        db_path=Path(args.db) if getattr(args, "db", None) else None,
+        org_policy=Path(args.org) if getattr(args, "org", None) else None,
+        repo_policy=Path(args.repo_policy) if getattr(args, "repo_policy", None) else None,
+    )
+    if getattr(args, "as_json", False):
+        sys.stdout.write(report.to_json() + "\n")
+    else:
+        print(f"status={report.status}")
+        for chk in report.checks:
+            print(f"- {chk.name}: {chk.status} ({chk.detail})")
+    return 2 if report.status == health.STATUS_FAIL else 0
+
+
+def cmd_federate(args: argparse.Namespace) -> int:
+    graph = federation.load_manifest(Path(args.manifest))
+    try:
+        waves = graph.topological_waves()
+    except ValueError as exc:
+        print(f"teamwork: {exc}", file=sys.stderr)
+        return 2
+    ready = [node.key for node in graph.ready_nodes()]
+    if getattr(args, "as_json", False):
+        sys.stdout.write(json.dumps({"ready": ready, "waves": waves}, sort_keys=True) + "\n")
+    else:
+        print(f"ready={','.join(ready) if ready else 'none'}")
+        for idx, wave in enumerate(waves, start=1):
+            print(f"wave-{idx}={','.join(wave)}")
+    return 0

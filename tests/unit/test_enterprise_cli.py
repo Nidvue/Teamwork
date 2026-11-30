@@ -45,3 +45,22 @@ def test_policy_cli_evaluates_paths_and_budget(tmp_path: Path, capsys: object) -
     assert engine.main(["policy", "--tokens", "999999", "--usd", "50.0"]) == 2
     out_budget = capsys.readouterr().out  # type: ignore[attr-defined]
     assert "budget_allowed=false" in out_budget
+
+
+def test_health_and_federate_cli_commands(tmp_path: Path, capsys: object) -> None:
+    proj = tmp_path / "svc"
+    proj.mkdir()
+    assert engine.main(["health", "--project", str(proj), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
+    assert payload["status"] in ("ok", "degraded")
+    assert len(payload["checks"]) == 4
+
+    manifest = tmp_path / "federation.toml"
+    manifest.write_text(
+        '[[tasks]]\nrepo = "api"\nid = "T-1"\nstatus = "done"\n\n'
+        '[[tasks]]\nrepo = "web"\nid = "T-2"\nstatus = "todo"\ndeps = ["api:T-1"]\n',
+        encoding="utf-8",
+    )
+    assert engine.main(["federate", "--manifest", str(manifest), "--json"]) == 0
+    fed = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
+    assert fed == {"ready": ["web:T-2"], "waves": [["web:T-2"]]}

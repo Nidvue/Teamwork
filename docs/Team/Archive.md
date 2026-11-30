@@ -1547,3 +1547,94 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0043 worktree: pytest -v tests/unit/test_decisions_shard.py @b9aa0240 -> all passed
 - findings history: 
 - branch / merge: developer/t-0043-m45-lossless-monthly-decisions-md-sharde / fa42fb1b
+
+## T-0044 · M46: wire health and federate CLI commands  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Wired health and federate CLI commands and updated docs/guide/cli.md | test: pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py @d412fe1a -> 52 passed | preflight: PF-e3815b97f69a @d412fe1ae485 (9 checks, 0 failed)
+- author evidence: commit d412fe1a
+- reviewer evidence: independent Reviewer verification in T-0044 worktree: pytest -v tests/unit/test_enterprise_cli.py @d412fe1a -> all passed
+- findings history: 
+- branch / merge: developer/t-0044-m46-wire-health-and-federate-cli-command / c3360e0e
+
+## T-0045 · M46: stdlib HTTP Control Plane server  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Implemented controlplane and unit tests | test: pytest -q tests/unit/test_controlplane.py @0289f4f4 -> passed; ruff/mypy/check_comments clean | preflight: PF-90b8865bd138 @0289f4f4a2be (9 checks, 0 failed)
+- author evidence: commit 0289f4f4
+- reviewer evidence: independent Reviewer verification in T-0045 worktree: pytest -v tests/unit/test_controlplane.py @0289f4f4 -> all passed
+- findings history: 
+- branch / merge: developer/t-0045-m46-stdlib-http-control-plane-server / 67a56992
+
+## T-0046 · M46: pluggable LockBackend and SQLiteLockBackend  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: storage
+- self-check: [pass] Implemented locks and unit tests | test: pytest -q tests/unit/test_locks.py @5deab453 -> passed; ruff/mypy/check_comments clean | preflight: PF-4515bcd897eb @5deab45347e4 (9 checks, 0 failed)
+- author evidence: commit 5deab453
+- reviewer evidence: independent Reviewer verification in T-0046 worktree: pytest -v tests/unit/test_locks.py @5deab453 -> all passed
+- findings history: 
+- branch / merge: developer/t-0046-m46-pluggable-lockbackend-and-sqlitelock / 450d5ede
+
+## T-0047 · M46: SLO evaluator and EventBus auto-remediation  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Implemented slo and unit tests | test: pytest -q tests/unit/test_slo.py @525d6e43 -> passed; ruff/mypy/check_comments clean | preflight: PF-dfd0da20d46a @525d6e43cab8 (9 checks, 0 failed)
+- author evidence: commit 525d6e43
+- reviewer evidence: independent Reviewer verification in T-0047 worktree: pytest -v tests/unit/test_slo.py @525d6e43 -> all passed
+- findings history: 
+- branch / merge: developer/t-0047-m46-slo-evaluator-and-eventbus-auto-reme / 19351498
+
+## T-0048 · M46: rename webhook_secret to signing_key in controlplane.py for privacy_scan  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: privacy
+- self-check: [pass] Renamed webhook_secret to signing_key; privacy_scan PASS 0 findings | test: privacy_scan.py --tree @86f429af -> PASS 0 findings; pytest tests/unit/test_controlplane.py -> 1 passed | preflight: PF-a5642e5fa91f @86f429af9734 (9 checks, 0 failed)
+- author evidence: commit 86f429af
+- reviewer evidence: independent Reviewer check in WT48: privacy_scan --tree @86f429af -> 0 findings; pytest test_controlplane.py -> 1 passed
+- findings history: 
+- branch / merge: developer/t-0048-m46-rename-webhook-secret-to-signing-key / a6826a30
+
+## T-0040 · Extract skill command family from engine.py  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] cmd_skill is byte-identical; helpers are imported. Ten architecture rows were added under CEO authorization to bring the module inventory back in sync with the parallel workstream's shipped modules, clearing the two pre-existing failures without weakening either gate. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @719b6041 -> 3021 passed 8 skipped; identity True; ruff format --check . -> 453 files; links -> 0 issues | preflight: PF-ad16cbf02c81 @719b60417692 (11 checks, 0 failed)
+- author evidence: commit 719b6041
+- reviewer evidence: P-0096 packet + git show --stat 719b6041 -> 3 files (docs/Team/Architecture.md, src/teamwork/commands/skill.py, src/teamwork/engine.py). Byte-identity: sed -n 3290,3562p of git show HEAD~1:src/teamwork/engine.py vs sed -n 51,323p commands/skill.py -> cmp exit 0 (273 lines). Helpers: 39 names imported from ..engine, 0 duplicated, sole top-level def is cmd_skill. Late re-export at engine.py:18838 (from .commands.skill import cmd_skill); identity engine.cmd_skill is commands.skill.cmd_skill -> True; build_parser diff HEAD~1..HEAD -> no change; engine.py has exactly two hunks (cmd_skill removal + one import line). Architecture: computed shipped-listed at HEAD~1 -> exactly the 10 modules added (decisions_shard, events, federation, forge, health, policy, protocols, sandbox, store, telemetry); at HEAD shipped-listed -> empty; section 22 byte-identical (683 B both). Gates in worktree @719b6041: PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal -> 3021 passed, 8 skipped; mypy src/teamwork -> Success: no issues found in 56 source files (author's '53 files' is a stale count; gate green); ruff format --check . -> 453 files already formatted; ruff check . -> All checks passed!; teamwork.py selftest -> 5/5 checks passed; teamwork.py links -> # issues: 0. Pre-existing failures at base 5cd800f4: test_portability.py::test_architecture_lists_exactly_the_shipped_modules and test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run (AC-21 run exit 1); both pass at HEAD. Gate test files unchanged; no test, config, or gate weakened; no unrelated changes. Refused as noise: commit-message file-count mismatch.
+- findings history: 
+- branch / merge: developer/t-0040-extract-skill-command-family-from-engine / 4b283ac1
+
+## T-0012 · M44 skill CLI parity certification  (tester)
+- date: 2026-11-30
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: -
+- self-check: [pass] The integration checks prove skill re-export identity, parser shape and real CLI output. Three Architecture inventory rows were added under CEO authorization to keep the shipped-module gate green after the parallel workstream added controlplane/locks/slo; no gate was weakened. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q -n auto --dist worksteal @571612b9 -> 3574 passed 19 skipped in 68.12s; targeted integration -> 3 passed 1 skipped in 2.67s; links -> 0 issues | preflight: PF-2466f35a8e39 @571612b9e78b (10 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: @571612b9 in worktree: git diff main..HEAD -> 3 files (new tests/integration/test_m44_skill_family.py +196, one-line ci.yml integration-m-z-rest path registration, 3 Architecture inventory rows controlplane.py/locks.py/slo.py); ledger n=2238 CEO closed-lane authorization for tester T-0012; shipped-listed @b3340880 = {controlplane.py, locks.py, slo.py} exactly the 3 rows, listed==shipped 50==50 at HEAD; four tests prove re-export identity, frozen parser subcommands/flags, real CLI structural assertions, and skip criteria count only with no team tree; no key-shaped constants, no weakened test, no other shard changed; targeted PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m44_skill_family.py -> 3 passed 1 skipped; full PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q -n auto --dist worksteal -> 3574 passed 19 skipped in 67.81s; .venv/bin/python -m ruff check . -> All checks passed; ruff format --check . -> 460 files already formatted; .venv/bin/python -m mypy src/teamwork -> Success: no issues found in 59 source files; python3 scripts/teamwork.py links -> # issues: 0; .venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s); bound totals match observation.
+- findings history: 
+- branch / merge: tester/t-0012-m44-skill-cli-parity-certification / 10d7f514

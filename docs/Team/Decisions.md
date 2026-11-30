@@ -3616,3 +3616,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: Seven fresh module runs at 2921ec21: 23.67, 3.92, 22.59, 15.85, 9.29, 4.04, 3.19 s; cold-cache runs reproduce ~16.5 s but steady state converges to 3.19-4.04 s; CEO run at c7458c3f -> 3.96 s for the whole module; sharded archive has 731 entries across 10 shards
 - falsified by: A warmed-cache module run consistently over 10 s, or a fresh regression that pushes it above 10 s
 - consequences: -
+
+## D-20261130-CEO - Squash local-only main line before publishing
+
+- date: 2026-11-30
+- kind: redline
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: squash local-only line and push (chosen); rewrite history dropping commits; stop pushing
+- decision: Local main is squashed onto origin/main as one clean change-set; unreachable local objects containing the controlplane.py secret are expired and pruned before any push. Published history is untouched and the pushed ref advances by fast-forward only.
+- why: A local-only commit introduced a secret-shaped literal later renamed in the tree; pushing the existing line would publish the blob.
+- evidence: privacy_scan --history -> 1 critical finding at controlplane.py:33; git log origin/main -- src/teamwork/controlplane.py -> empty; red line recorded and Q-0013 answered option 1
+- falsified by: privacy_scan --tree --history is not 0 findings after the squash, or the push is not a fast-forward
+- consequences: -

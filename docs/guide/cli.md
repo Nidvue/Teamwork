@@ -1044,6 +1044,22 @@ teamwork policy [--org PATH] [--repo PATH] [--check-path PATH ...] [--tokens N] 
 
 Load org-baseline and repo-override `policy.toml` rules, classify changed paths into `fast`/`standard`/`deep` profiles, flag protected paths, and evaluate FinOps token/USD budgets (exits `2` on hard-stop or protected-path violations).
 
+### `health`
+
+```text
+teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
+```
+
+Run enterprise health and readiness checks across git cleanliness, Policy-as-Code validity, SQLite-WAL storage, and Ledger JSONL integrity (exits `2` on `fail`).
+
+### `federate`
+
+```text
+teamwork federate --manifest PATH [--json]
+```
+
+Load a multi-repo TOML federation manifest, detect dependency cycles fail-closed (exits `2`), and print ready cross-repo tasks plus parallel topological waves.
+
 
 ## The rest of the reference
 
