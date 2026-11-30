@@ -1898,3 +1898,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: fresh @e7ce530 -> ledger verify: 2568 records chain intact digests match; links: 0 issues; audit: 0 forced overrides, no defect; python3 -c json.load(worktree manifest) -> git.dirty=False git.head=35a7d79d ledger.verified=True records=2562 team_id=03a763fe8f4b4f75964ee121e651d9e7; git merge-base --is-ancestor 35a7d79d e7ce530 -> 0 and cat-file -t 35a7d79d -> commit; ledger rec#2562 hash 01d46b15 == manifest ledger.head; 4 artifact sha256+bytes match e7ce530; .md matches .json. Preflight PF-a09c47e6e66f 9/0 at authored rev; fresh re-run flags only T-0043 awaiting review (cleared on merge)
 - findings history: 
 - branch / merge: ceo/t-0043-m47-b1-13-close-export-and-land-the-audi / d7f6052c
+
+## T-0006 · M48-B0 freeze B2 interfaces in Architecture.md section 24  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read section 24 against the frozen signatures and the no-behaviour-change invariants | test: PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @c3f4ead9 -> 20 passed exit 0; links --project R @c3f4ead9 -> 0 issues exit 0 | preflight: PF-434c793ca7d8 @c3f4ead9c001 (10 checks, 0 failed)
+- author evidence: commit c3f4ead9
+- reviewer evidence: links --project R @c3f4ead9 -> 0 issues exit 0; PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @c3f4ead9 -> 20 passed exit 0
+- findings history: 
+- branch / merge: architect/t-0006-m48-b0-freeze-b2-interfaces-in-architect / pending
