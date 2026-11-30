@@ -1404,3 +1404,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0033 worktree: pytest -v tests/unit/test_policy.py @684d0054 -> all passed
 - findings history: 
 - branch / merge: developer/t-0033-m42-policy-as-code-toml-engine-and-finop / 2c3b3e8a
+
+## T-0034 · M42: signed provenance chain and EventBus  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: provenance
+- self-check: [pass] Implemented HMAC-SHA256 record/chain signing and EventBus with signed JSONL replay | test: pytest -q tests/unit/test_events.py @86e9f9ba -> 2 passed; ruff/mypy/check_comments clean | preflight: PF-34d7f4d62c61 @86e9f9ba94b7 (9 checks, 0 failed)
+- author evidence: commit 86e9f9ba
+- reviewer evidence: independent Reviewer verification in T-0034 worktree: pytest -v tests/unit/test_events.py @86e9f9ba -> all passed
+- findings history: 
+- branch / merge: developer/t-0034-m42-signed-provenance-chain-and-eventbus / pending
