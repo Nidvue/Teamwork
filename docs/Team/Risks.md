@@ -156,3 +156,6 @@ Four commit-message home paths were scrubbed with local `git replace` refs. No S
 
 R-26: one workspace/meta family (six commands) now lives in `commands/workspacecmd.py`; engine.py dropped from 19,072 to 18,875 lines with the CLI surface byte-identical. Remaining families still need one PR each. R-30: three wording-pin tests (push policy, tester certification, testing reference) now use concept regexes with a mutation proof; the remaining pins migrate file by file.
 
+### P-0026 second cuts
+
+R-26: governance/knowledge family (eight commands) moved to `commands/governancecmd.py`; engine.py now 18,159 lines before final formatting. R-30: four more policy tests use concept regexes. Both risks stay mitigating until all families and pins migrate.
