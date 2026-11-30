@@ -221,7 +221,7 @@ under two roles is two tasks.
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
-| release-engineer | T-0004 | deploy | review | P-0146 | - |
+| release-engineer | T-0004 | deploy | done | P-0146 | defda6b6 |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -264,7 +264,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | developer | T-0075 · P19-W2 resilience: control-plane hardening, health chain verify, event chain restore, masking fail-closed | P0 | todo | - |
 | developer | T-0076 · P19-W3 observability: wired structured logs, live metrics, real SLO metrics, OTLP retry | P0 | todo | - |
 | developer | T-0077 · P19-W4 flexibility: engine family extraction, record sharding, lease fencing | P1 | todo | - |
-| release-engineer | T-0004 · P19-W1 deploy hardening: image secrets, HEALTHCHECK, SIGTERM, volumes, CI container gate | P0 | review | - |
 | tester | T-0015 · P19-W5 integration and acceptance tests for the enterprise program | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
