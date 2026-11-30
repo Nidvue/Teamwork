@@ -1120,3 +1120,32 @@ moment this section was committed the record did not exist - the tree is empty
 --owner product-manager` and binds it to a run with `tests run`, which is what
 turns the claim into evidence. It is re-run and re-bound on every records pass,
 and this section is its deliverable.
+
+## Brief (M47 - enterprise flexibility and hardening, P-0016)
+
+Intake P-0016 (verbatim owner prompt, one recon round plus the owner's two
+answers) and decision D-20261130-CEO-3 are the ground truth. This section is the
+ten-part human view of what the machine records gate.
+
+### Original prompt (verbatim)
+
+- 2026-11-30 — `@tw 当前项目有哪些可以重构、改进、调整和优化的地方让整个项目更灵活更硬核从而适合企业级的开发和部署，实现他们`
+
+### Owner answers (one consolidated round)
+
+- Q-0016 choice 5 — implement all four improvement groups, batched by value/risk.
+- Q-0017 choice 2 — internal `engine.py` refactoring is allowed; CLI behavior
+  and record formats stay unchanged.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Turn the already-tested but unwired enterprise libraries into a usable, operable product and remove low-risk structural drift, without changing any CLI contract or record schema. |
+| 2 | User and job | The owner wants a project that is more flexible and more hardened for enterprise development and deployment. Good = existing capabilities reachable from the CLI, persistent state recoverable, ops documented, gates still green. |
+| 3 | Deliverables | `teamwork serve`, `db`, `sarif`, `config show`, `slo`, `capability` commands; an OTLP HTTP exporter; frozen interfaces in `Architecture.md`; operator runbook; structural guard and doc-drift fixes; reviewed and merged task branches. |
+| 4 | Acceptance criteria | AC-M47-1..AC-M47-8 below; all 91 prior criteria stay verified. |
+| 5 | Non-goals | No change to command names, flags, output contracts or record schemas; no gate weakened; no external publish, tag, history rewrite or force-push; autostar default unchanged; AGPL unchanged; stdlib-only core. |
+| 6 | Constraints and invariants | Python >= 3.11; stdlib-only runtime (OTLP over `urllib`, no new dependency); Reviewer-only merge; one writer per file; every deliverable self-check + independent Reviewer verdict. |
+| 7 | Interfaces to freeze | `Architecture.md` section 23 freezes the public signatures of `database.py`, `sarif.py`, `capabilities.py`, `otlp.py` and the new CLI flags before implementation lanes start. |
+| 8 | Lanes | Batch B1 (wire and operate): one lane per new module with disjoint files, one lane for CLI wiring, one docs lane, two Reviewer lanes. Batch B2 and B3 are queued in `Plan.md` and dispatched after B1 lands. |
+| 9 | Unknowns and assumptions | "Enterprise-ready" is resolved by the research inventory: the gap is wiring, recovery and operations, not another set of unreferenced libraries (owner: ceo; evidence: three research artifacts in `Agents/CEO/Artifacts/`). |
+| 10 | Evidence plan | Developer runs focused unit tests; Tester runs the full gate battery and the structural guard; Reviewer verdicts each deliverable; CEO verifies criteria, `loop` and `audit`. |

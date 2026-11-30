@@ -1066,3 +1066,40 @@ PYTHONPATH=src python -m pytest tests/unit/test_task_graph_integrity.py -q
 - Tests are written from the frozen contract, in parallel with implementation.
 - Docs never block code or tests.
 - Only the CEO pushes, tags, releases or writes to GitHub.
+
+## M47 - enterprise flexibility and hardening (live)
+
+Owner: CEO. Source: P-0016, D-20261130-CEO-3, `Project.md` M47 brief.
+Interfaces: `Architecture.md` section 23 (frozen before any implementation lane).
+
+### Batch B1 - wire the existing enterprise surface (low risk, high value)
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| B1-1 serve | Developer | `src/teamwork/controlplane.py`, `tests/unit/test_controlplane.py` | interface freeze |
+| B1-2 db ops | Developer | `src/teamwork/database.py`, `tests/unit/test_database.py` | interface freeze |
+| B1-3 sarif | Developer | `src/teamwork/sarif.py`, `tests/unit/test_sarif.py` | interface freeze |
+| B1-4 capability | Developer | `src/teamwork/capabilities.py`, `tests/unit/test_capabilities.py` | interface freeze |
+| B1-5 otlp | Developer | `src/teamwork/otlp.py`, `tests/unit/test_otlp.py` | interface freeze |
+| B1-6 wiring | Developer | `src/teamwork/commands/enterprise.py`, `engine.py` parser hooks, `docs/guide/cli.md` | B1-1..B1-5 interfaces |
+| B1-7 docs | Developer | `docs/guide/enterprise.md`, `docs/guide/configuration.md`, `.env.example` | B1-1..B1-5 interfaces |
+| B1-8 structure | Tester | `tests/unit/test_import_direction.py`, `tests/unit/test_all_exports.py`, `docs/Team/Architecture.md:24` | interface freeze |
+
+### Batch B2 - enforcement and pluggability (medium risk, queued)
+
+Forge adapter selection in PR/identity paths; `SandboxLauncher` wired into
+`lanes.spawn()`; automatic cost circuit breaker in lane model selection;
+declarative role/gate presets; signed-ledger signature field with key
+management; incremental privacy-scan watermark.
+
+### Batch B3 - new surfaces (higher risk, queued)
+
+Native `teamwork mcp serve`; local daemon lifecycle; optional Postgres/Redis
+`StorageBackend` and `LockBackend` implementations behind extras; continuation
+of the `engine.py` command-family and parser extraction under ADR
+D-20261102-Architect-ADR.
+
+### Parallel rules
+
+Interfaces freeze first; one writer per file; docs never block code; a pass
+merges at once; no CLI flag, output string or record schema changes in B1.
