@@ -219,10 +219,13 @@ under two roles is two tasks.
 | developer | T-0076 | observability | done | P-0148 | d17cddd9 |
 | developer | T-0077 | flexibility | done | P-0149 | 3d245ca2 |
 | developer | T-0078 | deploy | done | P-0150 | 961b7504 |
+| developer | T-0079 | packaging | done | P-0152 | 5ec57b9c |
+| developer | T-0080 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
 | release-engineer | T-0004 | deploy | done | P-0146 | defda6b6 |
+| release-engineer | T-0005 | - | todo | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -230,6 +233,7 @@ under two roles is two tasks.
 | reviewer | T-0005 | lanes | dropped | - | - |
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
+| technical-writer | T-0001 | - | todo | - | - |
 | tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
 | tester | T-0002 | m33 | done | P-0042 | d2a7bedc |
 | tester | T-0003 | m34 | done | P-0047 | ddb9b0be |
@@ -245,6 +249,7 @@ under two roles is two tasks.
 | tester | T-0013 | records | done | P-0103 | f060c658 |
 | tester | T-0014 | imports | done | P-0112 | da5cda38 |
 | tester | T-0015 | p19 | done | P-0151 | de3b933f |
+| tester | T-0016 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -262,6 +267,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0080 · P20-W2 zero-install self-bootstrap command | P0 | todo | - |
+| release-engineer | T-0005 · P20-W1 full multi-arch image and controlled publish | P0 | todo | - |
+| technical-writer | T-0001 · P20-W3 cross-platform deployment guide | P1 | todo | - |
+| tester | T-0016 · P20-W4 integration certification for cross-platform deployment | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
