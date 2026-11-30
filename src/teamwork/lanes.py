@@ -51,7 +51,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config, engine, gitutil, lanerun, messages
+from . import config, engine, gitutil, lanerun, messages, policy
 from .attention import new_attention, parse_attention, write_attention
 from .config import (
     DEFAULT_BASE,
@@ -77,6 +77,7 @@ from .layout import (
 )
 from .names import one_line, pascal, resolve_role, safe_component
 from .portable import IS_WINDOWS, pid_alive
+from .protocols import LauncherAdapter
 from .records import (
     claim_allows,
     executable,
@@ -90,6 +91,7 @@ from .records import (
     write_memory,
     write_tasks,
 )
+from .sandbox import launcher_for_mode
 
 STARTING = "starting"
 RUNNING = "running"
@@ -584,6 +586,21 @@ def launcher_argv(
             2,
         )
     return _builtin_argv(host, found, prompt, model, provider, session)
+
+
+def sandbox_adapter(
+    root: Path,
+    *,
+    mode: str | None = None,
+    launcher: LauncherAdapter | None = None,
+) -> LauncherAdapter | None:
+    """The launcher for a configured sandbox mode, or None for the direct path."""
+    if mode is None:
+        override = str(_setting(root, "SandboxMode", "", "TEAMWORK_SANDBOX_MODE")).strip().lower()
+        mode = override or policy.load_policy().sandbox_mode
+    if mode == "local" and launcher is None:
+        return None
+    return launcher_for_mode(mode, launcher=launcher)
 
 
 @dataclass(frozen=True)
@@ -1160,9 +1177,16 @@ def spawn(
     }
     write_run(root, run)
     log.parent.mkdir(parents=True, exist_ok=True)
+    adapter = sandbox_adapter(root)
+    env = child_env(root, agent, run_id)
+    cwd = project_of(root)
     handle = io.FileIO(log, "a")
     try:
-        pid = lanerun.detach(wrapper, handle, child_env(root, agent, run_id), str(project_of(root)))
+        if adapter is None:
+            pid = lanerun.detach(wrapper, handle, env, str(cwd))
+        else:
+            info = adapter.start(run_id, wrapper, cwd, env, float(minutes * 60))
+            pid = int(info["pid"])
     except OSError as exc:
         release_slot(root, provider, agent, time.time())
         run["state"] = FAILED

@@ -8,6 +8,17 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from .policy import VALID_SANDBOX_MODES
+from .protocols import LauncherAdapter
+
+VALID_MODES: tuple[str, ...] = (
+    "local",
+    "docker",
+    *sorted(VALID_SANDBOX_MODES - {"local", "docker"}),
+)
+
+READONLY_ENV = {"PYTHONDONTWRITEBYTECODE": "1", "GIT_OPTIONAL_LOCKS": "0"}
+
 SENSITIVE_ENV_PREFIXES = (
     "AWS_",
     "AZURE_",
@@ -84,10 +95,12 @@ class SandboxLauncher:
         docker_image: str = "python:3.12-slim",
         allow_env: Sequence[str] = (),
         network: str = "none",
+        readonly: bool = False,
     ) -> None:
         if sandbox_mode not in ("local", "docker"):
             raise ValueError(f"unsupported sandbox_mode: {sandbox_mode!r}")
         self._mode = sandbox_mode
+        self.readonly = readonly
         self.docker_image = docker_image
         self.allow_env = tuple(allow_env)
         self.network = network
@@ -103,6 +116,8 @@ class SandboxLauncher:
         env: Mapping[str, str],
     ) -> tuple[list[str], dict[str, str]]:
         safe_env = scrub_env(env, self.allow_env)
+        if self.readonly:
+            safe_env.update(READONLY_ENV)
         if self._mode == "docker":
             argv = build_docker_argv(
                 image=self.docker_image,
@@ -168,3 +183,16 @@ class SandboxLauncher:
         if proc.stderr:
             proc.stderr.close()
         return True
+
+
+def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> LauncherAdapter:
+    if launcher is not None:
+        return launcher
+    resolved = str(mode).strip().lower()
+    if resolved == "container":
+        return SandboxLauncher(sandbox_mode="docker")
+    if resolved == "readonly":
+        return SandboxLauncher(sandbox_mode="local", readonly=True)
+    if resolved in ("local", "docker"):
+        return SandboxLauncher(sandbox_mode=resolved)
+    raise ValueError(f"unknown sandbox mode: {mode!r}; expected one of {VALID_MODES}")
