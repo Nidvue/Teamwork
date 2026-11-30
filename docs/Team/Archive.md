@@ -2301,3 +2301,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest test_p19_flex+test_locks+test_portability targeted -> 8 passed; full ci-fast code gates green; help digest 12742eab unchanged
 - findings history: 
 - branch / merge: developer-2/t-0077-p19-w4-flexibility-engine-family-extract / 3d245ca2
+
+## T-0078 · P19-W2b graceful SIGTERM in the serve CLI path  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: deploy
+- self-check: [pass] Re-read cmd_serve and the shared begin_shutdown/finish_shutdown helpers. The CLI now installs a SIGTERM handler, drains in flight requests, closes the listener and restores the previous handler. The failing integration repro is fixed at process level: SIGTERM now yields exit 0. | test: pytest tests/unit/test_p19_deploy.py @HEAD -> 7 passed (includes test_serve_cli_exits_cleanly_on_sigterm) | preflight: PF-70b6f4901419 @821f4850ff65 (8 checks, 0 failed)
+- author evidence: commit 821f4850
+- reviewer evidence: pytest tests/unit/test_p19_deploy.py @821f4850 -> 7 passed including process-level SIGTERM repro
+- findings history: 
+- branch / merge: developer/t-0078-p19-w2b-graceful-sigterm-in-the-serve-cl / pending
