@@ -1651,3 +1651,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat cbccb43d -> 1 file docs/Team/Archive.md, 13 insertions, one archive entry for ceo T-0038/P-0099 only; ledger verify -> chain intact (2274 records, head 2ac789f18e6792ff); links @cbccb43d tree -> # issues: 0; privacy_scan.py --tree --history --allow .github/privacy-allow.txt @cbccb43d tree -> PASS 0 findings (refs=35)
 - findings history: 
 - branch / merge: ceo/t-0039-commit-p-0099-verdict-record-on-main / pending
+
+## T-0038 · Clean publish squash of local main  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: history
+- self-check: [pass] The squash touched only local unpublished history: main now equals origin/main plus one clean commit; working-tree content is byte-identical to the reviewed state. | test: git log --oneline origin/main..main -> 1 commit e10c6d41; privacy_scan.py --tree --history --allow .github/privacy-allow.txt -> PASS 0 findings; git cat-file -e 67a56992 -> not a valid object | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
+- author evidence: commit e10c6d41
+- reviewer evidence: @e10c6d41: git log --oneline origin/main..main -> exactly 1 commit e10c6d41; git rev-parse main -> e10c6d41 (= branch tip HEAD); privacy_scan.py --tree --history --allow .github/privacy-allow.txt -> PASS 0 findings (refs=35); git cat-file -e 67a56992^{commit} -> fatal: Not a valid object name, exit 128 (secret object purged); git log --oneline origin/main -- src/teamwork/controlplane.py -> empty (published refs never had secret commit); D-20261130-CEO recorded in docs/Team/Decisions.md; RL-2026-11-30 closed in Global/RedLines.md + ledger; teamwork.py ledger verify -> chain intact (2268 records, head 64b1c472); teamwork.py links -> 0 issues
+- findings history: 
+- branch / merge: ceo/t-0038-clean-publish-squash-of-local-main / pending
