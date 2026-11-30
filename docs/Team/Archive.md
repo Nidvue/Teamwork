@@ -2262,3 +2262,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest p19_deploy+controlplane+daemon+ci_contracts @a210081f -> 110 passed; CEO authorization for workflow edits recorded on task; merge-tree clean
 - findings history: 
 - branch / merge: releaseengineer/t-0004-p19-w1-deploy-hardening-image-secrets-he / defda6b6
+
+## T-0075 · P19-W2 resilience: control-plane hardening, health chain verify, event chain restore, masking fail-closed  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: resilience
+- self-check: [pass] Re-read health.py, controlplane.py, events.py and the engine fail-closed path. Unsigned ledgers stay accepted for compatibility; signed tampered chains fail. The control plane caps bodies, guards Content-Length, bounds rate and caches readiness; webhook redelivery is deduplicated. The updated load-failure test now proves the fail-closed contract chosen by the owner. | test: pytest tests/unit/test_p19_resilience.py tests/unit/test_controlplane.py tests/unit/test_health.py tests/unit/test_events.py tests/unit/test_m50_operability.py @HEAD -> 28 passed | preflight: PF-fd49a20db624 @29dc792b3169 (8 checks, 0 failed)
+- author evidence: commit 29dc792b
+- reviewer evidence: pytest p19_resilience+controlplane+health+events+m50_operability @29dc792b -> 28 passed; make ci-fast code gates green; fail-closed privacy test updated to raise
+- findings history: 
+- branch / merge: developer/t-0075-p19-w2-resilience-control-plane-hardenin / pending
