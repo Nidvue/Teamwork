@@ -1495,3 +1495,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0039 worktree: pytest -v tests/unit/test_events.py @0b4057a6 -> all passed
 - findings history: 
 - branch / merge: developer/t-0039-m43-asymmetric-openssh-provenance-signin / 6186bb1d
+
+## T-0037 · M44 intake: skill-family extraction brief  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: m44
+- self-check: [pass] The brief moves only the skill family against the frozen section 22 pattern. | test: criteria list | grep -c AC-M44- -> 4; task check -> 0 problems; links -> 0 issues | preflight: PF-73eab1421ad9 @503b03196344 (9 checks, 0 failed)
+- author evidence: commit 503b0319
+- reviewer evidence: git -C .pi/Teamwork/Runtime/Worktrees/Reviewer-2-T-0037 show --stat HEAD @503b0319 -> only docs/Team/Project.md, 1 file, 24 insertions; git show HEAD diff @503b0319 -> brief moves only the skill command family, cites Architecture §22 (frozen, one family/PR, byte-identical CLI), Non-goals row 5 'no skill-library policy change'; criteria list | grep -c AC-M44- -> 4 (AC-M44-1..4); task check -> 0 problems in 0 role queue(s); links -> 0 issues (118 md files, 571 links)
+- findings history: 
+- branch / merge: ceo/t-0037-m44-intake-skill-family-extraction-brief / pending
