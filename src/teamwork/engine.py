@@ -17189,9 +17189,13 @@ def build_parser() -> argparse.ArgumentParser:
     _parsers_scheduling(sub, common)
     _parsers_meta(sub, common)
     _parsers_model(sub, common)
+    from .commands import daemoncmd as _daemoncmd
     from .commands import enterprise as _enterprise_cmd
+    from .commands import mcpcmd as _mcpcmd
 
     _enterprise_cmd.add_parsers(sub, common)
+    _mcpcmd.add_parsers(sub, common)
+    _daemoncmd.add_parsers(sub, common)
     return p
 
 

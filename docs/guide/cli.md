@@ -1180,6 +1180,70 @@ Verify `--token` against `--scope` using the secret in
 missing secret or a failed verdict exits `2`.
 
 
+## MCP server and local daemon
+
+These two commands expose the read-only MCP stdio server and the explicit local
+daemon lifecycle. The global `--project`/`--team` options go before the group
+verb. Every verb below exits `2` on failure and never prints a secret.
+
+### `mcp serve`
+
+```text
+teamwork [--project PATH] [--team NAME] mcp serve
+```
+
+Read newline-delimited JSON-RPC 2.0 requests from stdin and write exactly one
+JSON response line per request to stdout. The four read-only tools are
+`team_board`, `task_list`, `criteria_list` and `health_check`; `initialize`,
+`ping` and `tools/list` are also answered. An unknown method returns error
+`-32601` and bad parameters return `-32602`. EOF ends the stream with exit `0`;
+a stream failure prints one line on stderr and exits `2`. The server opens no
+socket and writes no file.
+
+```text
+$ printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | teamwork mcp serve
+{"id": 1, "jsonrpc": "2.0", "result": {}}
+```
+
+### `daemon start`
+
+```text
+teamwork [--project PATH] [--team NAME] daemon start [--foreground] [--host HOST] [--port PORT]
+```
+
+Start the local control-plane daemon. `--foreground` keeps it in this process;
+`--host` defaults to `127.0.0.1` and `--port` defaults to `0` (an OS-assigned
+port). A live pid file refuses a second start. Prints sorted `key=value` lines
+(`ok`, `pid`, and `host`/`port` on success, or `ok=false`, `pid` and `reason` on
+refusal) and exits `2` when `ok=false`.
+
+### `daemon stop`
+
+```text
+teamwork [--project PATH] [--team NAME] daemon stop
+```
+
+Stop the running daemon by pid: `SIGTERM`, a bounded wait, then `SIGKILL` if it
+is still alive. Prints sorted `key=value` lines (`ok`, `pid`, `reason`) and
+exits `2` when `ok=false`. A pid file with no live process is a clean stop.
+
+### `daemon status`
+
+```text
+teamwork [--project PATH] [--team NAME] daemon status
+```
+
+Report `running=true|false` and `pid` as sorted `key=value` lines; a stopped
+daemon is a normal result and always exits `0`. The pid file holds only the pid,
+never a token, key, DSN or URL.
+
+```text
+$ teamwork --project . daemon status
+pid=None
+running=false
+```
+
+
 ## The rest of the reference
 
 - [CLI reference (this page)](cli.md) - every command, grouped by job.
