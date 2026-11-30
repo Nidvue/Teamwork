@@ -9735,10 +9735,31 @@ def creditable_tests(root: Path, role: str, task: dict) -> tuple:
     rev = review_revision(root, task)
     if not rev:
         return [], 0, 0
+    project = project_of(root)
+    base = (task.get("base") or DEFAULT_BASE).strip() or DEFAULT_BASE
+    branch = (task.get("branch") or "").strip()
+    head_full = (
+        run_git(project, "rev-parse", branch).stdout.strip()
+        if branch and is_git_repo(project) and branch_exists(project, branch)
+        else rev
+    )
     author_role = actor_role(root, task.get("claimed_by") or "") or resolve_role(role)
     live = ctxepoch.epoch()
+    records = parse_tests(tests_path(root))
+    candidate_revs = [
+        record_revision(record)
+        for record in records
+        if record.get("status") == "passing"
+        and record_revision(record)
+        and not _same_revision(record_revision(record), rev)
+    ]
+    same_patch = (
+        _same_patch_revs(project, base, candidate_revs, head_full)
+        if candidate_revs and is_git_repo(project)
+        else set()
+    )
     credits, stale, context_stale = [], 0, 0
-    for record in parse_tests(tests_path(root)):
+    for record in records:
         if record.get("status") != "passing":
             continue
         if grades.evidence_grade(record.get("evidence") or "") in ("noise", "none"):
@@ -9746,7 +9767,8 @@ def creditable_tests(root: Path, role: str, task: dict) -> tuple:
         by_role = actor_role(root, record.get("by") or record.get("owner") or "")
         if not by_role or by_role == author_role:
             continue
-        if not _same_revision(record_revision(record), rev):
+        rec_rev = record_revision(record)
+        if not _same_revision(rec_rev, rev) and rec_rev not in same_patch:
             stale += 1
             continue
         if ctxepoch.stale(record.get("epoch", ""), live):
