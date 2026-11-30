@@ -1872,3 +1872,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_readme_layout.py @65ef9955 -> 10 passed; teamwork links --project R -> issues 0 (573 internal links, 0 broken)
 - findings history: 
 - branch / merge: designer/t-0001-m47-b1-12-add-enterprise-guide-pages-to / ed4bd2b9
+
+## T-0057 · M47-B1-11 allowlist the committed .env.example root entry  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer
+- task / issue: -
+- area: hygiene
+- self-check: [pass] I re-read the allowlist contract and proved every other root entry is still rejected | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_hygiene.py @77e104608a097d5de4e978b1e92c05d84bcf878e -> 14 passed | preflight: PF-53bacce49ee6 @77e104608a09 (9 checks, 0 failed)
+- author evidence: commit 77e10460
+- reviewer evidence: fresh @77e104608a097d5de4e978b1e92c05d84bcf878e in worktree: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_hygiene.py -> 14 passed; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run -> 1 passed (AC-19 proof re-run, matrix untouched); ruff check -> All checks passed, ruff format --check -> 1 file already formatted. Diff tests/unit/test_hygiene.py only (+10): exactly one named root entry ".env.example" added to ROOT_ALLOWLIST, git ls-files --error-unmatch .env.example -> tracked real committed root template; reason pinned in ROOT_ALLOWLIST_REASONS["M47 ... P-0016 / D-20261130-CEO-3"] and enforced by test_env_example_root_entry_names_its_m47_origin; gate loop test_repository_root_contains_only_expected_entries untouched by diff, scratch probe with unexpected_probe_entry -> AssertionError "unexpected entries in the repository root" so gate still fails on unexpected entries; no assertion weakened, no gate weakened.
+- findings history: 
+- branch / merge: developer-3/t-0057-m47-b1-11-allowlist-the-committed-env-ex / pending
