@@ -1468,4 +1468,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 6bfda887
 - reviewer evidence: independent Reviewer verification in T-0037 worktree: pytest -v tests/unit/test_sandbox.py @6bfda887 -> all passed
 - findings history: 
-- branch / merge: developer/t-0037-m43-sandboxlauncher-adapter-with-credent / pending
+- branch / merge: developer/t-0037-m43-sandboxlauncher-adapter-with-credent / 3374e724
