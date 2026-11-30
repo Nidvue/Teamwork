@@ -2118,4 +2118,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 4653c6c0
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_m49_parsers.py tests/unit/test_cli_contract.py tests/unit/test_import_direction.py tests/unit/test_all_exports.py @4653c6c0 -> 73 passed in 2.17s; ruff check+format --check -> All checks passed / 3 files already formatted; mypy src/teamwork/parsers/model.py -> Success no issues; python -m teamwork model --help -> 575 B stdout, 0 B stderr, byte-identical to independent pre-move oracle (git archive 281b00a1 build_parser) and frozen 575-B reference; module import alone -> engine not in sys.modules, stdout/stderr empty
 - findings history: 
-- branch / merge: developer-6/t-0069-m49-b3-5-parser-family-extraction / pending
+- branch / merge: developer-6/t-0069-m49-b3-5-parser-family-extraction / 0b5a3e3c
