@@ -181,8 +181,9 @@ under two roles is two tasks.
 | developer | T-0051 | sarif | done | P-0110 | 815f5e74 |
 | developer | T-0052 | capabilities | done | P-0107 | 50c3f1d9 |
 | developer | T-0053 | telemetry | done | P-0108 | 088889f1 |
-| developer | T-0054 | - | doing | - | - |
-| developer | T-0055 | - | doing | - | - |
+| developer | T-0054 | enterprise | review | P-0115 | - |
+| developer | T-0055 | enterprise | review | P-0113 | - |
+| developer | T-0056 | capabilities | done | P-0114 | cf3a937f |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -224,8 +225,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0054 · M47-B1-6 wire the new enterprise CLI commands | P0 | doing | - |
-| developer | T-0055 · M47-B1-7 enterprise operator runbook and config reference | P1 | doing | - |
+| developer | T-0054 · M47-B1-6 wire the new enterprise CLI commands | P0 | review | - |
+| developer | T-0055 · M47-B1-7 enterprise operator runbook and config reference | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
