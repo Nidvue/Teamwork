@@ -1469,3 +1469,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0037 worktree: pytest -v tests/unit/test_sandbox.py @6bfda887 -> all passed
 - findings history: 
 - branch / merge: developer/t-0037-m43-sandboxlauncher-adapter-with-credent / 3374e724
+
+## T-0038 · M43: unified GitHub/GitLab ForgeAdapter  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: architecture
+- self-check: [pass] Implemented GitHubForgeAdapter, GitLabForgeAdapter, and detect_forge satisfying ForgeAdapter | test: pytest -q tests/unit/test_forge.py @d4e5e2fc -> 2 passed; ruff/mypy/check_comments clean | preflight: PF-69a38c96df25 @d4e5e2fc2aba (9 checks, 0 failed)
+- author evidence: commit d4e5e2fc
+- reviewer evidence: independent Reviewer verification in T-0038 worktree: pytest -v tests/unit/test_forge.py @d4e5e2fc -> all passed
+- findings history: 
+- branch / merge: developer/t-0038-m43-unified-github-gitlab-forgeadapter / pending
