@@ -1351,4 +1351,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e41d62c5
 - reviewer evidence: independent Reviewer run in WT29: pytest -v tests/unit/test_credit_patch_id.py @e41d62c5 -> 2 passed; rebase-resilient credit + changed-patch refusal verified
 - findings history: 
-- branch / merge: developer/t-0029-m41-rebase-resilient-review-credits-via / pending
+- branch / merge: developer/t-0029-m41-rebase-resilient-review-credits-via / 9d3951c4
