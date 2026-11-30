@@ -1924,3 +1924,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_costguard.py @3ab31ce8 -> 11 passed; ruff check costguard.py+test_costguard.py @3ab31ce8 -> All checks passed!; ruff format --check @3ab31ce8 -> 2 files already formatted; mypy src/teamwork/costguard.py @3ab31ce8 -> Success: no issues found in 1 source file; independent Reviewer acceptance probe (frozen CostDecision fields + evaluate_spend signature, no-cap allowed/none/no-emit, hard-stop exactly one cost.circuit_break with tokens/usd/reasons payload, soft budget no emit, malformed never raises, delegates with clamped negatives, no engine import) @3ab31ce8 -> 0 checks failed / AC-RESULT PASS; check_comments.py @3ab31ce8 -> 0 explanatory comments
 - findings history: 
 - branch / merge: developer-3/t-0059-m48-b2-2-automatic-cost-circuit-breaker / 73bb9d41
+
+## T-0060 · M48-B2-3 declarative role/gate presets  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-4)
+- reviewer: Reviewer-4
+- task / issue: -
+- area: config
+- self-check: [pass] Boundary: presets.py reads only *.toml under <root>/presets, keys by stem, skips unreadable entries and raises ValueError naming a malformed file; AST proof (with a synthetic positive control) shows no engine or teamwork import. Empty/second-call: missing and non-directory roots yield {}; an absent name resolves to {}; roles_for rejects strings, tuples and mixed lists; review_profile_for returns standard on empty, non-list, unmatched and invalid-profile first match. Contract: exact Architecture.md 24.3 signatures and the fast|standard|deep range; config.py defaults untouched. Concurrency: read-only file access, no shared writes; only the two new files in my own worktree. Scope: 2 new files, no engine/config/CLI change. | test: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer-4/T-0060 && PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_presets.py @0f3b4cbd -> 13 passed; ruff check/format on both files -> clean; mypy src/teamwork -> Success: no issues found in 64 source files | preflight: PF-59616d4250de @0f3b4cbd0afc (9 checks, 0 failed)
+- author evidence: commit 571e750f
+- reviewer evidence: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer-4/T-0060 && PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_presets.py @0f3b4cbd -> 13 passed; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork -> Success: no issues found in 64 source files | replay: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_presets.py; ruff check; ruff format --check; mypy src/teamwork
+- findings history: 
+- branch / merge: developer-4/t-0060-m48-b2-3-declarative-role-gate-presets / pending
