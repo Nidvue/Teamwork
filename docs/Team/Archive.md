@@ -2392,3 +2392,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest test_p20_deploy_flow+test_p20_cross_platform @af97abd1 -> 6 passed; tag-only publish and 0600 key verified
 - findings history: 
 - branch / merge: tester/t-0016-p20-w4-integration-certification-for-cro / af1b1aa7
+
+## T-0081 · P21-W1 shrink archived task queues below the trigger  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read the archive selection, the in-place section replacement and the field list. The rearchive path only touches already archived closed tasks with fields still in the queue, replaces the section in place so entries cannot duplicate, and keeps evidence in the shard where the audit already reads it. | test: pytest tests/unit/test_p21_task_archive.py @HEAD -> 3 passed | preflight: PF-6feb9374cae3 @0c133b8e2298 (8 checks, 0 failed)
+- author evidence: commit 0c133b8e
+- reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 3 passed; audit reads archived evidence from shards
+- findings history: 
+- branch / merge: developer/t-0081-p21-w1-shrink-archived-task-queues-below / pending
