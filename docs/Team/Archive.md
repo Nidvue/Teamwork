@@ -2028,3 +2028,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @219c0157 -> 1 file already formatted; links --project R @219c0157 -> 0 issues (120 files, 575 internal links, none broken, no missing back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @219c0157 -> 20 passed; diff 219c0157 -> 122 insertions/0 deletions, only docs/Team/Architecture.md (section 25 appended, no other section touched)
 - findings history: 
 - branch / merge: architect/t-0009-m49-b0-freeze-b3-interfaces-in-architect / d15fdfd8
+
+## T-0067 · M49-B3-3 optional Postgres and Redis backends  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-4)
+- reviewer: Reviewer-6
+- task / issue: -
+- area: backends
+- self-check: [pass] Boundary: only the two new files changed; no existing module, config, doc or shared record touched, no dependency declared. Empty: absent extras fail at construction with an ImportError naming the extra, never at import; a bare -S subprocess imports available() and returns both false. Duplicate/second call: available() only calls find_spec once per key and imports neither library; repeated calls and CRUD/lease round-trips are deterministic against the fakes. Contract surface: all seven StorageBackend and all four LockBackend methods implemented and proven by isinstance against the runtime protocols; DSN and URL come only from TEAMWORK_POSTGRES_DSN and TEAMWORK_REDIS_URL, TTL from io.LOCK_STALE_SECONDS, connect timeout capped at 5 s. Concurrency/shared writes: Redis acquire/renew/release use single eval scripts with holder checks; each Postgres call is one transaction, committed once and closed; no shared lane file or branch is written. | test: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_backends.py @cf60a601 -> 8 passed; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork -> Success, 68 files | replay: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_backends.py | preflight: PF-725c4ea56925 @cf60a601e949 (9 checks, 0 failed)
+- author evidence: commit cf60a601
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_backends.py @cf60a601 -> 8 passed; ruff check @cf60a601 -> All checks passed; ruff format --check @cf60a601 -> 2 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork @cf60a601 -> Success: no issues found in 68 source files; env -i python3 -S -c import probe @cf60a601 -> {"postgres": false, "redis": false}, psycopg/redis absent from sys.modules; check_comments.py @cf60a601 -> 0 explanatory comments; scope = 2 new files only
+- findings history: 
+- branch / merge: developer-4/t-0067-m49-b3-3-optional-postgres-and-redis-bac / pending
