@@ -2365,4 +2365,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 52b7d51a
 - reviewer evidence: pytest tests/unit/test_p20_deploy.py @52b7d51a -> 6 passed; three OS manifests generated and key mode 0600 verified; no service started
 - findings history: 
-- branch / merge: developer-2/t-0080-p20-w2-zero-install-self-bootstrap-comma / pending
+- branch / merge: developer-2/t-0080-p20-w2-zero-install-self-bootstrap-comma / 118a9c18
