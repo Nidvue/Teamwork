@@ -1534,3 +1534,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0042 worktree: pytest -v tests/unit/test_health.py @9c7a44ab -> all passed
 - findings history: 
 - branch / merge: developer/t-0042-m45-enterprise-health-and-readiness-prob / fd68f602
+
+## T-0043 · M45: lossless monthly Decisions.md sharder  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: storage
+- self-check: [pass] Implemented decisions_shard and unit tests | test: pytest -q tests/unit/test_decisions_shard.py @b9aa0240 -> passed; ruff/mypy/check_comments clean | preflight: PF-11e23cbe531a @b9aa0240b319 (9 checks, 0 failed)
+- author evidence: commit b9aa0240
+- reviewer evidence: independent Reviewer verification in T-0043 worktree: pytest -v tests/unit/test_decisions_shard.py @b9aa0240 -> all passed
+- findings history: 
+- branch / merge: developer/t-0043-m45-lossless-monthly-decisions-md-sharde / pending
