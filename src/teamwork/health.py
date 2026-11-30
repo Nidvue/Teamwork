@@ -109,14 +109,23 @@ def run_health_check(
     db_path: Path | None = None,
     org_policy: Path | None = None,
     repo_policy: Path | None = None,
+    skip_git_check: bool = False,
 ) -> HealthReport:
     """Run all subsystem checks and roll up status (`fail` > `degraded` > `ok`)."""
-    checks = (
-        _check_git(repo),
-        _check_policy(org_policy, repo_policy),
-        _check_store(db_path),
-        _check_ledger(team_root),
-    )
+    checks: tuple[CheckResult, ...]
+    if skip_git_check:
+        checks = (
+            _check_policy(org_policy, repo_policy),
+            _check_store(db_path),
+            _check_ledger(team_root),
+        )
+    else:
+        checks = (
+            _check_git(repo),
+            _check_policy(org_policy, repo_policy),
+            _check_store(db_path),
+            _check_ledger(team_root),
+        )
     statuses = {c.status for c in checks}
     if STATUS_FAIL in statuses:
         overall = STATUS_FAIL

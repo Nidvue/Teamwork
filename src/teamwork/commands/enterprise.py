@@ -31,6 +31,57 @@ _INT_SETTINGS = (
 
 _SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
 
+_KNOWN_CONFIG_KEYS = frozenset(
+    [
+        *[env for env, _attr in _INT_SETTINGS],
+        "TEAMWORK_IDENTITY_DOMAIN",
+        "TEAMWORK_MEMORY_ARBITER",
+        "TEAMWORK_WEBHOOK_KEY",
+        "TEAMWORK_CAPABILITY_KEY",
+        "TEAMWORK_CAPABILITY_SECRET",
+        "TEAMWORK_SKIP_GIT_CHECK",
+    ]
+)
+
+_RENAMED_CONFIG_KEYS = {"TEAMWORK_CAPABILITY_KEY": "TEAMWORK_CAPABILITY_SECRET"}
+
+
+def _config_report() -> dict:
+    from .. import config
+
+    unknown: list[str] = []
+    renamed: list[str] = []
+    invalid: list[str] = []
+    values: dict[str, str] = {}
+    effective: dict[str, str] = {}
+    for key in sorted(os.environ):
+        if not key.startswith("TEAMWORK_"):
+            continue
+        values[key] = _masked(key, os.environ[key])
+        new_name = _RENAMED_CONFIG_KEYS.get(key)
+        if new_name:
+            renamed.append(f"{key}->{new_name}")
+        elif key not in _KNOWN_CONFIG_KEYS:
+            unknown.append(key)
+    for env_name, attr in _INT_SETTINGS:
+        raw = os.environ.get(env_name, "").strip()
+        if not raw:
+            effective[attr] = str(getattr(config, attr))
+            continue
+        try:
+            effective[attr] = str(int(raw))
+        except ValueError:
+            invalid.append(env_name)
+    status = "invalid" if invalid else "valid"
+    return {
+        "status": status,
+        "unknown": unknown,
+        "renamed": renamed,
+        "invalid": invalid,
+        "values": values,
+        "effective": effective,
+    }
+
 
 def _masked(name: str, value: str) -> str:
     upper = name.upper()
@@ -168,10 +219,23 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
         help="run enterprise health and readiness checks across git, policy, store, and ledger",
     )
     h.add_argument("--json", dest="as_json", action="store_true", help="emit JSON report")
+    h.add_argument(
+        "--skip-git-check",
+        action="store_true",
+        help="omit the git repository and cleanliness check",
+    )
     h.add_argument("--db", default=None, help="optional SQLiteStore database path")
     h.add_argument("--org", default=None, help="optional org baseline policy.toml path")
     h.add_argument("--repo-policy", default=None, help="optional repo override policy.toml path")
     h.set_defaults(func=cmd_health)
+
+    doc = sub.add_parser(
+        "doctor",
+        parents=[common],
+        help="run one-shot operability diagnostics: health, config, ledger and secrets",
+    )
+    doc.add_argument("--json", dest="as_json", action="store_true", help="emit JSON verdicts")
+    doc.set_defaults(func=cmd_doctor)
 
     fed = sub.add_parser(
         "federate",
@@ -225,6 +289,11 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     show.add_argument("--effective", action="store_true", help="include resolved integer settings")
     show.add_argument("--json", dest="as_json", action="store_true", help="emit JSON values")
     show.set_defaults(func=cmd_config_show)
+    check = cfg_sub.add_parser(
+        "check", help="report unknown or renamed config keys and effective values"
+    )
+    check.add_argument("--json", dest="as_json", action="store_true", help="emit JSON values")
+    check.set_defaults(func=cmd_config_check)
 
     slo_p = sub.add_parser("slo", parents=[common], help="evaluate enterprise SLOs")
     slo_sub = slo_p.add_subparsers(dest="slo_command", required=True)
@@ -262,6 +331,7 @@ def cmd_health(args: argparse.Namespace) -> int:
         db_path=Path(args.db) if getattr(args, "db", None) else None,
         org_policy=Path(args.org) if getattr(args, "org", None) else None,
         repo_policy=Path(args.repo_policy) if getattr(args, "repo_policy", None) else None,
+        skip_git_check=bool(getattr(args, "skip_git_check", False)),
     )
     if getattr(args, "as_json", False):
         sys.stdout.write(report.to_json() + "\n")
@@ -417,6 +487,63 @@ def cmd_config_show(args: argparse.Namespace) -> int:
             for key in sorted(values):
                 print(f"{section}.{key}={values[key]}")
     return 0
+
+
+def cmd_config_check(args: argparse.Namespace) -> int:
+    report = _config_report()
+    if getattr(args, "as_json", False):
+        sys.stdout.write(json.dumps(report, sort_keys=True) + "\n")
+    else:
+        print(f"status={report['status']}")
+        print(f"unknown={','.join(report['unknown']) if report['unknown'] else 'none'}")
+        print(f"renamed={','.join(report['renamed']) if report['renamed'] else 'none'}")
+        print(f"invalid={','.join(report['invalid']) if report['invalid'] else 'none'}")
+        for key in sorted(report["values"]):
+            print(f"env.{key}={report['values'][key]}")
+        for key in sorted(report["effective"]):
+            print(f"effective.{key}={report['effective'][key]}")
+    return 2 if report["invalid"] else 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from .. import engine
+
+    repo = Path(getattr(args, "project", None) or ".").resolve()
+    team_root: Path | None = None
+    try:
+        team_root = engine.project_root(args)
+    except SystemExit:
+        team_root = None
+    report = health.run_health_check(
+        repo=repo,
+        team_root=team_root,
+        skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
+    )
+    problems = engine.ledger_verify(team_root) if team_root is not None else []
+    config_report = _config_report()
+    capability = os.environ.get("TEAMWORK_CAPABILITY_SECRET", "").strip()
+    health_status = report.status
+    config_status = config_report["status"]
+    ledger_status = "ok" if not problems else "fail"
+    capability_value = "<set>" if capability else "<missing>"
+    payload = {
+        "health": health_status,
+        "config": config_status,
+        "ledger": ledger_status,
+        "capability_secret": capability_value,
+    }
+    if getattr(args, "as_json", False):
+        sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
+    else:
+        for key in sorted(payload):
+            print(f"{key}={payload[key]}")
+    bad = (
+        health_status in (health.STATUS_FAIL, health.STATUS_DEGRADED)
+        or config_status == "invalid"
+        or ledger_status != "ok"
+        or not capability
+    )
+    return 2 if bad else 0
 
 
 def cmd_slo(args: argparse.Namespace) -> int:

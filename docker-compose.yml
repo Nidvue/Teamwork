@@ -1,0 +1,15 @@
+services:
+  teamwork:
+    build: .
+    image: teamwork-agents:local
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      - TEAMWORK_WEBHOOK_KEY
+      - TEAMWORK_SKIP_GIT_CHECK=1
+    healthcheck:
+      test: ["CMD", "teamwork", "health", "--skip-git-check"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

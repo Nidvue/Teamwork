@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -64,7 +65,10 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                 return
             if self.path == "/readyz":
                 report = health.run_health_check(
-                    repo=state.repo, team_root=state.team_root, db_path=state.db_path
+                    repo=state.repo,
+                    team_root=state.team_root,
+                    db_path=state.db_path,
+                    skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
                 )
                 ready = report.status == health.STATUS_OK
                 code = HTTPStatus.OK if ready else HTTPStatus.SERVICE_UNAVAILABLE
