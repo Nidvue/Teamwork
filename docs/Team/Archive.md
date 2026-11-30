@@ -2327,3 +2327,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest integration+acceptance @594d3e7 -> 5 passed; live SIGTERM exit 0 and webhook dedupe verified
 - findings history: 
 - branch / merge: tester/t-0015-p19-w5-integration-and-acceptance-tests / de3b933f
+
+## T-0079 · P20-W0 wheel payload and contract freeze  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: packaging
+- self-check: [pass] Re-read the wheel force-include, the frozen deployment contracts and both packaging tests. A built wheel now contains scripts/privacy_scan.py alongside the full skill bundle, and an installed copy masks a planted credential instead of failing. The CI shard list now includes the integration test added in the prior program. | test: pytest tests/unit/test_p20_packaging.py @1a351743 -> 3 passed | preflight: PF-dba5abe61227 @1a35174322e9 (9 checks, 0 failed)
+- author evidence: commit 1a351743
+- reviewer evidence: pytest tests/unit/test_p20_packaging.py @1a351743 -> 3 passed; wheel payload verified; no publish executed
+- findings history: 
+- branch / merge: developer/t-0079-p20-w0-wheel-payload-and-contract-freeze / pending
