@@ -1378,3 +1378,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0031 worktree: pytest -v tests/unit/test_protocols.py @330151bb -> all passed
 - findings history: 
 - branch / merge: developer/t-0031-m42-enterprise-runtime-protocols / 4a50826c
+
+## T-0032 · M42: SQLite-WAL transactional store with migrations  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: storage
+- self-check: [pass] Implemented SQLiteStore in WAL mode with schema_migrations and deterministic Markdown export | test: pytest -q tests/unit/test_store.py @362e05e1 -> 3 passed; ruff/mypy/check_comments clean | preflight: PF-9dce8cc1f478 @362e05e13164 (9 checks, 0 failed)
+- author evidence: commit 362e05e1
+- reviewer evidence: independent Reviewer verification in T-0032 worktree: pytest -v tests/unit/test_store.py @362e05e1 -> all passed
+- findings history: 
+- branch / merge: developer/t-0032-m42-sqlite-wal-transactional-store-with / pending
