@@ -3632,3 +3632,20 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: privacy_scan --history -> 1 critical finding at controlplane.py:33; git log origin/main -- src/teamwork/controlplane.py -> empty; red line recorded and Q-0013 answered option 1
 - falsified by: privacy_scan --tree --history is not 0 findings after the squash, or the push is not a fast-forward
 - consequences: -
+
+## D-20261130-CEO-2 - Re-point archive merge revisions after the clean squash
+
+- date: 2026-11-30
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: re-point to the clean squash commit (chosen); suppress the archive gate (rejected)
+- decision: The seven archive entries whose - branch / merge: SHAs became unreachable when the local-only line was squashed are re-pointed to e10c6d4152c0d794e12c5090320223cb3f161432, the reachable clean commit that carries their change-sets. The T-0038 entry moves from 'pending' to the same commit. No history is rewritten and no test assertion changes.
+- why: CI run 46381104174 reddened test_archive_merge_revisions because git cat-file and merge-base --is-ancestor could not resolve those pre-squash SHAs; the archive is the accepted-results record and must stay checkable.
+- re-pointed SHAs: c3360e0e, 67a56992, 450d5ede, 19351498, a6826a30, 4b283ac1, 10d7f514 — each replaced only in its `- branch / merge:` field (plus the T-0038 pending line); evidence prose about the purged 67a56992 commit is left truthful.
+- evidence: python3 scripts/teamwork.py loop -> archive test failures listing 7 SHAs; git log --oneline origin/main..main -> e10c6d41 clean squash; git cat-file -e <old sha> -> absent; follow-up CI run 46384270468 was docs-only and skipped tests, so it did not certify this gate
+- falsified by: test_archive_merge_revisions still fails, or any replacement SHA is not an ancestor of origin/main
+- consequences: -

@@ -1559,7 +1559,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d412fe1a
 - reviewer evidence: independent Reviewer verification in T-0044 worktree: pytest -v tests/unit/test_enterprise_cli.py @d412fe1a -> all passed
 - findings history: 
-- branch / merge: developer/t-0044-m46-wire-health-and-federate-cli-command / c3360e0e
+- branch / merge: developer/t-0044-m46-wire-health-and-federate-cli-command / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0045 · M46: stdlib HTTP Control Plane server  (developer)
 - date: 2026-11-30
@@ -1572,7 +1572,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0289f4f4
 - reviewer evidence: independent Reviewer verification in T-0045 worktree: pytest -v tests/unit/test_controlplane.py @0289f4f4 -> all passed
 - findings history: 
-- branch / merge: developer/t-0045-m46-stdlib-http-control-plane-server / 67a56992
+- branch / merge: developer/t-0045-m46-stdlib-http-control-plane-server / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0046 · M46: pluggable LockBackend and SQLiteLockBackend  (developer)
 - date: 2026-11-30
@@ -1585,7 +1585,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 5deab453
 - reviewer evidence: independent Reviewer verification in T-0046 worktree: pytest -v tests/unit/test_locks.py @5deab453 -> all passed
 - findings history: 
-- branch / merge: developer/t-0046-m46-pluggable-lockbackend-and-sqlitelock / 450d5ede
+- branch / merge: developer/t-0046-m46-pluggable-lockbackend-and-sqlitelock / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0047 · M46: SLO evaluator and EventBus auto-remediation  (developer)
 - date: 2026-11-30
@@ -1598,7 +1598,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 525d6e43
 - reviewer evidence: independent Reviewer verification in T-0047 worktree: pytest -v tests/unit/test_slo.py @525d6e43 -> all passed
 - findings history: 
-- branch / merge: developer/t-0047-m46-slo-evaluator-and-eventbus-auto-reme / 19351498
+- branch / merge: developer/t-0047-m46-slo-evaluator-and-eventbus-auto-reme / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0048 · M46: rename webhook_secret to signing_key in controlplane.py for privacy_scan  (developer)
 - date: 2026-11-30
@@ -1611,7 +1611,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 86f429af
 - reviewer evidence: independent Reviewer check in WT48: privacy_scan --tree @86f429af -> 0 findings; pytest test_controlplane.py -> 1 passed
 - findings history: 
-- branch / merge: developer/t-0048-m46-rename-webhook-secret-to-signing-key / a6826a30
+- branch / merge: developer/t-0048-m46-rename-webhook-secret-to-signing-key / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0040 · Extract skill command family from engine.py  (developer)
 - date: 2026-11-30
@@ -1624,7 +1624,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 719b6041
 - reviewer evidence: P-0096 packet + git show --stat 719b6041 -> 3 files (docs/Team/Architecture.md, src/teamwork/commands/skill.py, src/teamwork/engine.py). Byte-identity: sed -n 3290,3562p of git show HEAD~1:src/teamwork/engine.py vs sed -n 51,323p commands/skill.py -> cmp exit 0 (273 lines). Helpers: 39 names imported from ..engine, 0 duplicated, sole top-level def is cmd_skill. Late re-export at engine.py:18838 (from .commands.skill import cmd_skill); identity engine.cmd_skill is commands.skill.cmd_skill -> True; build_parser diff HEAD~1..HEAD -> no change; engine.py has exactly two hunks (cmd_skill removal + one import line). Architecture: computed shipped-listed at HEAD~1 -> exactly the 10 modules added (decisions_shard, events, federation, forge, health, policy, protocols, sandbox, store, telemetry); at HEAD shipped-listed -> empty; section 22 byte-identical (683 B both). Gates in worktree @719b6041: PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal -> 3021 passed, 8 skipped; mypy src/teamwork -> Success: no issues found in 56 source files (author's '53 files' is a stale count; gate green); ruff format --check . -> 453 files already formatted; ruff check . -> All checks passed!; teamwork.py selftest -> 5/5 checks passed; teamwork.py links -> # issues: 0. Pre-existing failures at base 5cd800f4: test_portability.py::test_architecture_lists_exactly_the_shipped_modules and test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run (AC-21 run exit 1); both pass at HEAD. Gate test files unchanged; no test, config, or gate weakened; no unrelated changes. Refused as noise: commit-message file-count mismatch.
 - findings history: 
-- branch / merge: developer/t-0040-extract-skill-command-family-from-engine / 4b283ac1
+- branch / merge: developer/t-0040-extract-skill-command-family-from-engine / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0012 · M44 skill CLI parity certification  (tester)
 - date: 2026-11-30
@@ -1637,7 +1637,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: 
 - reviewer evidence: @571612b9 in worktree: git diff main..HEAD -> 3 files (new tests/integration/test_m44_skill_family.py +196, one-line ci.yml integration-m-z-rest path registration, 3 Architecture inventory rows controlplane.py/locks.py/slo.py); ledger n=2238 CEO closed-lane authorization for tester T-0012; shipped-listed @b3340880 = {controlplane.py, locks.py, slo.py} exactly the 3 rows, listed==shipped 50==50 at HEAD; four tests prove re-export identity, frozen parser subcommands/flags, real CLI structural assertions, and skip criteria count only with no team tree; no key-shaped constants, no weakened test, no other shard changed; targeted PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m44_skill_family.py -> 3 passed 1 skipped; full PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q -n auto --dist worksteal -> 3574 passed 19 skipped in 67.81s; .venv/bin/python -m ruff check . -> All checks passed; ruff format --check . -> 460 files already formatted; .venv/bin/python -m mypy src/teamwork -> Success: no issues found in 59 source files; python3 scripts/teamwork.py links -> # issues: 0; .venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s); bound totals match observation.
 - findings history: 
-- branch / merge: tester/t-0012-m44-skill-cli-parity-certification / 10d7f514
+- branch / merge: tester/t-0012-m44-skill-cli-parity-certification / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0039 · Commit P-0099 verdict record on main  (ceo)
 - date: 2026-11-30
@@ -1659,11 +1659,11 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer: Reviewer
 - task / issue: -
 - area: history
-- self-check: [pass] The squash touched only local unpublished history: main now equals origin/main plus one clean commit; working-tree content is byte-identical to the reviewed state. | test: git log --oneline origin/main..main -> 1 commit e10c6d41; privacy_scan.py --tree --history --allow .github/privacy-allow.txt -> PASS 0 findings; git cat-file -e 67a56992 -> not a valid object | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
+- self-check: [pass] The squash touched only local unpublished history: main now equals origin/main plus one clean commit; working-tree content is byte-identical to the reviewed state. | test: git log --oneline origin/main..main -> 1 commit e10c6d41; privacy_scan.py --tree --history --allow .github/privacy-allow.txt -> PASS 0 findings; git cat-file -e 67a56992 -> not a valid object (secret-bearing commit purged) | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
 - author evidence: commit e10c6d41
-- reviewer evidence: @e10c6d41: git log --oneline origin/main..main -> exactly 1 commit e10c6d41; git rev-parse main -> e10c6d41 (= branch tip HEAD); privacy_scan.py --tree --history --allow .github/privacy-allow.txt -> PASS 0 findings (refs=35); git cat-file -e 67a56992^{commit} -> fatal: Not a valid object name, exit 128 (secret object purged); git log --oneline origin/main -- src/teamwork/controlplane.py -> empty (published refs never had secret commit); D-20261130-CEO recorded in docs/Team/Decisions.md; RL-2026-11-30 closed in Global/RedLines.md + ledger; teamwork.py ledger verify -> chain intact (2268 records, head 64b1c472); teamwork.py links -> 0 issues
+- reviewer evidence: @e10c6d41: git log --oneline origin/main..main -> exactly 1 commit e10c6d41; git rev-parse main -> e10c6d41 (= branch tip HEAD); privacy_scan.py --tree --history --allow .github/privacy-allow.txt -> PASS 0 findings (refs=35); git cat-file -e 67a56992^{commit} -> fatal: Not a valid object name, exit 128 (secret-bearing commit purged); git log --oneline origin/main -- src/teamwork/controlplane.py -> empty (published refs never had secret commit); D-20261130-CEO recorded in docs/Team/Decisions.md; RL-2026-11-30 closed in Global/RedLines.md + ledger; teamwork.py ledger verify -> chain intact (2268 records, head 64b1c472); teamwork.py links -> 0 issues
 - findings history: 
-- branch / merge: ceo/t-0038-clean-publish-squash-of-local-main / pending
+- branch / merge: ceo/t-0038-clean-publish-squash-of-local-main / e10c6d4152c0d794e12c5090320223cb3f161432
 
 ## T-0040 · M44 close: export and land the audit manifest  (ceo)
 - date: 2026-11-30
