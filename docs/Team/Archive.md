@@ -1755,3 +1755,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_database.py @ff398c78 -> 5 passed; ruff check @ff398c78 -> All checks passed; ruff format --check @ff398c78 -> 2 files already formatted; mypy src/teamwork/database.py @ff398c78 -> Success: no issues in 1 source file; check_comments.py @ff398c78 -> 0 explanatory commentary (all run in worktree Developer-2/T-0050)
 - findings history: 
 - branch / merge: developer-2/t-0050-m47-b1-2-sqlite-backup-restore-verify-mi / e0024646
+
+## T-0053 · M47-B1-5 stdlib OTLP HTTP exporter  (developer)
+- date: 2026-11-30
+- priority: P1
+- owner: developer role (work by: Developer-5)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: telemetry
+- self-check: [pass] I re-read frozen contract 23.4 and tested success, 500, unreachable and empty-endpoint verdicts against a local server | test: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_otlp.py @97f49f52 -> 5 passed | preflight: PF-06f7e55d9d33 @97f49f5228c6 (9 checks, 0 failed)
+- author evidence: commit 97f49f52
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q -W error tests/unit/test_otlp.py @97f49f52 -> 5 passed (no ResourceWarning); ruff check @97f49f52 -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/otlp.py -> Success: no issues; check_comments.py -> 0 explanatory commentary
+- findings history: 
+- branch / merge: developer-5/t-0053-m47-b1-5-stdlib-otlp-http-exporter / pending
