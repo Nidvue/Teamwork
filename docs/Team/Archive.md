@@ -1429,4 +1429,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ab6f2925
 - reviewer evidence: independent Reviewer verification in T-0035 worktree: pytest -v tests/unit/test_telemetry.py @ab6f2925 -> all passed
 - findings history: 
-- branch / merge: developer/t-0035-m42-prometheus-and-otel-json-telemetry-e / pending
+- branch / merge: developer/t-0035-m42-prometheus-and-otel-json-telemetry-e / 715ac68c
