@@ -1793,4 +1793,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 52e49e2b
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @52e49e2b -> 36 passed (exact shipped-module set, no quoted version, ownership coverage); teamwork.py links --project R @52e49e2b -> # issues: 0 (571 internal links, no broken/back-link gaps); PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @52e49e2b -> 20 passed
 - findings history: 
-- branch / merge: architect/t-0005-m47-b1-9-list-the-four-new-modules-in-ar / pending
+- branch / merge: architect/t-0005-m47-b1-9-list-the-four-new-modules-in-ar / ea770a6a
