@@ -1507,4 +1507,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 503b0319
 - reviewer evidence: git -C .pi/Teamwork/Runtime/Worktrees/Reviewer-2-T-0037 show --stat HEAD @503b0319 -> only docs/Team/Project.md, 1 file, 24 insertions; git show HEAD diff @503b0319 -> brief moves only the skill command family, cites Architecture §22 (frozen, one family/PR, byte-identical CLI), Non-goals row 5 'no skill-library policy change'; criteria list | grep -c AC-M44- -> 4 (AC-M44-1..4); task check -> 0 problems in 0 role queue(s); links -> 0 issues (118 md files, 571 links)
 - findings history: 
-- branch / merge: ceo/t-0037-m44-intake-skill-family-extraction-brief / pending
+- branch / merge: ceo/t-0037-m44-intake-skill-family-extraction-brief / 05db8c9a
