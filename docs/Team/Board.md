@@ -140,6 +140,7 @@ under two roles is two tasks.
 | ceo | T-0044 | - | done | - | - |
 | ceo | T-0045 | audit | done | P-0136 | cb6d3284 |
 | ceo | T-0046 | audit | done | P-0144 | f9f057cc |
+| ceo | T-0047 | - | doing | - | - |
 | designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
@@ -221,6 +222,7 @@ under two roles is two tasks.
 | developer | T-0078 | deploy | done | P-0150 | 961b7504 |
 | developer | T-0079 | packaging | done | P-0152 | 5ec57b9c |
 | developer | T-0080 | deploy | done | P-0154 | 118a9c18 |
+| developer | T-0081 | records | done | P-0157 | fd11b545 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -267,6 +269,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| ceo | T-0047 · P21-W0 close the remaining locally completable backlog | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
