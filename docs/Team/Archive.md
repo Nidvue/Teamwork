@@ -1520,4 +1520,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 94f6c21b
 - reviewer evidence: independent Reviewer verification in T-0041 worktree: pytest -v tests/unit/test_federation.py @94f6c21b -> all passed
 - findings history: 
-- branch / merge: developer/t-0041-m45-multi-repo-federationgraph-orchestra / pending
+- branch / merge: developer/t-0041-m45-multi-repo-federationgraph-orchestra / 2b432eb0
