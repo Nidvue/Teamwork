@@ -3744,3 +3744,133 @@ teamwork daemon {start,stop,status} [--foreground] [--host HOST] [--port PORT]
 - Invariant: no command name, flag, output string or record schema changes, and
   the command surface is byte-identical after every family move.
 
+## 26. M50 B4 residual enterprise interfaces (frozen)
+
+This section ratifies the remaining M50 B4 contracts. They are frozen: a
+signature, its argument names, its return keys, its CLI flags and its
+invariants do not change without a recorded decision in
+[Decisions](Decisions.md). Every module below uses the standard library only
+(section 7). The signatures are normative; the implementation and its tests
+belong to the Developer and Tester lanes. Every surface here is additive: no
+existing command name, flag, output string, record schema or exit code changes.
+
+### 26.1 `src/teamwork/logging.py` - structured JSON logging (stdlib only)
+
+```python
+from typing import Any, TextIO
+
+
+def configure(level: str = "INFO", sink: TextIO | None = None) -> None: ...
+def new_correlation_id() -> str: ...
+def emit(
+    event: str, *, level: str = "INFO", correlation_id: str | None = None, **fields: Any
+) -> dict: ...
+```
+
+- `configure` sets the process-wide minimum level and the JSON line sink; the
+  default sink is `sys.stderr`. An unknown level raises `ValueError`.
+- `new_correlation_id` returns a short random hex string from
+  `secrets.token_hex(8)`.
+- `emit` returns and writes exactly one JSON line whose keys include `ts`,
+  `level`, `event`, `correlation_id` and `fields`. A keyword field whose name
+  contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD` (case-insensitive) is written
+  as `<redacted>`; the returned dict and the emitted line agree.
+- A sink failure is swallowed: `emit` never raises because logging failed.
+- Invariant: importing the module emits no output and has no side effect;
+  `emit` is the only writer and one call produces one line.
+
+### 26.2 Container artefacts (new files, no secret and no public exposure)
+
+| File | Frozen contract |
+|---|---|
+| `Dockerfile` | pinned `python:3.11-slim` digest as the base; install the built wheel; create and switch to a non-root user; `EXPOSE 8765` |
+| `.dockerignore` | excludes `.git`, `.venv`, `.pi`, `dist`, `site` |
+| `docker-compose.yml` | publishes only `127.0.0.1:8765:8765`; healthcheck runs `teamwork health --skip-git-check` |
+
+- No secret, credential, token or `.env` value is baked into an image or a
+  compose file; secrets come from the process environment at run time.
+- The loopback binding is the only published port: no `0.0.0.0` and no public
+  exposure appears in any of the three files.
+- These are new files only; no existing build, CI or CLI file changes here.
+
+### 26.3 Additive health flag (`commands/enterprise.py`, `health.py`)
+
+```python
+def run_health_check(
+    repo: Path,
+    team_root: Path | None = None,
+    db_path: Path | None = None,
+    org_policy: Path | None = None,
+    repo_policy: Path | None = None,
+    skip_git_check: bool = False,
+) -> HealthReport: ...
+```
+
+New CLI surface - the flag is the only change:
+
+```text
+teamwork health [--skip-git-check] [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
+```
+
+- `skip_git_check=True` omits only the git repository/cleanliness check; the
+  policy, store and ledger checks and the status roll-up are unchanged.
+- With the flag absent, output and exit codes stay byte-identical to section
+  23.5: `0` for `ok` or `degraded`, `2` for `fail`.
+- The control plane may read `TEAMWORK_SKIP_GIT_CHECK=1` and pass it to
+  `/readyz`; the variable is optional and changes no other probe.
+- Invariant: no existing health argument, output line or record changes.
+
+### 26.4 Additive doctor and config check (`commands/enterprise.py`)
+
+```text
+teamwork doctor [--json]
+teamwork config check [--json]
+```
+
+- `doctor` runs four checks: health, config parse/validation, ledger verify and
+  capability-secret presence. It prints one line per check and exits `2` if any
+  check fails **or is degraded**, otherwise `0`.
+- `config check` reports unknown or renamed config keys and effective values;
+  a variable whose name marks it as a secret is masked as `<set>` in both text
+  and JSON.
+- `config check` exits `2` on an invalid value and `0` otherwise.
+- Neither command prints a secret value, a credential-bearing DSN or a token;
+  presence is reported as a state, never as the value.
+- Invariant: both are new leaves; `teamwork health` and `teamwork config show`
+  keep their names, flags, text and exit codes.
+
+### 26.5 Packaging extras (`pyproject.toml`)
+
+```toml
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3"]
+redis = ["redis>=5"]
+enterprise = ["teamwork[postgres,redis]"]
+```
+
+- The names and install strings match `src/teamwork/backends.py` lines 32-33:
+  `teamwork[postgres]` and `teamwork[redis]`.
+- Core dependencies stay empty: a bare install keeps the stdlib-only engine
+  (section 7) and both drivers remain lazily imported (section 25.3).
+- Invariant: no existing dependency moves into the core set; `dev` and
+  `imaging` are unchanged.
+
+### 26.6 Documentation drift and back-links (contract only)
+
+This section freezes the doc repairs; it changes no CLI contract and amends no
+other section of this document.
+
+| Surface | Frozen repair |
+|---|---|
+| `docs/Team/Release.md` | rule count moves from nine to ten (R10); open-drift rows 1-3 are struck and closed, each naming the record that closed it |
+| `docs/Team/Risks.md` | R-23 is closed with the R10 evidence: the licence-consistency rule reads the grant surfaces and reports one SPDX id |
+| `docs/index.md`, `docs/guide/install.md`, `docs/guide/operations.md`, `docs/guide/cli.md`, `docs/guide/architecture.md`, `docs/guide/how-it-works.md` | each gains a `Related` link to `enterprise.md` and to `configuration.md` |
+| `docs/guide/enterprise.md`, `docs/guide/configuration.md` | each links back to all six pages that link to it |
+
+- The repairs are documentation only: no command name, flag, output string,
+  exit code or record schema changes, and no rule in section 11 is weakened.
+- R10 is the rule already implemented in `scripts/check_release_consistency.py`;
+  these repairs align prose with the gate, never the gate with prose.
+- Invariant: after the repairs `teamwork links` reports zero issues, with every
+  internal link reciprocated.
+
