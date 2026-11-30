@@ -2391,4 +2391,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit af97abd1
 - reviewer evidence: pytest test_p20_deploy_flow+test_p20_cross_platform @af97abd1 -> 6 passed; tag-only publish and 0600 key verified
 - findings history: 
-- branch / merge: tester/t-0016-p20-w4-integration-certification-for-cro / pending
+- branch / merge: tester/t-0016-p20-w4-integration-certification-for-cro / af1b1aa7
