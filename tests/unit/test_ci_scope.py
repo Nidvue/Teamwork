@@ -311,3 +311,28 @@ def test_every_flag_the_workflow_passes_is_documented() -> None:
     assert undocumented == [], (
         f"ci.yml passes flags the classifier does not document: {undocumented}"
     )
+
+
+def test_select_tests_maps_localized_module_to_matching_tests() -> None:
+    targets = CI_SCOPE.select_tests(["src/teamwork/memorypack.py"], REPO_ROOT)
+    assert targets
+    assert targets != ("tests",)
+    assert any("memorypack" in path for path in targets)
+
+
+def test_select_tests_returns_empty_for_prose_only() -> None:
+    assert CI_SCOPE.select_tests(["README.md", "docs/guide/ci.md"], REPO_ROOT) == ()
+
+
+def test_select_tests_falls_back_fail_closed_on_core_or_unknown_files() -> None:
+    assert CI_SCOPE.select_tests(["src/teamwork/engine.py"], REPO_ROOT) == ("tests",)
+    assert CI_SCOPE.select_tests([".github/workflows/ci.yml"], REPO_ROOT) == ("tests",)
+    assert CI_SCOPE.select_tests(["unknown_root_file.toml"], REPO_ROOT) == ("tests",)
+    assert CI_SCOPE.select_tests(None, REPO_ROOT) == ("tests",)
+
+
+def test_cli_tests_flag_prints_impacted_targets() -> None:
+    result = cli("--tests", "--repo", str(REPO_ROOT), "--file", "scripts/ci_scope.py")
+    assert result.returncode == 0, result.stderr
+    lines = [line for line in result.stdout.splitlines() if line]
+    assert "tests/unit/test_ci_scope.py" in lines

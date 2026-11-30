@@ -56,6 +56,19 @@ PROSE_PATHS = (
 PROSE_DIRECTORIES = tuple(path[: -len("**")] for path in PROSE_PATHS if path.endswith("/**"))
 PROSE_FILES = tuple(path for path in PROSE_PATHS if not path.endswith("/**"))
 DEFAULT_BRANCH = "main"
+FULL_SUITE_TRIGGERS = (
+    "src/teamwork/engine.py",
+    "src/teamwork/config.py",
+    "src/teamwork/records.py",
+    "src/teamwork/lanes.py",
+    "src/teamwork/cli.py",
+    "src/teamwork/io.py",
+    "src/teamwork/layout.py",
+    "src/teamwork/__init__.py",
+    "pyproject.toml",
+    "tests/conftest.py",
+    ".github/workflows/ci.yml",
+)
 
 
 @dataclass(frozen=True)
@@ -246,6 +259,57 @@ def _boolean(value: bool) -> str:
     return "true" if value else "false"
 
 
+def _matching_tests(stem: str, repo: Path) -> list[str]:
+    tests_dir = repo / "tests"
+    if not tests_dir.is_dir():
+        return []
+    key = stem.lower()
+    matched: list[str] = []
+    for path in sorted(tests_dir.rglob("test_*.py")):
+        if key in path.stem.lower():
+            matched.append(path.relative_to(repo).as_posix())
+    return matched
+
+
+def select_tests(files: Sequence[str] | None, repo: Path = Path(".")) -> tuple[str, ...]:
+    """Map changed paths to impacted pytest targets, falling back fail-closed to ('tests',)."""
+    if files is None:
+        return ("tests",)
+    paths = [path.strip() for path in files if path and path.strip()]
+    if not paths:
+        return ()
+    if all(is_prose(path) for path in paths):
+        return ()
+    selected: list[str] = []
+    for path in paths:
+        if is_prose(path):
+            continue
+        if path in FULL_SUITE_TRIGGERS:
+            return ("tests",)
+        if (
+            path.startswith("tests/")
+            and path.endswith(".py")
+            and Path(path).name.startswith("test_")
+        ):
+            if (repo / path).is_file():
+                selected.append(path)
+                continue
+            return ("tests",)
+        if (path.startswith("src/teamwork/") or path.startswith("scripts/")) and path.endswith(
+            ".py"
+        ):
+            stem = Path(path).stem
+            if stem == "__init__" or stem == "__main__":
+                return ("tests",)
+            hits = _matching_tests(stem, repo)
+            if not hits:
+                return ("tests",)
+            selected.extend(hits)
+            continue
+        return ("tests",)
+    return tuple(dict.fromkeys(selected))
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Classify a CI change set and print code=/prose= for the job guards."
@@ -276,13 +340,19 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="classify this checkout against its base, uncommitted work included",
     )
+    parser.add_argument(
+        "--tests",
+        action="store_true",
+        help="print impacted pytest targets for the change set instead of code=/prose=",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    repo = Path(args.repo)
     scope = (
-        classify_local(Path(args.repo), args.default_branch)
+        classify_local(repo, args.default_branch)
         if args.local
         else classify(
             event=args.event,
@@ -291,9 +361,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             head=args.head,
             default_branch=args.default_branch,
             files=args.files,
-            repo=Path(args.repo),
+            repo=repo,
         )
     )
+    if args.tests:
+        targets = select_tests(scope.files, repo)
+        if targets:
+            sys.stdout.write("\n".join(targets) + "\n")
+        return 0
     if scope.files:
         print(f"scope: changed -> {' '.join(scope.files)}")
     print(f"scope: {scope.reason}")
