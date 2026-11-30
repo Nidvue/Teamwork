@@ -2339,4 +2339,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 1a351743
 - reviewer evidence: pytest tests/unit/test_p20_packaging.py @1a351743 -> 3 passed; wheel payload verified; no publish executed
 - findings history: 
-- branch / merge: developer/t-0079-p20-w0-wheel-payload-and-contract-freeze / pending
+- branch / merge: developer/t-0079-p20-w0-wheel-payload-and-contract-freeze / 5ec57b9c
