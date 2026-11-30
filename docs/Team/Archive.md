@@ -2002,3 +2002,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed in 44.10s; ruff check + ruff format --check (3 files) @b6788fdf -> All checks passed / 3 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork/sandbox.py src/teamwork/lanes.py @b6788fdf -> Success: no issues found in 2 source files
 - findings history: 
 - branch / merge: developer-6/t-0062-m48-b2-5-sandbox-mode-reconciliation-and / e5e816af
+
+## T-0063 · M48-B2-6 incremental privacy watermark  (developer)
+- date: 2026-11-30
+- priority: P1
+- owner: developer role (work by: Developer-7)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: privacy
+- self-check: [pass] Re-read the 2-file diff at 2359426c: additive --watermark/--reset-watermark and the 3 public helpers only; the no-flag path is untouched. Boundary: missing/corrupt/partly-malformed watermark -> load_watermark {} -> full rescan; --reset-watermark without --watermark -> exit 2; unreadable tracked file keeps its original finding and drops its cache entry. Empty/duplicate/second call: an unchanged tree skips only clean-file content scans, so findings equal a full scan on run 1 and run 2; a file with any finding is never cached and is always rescanned; stale entries are pruned. Contract surface: ruleset version is sha256 of SCANNER_VERSION + RULES ids/severities/patterns + allow patterns, so a rule-set or allowlist change invalidates all entries; history and tree path findings always run; only path, mtime_ns, size, digest are stored. Concurrency: mkstemp + fsync + os.replace at mode 0600, temp removed in finally, last writer wins atomically. Scope: scripts/privacy_scan.py and tests/unit/test_privacy_scan.py only. Hostile reviewer: a poisoned watermark can hide an unchanged dirty file, which --reset-watermark resolves and is tested; no flag stays byte-identical by snapshot. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_privacy_scan.py @2359426c -> 198 passed; ruff check/format -> clean; mypy src/teamwork -> Success, 63 files; privacy_scan --root W --tree --allow .github/privacy-allow.txt -> PASS, 0 findings | preflight: PF-6092e5e3c388 @2359426cb495 (9 checks, 0 failed)
+- author evidence: commit 2359426c
+- reviewer evidence: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_privacy_scan.py @2359426c -> 198 passed; ruff check + format --check @2359426c -> All checks passed / 2 files already formatted; privacy_scan --root <worktree> --tree --allow .github/privacy-allow.txt @2359426c -> PASS 0 findings exit 0; full suite @2359426c -> 3672 passed 18 skipped; mypy src/teamwork @2359426c -> Success 63 files; check_comments.py @2359426c -> 0 explanatory comments. Spec: exact helper signatures, path/mtime_ns/size/digest+version only, ruleset+allowlist version invalidation, dirty files never cached, tree-path/history always scanned, mkstemp+fsync+replace at 0600, corrupt/missing -> full rescan, no-flag byte-identical output/exit verified by exact string snapshot test, stdlib-only, 3.11-compatible.
+- findings history: 
+- branch / merge: developer-7/t-0063-m48-b2-6-incremental-privacy-watermark / pending
