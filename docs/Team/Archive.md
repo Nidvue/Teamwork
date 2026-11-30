@@ -2417,4 +2417,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d4955e53
 - reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 4 passed; repro gate reads shard
 - findings history: 
-- branch / merge: developer/t-0082-p21-w2-audit-reads-repro-from-task-archi / pending
+- branch / merge: developer/t-0082-p21-w2-audit-reads-repro-from-task-archi / e0942d2b
