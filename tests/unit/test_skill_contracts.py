@@ -53,6 +53,12 @@ def flat(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+def assert_concepts(text: str, concepts: tuple[tuple[str, str], ...]) -> None:
+    """Pin a policy by concept, so a wording edit does not churn the suite."""
+    for label, pattern in concepts:
+        assert re.search(pattern, text, re.IGNORECASE), f"missing policy concept: {label}"
+
+
 LINE_ROLES = tuple(role for role in ROLES if role != "ceo")
 
 
@@ -112,17 +118,27 @@ def test_the_skill_declares_the_agent_skills_contract(root):
     assert "stdlib" in compatibility, "the no-dependency claim is the point of the engine"
 
 
+def test_concept_pins_reject_a_missing_policy() -> None:
+    with pytest.raises(AssertionError, match="missing policy concept"):
+        assert_concepts("a stage ends with a push", (("privacy history scan", r"privacy_scan"),))
+
+
 def test_release_engineer_owns_a_review_gated_staged_push_policy(root):
     text = read(root, "roles", "release-engineer.md")
-    assert "## Publishing to the remote (push policy)" in text
-    assert "after the Reviewer has confirmed" in text
-    assert "no finding is open" in text
-    assert "push per stage" in text.lower()
-    assert "a stage ends with a push, not with a merge" in text.lower()
-    assert "privacy_scan.py --tree --history" in text
-    assert "on that pushed" in text or "on that SHA" in text
-    assert "Never force-push" in text
-    assert "Tags and releases are the CEO's call" in text
+    assert_concepts(
+        text,
+        (
+            ("push policy section", r"##\s+Publishing to the remote"),
+            ("reviewer confirmation", r"reviewer.{0,40}confirmed"),
+            ("no open finding", r"no finding.{0,20}open"),
+            ("push per stage", r"push.{0,20}per stage|per stage.{0,20}push"),
+            ("stage ends with push", r"stage ends with a push"),
+            ("privacy history scan", r"privacy_scan\.py --tree --history"),
+            ("pushed revision", r"on that.{0,20}(pushed|SHA)"),
+            ("no force-push", r"never force-push"),
+            ("CEO owns tags", r"tags and releases.{0,30}CEO"),
+        ),
+    )
 
 
 def test_release_engineer_routes_a_red_run_to_its_owner(root):
@@ -142,9 +158,15 @@ def test_engineering_reference_documents_the_push_policy(root):
 
 def test_tester_certifies_both_local_and_ci(root):
     text = flat(read(root, "roles", "tester.md"))
-    assert "**locally**" in text and "CI on the pushed revision" in text
-    assert "A green local run with a red CI run is a failure" in text
-    assert "is your bug" in text
+    assert_concepts(
+        text,
+        (
+            ("local certification", r"locally"),
+            ("CI on pushed revision", r"CI.{0,40}pushed revision"),
+            ("green local red CI is failure", r"green local.{0,60}red CI.{0,20}failure"),
+            ("failure ownership", r"is your bug"),
+        ),
+    )
 
 
 def test_tester_routes_failures_to_the_owning_role(root):
@@ -160,9 +182,14 @@ def test_tester_routes_failures_to_the_owning_role(root):
 
 def test_testing_reference_documents_local_and_ci(root):
     text = flat(read(root, "references", "Testing.md"))
-    assert "## Local and CI are one certification" in text
-    assert "Divergence is a defect" in text
-    assert "CI <run-id>" in text
+    assert_concepts(
+        text,
+        (
+            ("one certification section", r"##\s+Local and CI are one certification"),
+            ("divergence is a defect", r"divergence.{0,20}defect"),
+            ("CI run id", r"CI.{0,10}<run-id>"),
+        ),
+    )
 
 
 def test_agents_template_carries_push_and_ci_rules(root):
