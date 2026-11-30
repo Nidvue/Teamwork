@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [CLI reference](cli.md) · [Releases](../releases.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md) · [Architecture contracts](../Team/Architecture.md#p-0020-frozen-deployment-contracts)
+Related: [Home](../index.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [CLI reference](cli.md) · [Releases](../releases.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md) · [Architecture contracts](../Team/Architecture.md#p-0020-frozen-deployment-contracts) · [Container deployment](container.md)
 
 Nidvue Teamwork is a **skill for your coding agent**, not a standalone app. You
 install it by cloning this repository into the directory your host reads skills

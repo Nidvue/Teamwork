@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Configuration](configuration.md) · [Home](../index.md) · [Installation](install.md) · [Operations](operations.md) · [CLI reference](cli.md) · [Architecture](architecture.md) · [How it works](how-it-works.md)
+Related: [Configuration](configuration.md) · [Home](../index.md) · [Installation](install.md) · [Operations](operations.md) · [CLI reference](cli.md) · [Architecture](architecture.md) · [How it works](how-it-works.md) · [Container deployment](container.md)
 
 This is the operator runbook for the M47 enterprise surface. A deployment is the
 CLI on disk plus one optional, local HTTP control plane. The CLI does the work;
