@@ -1846,3 +1846,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: links --project W @58d1bcc9 -> # issues: 0 (120 md files, 573 links, 0 broken/0 bare/0 missing back); mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m47-docs-review @58d1bcc9 -> built in 0.52s; PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @58d1bcc9 -> 20 passed; privacy_scan --tree --root W @58d1bcc9 -> 0 findings in the 4 changed files (canonical --allow gate 5 findings identical on main, pre-existing); frozen CLI spellings in Architecture.md 23.5 match docs; AC-M47-4 runbook and AC-M47-8 config reference satisfied; .env.example placeholders only
 - findings history: 
 - branch / merge: developer-7/t-0055-m47-b1-7-enterprise-operator-runbook-and / 35d59123
+
+## T-0054 · M47-B1-6 wire the new enterprise CLI commands  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-6)
+- reviewer: Reviewer
+- task / issue: -
+- area: enterprise
+- self-check: [pass] I re-read frozen Architecture 23.5 and proved old metrics prometheus/otel stdout is byte-identical (fixed-collector assertion) and config show masks KEY/TOKEN/SECRET/PASSWORD vars as <set>; also verified preflight gates ruff, format, mypy, comments and the 60-test suite on this revision | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py @c7ee0c9e42708cc36e4243298492d52fcb3a244d -> 60 passed | preflight: PF-d94dec0f6a02 @c7ee0c9e4270 (10 checks, 0 failed)
+- author evidence: commit c7ee0c9e
+- reviewer evidence: FRESH IN WORKTREE @c7ee0c9e: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py -> 60 passed; pytest -q tests/unit -> 3100 passed 8 skipped; ruff check + ruff format --check -> All checks passed / 2 files already formatted; mypy src/teamwork/commands/enterprise.py -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; ast feature_version=(3,11) parse -> OK. REAL CLI: serve --help lists all flags; db verify ok=true integrity=ok; sarif import --json routed developer level=error; config show --effective masks TEAMWORK_DEMO_TOKEN as <set>; slo evaluate --json violations=[]; capability issue/verify ok=true with secret absent from output; metrics --format otlp --export --endpoint http://127.0.0.1:9/unreachable -> ok=false status=0 rc=2; metrics without --export byte-identical (fixed-collector assertion + unchanged code path). ROUTED (not author defects): privacy_scan --tree at this revision reports 1 finding in UNTOUCHED tests/unit/test_capabilities.py:14 (unit-test-secret); git diff main...HEAD for that file is empty, branch base d51ec84 has unit-test-secret while current main 196e103b has your-test-key, so the stale base carries it and the merged tree resolves it; history scan red per the known local-only absolute-home-path commit messages, out of scope with no push authorized.
+- findings history: 
+- branch / merge: developer-6/t-0054-m47-b1-6-wire-the-new-enterprise-cli-com / pending
