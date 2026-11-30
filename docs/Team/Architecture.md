@@ -41,6 +41,7 @@ Teamwork/
 │   ├── __main__.py           # python -m teamwork -> cli.main()
 │   ├── attention.py          # team-local attention items + the task stage table
 │   ├── autostar.py           # silent detached best-effort star at init; GitHub state is the idempotency source
+│   ├── backends.py           # optional Postgres/Redis coordination backends (lazy extras)
 │   ├── board.py              # docs/Team/Board.md: render both task tables from the queues, check them
 │   ├── capabilities.py       # scoped HMAC capability tokens
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
@@ -49,6 +50,7 @@ Teamwork/
 │   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
 │   ├── costguard.py          # automatic cost circuit breaker decisions
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim
+│   ├── daemon.py             # explicit local daemon start/stop/status lifecycle
 │   ├── database.py           # SQLite-WAL backup/restore/verify/migrate
 │   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
@@ -72,6 +74,7 @@ Teamwork/
 │   ├── layout.py             # team tree paths and cross-links
 │   ├── ledgersign.py         # optional HMAC-signed ledger entries
 │   ├── locks.py              # pluggable lock backends: SQLite-WAL and in-memory TTL leases
+│   ├── mcp.py                # native stdlib MCP JSON-RPC stdio server
 │   ├── memorypack.py         # task-aware memory: score, pack, search, dream (Memory.md 4)
 │   ├── prompts.py            # the prompt record: original, research rounds, enhanced
 │   ├── protocols.py          # enterprise runtime Protocols for pluggable backends
