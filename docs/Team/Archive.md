@@ -2261,4 +2261,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit eac83725
 - reviewer evidence: pytest p19_deploy+controlplane+daemon+ci_contracts @a210081f -> 110 passed; CEO authorization for workflow edits recorded on task; merge-tree clean
 - findings history: 
-- branch / merge: releaseengineer/t-0004-p19-w1-deploy-hardening-image-secrets-he / pending
+- branch / merge: releaseengineer/t-0004-p19-w1-deploy-hardening-image-secrets-he / defda6b6
