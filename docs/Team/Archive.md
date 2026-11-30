@@ -2170,4 +2170,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e3353a7c
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_logging.py tests/unit/test_mcp.py @438681a6 -> 32 passed; ruff check + ruff format --check + mypy src/teamwork + scripts/check_comments.py @438681a6 -> all green; real CLI "teamwork mcp serve" @438681a6 -> 2 unchanged JSON-RPC lines on stdout, 2 structured mcp.request JSON lines on stderr with distinct correlation ids
 - findings history: 
-- branch / merge: developer-2/t-0070-m50-b4-1-stdlib-structured-logging-and-m / pending
+- branch / merge: developer-2/t-0070-m50-b4-1-stdlib-structured-logging-and-m / 047f3ffd
