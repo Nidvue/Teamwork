@@ -1,28 +1,46 @@
-# P19-W1: registry publishing is added as code only. The job is inert until the
-# CEO records an explicit authorization for an external, irreversible publish.
-# No push, tag or schedule trigger exists, and the guard is `if: false`.
-name: ghcr (inert until authorized)
+# P20-W1: multi-arch image publication. The owner authorized publishing on
+# version tags only (P-0020 Q1). No push, PR or manual run publishes an image.
+name: ghcr
 
 on:
-  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: read
   packages: write
+  attestations: write
+  id-token: write
 
 jobs:
   publish:
-    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           lfs: true
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@5138f26214adf9d69718655df70f66d2b3c81db3 # v3
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@bf8388060db527dff14f48b6a5fdbe70763c1213 # v3
       - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Build image
-        run: docker build --tag "ghcr.io/${{ github.repository }}:${{ github.sha }}" .
-      - name: Push image (requires recorded CEO authorization)
-        run: docker push "ghcr.io/${{ github.repository }}:${{ github.sha }}"
+        uses: docker/login-action@d0b8297dd55199249f38268efae35fcb03f75aab # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push multi-arch manifest
+        uses: docker/build-push-action@701ce7f32c417b7cd6138a18eb2da89f834fa296 # v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository }}:latest
+          labels: |
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}

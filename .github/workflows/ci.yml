@@ -672,8 +672,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           lfs: true
-      - name: Build image
-        run: docker build --tag teamwork-agents:ci .
+      - name: Set up QEMU for arm64 emulation
+        uses: docker/setup-qemu-action@5138f26214adf9d69718655df70f66d2b3c81db3 # v3
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@bf8388060db527dff14f48b6a5fdbe70763c1213 # v3
+      - name: Build multi-arch OCI layout
+        run: docker buildx build --platform linux/amd64,linux/arm64 --output type=oci,dest=/tmp/teamwork-oci.tar --tag teamwork-agents:ci .
+      - name: Build local image for scan and smoke
+        run: docker buildx build --platform linux/amd64 --load --tag teamwork-agents:ci .
       - name: Lint Dockerfile
         run: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
       - name: Scan image for HIGH and CRITICAL findings

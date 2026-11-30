@@ -75,9 +75,9 @@ def test_ci_container_gate_and_inert_registry_workflow() -> None:
     ):
         assert fragment in ci
     ghcr = (ROOT / ".github/workflows/ghcr.yml").read_text(encoding="utf-8")
-    assert "if: false" in ghcr
-    assert "workflow_dispatch:" in ghcr
-    assert "push:" not in ghcr.split("jobs:")[0]
+    assert '- "v*"' in ghcr
+    assert "workflow_dispatch" not in ghcr
+    assert "platforms: linux/amd64,linux/arm64" in ghcr
 
 
 def test_begin_shutdown_stops_a_live_server_within_a_bound(tmp_path: Path) -> None:
