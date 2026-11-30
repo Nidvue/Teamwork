@@ -118,17 +118,18 @@ switches it: `model auto --apply --allow-switch --reason '<who asked>'`.
 
 | Page | Read it for |
 |---|---|
-| [Documentation home](docs/index.md) | The docs site index. |
-| [Installation](docs/guide/install.md) | Install channels, requirements, uninstall. |
-| [Quickstart](docs/guide/quickstart.md) | Bootstrap a team and run the CEO loop. |
-| [For agents](docs/guide/for-agents.md) | The install-and-drive routine. |
-| [Usage patterns](docs/guide/usage.md) | The recurring jobs, as transcripts. |
-| [Operations](docs/guide/operations.md) | Slots, memory, live state, the mailbox, the ledger. |
+| [Documentation home](docs/index.md) | Docs index. |
+| [Installation](docs/guide/install.md) | Channels, requirements. |
+| [Quickstart](docs/guide/quickstart.md) | Bootstrap a team; run the loop. |
+| [For agents](docs/guide/for-agents.md) | Install-and-drive routine. |
+| [Usage patterns](docs/guide/usage.md) | Recurring jobs as transcripts. |
+| [Operations](docs/guide/operations.md) | Slots, memory, state, mailbox, ledger. |
 | [Configuration](docs/guide/configuration.md) | Layers, knobs, defaults. |
 | [Enterprise](docs/guide/enterprise.md) | M47 ops runbook. |
-| [How it works](docs/guide/how-it-works.md) | The loop, the gate, the workspace tree. |
-| [Features](docs/guide/features.md) | Every capability, and what the gate refuses. |
-| [Architecture](docs/guide/architecture.md) | Package layout, resource resolution, workspace format. |
+| [Container deployment](docs/guide/container.md) | OCI or zero-install on 3 hosts. |
+| [How it works](docs/guide/how-it-works.md) | The loop, the gate, the tree. |
+| [Features](docs/guide/features.md) | Capabilities and refusals. |
+| [Architecture](docs/guide/architecture.md) | Package layout, resolution, format. |
 | [CLI reference](docs/guide/cli.md) | Every command and flag, in [records](docs/guide/cli-records.md), [review](docs/guide/cli-review.md), [workflow](docs/guide/cli-workflow.md) and [audit](docs/guide/cli-audit.md). |
 | [Alternatives](docs/guide/alternatives.md) | How this compares with others. |
 | [Roadmap](docs/guide/roadmap.md) | What is shipped, current, and not planned. |
