@@ -84,6 +84,7 @@ under two roles is two tasks.
 | architect | T-0001 | archive | done | P-0030 | 1c298fc2 |
 | architect | T-0002 | archive | done | P-0031 | 7046e11c |
 | architect | T-0003 | archive | done | P-0033 | b867a0fd |
+| architect | T-0004 | architecture | done | P-0105 | f3c6b8aa |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -174,6 +175,13 @@ under two roles is two tasks.
 | developer | T-0046 | storage | done | P-0094 | 450d5ede |
 | developer | T-0047 | observability | done | P-0095 | 19351498 |
 | developer | T-0048 | privacy | done | P-0097 | a6826a30 |
+| developer | T-0049 | - | todo | - | - |
+| developer | T-0050 | - | todo | - | - |
+| developer | T-0051 | - | todo | - | - |
+| developer | T-0052 | - | todo | - | - |
+| developer | T-0053 | - | todo | - | - |
+| developer | T-0054 | - | todo | - | - |
+| developer | T-0055 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -197,6 +205,7 @@ under two roles is two tasks.
 | tester | T-0011 | status | done | P-0074 | bb81c78d |
 | tester | T-0012 | - | done | P-0098 | 10d7f514 |
 | tester | T-0013 | records | done | P-0103 | f060c658 |
+| tester | T-0014 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -214,6 +223,14 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0049 · M47-B1-1 wire and harden the local control plane serve entry point | P0 | todo | - |
+| developer | T-0050 · M47-B1-2 SQLite backup restore verify migrate tooling | P0 | todo | - |
+| developer | T-0051 · M47-B1-3 SARIF 2.1.0 import | P0 | todo | - |
+| developer | T-0052 · M47-B1-4 scoped HMAC capability tokens | P1 | todo | - |
+| developer | T-0053 · M47-B1-5 stdlib OTLP HTTP exporter | P1 | todo | - |
+| developer | T-0054 · M47-B1-6 wire the new enterprise CLI commands | P0 | todo | - |
+| developer | T-0055 · M47-B1-7 enterprise operator runbook and config reference | P1 | todo | - |
+| tester | T-0014 · M47-B1-8 structural guards and doc drift | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
