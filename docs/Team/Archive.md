@@ -1845,4 +1845,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 58d1bcc9
 - reviewer evidence: links --project W @58d1bcc9 -> # issues: 0 (120 md files, 573 links, 0 broken/0 bare/0 missing back); mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m47-docs-review @58d1bcc9 -> built in 0.52s; PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @58d1bcc9 -> 20 passed; privacy_scan --tree --root W @58d1bcc9 -> 0 findings in the 4 changed files (canonical --allow gate 5 findings identical on main, pre-existing); frozen CLI spellings in Architecture.md 23.5 match docs; AC-M47-4 runbook and AC-M47-8 config reference satisfied; .env.example placeholders only
 - findings history: 
-- branch / merge: developer-7/t-0055-m47-b1-7-enterprise-operator-runbook-and / pending
+- branch / merge: developer-7/t-0055-m47-b1-7-enterprise-operator-runbook-and / 35d59123
