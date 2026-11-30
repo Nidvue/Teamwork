@@ -2223,3 +2223,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_hygiene.py tests/unit/test_cli_contract.py tests/unit/test_m49_cli.py tests/unit/test_docs_contracts.py @7659ac5a -> 95 passed in 1.40s; R/.venv/bin/ruff check + format --check tests/unit/test_hygiene.py tests/unit/test_m49_cli.py @7659ac5a -> All checks passed!, 2 files already formatted; python3 R/scripts/teamwork.py links --project R @7659ac5a -> # issues: 0 (120 markdown files, 599 internal links, 0 broken/bare/missing-backlinks)
 - findings history: 
 - branch / merge: developer/t-0074-m50-b5-fix-hygiene-allowlist-and-cli-lea / 78b3b110
+
+## T-0046 · close B4 M50: export and land the audit manifest  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest read back at branch head: dirty=false, head 8bd51002 is clean main and an ancestor, ledger verified with 3011 records | test: python3 -c 'import json; d=json.load(open("docs/Team/AuditManifest.json")); print(d["git"]["dirty"], d["git"]["head"][:8], d["ledger"]["records"], d["ledger"]["verified"])' @630b0fd7 -> False 8bd51002 3011 True | preflight: PF-108357ec88f1 @630b0fd75124 (9 checks, 0 failed)
+- author evidence: commit 630b0fd7
+- reviewer evidence: git merge-base --is-ancestor 8bd51002 630b0fd7 @630b0fd7 -> exit 0 (8bd51002 = main = direct parent, dirty=false); ledger verify @R -> chain intact, record #3011 (ledger.export @16:01:50) hash dba4d661... == manifest ledger.head; sha256sum of 4 artifacts @630b0fd7 -> all match; links @R -> 0 issues; audit @R -> no skipped selfcheck/forged completion
+- findings history: 
+- branch / merge: ceo/t-0046-close-b4-m50-export-and-land-the-audit-m / pending
