@@ -352,6 +352,30 @@ the extraction pattern; this milestone moves the `dispute` command family.
 | 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
 | 10 | Evidence plan | Focused dispute tests, full suite, CI, CEO gate battery. |
 
+## Brief (M44 - engine split, skill family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `skill` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `skill` command family lives in `src/teamwork/commands/skill.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/skill.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M44-1 moved and re-exported; AC-M44-2 skill CLI parity; AC-M44-3 no import cycle; AC-M44-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change, no skill-library policy change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused skill tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
