@@ -1391,3 +1391,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0032 worktree: pytest -v tests/unit/test_store.py @362e05e1 -> all passed
 - findings history: 
 - branch / merge: developer/t-0032-m42-sqlite-wal-transactional-store-with / 2c1726ef
+
+## T-0033 · M42: Policy-as-Code TOML engine and FinOps budget  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: policy
+- self-check: [pass] Implemented Policy-as-Code TOML loader, path protection, review profiles, and FinOps budget verdict | test: pytest -q tests/unit/test_policy.py @684d0054 -> 3 passed; ruff/mypy/check_comments clean | preflight: PF-147aec311f4a @684d0054a9d4 (9 checks, 0 failed)
+- author evidence: commit 684d0054
+- reviewer evidence: independent Reviewer verification in T-0033 worktree: pytest -v tests/unit/test_policy.py @684d0054 -> all passed
+- findings history: 
+- branch / merge: developer/t-0033-m42-policy-as-code-toml-engine-and-finop / pending
