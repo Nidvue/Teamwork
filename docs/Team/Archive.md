@@ -1338,4 +1338,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ddf20d52
 - reviewer evidence: independent Reviewer run in WT28: pytest -v tests/unit/test_ci_contracts.py -k 'shard or matrix' @ddf20d52 -> all passed; 8 balanced Windows unit shards verified
 - findings history: 
-- branch / merge: developer/t-0028-m41-rebalance-oversized-windows-ci-unit / pending
+- branch / merge: developer/t-0028-m41-rebalance-oversized-windows-ci-unit / 3e0c475c
