@@ -2483,3 +2483,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI/export tests 130 passed; engine reduced by 740 lines
 - findings history: 
 - branch / merge: developer/t-0085-p26-w0-extract-governance-knowledge-comm / dc171450
+
+## T-0018 · P26-W1 convert another batch of wording pins  (tester)
+- date: 2026-12-01
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: skill-contracts
+- self-check: [pass] Re-read the four converted tests. Each original requirement still has a concept assertion, and the paragraph-level Reviewer/no-open-finding check remains. | test: pytest tests/unit/test_skill_contracts.py @HEAD -> 111 passed | preflight: PF-03584b52036f @153554de8a8e (8 checks, 0 failed)
+- author evidence: commit 153554de
+- reviewer evidence: pytest test_skill_contracts @HEAD -> 111 passed; all concepts retained
+- findings history: 
+- branch / merge: tester/t-0018-p26-w1-convert-another-batch-of-wording / pending
