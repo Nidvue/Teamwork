@@ -43,6 +43,7 @@ DIRECTIVE = re.compile(
 ROOT_ALLOWLIST = {
     ".agents",
     ".editorconfig",
+    ".env.example",
     ".git",
     ".github",
     ".gitattributes",
@@ -88,6 +89,9 @@ ROOT_ALLOWLIST = {
 }
 
 ROOT_ALLOWLIST_REASONS = {
+    ".env.example": (
+        "M47 committed placeholder-only environment template from P-0016 / D-20261130-CEO-3"
+    ),
     "teamwork.config.json": (
         "Architecture.md section 19.3 / D-20261102-Architect-ADR: config externalisation"
     ),
@@ -98,6 +102,12 @@ def test_repo_config_root_entry_names_its_frozen_interface() -> None:
     assert set(ROOT_ALLOWLIST_REASONS) <= ROOT_ALLOWLIST
     reason = ROOT_ALLOWLIST_REASONS["teamwork.config.json"]
     assert "19.3" in reason and "D-20261102-Architect-ADR" in reason
+
+
+def test_env_example_root_entry_names_its_m47_origin() -> None:
+    assert set(ROOT_ALLOWLIST_REASONS) <= ROOT_ALLOWLIST
+    reason = ROOT_ALLOWLIST_REASONS[".env.example"]
+    assert "M47" in reason and "P-0016" in reason and "D-20261130-CEO-3" in reason
 
 
 @pytest.fixture(scope="module")
