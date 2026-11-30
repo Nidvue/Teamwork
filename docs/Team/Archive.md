@@ -1729,3 +1729,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: links @ff4ff2c8 (worktree) -> issues 0; .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @ff4ff2c8 -> 20 passed; git show ff4ff2c8 -- docs/Team/Architecture.md -> section 23 has all five frozen contracts (database backup/restore/verify/migrate; sarif Finding/parse_sarif/map_level/route_findings; capabilities ROLE_SCOPES/issue_token/verify_token; otlp OTLPExporter; 7 CLI forms) and the no-existing-flag/output/schema-change clause; wc -l engine.py @fd9e807f -> 18882 (10,566 removed)
 - findings history: 
 - branch / merge: architect/t-0004-m47-b0-freeze-enterprise-interfaces-in-a / f3c6b8aa
+
+## T-0052 · M47-B1-4 scoped HMAC capability tokens  (developer)
+- date: 2026-11-30
+- priority: P1
+- owner: developer role (work by: Developer-4)
+- reviewer: Reviewer
+- task / issue: -
+- area: capabilities
+- self-check: [pass] I re-read frozen contract 23.3 and tested tamper, expiry and scope failure as explicit verdicts | test: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_capabilities.py @0e31b9a89dd8aabe261daf2792dd8dc526ed5f09 -> 16 passed | preflight: PF-f69f1a8df5a9 @0e31b9a89dd8 (9 checks, 0 failed)
+- author evidence: commit 0e31b9a8
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @0e31b9a8 -> 16 passed; ruff check + ruff format --check @0e31b9a8 -> All checks passed / 2 files already formatted; mypy src/teamwork/capabilities.py @0e31b9a8 -> Success no issues; CPython 3.11.18 py_compile + runtime smoke (all 4 verdicts + wildcard) @0e31b9a8 -> OK, f-string genuinely 3.11-safe; fuzz 58344 verify_token calls @0e31b9a8 -> zero exceptions; check_comments @0e31b9a8 -> 0 explanatory comments
+- findings history: 
+- branch / merge: developer-4/t-0052-m47-b1-4-scoped-hmac-capability-tokens / pending
