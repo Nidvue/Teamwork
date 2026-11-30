@@ -220,7 +220,7 @@ under two roles is two tasks.
 | developer | T-0077 | flexibility | done | P-0149 | 3d245ca2 |
 | developer | T-0078 | deploy | done | P-0150 | 961b7504 |
 | developer | T-0079 | packaging | done | P-0152 | 5ec57b9c |
-| developer | T-0080 | - | todo | - | - |
+| developer | T-0080 | deploy | done | P-0154 | 118a9c18 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -267,7 +267,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0080 · P20-W2 zero-install self-bootstrap command | P0 | todo | - |
 | technical-writer | T-0001 · P20-W3 cross-platform deployment guide | P1 | todo | - |
 | tester | T-0016 · P20-W4 integration certification for cross-platform deployment | P1 | todo | - |
 
