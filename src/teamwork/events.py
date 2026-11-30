@@ -102,6 +102,9 @@ class EventBus:
         for line in self.log_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 out.append(json.loads(line))
+        if self._secret is not None:
+            signed = [event for event in out if event.get("sig")]
+            self._last_sig = str(signed[-1]["sig"]) if signed else GENESIS_HASH
         return out
 
 

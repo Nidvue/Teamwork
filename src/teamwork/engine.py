@@ -809,7 +809,7 @@ def _cost_bus(root: Path):
     """The event bus that records a circuit break on disk."""
     from . import events
 
-    return events.EventBus(log_path=root / DIR_RUNTIME / "CostEvents.jsonl")
+    return events.EventBus(log_path=root / DIR_RUNTIME / "CostEvents.jsonl", secret=_ledger_key())
 
 
 def _cost_gate(root: Path) -> bool:
@@ -13459,11 +13459,11 @@ def _privacy_scan():  # noqa: ANN202
 
     A scanner that is present but *fails to load* is a different case: it is a
     defect, not an incomplete install, and silently returning ``None`` would
-    switch credential masking off in every record the team writes. So the
-    failure is reported once on ``stderr`` - naming the scanner path and the
-    exception - and not again, because the outcome is cached (``_PRIVACY_SCAN``
-    becomes ``None``, ``_PRIVACY_WARNED`` latches) and does not depend on the
-    value being masked.
+    switch credential masking off in every record the team writes. Such a load
+    failure is therefore a hard error naming the scanner path and the exception;
+    the cache is restored to ``_UNLOADED`` so the gate stays closed on every
+    call. An installation without the scanner file keeps the reduced-function
+    warning path described below.
     """
     global _PRIVACY_SCAN, _PRIVACY_WARNED
     if _PRIVACY_SCAN is not _UNLOADED:
@@ -13478,13 +13478,19 @@ def _privacy_scan():  # noqa: ANN202
                 spec.loader.exec_module(module)
                 _PRIVACY_SCAN = module
         except Exception as exc:  # noqa: BLE001
+            if path.is_file():
+                _PRIVACY_SCAN = _UNLOADED
+                raise RuntimeError(
+                    f"teamwork: privacy scanner {path} failed to load "
+                    f"({type(exc).__name__}: {exc}); refusing to write records "
+                    "with credential masking DISABLED"
+                ) from exc
             _PRIVACY_SCAN = None
             if not _PRIVACY_WARNED:
                 _PRIVACY_WARNED = True
                 print(
-                    f"teamwork: WARNING the privacy scanner {path} failed to load "
-                    f"({type(exc).__name__}: {exc}): records will be written "
-                    "with credential masking DISABLED until it is fixed",
+                    f"teamwork: WARNING the privacy scanner {path} is not shipped "
+                    "with this installation: credential masking is unavailable",
                     file=sys.stderr,
                 )
     return _PRIVACY_SCAN
@@ -13567,12 +13573,10 @@ def mask_secret_shapes(text: str) -> str:
 
     * a bundle without ``scripts/privacy_scan.py`` - an incomplete install - is
       a known state, and the text is recorded unmasked on purpose;
-    * a scanner that is present but raises while loading is a defect: the text
-      is still recorded unmasked (a broken scanner must not break records), but
-      ``_privacy_scan`` prints one ``teamwork: WARNING`` on stderr naming the
-      scanner path and the exception. Masking stays disabled for the rest of the
-      process and the warning is not repeated, so a caller that wants a hard
-      failure must surface that warning itself.
+    * a scanner that is present but raises while loading is a defect: the call
+      raises ``RuntimeError`` naming the scanner path and the exception, so no
+      record is written with masking silently disabled. The gate stays closed
+      on every later call until the scanner is fixed.
     """
     if not text:
         return text

@@ -19,6 +19,12 @@ from . import events, health, telemetry
 
 SHUTDOWN_TIMEOUT = 5.0
 SERVE_POLL_INTERVAL = 0.1
+MAX_BODY_BYTES = 1024 * 1024
+REQUEST_TIMEOUT_SECONDS = 5.0
+READYZ_CACHE_SECONDS = 5.0
+RATE_WINDOW_SECONDS = 1.0
+RATE_MAX_REQUESTS = 60
+IDEMPOTENCY_WINDOW_SECONDS = 600.0
 
 
 class ControlPlaneState:
@@ -44,6 +50,49 @@ class ControlPlaneState:
         self._in_flight_lock = threading.Lock()
         self._idle = threading.Event()
         self._idle.set()
+        self._seen_events: dict[str, float] = {}
+        self._rate_counts: dict[str, tuple[float, int]] = {}
+        self._guard_lock = threading.Lock()
+        self._ready_cache: dict | None = None
+        self._ready_cache_at = 0.0
+
+    def remember_event_id(self, event_id: str) -> bool:
+        """Return True only for a delivery not seen inside the dedupe window."""
+        now = time.monotonic()
+        with self._guard_lock:
+            stale = [
+                key
+                for key, seen_at in self._seen_events.items()
+                if now - seen_at > IDEMPOTENCY_WINDOW_SECONDS
+            ]
+            for key in stale:
+                self._seen_events.pop(key, None)
+            if event_id in self._seen_events:
+                return False
+            self._seen_events[event_id] = now
+            return True
+
+    def allow_request(self, client_ip: str) -> bool:
+        """Bound requests per client inside a fixed window."""
+        now = time.monotonic()
+        with self._guard_lock:
+            window_start, count = self._rate_counts.get(client_ip, (now, 0))
+            if now - window_start >= RATE_WINDOW_SECONDS:
+                window_start, count = now, 0
+            if count >= RATE_MAX_REQUESTS:
+                return False
+            self._rate_counts[client_ip] = (window_start, count + 1)
+            return True
+
+    def readyz(self, probe):
+        """Cache a dependency probe for a short window so polling stays cheap."""
+        now = time.monotonic()
+        if self._ready_cache is not None and now - self._ready_cache_at < READYZ_CACHE_SECONDS:
+            return self._ready_cache
+        value = probe()
+        self._ready_cache = value
+        self._ready_cache_at = now
+        return value
 
     def request_stop(self) -> None:
         """Mark the control plane stopped so new work is no longer accepted."""
@@ -129,16 +178,22 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
                     return
                 if self.path == "/readyz":
-                    report = health.run_health_check(
-                        repo=state.repo,
-                        team_root=state.team_root,
-                        db_path=state.db_path,
-                        skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
-                    )
-                    ready = report.status == health.STATUS_OK
-                    code = HTTPStatus.OK if ready else HTTPStatus.SERVICE_UNAVAILABLE
-                    payload = json.dumps({"ready": ready, "status": report.status}).encode("utf-8")
-                    self._send(int(code), "application/json", payload)
+
+                    def probe() -> dict:
+                        report = health.run_health_check(
+                            repo=state.repo,
+                            team_root=state.team_root,
+                            db_path=state.db_path,
+                            skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
+                        )
+                        return {
+                            "ready": report.status == health.STATUS_OK,
+                            "status": report.status,
+                        }
+
+                    value = state.readyz(probe)
+                    code = HTTPStatus.OK if value["ready"] else HTTPStatus.SERVICE_UNAVAILABLE
+                    self._send(int(code), "application/json", json.dumps(value).encode("utf-8"))
                     return
                 if self.path == "/metrics":
                     body = state.sink.render_prometheus().encode("utf-8")
@@ -158,7 +213,33 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}'
                     )
                     return
-                length = int(self.headers.get("Content-Length") or "0")
+                client = getattr(self, "client_address", ("local", 0))[0]
+                if not state.allow_request(str(client)):
+                    self._send(
+                        int(HTTPStatus.TOO_MANY_REQUESTS),
+                        "application/json",
+                        b'{"error":"rate_limited"}',
+                    )
+                    return
+                connection = getattr(self, "connection", None)
+                if connection is not None:
+                    connection.settimeout(REQUEST_TIMEOUT_SECONDS)
+                try:
+                    length = int(self.headers.get("Content-Length") or "0")
+                except (TypeError, ValueError):
+                    self._send(
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json",
+                        b'{"error":"invalid_content_length"}',
+                    )
+                    return
+                if length < 0 or length > MAX_BODY_BYTES:
+                    self._send(
+                        int(HTTPStatus.REQUEST_ENTITY_TOO_LARGE),
+                        "application/json",
+                        b'{"error":"body_too_large"}',
+                    )
+                    return
                 raw = self.rfile.read(length)
                 signing_key = state.signing_key
                 if not signing_key:
@@ -187,6 +268,14 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     return
                 event_type = str(data.get("event_type") or "webhook.received")
                 payload = data.get("payload") if isinstance(data.get("payload"), dict) else data
+                delivery_id = str(data.get("event_id") or data.get("id") or "")
+                if delivery_id and not state.remember_event_id(delivery_id):
+                    self._send(
+                        int(HTTPStatus.ACCEPTED),
+                        "application/json",
+                        json.dumps({"accepted": True, "duplicate": True}).encode("utf-8"),
+                    )
+                    return
                 emitted = state.bus.emit(event_type, payload)
                 state.sink.record_counter("teamwork_webhooks_total", 1.0, {"event": event_type})
                 resp = json.dumps({"accepted": True, "event_type": emitted["event_type"]}).encode(

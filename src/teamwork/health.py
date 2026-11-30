@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import policy, store
+from . import policy
 
 STATUS_OK = "ok"
 STATUS_DEGRADED = "degraded"
@@ -74,10 +75,17 @@ def _check_policy(org_policy: Path | None, repo_policy: Path | None) -> CheckRes
 def _check_store(db_path: Path | None) -> CheckResult:
     if db_path is None:
         return CheckResult("store", STATUS_OK, "markdown backend")
+    if not db_path.is_file():
+        return CheckResult("store", STATUS_OK, "database not created yet")
     try:
-        backend = store.SQLiteStore(db_path)
-        ver = backend.schema_version()
-        mode = backend.journal_mode()
+        uri = f"file:{db_path}?mode=ro"
+        connection = sqlite3.connect(uri, uri=True, timeout=5.0)
+        try:
+            row = connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()
+            ver = int(row[0]) if row and row[0] is not None else 0
+            mode = str(connection.execute("PRAGMA journal_mode").fetchone()[0])
+        finally:
+            connection.close()
     except Exception as exc:
         return CheckResult("store", STATUS_FAIL, str(exc))
     if mode != "wal":
@@ -92,15 +100,24 @@ def _check_ledger(team_root: Path | None) -> CheckResult:
     if not ledger.is_file():
         return CheckResult("ledger", STATUS_DEGRADED, "Ledger.jsonl missing")
     count = 0
+    records: list[dict] = []
     for line in ledger.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         try:
-            json.loads(line)
+            records.append(json.loads(line))
         except ValueError as exc:
             return CheckResult("ledger", STATUS_FAIL, f"corrupt json at line {count + 1}: {exc}")
         count += 1
-    return CheckResult("ledger", STATUS_OK, f"{count} valid record(s)")
+    chained = any("hash" in rec or "sig" in rec or "prev" in rec for rec in records)
+    if chained:
+        from . import engine
+
+        problems = engine.ledger_verify(team_root, reconcile=False, report_cache_lag=False)
+        if problems:
+            return CheckResult("ledger", STATUS_FAIL, f"{len(problems)} chain problem(s)")
+        return CheckResult("ledger", STATUS_OK, f"{count} valid record(s), chain intact")
+    return CheckResult("ledger", STATUS_OK, f"{count} valid record(s), unsigned")
 
 
 def run_health_check(
