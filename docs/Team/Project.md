@@ -1149,3 +1149,33 @@ ten-part human view of what the machine records gate.
 | 8 | Lanes | Batch B1 (wire and operate): one lane per new module with disjoint files, one lane for CLI wiring, one docs lane, two Reviewer lanes. Batch B2 and B3 are queued in `Plan.md` and dispatched after B1 lands. |
 | 9 | Unknowns and assumptions | "Enterprise-ready" is resolved by the research inventory: the gap is wiring, recovery and operations, not another set of unreferenced libraries (owner: ceo; evidence: three research artifacts in `Agents/CEO/Artifacts/`). |
 | 10 | Evidence plan | Developer runs focused unit tests; Tester runs the full gate battery and the structural guard; Reviewer verdicts each deliverable; CEO verifies criteria, `loop` and `audit`. |
+
+## Brief (P-0019 - enterprise hardening, second pass)
+
+Owner: CEO. Intake record P-0019 and decisions D-20261130-CEO-7/8/9 are the ground
+truth. This is the same verbatim prompt as M47, but M47-M50 already shipped the
+first pass; this round closes the gaps four fresh research lanes found. The
+13 machine criteria are `AC-P19-01`..`AC-P19-13`.
+
+### Original prompt (verbatim)
+
+- 2026-11-30 — `@tw 当前项目有哪些可以重构、改进、调整和优化的地方让整个项目更灵活更硬核从而适合企业级的开发和部署，实现他们`
+
+### Owner answers (one consolidated round)
+
+- Q-0018 choice 1 — implement all four packages in phased waves.
+- Q-0019 choice 1 — fail-closed by default.
+- Q-0020 choice 1 — add workflow code only; no registry publish or external action.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Close the remaining deployment, observability, resilience and flexibility gaps so the engine is production-ready, without redoing M47-M50. |
+| 2 | User and job | The owner wants a more flexible, more hardened project for enterprise development and deployment. Good = each gap closed by merged, reviewed code with executed evidence and gates still green. |
+| 3 | Deliverables | Four packages: DEPLOY (image secrets, HEALTHCHECK, SIGTERM, volumes, resource limits, CI container job), OBS (wired structured logs, live metrics, truthful SLOs, OTLP retry), RESILIENCE (chain verification, control-plane hardening, idempotency, fail-closed masking), FLEX (config validation, engine family extraction, record sharding, lease fencing). |
+| 4 | Acceptance criteria | AC-P19-01..AC-P19-13 below; all prior criteria stay verified. |
+| 5 | Non-goals | No repeat of M47-M50; autostar default and AGPL unchanged (Q-0004); no registry publish, remote deploy, force-push, history rewrite, gate weakening or deleted test. |
+| 6 | Constraints and invariants | Python >= 3.11; stdlib-only runtime; fail-closed gates; Reviewer-only merge; one writer per file; each wave merges before the next touches a shared file. |
+| 7 | Interfaces to freeze | `Architecture.md` section `P-0019 frozen interfaces`: `TelemetrySink.observe_histogram`, `logging.emit` correlation fields, `config.validate_range` and `TEAMWORK_SLO_*`, `EventBus.replay` signature restore and `append_event(idempotency_key=)`. |
+| 8 | Lanes | W0 ARCH + W1 DEPLOY in parallel; then W2 RESILIENCE, W3 OBS, W4 FLEX, W5 TEST sequentially; Reviewer owns every verdict. |
+| 9 | Unknowns and assumptions | Docker is not installed locally, so image properties are proven by static assertions and a CI job, with the unexecuted image build recorded as a limitation (owner: ceo; evidence: `which docker` -> absent). |
+| 10 | Evidence plan | Each lane runs its own tests and `ci-fast`; Reviewer verdicts each wave; CEO verifies criteria, `loop`, `audit` and the final report. |

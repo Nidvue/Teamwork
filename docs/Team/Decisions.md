@@ -3776,3 +3776,51 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: article [X Article 2126736245652963328](https://x.com/i/article/2126736245652963328) §4-8 - accessed 2026-11-30; ours: engine.py:6651, engine.py:13279, commands/review.py:719-730, engine.py:7107, docs/Team/Evolution.md:57, AGENTS.md:282
 - falsified by: Build a frozen held-out task set the measured roles cannot edit, run two team configurations in isolated branches on it, and show a per-task cost time series where one change raises score >0 and cost per task <=10% over two cuts; if that succeeds without weakening a gate, re-open the A/B ruling.
 - consequences: -
+
+## D-20261130-CEO-7 - P-0019 is a second enterprise pass, not a repeat of M47-M50
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: repeat M47-M50|implement remaining gaps (chosen)|no work
+- decision: Implement four new packages (DEPLOY/OBS/RESILIENCE/FLEX) covering gaps found by four fresh research lanes; explicitly exclude all work shipped in M47-M50.
+- why: The user repeated the same verbatim prompt, but the team already landed non-root image, loopback compose, probes, HMAC webhook, doctor/config check, structured logging, metrics/policy/OTLP and OIDC release in M47-M50; a second pass must target remaining gaps only.
+- evidence: git log --oneline -40 (M47-M50 commits); prompt show P-0019; 4 research rounds in Prompt.md; make ci-fast -> 0 problems
+- falsified by: A delivered task modifies only files already covered by an M47-M50 acceptance criterion with no new behavior.
+- consequences: 13 new criteria AC-P19-01..13; autostar and dual-license remain non-goals per Q-0004.
+
+## D-20261130-CEO-8 - P-0019 waves are phased to avoid conflicting writes
+
+- date: 2026-11-30
+- kind: process
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Run W0 ARCH and W1 DEPLOY in parallel, then W2 RESILIENCE, W3 OBS, W4 FLEX and W5 TEST sequentially; each wave merges before the next touches a shared file.
+- why: controlplane.py is needed by both DEPLOY (SIGTERM) and RESILIENCE (hardening); parallel branches would conflict. The user chose 'all four in phased waves', which permits phasing.
+- evidence: ask answer Q-0018 choice 1 (user); grep ownership in src/teamwork/controlplane.py and daemon.py; branch start gives one worktree per task
+- falsified by: Two open P-0019 branches modify the same file at the same revision.
+- consequences: Slower than full parallel, but no lane war and a clean Reviewer merge path.
+
+## D-20261130-CEO-9 - P-0019 hardening is fail-closed by default
+
+- date: 2026-11-30
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Missing masking, unsigned chain under policy and unverifiable state are errors, not warnings; additive flags may relax only with a recorded reason.
+- why: The user chose fail-closed over backward-compatible opt-in; an enterprise gate that silently degrades is not a gate.
+- evidence: ask answer Q-0019 choice 1 (user); controlplane.py:90-105 mandatory HMAC precedent; config.py fail-closed _env_int
+- falsified by: A new gate logs a warning and continues when its input cannot be verified.
+- consequences: Some existing flows may start failing where evidence is missing; each such case needs an explicit recorded authorization.
