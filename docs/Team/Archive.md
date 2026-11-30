@@ -1300,3 +1300,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat @1cd87b97 -> 2 files, 379+/336-; cmp engine.py@HEAD~1:16450..16783 (334 lines) vs commands/dispute.py:30..363 -> exit 0, sha256 fc2eddc3 both; 14 symbols re-exported in engine.py:19000..19016, no duplicate defs; runtime identity all 14 engine.X is dispute.X -> ALL TRUE; build_parser AST source byte-identical HEAD~1 vs HEAD -> True; MAX_ROUNDS=3 TRIBUNAL_MIN_SIGNERS=2 intact; PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @1cd87b97 -> 2990 passed 8 skipped; mypy src/teamwork -> Success 44 files; ruff format --check -> 2 files already formatted; ruff check -> All checks passed; teamwork.py selftest -> 5/5; teamwork.py links -> 0 issues; worktree clean
 - findings history: 
 - branch / merge: developer/t-0027-extract-dispute-command-family-from-engi / 2d2f05f4
+
+## T-0010 · M40 dispute CLI parity certification  (tester)
+- date: 2026-11-30
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m40
+- self-check: [pass] Checks prove re-export identity, freeze dispute parser subcommands/flags, run real CLI with structural assertions and verify the three-round cap and tribunal notice remain intact. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/integration/test_m40_dispute_family.py -n auto --dist worksteal -rs @14320697 -> 4 passed 1 skipped in 5.64s; full suite @14320697 -> 3535 passed 17 skipped in 78.21s; privacy --tree -> 0 findings; links -> 0 issues | preflight: PF-682cb07e6682 @14320697246f (10 checks, 0 failed)
+- author evidence: commit 14320697
+- reviewer evidence: pytest tests/integration/test_m40_dispute_family.py @14320697 -> 4 passed 1 skipped; ruff check/format -> clean; privacy_scan --tree -> 0 findings
+- findings history: 
+- branch / merge: tester/t-0010-m40-dispute-cli-parity-certification / pending
