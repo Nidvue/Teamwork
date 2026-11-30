@@ -1261,3 +1261,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: @c0781e83541f in worktree: git show --stat = 2 files (new tests/integration/test_m39_pr_family.py + one-line ci.yml shard registration); CEO authorization ledger #1805; targeted pytest -q tests/integration/test_m39_pr_family.py -n auto --dist worksteal -rs -> 3 passed 1 skipped (skip at :180 = no local team tree, the only skip gate); full suite -q -n auto --dist worksteal -> 3531 passed 16 skipped; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 finding(s) in tree; mypy src/teamwork -> Success: no issues found in 43 source files; ruff check . -> All checks passed!; teamwork.py links -> # issues: 0; criteria pin 33 verified against real Criteria.md; key-shaped-constant scan -> none; ci.yml diff = 1 line (+1/-1) in integration-m-z-rest shard only; four tests prove re-export identity, freeze pr parser subcommands/flags, run real CLI with structural assertions, and refuse unauthorized pr merge ('only the Reviewer may merge'); no weakened test and no other shard changed; self-check totals match observation
 - findings history: 
 - branch / merge: tester/t-0009-m39-pr-cli-parity-certification / 1b04c2c2
+
+## T-0034 · M39 close: export and land the audit manifest  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is the CI-green pushed head and dirty is false. | test: python3 -c 'json.load(AuditManifest.json)' @150a6b26 -> dirty False, head b3d60e29, records 1839; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-83a5671fee52 @150a6b265315 (9 checks, 0 failed)
+- author evidence: commit 150a6b26
+- reviewer evidence: git show --stat 150a6b26 @150a6b26 -> only docs/Team/AuditManifest.json + .md; git show 150a6b26:AuditManifest.json -> records=1839 git.head=b3d60e2998e10281b97d7daa676d8619c8d33794 dirty=false; git merge-base --is-ancestor b3d60e29 150a6b26 -> ANCESTOR_OK; ledger_read+#1839 digest -> 9e35b415a86e45091f31aba16c7a4ddf8ba4ccf6a5fca70d536cda69bd109d16 = manifest ledger.head; teamwork.py ledger verify -> 1844 records, chain intact; teamwork.py links -> issues 0; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 findings; .venv/bin/python -m pytest tests/integration/test_docs_pipeline_flow.py tests/acceptance/test_operator_contracts.py -q -> 15 passed; review --queue -> only ceo T-0034 / P-0070
+- findings history: 
+- branch / merge: ceo/t-0034-m39-close-export-and-land-the-audit-mani / pending
