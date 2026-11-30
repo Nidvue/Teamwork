@@ -2300,4 +2300,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 652e9154
 - reviewer evidence: pytest test_p19_flex+test_locks+test_portability targeted -> 8 passed; full ci-fast code gates green; help digest 12742eab unchanged
 - findings history: 
-- branch / merge: developer-2/t-0077-p19-w4-flexibility-engine-family-extract / pending
+- branch / merge: developer-2/t-0077-p19-w4-flexibility-engine-family-extract / 3d245ca2
