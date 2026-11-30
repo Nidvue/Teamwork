@@ -2184,3 +2184,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: links --project R @55bfbc80 -> 120 md/599 internal links, # issues: 0, no broken links and no missing back-links; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py tests/unit/test_makefile_contracts.py @55bfbc80 -> 44 passed in 0.63s; .venv/bin/python -m mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m50-docs-review @55bfbc80 -> built in 0.34s, exit 0 (no strict warnings); make release-consistency PYTHON=R/.venv/bin/python @55bfbc80 -> R10 ok 6 licence surface(s) agree on AGPL-3.0-or-later, # release consistency: 0 problem(s), exit 0
 - findings history: 
 - branch / merge: developer-4/t-0073-m50-b4-4-documentation-drift-and-back-li / c9b12b1c
+
+## T-0012 · M50-B1 list logging.py in Architecture.md section 2  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-6
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read the section 2 tree and the exact-name portability gate | test: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @d8a89e246e59842f512ad8f351e1adaae566406b -> 36 passed | preflight: PF-30be6e30923c @d8a89e246e59 (10 checks, 0 failed)
+- author evidence: commit 4f1a0764
+- reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @d8a89e24 -> 36 passed in 3.29s; ruff format --check docs/Team/Architecture.md @d8a89e24 -> 1 file already formatted; links --project <worktree@d8a89e24> -> 0 issues; full diff = 1 file, 1 insertion (logging.py in §2 between locks.py and mcp.py), no version literal, no other line changed; mailbox M-0002 closed @Ledger n=2958
+- findings history: 
+- branch / merge: architect/t-0012-m50-b1-list-logging-py-in-architecture-m / pending
