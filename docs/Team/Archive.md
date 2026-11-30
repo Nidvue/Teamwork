@@ -1286,4 +1286,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 1fe2137e
 - reviewer evidence: git show --stat 1fe2137e -> 1 file changed (docs/Team/Project.md, 24 insertions); packet matches one prose file; brief adds only M40 dispute-family extraction section, objective 'dispute command family ... byte-identical CLI behaviour', non-goals 'no tribunal-rule change' and constraints 'three-round cap unchanged' -> excludes tribunal-rule changes, consistent with Architecture §22 frozen one-family-per-PR re-export pattern; criteria list | grep AC-M40 -> 4 records (AC-M40-1..4 @base local state); task check -> 0 problems (worktree 0 queue(s), base 7 queues); links @1fe2137e worktree -> 0 issues
 - findings history: 
-- branch / merge: ceo/t-0035-m40-intake-dispute-family-extraction-bri / pending
+- branch / merge: ceo/t-0035-m40-intake-dispute-family-extraction-bri / 39bb880c
