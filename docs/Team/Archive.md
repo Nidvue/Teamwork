@@ -1794,3 +1794,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @52e49e2b -> 36 passed (exact shipped-module set, no quoted version, ownership coverage); teamwork.py links --project R @52e49e2b -> # issues: 0 (571 internal links, no broken/back-link gaps); PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @52e49e2b -> 20 passed
 - findings history: 
 - branch / merge: architect/t-0005-m47-b1-9-list-the-four-new-modules-in-ar / ea770a6a
+
+## T-0049 · M47-B1-1 wire and harden the local control plane serve entry point  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: serve
+- self-check: [pass] I re-read the frozen contract 23.5 and the endpoint tests; no existing endpoint contract changed | test: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_controlplane.py @5fc2beaf -> 10 passed in 5.06s | preflight: PF-40452e9fa8e3 @5fc2beaf4fc5 (9 checks, 0 failed)
+- author evidence: commit 5fc2beaf
+- reviewer evidence: in lane worktree @5fc2beaf: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_controlplane.py -> 10 passed in 4.56s; R/.venv/bin/python -m ruff check src/teamwork/controlplane.py tests/unit/test_controlplane.py -> All checks passed; ruff format --check -> 2 files already formatted; PYTHONPATH=src R/.venv/bin/python -m mypy src/teamwork/controlplane.py -> Success: no issues found in 1 source file; R/.venv/bin/python scripts/check_comments.py -> 0 explanatory commentary; PYTHONPATH=src R/.venv/bin/python -m pytest -q (full suite) -> 3585 passed, 18 skipped in 475.11s; own acceptance record TS-0079 pass @5fc2beaf
+- findings history: 
+- branch / merge: developer/t-0049-m47-b1-1-wire-and-harden-the-local-contr / pending
