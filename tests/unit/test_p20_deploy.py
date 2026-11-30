@@ -1,0 +1,89 @@
+"""Unit: P-0020 zero-install deployment manifests for three host OSes."""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from teamwork import deploy
+
+ROOT = Path(__file__).resolve().parents[2]
+CLI = ROOT / "scripts" / "teamwork.py"
+
+
+@pytest.mark.parametrize(
+    ("system", "kind", "fragment"),
+    [
+        ("Linux", "systemd-user", "EnvironmentFile="),
+        ("Darwin", "launchd", "<key>RunAtLoad</key><true/>"),
+        ("Windows", "schtasks", "schtasks /Create"),
+    ],
+)
+def test_plan_generates_a_native_service_definition(
+    tmp_path: Path, system: str, kind: str, fragment: str
+) -> None:
+    plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system=system)
+    assert plan["service_kind"] == kind
+    assert fragment in plan["service_text"]
+    assert "--signing-key-env" in " ".join(plan["command"])
+    assert str(ROOT) in plan["command"]
+    assert not Path(plan["key_path"]).exists(), "plan must not write anything"
+
+
+def test_apply_creates_a_0600_key_and_is_idempotent(tmp_path: Path) -> None:
+    plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Linux", port=8765)
+    verdict = deploy.apply(plan)
+    assert verdict["ok"] is True
+    key = Path(plan["key_path"])
+    assert key.is_file()
+    assert stat.S_IMODE(key.stat().st_mode) == 0o600
+    first = key.read_text(encoding="utf-8")
+    assert len(first.strip()) == 64
+    env = Path(plan["env_path"])
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
+    assert first.strip() in env.read_text(encoding="utf-8")
+    deploy.apply(plan)
+    assert key.read_text(encoding="utf-8") == first
+    assert deploy.status(plan)["ok"] is True
+
+
+def test_windows_launcher_sets_the_key_from_the_file(tmp_path: Path) -> None:
+    plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Windows")
+    deploy.apply(plan)
+    launcher = Path(plan["launcher_path"])
+    assert launcher.is_file()
+    text = launcher.read_text(encoding="utf-8")
+    assert "$env:TEAMWORK_WEBHOOK_KEY" in text
+    assert "Get-Content" in text
+
+
+def test_cli_plan_prints_json_without_writing(tmp_path: Path) -> None:
+    done = subprocess.run(
+        [
+            sys.executable,
+            str(CLI),
+            "--project",
+            str(ROOT),
+            "deploy",
+            "--deploy-system",
+            "Darwin",
+            "--home",
+            str(tmp_path),
+            "plan",
+        ],
+        capture_output=True,
+        text=True,
+        env=dict(os.environ, PYTHONPATH=str(ROOT / "src")),
+        cwd=ROOT,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    payload = json.loads(done.stdout)
+    assert payload["service_kind"] == "launchd"
+    assert not list(tmp_path.rglob("webhook.key"))

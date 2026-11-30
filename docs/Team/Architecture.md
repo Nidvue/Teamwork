@@ -53,6 +53,7 @@ Teamwork/
 │   ├── daemon.py             # explicit local daemon start/stop/status lifecycle
 │   ├── database.py           # SQLite-WAL backup/restore/verify/migrate
 │   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
+│   ├── deploy.py             # zero-install native service bootstrap for Linux/macOS/Windows
 │   ├── dispatch.py           # stable command-family registry for one-family-at-a-time moves
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
 │   ├── events.py             # HMAC-SHA256 signed provenance chain and event-driven scheduling

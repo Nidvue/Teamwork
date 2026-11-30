@@ -16,9 +16,19 @@ from typing import Any
 import pytest
 
 from teamwork import daemon, engine, mcp
-from teamwork.commands import daemoncmd, mcpcmd
+from teamwork.commands import daemoncmd, deploycmd, mcpcmd
 
-NEW_LEAVES = frozenset({"mcp serve", "daemon start", "daemon stop", "daemon status"})
+NEW_LEAVES = frozenset(
+    {
+        "mcp serve",
+        "daemon start",
+        "daemon stop",
+        "daemon status",
+        "deploy plan",
+        "deploy apply",
+        "deploy status",
+    }
+)
 
 FROZEN_LEAF_DIGEST = "a6883ea7bc48dec9ddd0b578c969acbd76a4e8597aac1df748f02e1528ddf38b"
 FROZEN_HELP_DIGEST = "c0341b1f034c634f0abd43b194b78188f2750f0c330a531917d60fdb9a6e8a82"
@@ -237,6 +247,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
     with monkeypatch.context() as scope:
         scope.setattr(mcpcmd, "add_parsers", noop)
         scope.setattr(daemoncmd, "add_parsers", noop)
+        scope.setattr(deploycmd, "add_parsers", noop)
         baseline = engine.build_parser()
 
     leaves = _leaf_commands(baseline)
@@ -263,6 +274,7 @@ def test_leaf_digest_changes_when_a_baseline_leaf_is_removed(
     with monkeypatch.context() as scope:
         scope.setattr(mcpcmd, "add_parsers", noop)
         scope.setattr(daemoncmd, "add_parsers", noop)
+        scope.setattr(deploycmd, "add_parsers", noop)
         baseline = engine.build_parser()
 
     leaves = sorted(_leaf_commands(baseline))

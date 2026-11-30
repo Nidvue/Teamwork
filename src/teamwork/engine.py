@@ -17196,12 +17196,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     _model_parsers.add_parsers(sub, common)
     from .commands import daemoncmd as _daemoncmd
+    from .commands import deploycmd as _deploycmd
     from .commands import enterprise as _enterprise_cmd
     from .commands import mcpcmd as _mcpcmd
 
     _enterprise_cmd.add_parsers(sub, common)
     _mcpcmd.add_parsers(sub, common)
     _daemoncmd.add_parsers(sub, common)
+    _deploycmd.add_parsers(sub, common)
     return p
 
 

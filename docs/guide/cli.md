@@ -1273,6 +1273,26 @@ running=false
 ```
 
 
+## Deploy without a container runtime
+
+`teamwork deploy` generates a native service definition for the host OS using
+only the Python interpreter the product already requires. It never installs a
+third-party tool, starts a service or contacts a network.
+
+| Leaf | What it does |
+|---|---|
+| `teamwork deploy plan` | Print the generated plan as JSON; writes nothing. |
+| `teamwork deploy apply` | Write a 0600 signing key, an env file and the native service definition. |
+| `teamwork deploy status` | Report which generated files exist. |
+
+The target is a systemd user unit on Linux, a launchd `LaunchAgents` plist on
+macOS and a scheduled-task installer script on Windows. Use
+`--deploy-system <Linux|Darwin|Windows>` to generate another host's files from
+one machine, `--home PATH` to redirect the user root, and `--port` to change the
+bind port. Apply the generated `apply_hint` yourself when you are ready; the
+command never does it for you. The container path stays documented in
+[Installation](install.md).
+
 ## The rest of the reference
 
 - [CLI reference (this page)](cli.md) - every command, grouped by job.
