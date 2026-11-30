@@ -21,10 +21,10 @@ The three share one engine. The engine started as a behaviour-preserving port of
 the original 7,416-line `teamwork.py` monolith. It is now a command layer over
 typed modules - `config`, `io`, `names`, `layout`, `records`, `gitutil`,
 `imaging` were moved out (D-20261018-CEO-3) and `engine.py` re-exports them - but
-it is not thin: `wc -l src/teamwork/engine.py` -> **10,566**, i.e. 3,150 lines
-(+42%) more than the monolith it replaced, because every command still lives in
-it. The move was behaviour-preserving and is covered by the same suite; "one
-module" describes the command layer's ownership, not its size.
+it is not thin: measured at revision `fd9e807f`, `wc -l src/teamwork/engine.py`
+-> **18,882** lines, because every command still lives in it. The move was
+behaviour-preserving and is covered by the same suite; "one module" describes
+the command layer's ownership, not its size.
 
 ## 2. Frozen repository layout
 
@@ -3399,4 +3399,89 @@ Truth and every indexed answer must be reproducible from them.
   import alone must not raise or execute a command.
 - No command name, flag, output string or record schema changes in the PR that
   moves the family.
+
+## 23. M47 enterprise interfaces (frozen)
+
+This section ratifies the public contracts the M47 implementation lanes build
+against. They are frozen: a signature, its argument names, its return keys and
+its invariants do not change without a recorded decision in
+[Decisions](Decisions.md). Every module below uses the standard library only -
+no new runtime dependency (section 7). The signatures are normative; the
+implementation and its tests belong to the Developer and Tester lanes.
+
+### 23.1 `src/teamwork/database.py` - SQLite backup and restore (stdlib `sqlite3` only)
+
+```python
+def backup(db_path: Path, dest: Path) -> dict   # keys: ok, bytes, checkpoint
+def restore(db_path: Path, src: Path, *, force: bool = False) -> dict   # keys: ok, rows; refuses to overwrite an existing db unless force
+def verify(db_path: Path) -> dict   # keys: ok, integrity, schema_version, journal_mode
+def migrate(db_path: Path) -> dict   # keys: ok, from, to; reuses store.SCHEMA_VERSION and its migrations
+```
+
+Invariants: WAL checkpoint before copy; no row loss on a backup/restore round
+trip; no new runtime dependency.
+
+### 23.2 `src/teamwork/sarif.py` - SARIF import (stdlib only)
+
+```python
+@dataclass(frozen=True)
+class Finding:
+    rule_id: str
+    level: str
+    path: str
+    line: int
+    message: str
+
+def parse_sarif(text: str) -> list[Finding]   # SARIF 2.1.0; tolerant of absent optional fields
+def map_level(level: str) -> str   # one of error|critical|high|medium|low, matching the existing code-scanning severity set
+def route_findings(findings: list[Finding], scan_route: Sequence[Sequence[str]]) -> dict[str, list[Finding]]
+```
+
+Invariant: no `engine` import; every function is pure.
+
+### 23.3 `src/teamwork/capabilities.py` - scoped capability tokens (stdlib `hmac` only)
+
+```python
+ROLE_SCOPES: dict[str, tuple[str, ...]]   # reviewer, developer, ceo, tester
+
+def issue_token(secret: str, scopes: Sequence[str], subject: str, *, ttl_seconds: int = 3600, now: int | None = None) -> str
+def verify_token(secret: str, token: str, required_scope: str, *, now: int | None = None) -> dict   # keys: ok, subject, scopes, reason
+```
+
+Format: `base64url(payload_json).base64url(hmac_sha256)`. Expiry and scope
+failure are explicit verdicts in the returned dict, never exceptions.
+
+### 23.4 `src/teamwork/otlp.py` - OTLP export (stdlib `urllib` only)
+
+```python
+class OTLPExporter:
+    def __init__(self, endpoint: str, *, headers: dict[str, str] | None = None, timeout: float = 5.0): ...
+    def export(self, document: dict) -> dict   # keys: ok, status
+```
+
+Invariant: configurable endpoint and a bounded timeout; no new dependency;
+failure is a dict verdict, not an exception.
+
+### 23.5 CLI additions in `src/teamwork/commands/enterprise.py`
+
+Wired from `engine.py` `build_parser()` without changing any existing command
+name, flag, output string or record schema (section 22). Every new command exits
+`2` on failure.
+
+```text
+teamwork serve --host 127.0.0.1 --port 8765 --signing-key-env TEAMWORK_WEBHOOK_KEY [--db PATH]
+teamwork db --path PATH { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
+teamwork sarif import --file PATH [--json]
+teamwork config show [--effective] [--json]
+teamwork slo evaluate [--json]
+teamwork capability { issue --secret-env NAME --subject S --scope S ... | verify --token T --scope S }
+teamwork metrics --format otlp --export --endpoint URL
+```
+
+- `serve`: refuses to start if the signing-key environment variable is missing
+  or empty; `/healthz` is a process-only liveness probe, `/readyz` is
+  dependency-aware; `/metrics` and an HMAC-verified `/webhook`; foreground, and
+  SIGINT stops it.
+- `metrics`: the flags above are new only; `prometheus` and `otlp` stdout
+  behaviour is unchanged.
 
