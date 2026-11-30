@@ -203,7 +203,7 @@ under two roles is two tasks.
 | developer | T-0066 | daemon | done | P-0132 | fd667175 |
 | developer | T-0067 | backends | done | P-0130 | 4cc4bc66 |
 | developer | T-0068 | mcp | done | P-0135 | 072d4179 |
-| developer | T-0069 | cli | done | P-0134 | - |
+| developer | T-0069 | cli | done | P-0134 | 0b5a3e3c |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
