@@ -2132,3 +2132,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: ledger verify @f8e74f33 -> exit 0, 2866 records chain intact, every digest matches; links @f8e74f33 -> 0 issues (575 internal links); git merge-base --is-ancestor 621cb59c f8e74f33 -> exit 0, cat-file -t = commit, main clean; ledger.export record #2860 hash 86d18e0742c0adf5ec38 = manifest ledger.head, generated_at 14:51:38 matches export ts; sha256+bytes of 4 committed artifacts at head 621cb59c -> 4/4 MATCH; AuditManifest.md agrees with JSON (generated/records/checkpoint/head/dirty/counts); selfcheck repro in worktree @f8e74f33 -> False 621cb59c 2860 True; no hand-edit after export (normal gate: export->task.add->branch.start->commit->selfcheck->pr.open)
 - findings history: 
 - branch / merge: ceo/t-0045-close-b2-b3-and-tw-learn-export-and-land / cb6d3284
+
+## T-0011 · M50-B0 freeze B4 residual interfaces in Architecture.md section 26  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: architecture
+- self-check: [pass] Re-read the whole diff: one file, 130 insertions, 0 deletions, appended only section 26; sections 1-25 byte-unchanged. All six contracts are documented with no implementation: 26.1 logging signatures and redaction, 26.2 container files with loopback-only binding, 26.3 additive skip_git_check flag with byte-identical default health output, 26.4 doctor/config check additive leaves with exit 2 on degraded/invalid, 26.5 exact extras matching backends.py:32-33 and empty core deps, 26.6 docs drift and reciprocal back-links with no CLI change. Empty/duplicate/second-call: section 26 is unique; no existing flag, output string or exit code changes; the doc edits in 26.6 are frozen for the owning lanes, not applied here. Contract surface: code fences are ruff-format-clean; no source file touched. Concurrency: one writer, docs/Team/Architecture.md only. | test: ruff format --check docs/Team/Architecture.md @0fa3dfde -> 1 file already formatted; teamwork links --project R @0fa3dfde -> # issues: 0; PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @0fa3dfde -> 20 passed | replay: cd W && ruff format --check docs/Team/Architecture.md && python3 scripts/teamwork.py links --project R && PYTHONPATH=src python -m pytest -q tests/unit/test_docs_contracts.py | preflight: PF-ff37031400ce @0fa3dfdeeb98 (10 checks, 0 failed)
+- author evidence: commit 0fa3dfde
+- reviewer evidence: ruff format --check docs/Team/Architecture.md @0fa3dfde -> 1 file already formatted; teamwork links --project R @0fa3dfde -> # issues: 0 (120 files, 575 links, no broken/back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @0fa3dfde -> 20 passed
+- findings history: 
+- branch / merge: architect/t-0011-m50-b0-freeze-b4-residual-interfaces-in / pending
