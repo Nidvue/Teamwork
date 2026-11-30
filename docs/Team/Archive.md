@@ -2418,3 +2418,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 4 passed; repro gate reads shard
 - findings history: 
 - branch / merge: developer/t-0082-p21-w2-audit-reads-repro-from-task-archi / e0942d2b
+
+## T-0047 · P21-W0 close the remaining locally completable backlog  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read all three re-measured documents and the measured commands. Every closed row names a command result at a revision; R-16 and R-26 stay open with recorded decisions. The archive shrink was verified before and after with byte counts and the audit repro gate was re-proven after the archived-repro fix. | test: teamwork audit @2c990da6 -> only expected in-flight blockers; harness budget 102519 <= 106496; wc -c queues -> 101028 and 60092 | preflight: PF-fa89dabd0862 @2c990da6fb76 (8 checks, 0 failed)
+- author evidence: commit 96cfc30c
+- reviewer evidence: teamwork audit @2c990da6 -> only in-flight blockers; measured budget and queue sizes reproduced
+- findings history: 
+- branch / merge: ceo/t-0047-p21-w0-close-the-remaining-locally-compl / pending
