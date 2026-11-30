@@ -1676,4 +1676,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 53840b80
 - reviewer evidence: git show --stat 53840b80 -> only 2 files (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md), 34+/34-; json.load(AuditManifest.json) @53840b80 -> git.dirty=False, git.head=96031eda3afbc71b5c38985cea240945f0258391, ledger.records=2284, ledger.verified=True, problems=[]; git merge-base --is-ancestor 96031eda 53840b80 -> yes; teamwork.py ledger verify @Teamwork -> chain intact (live 2290 = 2284 + 6 post-export records), record #2284 hash e41d171b3144ed38666ac10a0314052ee8c45d4b13796a408b893097cb7866ce == manifest ledger.head; teamwork.py links @53840b80 worktree -> issues: 0; review --queue -> only ceo T-0040 / P-0101 pending. Correction noted: first self-check note said 2283, export reported 2284; manifest confirms 2284.
 - findings history: 
-- branch / merge: ceo/t-0040-m44-close-export-and-land-the-audit-mani / pending
+- branch / merge: ceo/t-0040-m44-close-export-and-land-the-audit-mani / bddbfe61
