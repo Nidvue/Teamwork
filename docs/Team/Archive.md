@@ -2313,4 +2313,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 821f4850
 - reviewer evidence: pytest tests/unit/test_p19_deploy.py @821f4850 -> 7 passed including process-level SIGTERM repro
 - findings history: 
-- branch / merge: developer/t-0078-p19-w2b-graceful-sigterm-in-the-serve-cl / pending
+- branch / merge: developer/t-0078-p19-w2b-graceful-sigterm-in-the-serve-cl / 961b7504
