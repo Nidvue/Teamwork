@@ -1806,4 +1806,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 5fc2beaf
 - reviewer evidence: in lane worktree @5fc2beaf: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_controlplane.py -> 10 passed in 4.56s; R/.venv/bin/python -m ruff check src/teamwork/controlplane.py tests/unit/test_controlplane.py -> All checks passed; ruff format --check -> 2 files already formatted; PYTHONPATH=src R/.venv/bin/python -m mypy src/teamwork/controlplane.py -> Success: no issues found in 1 source file; R/.venv/bin/python scripts/check_comments.py -> 0 explanatory commentary; PYTHONPATH=src R/.venv/bin/python -m pytest -q (full suite) -> 3585 passed, 18 skipped in 475.11s; own acceptance record TS-0079 pass @5fc2beaf
 - findings history: 
-- branch / merge: developer/t-0049-m47-b1-1-wire-and-harden-the-local-contr / pending
+- branch / merge: developer/t-0049-m47-b1-1-wire-and-harden-the-local-contr / 02281156
