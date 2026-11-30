@@ -14,6 +14,13 @@ Scans three sources and exits non-zero on any hit:
 
 ``--all`` combines the three git sources. Flags combine freely.
 
+``--watermark PATH`` caches the fingerprint of each tree file that produced no
+finding, so a later run skips its content scan; the file is written atomically at
+mode ``0600`` and belongs at a gitignored local path. ``--reset-watermark`` (with
+``--watermark``) discards the cache and rescans the tree. History and the tree
+path findings are always scanned, and with no ``--watermark`` flag the output and
+exit code are unchanged.
+
 ``--stores`` scans the team memory stores under the local workspace
 (``.pi/Teamwork/Teams/*/Knowledge.md``, ``Global/GlobalMemory.md``,
 ``Roles/*/{Short,Long}TermMemory.md``, ``ArchivedMemory.md``, ``Lessons.md``).
@@ -114,6 +121,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -801,6 +809,89 @@ def reset_line_cache():
     _LINE_CACHE.clear()
 
 
+def _ruleset_version(allow=()):
+    parts = [SCANNER_VERSION]
+    for rule in RULES:
+        regex = rule["regex"]
+        pattern = (
+            regex.pattern
+            if regex is not None
+            else "|".join(re.escape(domain) for domain in _private_domains())
+        )
+        flags = regex.flags if regex is not None else 0
+        parts.append(f"{rule['id']}\x1f{rule['severity']}\x1f{pattern}\x1f{flags}")
+    parts.extend(pattern.pattern for pattern in allow)
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
+
+
+def load_watermark(path: Path) -> dict:
+    """Read a watermark, returning an empty state for a missing or corrupt file."""
+    try:
+        state = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return {}
+    if not isinstance(state, dict):
+        return {}
+    version = state.get("version")
+    entries = state.get("files")
+    if not isinstance(version, str) or not isinstance(entries, dict):
+        return {}
+    files = {}
+    for rel, entry in entries.items():
+        if not isinstance(rel, str) or not isinstance(entry, dict):
+            return {}
+        if not isinstance(entry.get("path"), str):
+            return {}
+        if type(entry.get("mtime_ns")) is not int or type(entry.get("size")) is not int:
+            return {}
+        if not isinstance(entry.get("digest"), str):
+            return {}
+        files[rel] = {name: entry[name] for name in ("path", "mtime_ns", "size", "digest")}
+    return {"version": version, "files": files}
+
+
+def save_watermark(path: Path, state: dict) -> None:
+    """Write a watermark atomically at mode 0600; no temporary file survives."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            json.dump(state, handle, sort_keys=True, separators=(",", ":"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, target)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def scan_fingerprint(path: Path) -> dict:
+    """The path, mtime, size and SHA-256 digest that decide if a file changed."""
+    target = Path(path)
+    relative = target.as_posix()
+    if target.is_absolute():
+        relative = Path(os.path.relpath(target)).as_posix()
+    info = target.stat()
+    return {
+        "path": relative,
+        "mtime_ns": info.st_mtime_ns,
+        "size": info.st_size,
+        "digest": hashlib.sha256(target.read_bytes()).hexdigest(),
+    }
+
+
+def _fingerprint_matches(cached, current) -> bool:
+    if not isinstance(cached, dict):
+        return False
+    return all(
+        cached.get(name) == current.get(name) for name in ("path", "mtime_ns", "size", "digest")
+    )
+
+
 def _line_verdicts(line, flags, compiled, allow, private_re):
     """Rule verdicts for one line: ``(rule id, severity, value)`` triples.
 
@@ -1087,15 +1178,29 @@ def config_path_finding(rel, source, allow=(), commit=None):
     )
 
 
-def scan_tree(root, allow, stats=None):
+def scan_tree(root, allow, stats=None, watermark=None):
     findings = []
+    entries = watermark["files"] if watermark is not None else None
+    seen = set()
     for rel in _tracked_paths(root):
         if stats is not None:
             stats["tracked_files"] += 1
         path_finding = config_path_finding(rel, "tree", allow)
         if path_finding is not None:
             findings.append(path_finding)
+        if entries is not None:
+            seen.add(rel)
         full = root / rel
+        fingerprint = None
+        if entries is not None:
+            try:
+                fingerprint = scan_fingerprint(full)
+            except OSError:
+                fingerprint = None
+            if fingerprint is not None:
+                fingerprint["path"] = rel
+            if fingerprint is not None and _fingerprint_matches(entries.get(rel), fingerprint):
+                continue
         try:
             data = full.read_bytes()
         except OSError as exc:
@@ -1115,8 +1220,19 @@ def scan_tree(root, allow, stats=None):
                     rel,
                 )
             )
+            if entries is not None:
+                entries.pop(rel, None)
             continue
-        findings.extend(_scan_bytes(data, rel, "tree", allow))
+        scanned = _scan_bytes(data, rel, "tree", allow)
+        if entries is not None:
+            if scanned:
+                entries.pop(rel, None)
+            elif fingerprint is not None:
+                entries[rel] = fingerprint
+        findings.extend(scanned)
+    if entries is not None:
+        for rel in [name for name in entries if name not in seen]:
+            del entries[rel]
     return findings
 
 
@@ -1389,7 +1505,22 @@ def main(argv=None):
         help="write unmasked matched values to PATH (created 0600, never overwritten)",
     )
     parser.add_argument("--quiet", action="store_true", help="only print the one-line summary")
+    parser.add_argument(
+        "--watermark",
+        metavar="PATH",
+        default=None,
+        help="cache clean tree-file fingerprints in PATH (gitignored local state, mode 0600)",
+    )
+    parser.add_argument(
+        "--reset-watermark",
+        action="store_true",
+        help="discard an existing watermark and rescan the tree (requires --watermark)",
+    )
     args = parser.parse_args(argv)
+
+    if args.reset_watermark and not args.watermark:
+        print("privacy_scan: --reset-watermark requires --watermark", file=sys.stderr)
+        return 2
 
     if args.all:
         args.tree = args.staged = args.history = True
@@ -1406,6 +1537,17 @@ def main(argv=None):
     except OSError as exc:
         print(f"privacy_scan: cannot read allowlist: {exc}", file=sys.stderr)
         return 2
+
+    watermark_path = Path(args.watermark) if args.watermark and args.tree else None
+    watermark = None
+    if watermark_path is not None:
+        version = _ruleset_version(allow)
+        watermark = {"version": version, "files": {}}
+        if not args.reset_watermark:
+            loaded = load_watermark(watermark_path)
+            if loaded.get("version") == version:
+                watermark = loaded
+
     modes = [
         name
         for name, flag in (
@@ -1427,7 +1569,7 @@ def main(argv=None):
     }
     try:
         if args.tree:
-            findings.extend(scan_tree(root, allow, stats))
+            findings.extend(scan_tree(root, allow, stats, watermark=watermark))
         if args.staged:
             findings.extend(scan_staged(root, allow, stats))
         if args.history:
@@ -1437,6 +1579,13 @@ def main(argv=None):
     except (RuntimeError, OSError, ValueError) as exc:
         print(f"privacy_scan: {exc}", file=sys.stderr)
         return 2
+
+    if watermark_path is not None:
+        try:
+            save_watermark(watermark_path, watermark)
+        except OSError as exc:
+            print(f"privacy_scan: cannot write watermark: {exc}", file=sys.stderr)
+            return 2
 
     findings = dedupe(findings)
     reveal_path = args.reveal_to

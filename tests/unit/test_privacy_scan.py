@@ -8,8 +8,10 @@ no side effects at import time.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -1831,3 +1833,256 @@ def test_the_summary_states_the_history_scope_and_ref_count(tmp_path: Path, caps
     assert ps.main(["--tree", "--history", "--root", str(repo), "--quiet"]) == 1
     history = _summary_line(capsys.readouterr().out)
     assert "refs=1 scope=all+reflog" in history, "a fresh repo has exactly one ref"
+
+
+_ROLE_ENV = {
+    "GIT_AUTHOR_NAME": "Technical Writer",
+    "GIT_AUTHOR_EMAIL": "technicalwriter@agents.nidvue.com",
+    "GIT_COMMITTER_NAME": "Technical Writer",
+    "GIT_COMMITTER_EMAIL": "technicalwriter@agents.nidvue.com",
+}
+_MARKER_TOKEN = "ghp_" + "0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def _repo_with_files(tmp_path: Path, name: str, files: dict[str, str]) -> Path:
+    repo = tmp_path / name
+    repo.mkdir()
+    for rel, text in files.items():
+        target = repo / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    _git(repo, "init", "-q", "-b", "main", ".")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "base", env=_ROLE_ENV)
+    return repo
+
+
+def _watermark_run(repo: Path, watermark: Path, *extra: str) -> tuple[int, dict]:
+    import subprocess
+
+    done = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "privacy_scan.py"),
+            "--tree",
+            "--root",
+            str(repo),
+            "--json",
+            "--watermark",
+            str(watermark),
+            *extra,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    return done.returncode, json.loads(done.stdout)
+
+
+def test_watermark_round_trip(tmp_path: Path) -> None:
+    state = {
+        "version": "rules-v1",
+        "files": {
+            "a.py": {"path": "a.py", "mtime_ns": 1, "size": 2, "digest": "abc"},
+        },
+    }
+    path = tmp_path / "wm.json"
+    ps.save_watermark(path, state)
+    assert ps.load_watermark(path) == state
+
+
+def test_a_corrupt_or_missing_watermark_loads_as_an_empty_state(tmp_path: Path) -> None:
+    path = tmp_path / "wm.json"
+    assert ps.load_watermark(path) == {}
+    for text in ("{not json", "[]", '{"version": "v", "files": "bad"}', '{"version": "v"}'):
+        path.write_text(text, encoding="utf-8")
+        assert ps.load_watermark(path) == {}
+    path.write_text(
+        '{"version": "v", "files": {"a.py": {"path": "a.py", "mtime_ns": true, '
+        '"size": 1, "digest": "x"}}}',
+        encoding="utf-8",
+    )
+    assert ps.load_watermark(path) == {}
+
+
+def test_watermark_save_is_atomic_and_mode_0600(tmp_path: Path) -> None:
+    path = tmp_path / "nested" / "wm.json"
+    ps.save_watermark(path, {"version": "v", "files": {}})
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert list(tmp_path.glob("**/*.tmp")) == []
+    assert ps.load_watermark(path) == {"version": "v", "files": {}}
+
+
+def test_scan_fingerprint_tracks_content_size_and_mtime(tmp_path: Path) -> None:
+    target = tmp_path / "a.txt"
+    target.write_text("hello\n", encoding="utf-8")
+    first = ps.scan_fingerprint(target)
+    assert set(first) == {"path", "mtime_ns", "size", "digest"}
+    assert len(first["digest"]) == 64
+    assert first["size"] == 6
+
+    target.write_text("hello!!\n", encoding="utf-8")
+    changed = ps.scan_fingerprint(target)
+    assert changed["digest"] != first["digest"]
+    assert changed["size"] != first["size"]
+
+    target.write_text("hello\n", encoding="utf-8")
+    restored = ps.scan_fingerprint(target)
+    assert restored["digest"] == first["digest"]
+
+    later = first["mtime_ns"] + 2_000_000_000
+    os.utime(target, ns=(later, later))
+    touched = ps.scan_fingerprint(target)
+    assert touched["mtime_ns"] == later
+    assert touched["digest"] == first["digest"]
+
+
+def test_a_rule_set_change_invalidates_every_entry(tmp_path: Path, monkeypatch, capsys) -> None:
+    repo = _repo_with_files(tmp_path, "rules", {"ok.py": "MARKER = 1\n"})
+    watermark = tmp_path / "wm.json"
+    code, report = _watermark_run(repo, watermark)
+    assert (code, report["finding_count"]) == (0, 0)
+    assert "ok.py" in ps.load_watermark(watermark)["files"]
+
+    before = ps._ruleset_version()
+    monkeypatch.setattr(
+        ps,
+        "RULES",
+        (*ps.RULES, {"id": "marker-rule", "severity": "low", "regex": re.compile("MARKER")}),
+    )
+    ps.reset_line_cache()
+    assert ps._ruleset_version() != before
+    capsys.readouterr()
+    code = ps.main(["--tree", "--root", str(repo), "--json", "--watermark", str(watermark)])
+    report = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert [f["rule"] for f in report["findings"]] == ["marker-rule"]
+
+
+def test_an_unchanged_tree_with_a_watermark_matches_a_full_scan(tmp_path: Path) -> None:
+    repo, _planted = _repo_with_planted_credential(tmp_path)
+    watermark = tmp_path / "wm.json"
+
+    import subprocess
+
+    full = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "privacy_scan.py"),
+            "--tree",
+            "--root",
+            str(repo),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert full.returncode == 1
+    expected = json.loads(full.stdout)["findings"]
+
+    first = _watermark_run(repo, watermark)
+    second = _watermark_run(repo, watermark)
+    assert first[0] == second[0] == 1
+    assert first[1]["findings"] == expected
+    assert second[1]["findings"] == expected
+    state = ps.load_watermark(watermark)
+    assert state["version"] == ps._ruleset_version()
+    assert "leak.py" not in state["files"]
+
+
+def test_a_changed_file_is_detected_with_a_watermark(tmp_path: Path) -> None:
+    repo = _repo_with_files(tmp_path, "changed", {"ok.py": "VALUE = 42\n"})
+    watermark = tmp_path / "wm.json"
+    code, report = _watermark_run(repo, watermark)
+    assert (code, report["finding_count"]) == (0, 0)
+    assert "ok.py" in ps.load_watermark(watermark)["files"]
+
+    (repo / "ok.py").write_text(f'TOKEN = "{_MARKER_TOKEN}"\n', encoding="utf-8")
+    code, report = _watermark_run(repo, watermark)
+    assert code == 1
+    assert "api-token" in {f["rule"] for f in report["findings"]}
+    assert "ok.py" not in ps.load_watermark(watermark)["files"]
+
+
+def test_history_is_always_scanned_with_a_watermark(tmp_path: Path) -> None:
+    repo = _repo_with_files(tmp_path, "history", {"ok.py": "VALUE = 42\n"})
+    (repo / "past.py").write_text(f'TOKEN = "{_MARKER_TOKEN}"\n', encoding="utf-8")
+    _git(repo, "add", "past.py")
+    _git(repo, "commit", "-qm", "plant", env=_ROLE_ENV)
+    (repo / "past.py").unlink()
+    _git(repo, "add", "-u")
+    _git(repo, "commit", "-qm", "remove", env=_ROLE_ENV)
+
+    watermark = tmp_path / "wm.json"
+    import subprocess
+
+    done = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "privacy_scan.py"),
+            "--tree",
+            "--history",
+            "--root",
+            str(repo),
+            "--json",
+            "--watermark",
+            str(watermark),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 1
+    findings = json.loads(done.stdout)["findings"]
+    assert "api-token" in {f["rule"] for f in findings if f["path"] == "past.py"}
+    assert "ok.py" in ps.load_watermark(watermark)["files"]
+
+
+def test_reset_watermark_forces_a_full_rescan(tmp_path: Path) -> None:
+    repo = _repo_with_files(tmp_path, "reset", {"ok.py": "VALUE = 42\n"})
+    (repo / "ok.py").write_text(f'TOKEN = "{_MARKER_TOKEN}"\n', encoding="utf-8")
+    fingerprint = ps.scan_fingerprint(repo / "ok.py")
+    fingerprint["path"] = "ok.py"
+    watermark = tmp_path / "wm.json"
+    ps.save_watermark(
+        watermark,
+        {"version": ps._ruleset_version(), "files": {"ok.py": fingerprint}},
+    )
+
+    import subprocess
+
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "privacy_scan.py"),
+        "--tree",
+        "--root",
+        str(repo),
+        "--quiet",
+        "--watermark",
+        str(watermark),
+    ]
+    assert subprocess.run(command, capture_output=True, text=True).returncode == 0
+    reset = subprocess.run([*command, "--reset-watermark"], capture_output=True, text=True)
+    assert reset.returncode == 1
+    assert "ok.py" not in ps.load_watermark(watermark)["files"]
+
+
+def test_reset_watermark_requires_the_watermark_flag(tmp_path: Path, capsys) -> None:
+    assert ps.main(["--tree", "--root", str(tmp_path), "--reset-watermark"]) == 2
+    assert "requires --watermark" in capsys.readouterr().err
+
+
+def test_no_watermark_cli_output_is_unchanged(tmp_path: Path, capsys) -> None:
+    repo, _planted = _repo_with_planted_credential(tmp_path)
+    capsys.readouterr()
+    assert ps.main(["--tree", "--root", str(repo)]) == 1
+    assert capsys.readouterr().out == (
+        "leak.py:1: [critical/api-token] <redacted-api-token>\n"
+        "leak.py:1: [critical/env-secret] <redacted-env-secret>\n"
+        "privacy_scan: FAIL - 2 finding(s) in tree; allow=none scope=head\n"
+    )
+
+    clean = _repo_with_files(tmp_path, "snapshot-clean", {"ok.py": "VALUE = 42\n"})
+    capsys.readouterr()
+    assert ps.main(["--tree", "--root", str(clean)]) == 0
+    assert capsys.readouterr().out == (
+        "privacy_scan: PASS - 0 finding(s) in tree; allow=none scope=head\n"
+    )
