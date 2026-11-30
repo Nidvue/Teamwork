@@ -2274,4 +2274,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 29dc792b
 - reviewer evidence: pytest p19_resilience+controlplane+health+events+m50_operability @29dc792b -> 28 passed; make ci-fast code gates green; fail-closed privacy test updated to raise
 - findings history: 
-- branch / merge: developer/t-0075-p19-w2-resilience-control-plane-hardenin / pending
+- branch / merge: developer/t-0075-p19-w2-resilience-control-plane-hardenin / 42fd822a
