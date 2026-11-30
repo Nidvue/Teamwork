@@ -1767,4 +1767,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 97f49f52
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q -W error tests/unit/test_otlp.py @97f49f52 -> 5 passed (no ResourceWarning); ruff check @97f49f52 -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/otlp.py -> Success: no issues; check_comments.py -> 0 explanatory commentary
 - findings history: 
-- branch / merge: developer-5/t-0053-m47-b1-5-stdlib-otlp-http-exporter / pending
+- branch / merge: developer-5/t-0053-m47-b1-5-stdlib-otlp-http-exporter / 088889f1
