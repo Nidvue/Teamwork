@@ -90,7 +90,7 @@ under two roles is two tasks.
 | architect | T-0007 | architecture | done | P-0124 | f88b65d3 |
 | architect | T-0008 | architecture | done | P-0127 | c41aec87 |
 | architect | T-0009 | architecture | done | P-0128 | d15fdfd8 |
-| architect | T-0010 | - | doing | - | - |
+| architect | T-0010 | architecture | done | P-0133 | 5620a839 |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -245,7 +245,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0010 · M49-B1 list the three B3 modules in Architecture.md section 2 | P0 | doing | - |
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | todo | - |
 | developer | T-0068 · M49-B3-4 CLI for mcp and daemon | P0 | todo | - |
 | developer | T-0069 · M49-B3-5 parser family extraction | P1 | todo | - |
