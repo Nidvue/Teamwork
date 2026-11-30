@@ -2430,4 +2430,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 96cfc30c
 - reviewer evidence: teamwork audit @2c990da6 -> only in-flight blockers; measured budget and queue sizes reproduced
 - findings history: 
-- branch / merge: ceo/t-0047-p21-w0-close-the-remaining-locally-compl / pending
+- branch / merge: ceo/t-0047-p21-w0-close-the-remaining-locally-compl / ae8baff8
