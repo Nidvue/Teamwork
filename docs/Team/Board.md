@@ -158,7 +158,7 @@ under two roles is two tasks.
 | developer | T-0036 | observability | done | P-0084 | 19631e69 |
 | developer | T-0037 | architecture | done | P-0085 | 3374e724 |
 | developer | T-0038 | architecture | done | P-0086 | 1e676a19 |
-| developer | T-0039 | provenance | review | P-0087 | - |
+| developer | T-0039 | provenance | done | P-0087 | 6186bb1d |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -197,7 +197,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0039 · M43: asymmetric OpenSSH provenance signing in events.py | P0 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
