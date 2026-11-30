@@ -3506,7 +3506,10 @@ caller selects it, the existing engine path is byte-identical.
 ```python
 FORGE_CHOICES: tuple[str, ...] = ("github", "gitlab", "auto")
 
-def select_forge(repo: Path, override: str | None = None, detect=forge.detect_forge) -> forge.ForgeAdapter | None: ...
+
+def select_forge(
+    repo: Path, override: str | None = None, detect=forge.detect_forge
+) -> forge.ForgeAdapter | None: ...
 def forge_name(adapter: forge.ForgeAdapter) -> str: ...
 ```
 
@@ -3525,7 +3528,10 @@ class CostDecision:
     reasons: tuple[str, ...]
     action: str
 
-def evaluate_spend(pol, *, tokens: int = 0, usd: float = 0.0, bus: events.EventBus | None = None) -> CostDecision: ...
+
+def evaluate_spend(
+    pol, *, tokens: int = 0, usd: float = 0.0, bus: events.EventBus | None = None
+) -> CostDecision: ...
 ```
 
 - Delegates the verdict to `policy.evaluate_budget`.
@@ -3540,6 +3546,7 @@ def evaluate_spend(pol, *, tokens: int = 0, usd: float = 0.0, bus: events.EventB
 
 ```python
 PRESET_DIR_NAME = "presets"
+
 
 def load_presets(root: Path) -> dict[str, dict]: ...
 def resolve_preset(presets: dict[str, dict], name: str) -> dict: ...
@@ -3558,10 +3565,12 @@ def review_profile_for(preset: dict, path: str) -> str: ...
 ### 24.4 `src/teamwork/ledgersign.py` - optional ledger signing (stdlib `hmac` + `events.py` only)
 
 ```python
-def sign_line(line: str, secret: bytes) -> dict: ...   # {"payload": line, "sig": "<hex>", "alg": "hmac-sha256"}
+def sign_line(
+    line: str, secret: bytes
+) -> dict: ...  # {"payload": line, "sig": "<hex>", "alg": "hmac-sha256"}
 def verify_line(entry: dict, secret: bytes) -> bool: ...
 def sign_chain(lines: Sequence[str], secret: bytes) -> list[dict]: ...
-def verify_chain(entries: Sequence[dict], secret: bytes) -> dict: ...   # keys: ok, count, first_bad
+def verify_chain(entries: Sequence[dict], secret: bytes) -> dict: ...  # keys: ok, count, first_bad
 ```
 
 - `verify_line` returns `False` for a missing or invalid signature or a tampered
@@ -3573,6 +3582,7 @@ def verify_chain(entries: Sequence[dict], secret: bytes) -> dict: ...   # keys: 
 
 ```python
 VALID_MODES: tuple[str, ...] = ("local", "docker", "container", "readonly")
+
 
 def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> LauncherAdapter: ...
 ```
