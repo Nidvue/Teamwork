@@ -189,7 +189,7 @@ under two roles is two tasks.
 | developer | T-0055 | enterprise | done | P-0113 | 35d59123 |
 | developer | T-0056 | capabilities | done | P-0114 | cf3a937f |
 | developer | T-0057 | hygiene | done | P-0116 | 01bfb1ec |
-| developer | T-0058 | forge | review | P-0123 | - |
+| developer | T-0058 | forge | done | P-0123 | 8abb0612 |
 | developer | T-0059 | cost-guard | done | P-0120 | 73bb9d41 |
 | developer | T-0060 | config | done | P-0122 | f34dd123 |
 | developer | T-0061 | ledger | done | P-0121 | fdba3e67 |
@@ -238,7 +238,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0007 · M48-B1 normalize the frozen section 24 code blocks for ruff format | P0 | review | - |
-| developer | T-0058 · M48-B2-1 config-driven ForgeAdapter selection | P0 | review | - |
 | developer | T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring | P1 | doing | - |
 | developer | T-0063 · M48-B2-6 incremental privacy watermark | P1 | doing | - |
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | todo | - |
