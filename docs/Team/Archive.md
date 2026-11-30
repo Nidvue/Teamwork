@@ -2404,4 +2404,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0c133b8e
 - reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 3 passed; audit reads archived evidence from shards
 - findings history: 
-- branch / merge: developer/t-0081-p21-w1-shrink-archived-task-queues-below / pending
+- branch / merge: developer/t-0081-p21-w1-shrink-archived-task-queues-below / fd11b545
