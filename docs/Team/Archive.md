@@ -1365,3 +1365,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer run in WT30: pytest -v tests/unit/test_ci_scope.py -k 'select_tests or cli_tests' @ed9b5327 -> 4 passed; fail-closed fallback verified
 - findings history: 
 - branch / merge: developer/t-0030-m41-diff-targeted-test-selection-in-ci-s / 35b3a427
+
+## T-0031 · M42: enterprise runtime Protocols  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: architecture
+- self-check: [pass] Defined runtime-checkable enterprise Protocols and unit tests | test: pytest -q tests/unit/test_protocols.py @330151bb -> 2 passed; ruff/mypy/check_comments clean | preflight: PF-6d7000aa7dbe @330151bbcab5 (9 checks, 0 failed)
+- author evidence: commit 330151bb
+- reviewer evidence: independent Reviewer verification in T-0031 worktree: pytest -v tests/unit/test_protocols.py @330151bb -> all passed
+- findings history: 
+- branch / merge: developer/t-0031-m42-enterprise-runtime-protocols / pending
