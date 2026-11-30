@@ -87,6 +87,7 @@ under two roles is two tasks.
 | architect | T-0004 | architecture | done | P-0105 | f3c6b8aa |
 | architect | T-0005 | architecture | done | P-0111 | ea770a6a |
 | architect | T-0006 | architecture | done | P-0119 | b7fddb7f |
+| architect | T-0007 | architecture | review | P-0124 | - |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -188,10 +189,10 @@ under two roles is two tasks.
 | developer | T-0055 | enterprise | done | P-0113 | 35d59123 |
 | developer | T-0056 | capabilities | done | P-0114 | cf3a937f |
 | developer | T-0057 | hygiene | done | P-0116 | 01bfb1ec |
-| developer | T-0058 | - | doing | - | - |
-| developer | T-0059 | - | doing | - | - |
-| developer | T-0060 | - | doing | - | - |
-| developer | T-0061 | - | doing | - | - |
+| developer | T-0058 | forge | review | P-0123 | - |
+| developer | T-0059 | cost-guard | done | P-0120 | 73bb9d41 |
+| developer | T-0060 | config | review | P-0122 | - |
+| developer | T-0061 | ledger | review | P-0121 | - |
 | developer | T-0062 | - | doing | - | - |
 | developer | T-0063 | - | doing | - | - |
 | developer | T-0064 | - | todo | - | - |
@@ -236,10 +237,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0058 · M48-B2-1 config-driven ForgeAdapter selection | P0 | doing | - |
-| developer | T-0059 · M48-B2-2 automatic cost circuit breaker | P0 | doing | - |
-| developer | T-0060 · M48-B2-3 declarative role/gate presets | P0 | doing | - |
-| developer | T-0061 · M48-B2-4 optional signed ledger entries | P0 | doing | - |
+| architect | T-0007 · M48-B1 normalize the frozen section 24 code blocks for ruff format | P0 | review | - |
+| developer | T-0058 · M48-B2-1 config-driven ForgeAdapter selection | P0 | review | - |
+| developer | T-0060 · M48-B2-3 declarative role/gate presets | P0 | review | - |
+| developer | T-0061 · M48-B2-4 optional signed ledger entries | P0 | review | - |
 | developer | T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring | P1 | doing | - |
 | developer | T-0063 · M48-B2-6 incremental privacy watermark | P1 | doing | - |
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | todo | - |
