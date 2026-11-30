@@ -211,6 +211,13 @@ extras (see [CONTRIBUTING.md](https://github.com/Nidvue/Teamwork/blob/main/CONTR
 $ python -m pip install -e ".[dev]"
 ```
 
+The core engine has zero runtime dependencies. The optional coordination backends
+are lazy extras: install `.[postgres]` for the Postgres store, `.[redis]` for Redis
+locks, or `.[enterprise]` for both. Their connection details come only from the
+`TEAMWORK_POSTGRES_DSN` and `TEAMWORK_REDIS_URL` environment variables - never put
+a DSN, URL or credential in a file, including a project config or a doc page.
+Without an extra, the engine is unchanged and the backends stay inert.
+
 You can also run the engine straight from a checkout, or from the cloned skill
 directory, without installing anything:
 
