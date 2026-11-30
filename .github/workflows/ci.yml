@@ -318,18 +318,38 @@ jobs:
           - os: windows-latest
             python-version: "3.13"
             coverage: false
-            shard: "unit-a-f"
-            paths: "tests/unit/test_[a-f]*.py"
+            shard: "unit-a-c"
+            paths: "tests/unit/test_[a-c]*.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
-            shard: "unit-g-o"
-            paths: "tests/unit/test_[g-o]*.py"
+            shard: "unit-d-f"
+            paths: "tests/unit/test_[d-f]*.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
-            shard: "unit-p-r"
-            paths: "tests/unit/test_[p-r]*.py"
+            shard: "unit-g-k"
+            paths: "tests/unit/test_[g-k]*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-l"
+            paths: "tests/unit/test_l*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-m-o"
+            paths: "tests/unit/test_[m-o]*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-p"
+            paths: "tests/unit/test_p*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-q-r"
+            paths: "tests/unit/test_[q-r]*.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
