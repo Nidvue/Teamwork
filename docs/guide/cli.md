@@ -1031,10 +1031,10 @@ Show memory sizes and cap violations.
 ### `metrics`
 
 ```text
-teamwork metrics [--format prometheus|otel]
+teamwork metrics [--format prometheus|otel|otlp] [--export --endpoint URL]
 ```
 
-Export live team metrics (open tasks, review queue depth, reviewer lanes, ledger records) in Prometheus text or OpenTelemetry JSON format.
+Export live team metrics (open tasks, review queue depth, reviewer lanes, ledger records) in Prometheus text or OpenTelemetry JSON format. `--export` renders the OpenTelemetry document and POSTs it to `--endpoint` over OTLP/HTTP; it prints `ok`, `status` and `reason` and exits `2` when the collector rejects the document. Without `--export`, stdout is unchanged from earlier releases.
 
 ### `policy`
 
@@ -1059,6 +1059,125 @@ teamwork federate --manifest PATH [--json]
 ```
 
 Load a multi-repo TOML federation manifest, detect dependency cycles fail-closed (exits `2`), and print ready cross-repo tasks plus parallel topological waves.
+
+## Enterprise operations
+
+These commands add the HTTP control plane, SQLite maintenance, SARIF import,
+configuration display, SLO evaluation and capability tokens. They share the
+global `--project`/`--team` options; on grouped commands those options go before
+the verb. Every command below exits `2` on failure and never prints a signing
+key, token or password value.
+
+### `serve`
+
+```text
+teamwork serve --host 127.0.0.1 --port 8765 --signing-key-env TEAMWORK_WEBHOOK_KEY [--db PATH]
+```
+
+Read the named environment variable as the webhook HMAC signing key; a missing
+or empty value is one error and exit `2`. Start the foreground HTTP control
+plane on the requested host and port and print the listening URL. `/healthz` is
+a process liveness probe, `/readyz` is dependency-aware, `/metrics` exposes the
+live Prometheus document and `/webhook` requires a valid `X-Teamwork-Signature`.
+Ctrl-C closes the server and exits `0`.
+
+### `db`
+
+```text
+teamwork db --path PATH { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
+```
+
+Operate on one SQLite database. Each verb prints sorted `key=value` lines and
+exits `2` when `ok=false`.
+
+### `db backup`
+
+```text
+teamwork db backup --path PATH --dest PATH
+```
+
+Checkpoint the WAL and copy the live database to `--dest`; prints `ok`, `bytes`
+and `checkpoint`.
+
+### `db restore`
+
+```text
+teamwork db restore --path PATH --src PATH [--force]
+```
+
+Replace `--path` from `--src` through a verified temporary image; an existing
+destination is refused unless `--force` is given. Prints `ok`, `rows` and
+`reason`.
+
+### `db verify`
+
+```text
+teamwork db verify --path PATH
+```
+
+Report `integrity`, `schema_version` and `journal_mode` without mutating the
+database.
+
+### `db migrate`
+
+```text
+teamwork db migrate --path PATH
+```
+
+Apply the store migrations and print `from` and `to` schema versions.
+
+### `sarif import`
+
+```text
+teamwork sarif import --file PATH [--json]
+```
+
+Parse a SARIF 2.1.0 document, normalise every finding level to the repository
+severity set and route findings by `config.SCAN_ROUTE`. The table groups
+findings by owner; `--json` emits `total` and `routed` as JSON. An unreadable
+file is one error and exit `2`.
+
+### `config show`
+
+```text
+teamwork config show [--effective] [--json]
+```
+
+Print `TEAMWORK_*` environment values, repo configuration and resolved policy
+values. Any variable whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD`
+is printed as `<set>` and never in clear text. `--effective` adds the resolved
+integer settings, which are validated through the config module; a malformed
+integer exits `2`.
+
+### `slo evaluate`
+
+```text
+teamwork slo evaluate [--json]
+```
+
+Count open tasks from the live team records and evaluate them with the default
+SLO thresholds. `--json` emits `open_tasks` and `violations`. A high-severity
+violation exits `2`.
+
+### `capability issue`
+
+```text
+teamwork capability issue --secret-env NAME --subject S --scope S ...
+```
+
+Read the HMAC secret from `--secret-env`, issue a scoped token for `--subject`
+with one or more `--scope` values and print `subject`, `scopes` and `token`.
+The secret itself is never printed; a missing secret exits `2`.
+
+### `capability verify`
+
+```text
+teamwork capability verify --token T --scope S
+```
+
+Verify `--token` against `--scope` using the secret in
+`TEAMWORK_CAPABILITY_SECRET`. Print `ok`, `subject`, `scopes` and `reason`; a
+missing secret or a failed verdict exits `2`.
 
 
 ## The rest of the reference

@@ -4,10 +4,47 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from .. import federation, health, policy, telemetry
+
+_INT_SETTINGS = (
+    ("TEAMWORK_SLOT_TTL_MINUTES", "SLOT_TTL_MINUTES"),
+    ("TEAMWORK_REVIEW_FAIL_LIMIT", "REVIEW_FAIL_LIMIT"),
+    ("TEAMWORK_REVIEW_LEASE_MINUTES", "REVIEW_LEASE_MINUTES"),
+    ("TEAMWORK_MEMORY_LEASE_MINUTES", "MEMORY_LEASE_MINUTES"),
+    ("TEAMWORK_MEMORY_STALL_MINUTES", "MEMORY_STALL_MINUTES"),
+    ("TEAMWORK_SHORT_CAP", "SHORT_CAP"),
+    ("TEAMWORK_LONG_CAP", "LONG_CAP"),
+    ("TEAMWORK_ARCHIVE_CAP", "ARCHIVE_CAP"),
+    ("TEAMWORK_STALE_DAYS", "STALE_DAYS"),
+    ("TEAMWORK_PROMOTE_USES", "PROMOTE_USES"),
+    ("TEAMWORK_PROMOTE_MIN_IMPORTANCE", "PROMOTE_MIN_IMPORTANCE"),
+    ("TEAMWORK_STALE_AFTER_DAYS", "STALE_AFTER_DAYS"),
+    ("TEAMWORK_DREAM_BUDGET_SECONDS", "DREAM_BUDGET_SECONDS"),
+    ("TEAMWORK_WIKI_BUDGET_BYTES", "WIKI_BUDGET_BYTES"),
+    ("TEAMWORK_WIKI_MAX_PAGES", "WIKI_MAX_PAGES"),
+    ("TEAMWORK_MAX_DISPUTE_ROUNDS", "MAX_ROUNDS"),
+)
+
+_SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
+
+
+def _masked(name: str, value: str) -> str:
+    upper = name.upper()
+    if any(marker in upper for marker in _SECRET_MARKERS):
+        return "<set>"
+    return value
+
+
+def _verdict_lines(verdict: dict) -> None:
+    for key in sorted(verdict):
+        value = verdict[key]
+        if isinstance(value, bool):
+            value = "true" if value else "false"
+        print(f"{key}={value}")
 
 
 def cmd_metrics(args: argparse.Namespace) -> int:
@@ -40,8 +77,18 @@ def cmd_metrics(args: argparse.Namespace) -> int:
         )
     sink.record_counter("teamwork_ledger_records_total", float(ledger_count), labels)
 
+    if getattr(args, "export", False):
+        from .. import otlp
+
+        document = json.loads(sink.render_otel_json())
+        verdict = otlp.OTLPExporter(str(getattr(args, "endpoint", "") or "")).export(document)
+        print(f"ok={'true' if verdict['ok'] else 'false'}")
+        print(f"status={verdict['status']}")
+        print(f"reason={verdict['reason']}")
+        return 0 if verdict["ok"] else 2
+
     fmt = str(getattr(args, "format", "prometheus") or "prometheus").strip().lower()
-    if fmt == "otel":
+    if fmt in ("otel", "otlp"):
         sys.stdout.write(sink.render_otel_json() + "\n")
     else:
         sys.stdout.write(sink.render_prometheus())
@@ -90,10 +137,12 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     m.add_argument(
         "--format",
-        choices=("prometheus", "otel"),
+        choices=("prometheus", "otel", "otlp"),
         default="prometheus",
         help="exposition format (default: prometheus)",
     )
+    m.add_argument("--export", action="store_true", help="POST the rendered document via OTLP/HTTP")
+    m.add_argument("--endpoint", default=None, help="OTLP/HTTP collector URL for --export")
     m.set_defaults(func=cmd_metrics)
 
     pol = sub.add_parser(
@@ -132,6 +181,70 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     fed.add_argument("--manifest", required=True, help="path to federation.toml manifest")
     fed.add_argument("--json", dest="as_json", action="store_true", help="emit JSON waves")
     fed.set_defaults(func=cmd_federate)
+
+    srv = sub.add_parser(
+        "serve",
+        parents=[common],
+        help="run the foreground HTTP control plane (healthz, readyz, metrics, signed webhook)",
+    )
+    srv.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    srv.add_argument("--port", type=int, default=8765, help="bind port (default: 8765)")
+    srv.add_argument(
+        "--signing-key-env",
+        required=True,
+        help="environment variable holding the webhook HMAC signing key",
+    )
+    srv.add_argument("--db", default=None, help="optional SQLiteStore database path")
+    srv.set_defaults(func=cmd_serve)
+
+    dbp = sub.add_parser("db", parents=[common], help="backup, restore, verify or migrate SQLite")
+    dbp.add_argument("--path", required=True, help="database file to operate on")
+    dbsub = dbp.add_subparsers(dest="db_command", required=True)
+    bk = dbsub.add_parser("backup", help="checkpoint WAL and copy the live database")
+    bk.add_argument("--dest", required=True, help="destination database path")
+    bk.set_defaults(func=cmd_db)
+    rs = dbsub.add_parser("restore", help="replace the database from a verified image")
+    rs.add_argument("--src", required=True, help="source database image")
+    rs.add_argument("--force", action="store_true", help="replace an existing destination")
+    rs.set_defaults(func=cmd_db)
+    vf = dbsub.add_parser("verify", help="report integrity, schema version and journal mode")
+    vf.set_defaults(func=cmd_db)
+    mg = dbsub.add_parser("migrate", help="apply store migrations and report the version change")
+    mg.set_defaults(func=cmd_db)
+
+    sarif_p = sub.add_parser("sarif", parents=[common], help="import third-party scan findings")
+    sarif_sub = sarif_p.add_subparsers(dest="sarif_command", required=True)
+    imp = sarif_sub.add_parser("import", help="parse SARIF 2.1.0 and route findings by owner")
+    imp.add_argument("--file", required=True, help="path to the SARIF document")
+    imp.add_argument("--json", dest="as_json", action="store_true", help="emit JSON findings")
+    imp.set_defaults(func=cmd_sarif_import)
+
+    cfg = sub.add_parser("config", parents=[common], help="inspect effective configuration")
+    cfg_sub = cfg.add_subparsers(dest="config_command", required=True)
+    show = cfg_sub.add_parser("show", help="print env, repo config and policy values")
+    show.add_argument("--effective", action="store_true", help="include resolved integer settings")
+    show.add_argument("--json", dest="as_json", action="store_true", help="emit JSON values")
+    show.set_defaults(func=cmd_config_show)
+
+    slo_p = sub.add_parser("slo", parents=[common], help="evaluate enterprise SLOs")
+    slo_sub = slo_p.add_subparsers(dest="slo_command", required=True)
+    ev = slo_sub.add_parser("evaluate", help="evaluate live metrics against the SLO defaults")
+    ev.add_argument("--json", dest="as_json", action="store_true", help="emit JSON violations")
+    ev.set_defaults(func=cmd_slo)
+
+    cap = sub.add_parser("capability", parents=[common], help="issue and verify scoped tokens")
+    cap_sub = cap.add_subparsers(dest="capability_command", required=True)
+    issue = cap_sub.add_parser("issue", help="issue an HMAC-signed capability token")
+    issue.add_argument("--secret-env", required=True, help="environment variable holding the key")
+    issue.add_argument("--subject", required=True, help="token subject")
+    issue.add_argument(
+        "--scope", dest="scopes", action="append", required=True, help="scope to grant (repeatable)"
+    )
+    issue.set_defaults(func=cmd_capability)
+    verify = cap_sub.add_parser("verify", help="verify a token against a required scope")
+    verify.add_argument("--token", required=True, help="token to verify")
+    verify.add_argument("--scope", required=True, help="required scope")
+    verify.set_defaults(func=cmd_capability)
 
 
 def cmd_health(args: argparse.Namespace) -> int:
@@ -174,3 +287,209 @@ def cmd_federate(args: argparse.Namespace) -> int:
         for idx, wave in enumerate(waves, start=1):
             print(f"wave-{idx}={','.join(wave)}")
     return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .. import controlplane, engine
+
+    name = str(getattr(args, "signing_key_env", "") or "")
+    secret = os.environ.get(name, "")
+    if not secret.strip():
+        print(
+            f"teamwork: signing key environment variable {name!r} is missing or empty",
+            file=sys.stderr,
+        )
+        return 2
+    host = str(getattr(args, "host", "127.0.0.1") or "127.0.0.1")
+    port = int(getattr(args, "port", 8765) or 8765)
+    root = engine.project_root(args)
+    state = controlplane.ControlPlaneState(
+        repo=root,
+        team_root=root,
+        db_path=Path(args.db) if getattr(args, "db", None) else None,
+        signing_key=secret.encode("utf-8"),
+    )
+    server = controlplane.create_server(state, host, port)
+    bound_host, bound_port = server.server_address[:2]
+    print(f"serving=http://{str(bound_host)}:{bound_port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.server_close()
+        return 0
+    server.server_close()
+    return 0
+
+
+def cmd_db(args: argparse.Namespace) -> int:
+    from .. import database
+
+    path = Path(args.path)
+    verb = str(getattr(args, "db_command", "") or "")
+    if verb == "backup":
+        verdict = database.backup(path, Path(args.dest))
+    elif verb == "restore":
+        verdict = database.restore(path, Path(args.src), force=bool(getattr(args, "force", False)))
+    elif verb == "verify":
+        verdict = database.verify(path)
+    else:
+        verdict = database.migrate(path)
+    _verdict_lines(verdict)
+    return 0 if verdict.get("ok") else 2
+
+
+def cmd_sarif_import(args: argparse.Namespace) -> int:
+    from .. import config, sarif
+
+    path = Path(args.file)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        print(f"teamwork: cannot read SARIF file: {path}", file=sys.stderr)
+        return 2
+    findings = [
+        sarif.Finding(
+            rule_id=item.rule_id,
+            level=sarif.map_level(item.level),
+            path=item.path,
+            line=item.line,
+            message=item.message,
+        )
+        for item in sarif.parse_sarif(text)
+    ]
+    routed = sarif.route_findings(findings, config.SCAN_ROUTE)
+    if getattr(args, "as_json", False):
+        payload = {
+            "total": len(findings),
+            "routed": {
+                owner: [
+                    {
+                        "rule_id": item.rule_id,
+                        "level": item.level,
+                        "path": item.path,
+                        "line": item.line,
+                        "message": item.message,
+                    }
+                    for item in items
+                ]
+                for owner, items in routed.items()
+            },
+        }
+        sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
+    else:
+        print(f"total={len(findings)}")
+        for owner in sorted(routed):
+            for item in routed[owner]:
+                print(
+                    f"{owner}\t{item.level}\t{item.path}:{item.line}\t{item.rule_id}\t{item.message}"
+                )
+    return 0
+
+
+def cmd_config_show(args: argparse.Namespace) -> int:
+    from .. import config, policy
+
+    try:
+        for env_name, attr in _INT_SETTINGS:
+            config._env_int(env_name, int(getattr(config, attr)))
+    except SystemExit:
+        return 2
+
+    env_values = {
+        key: _masked(key, value) for key, value in os.environ.items() if key.startswith("TEAMWORK_")
+    }
+    repo_values = {str(key): str(value) for key, value in config._repo_config().items()}
+    loaded = policy.load_policy()
+    policy_values = {
+        "policy_version": str(loaded.policy_version),
+        "sandbox_mode": loaded.sandbox_mode,
+        "require_signed_ledger": "true" if loaded.require_signed_ledger else "false",
+        "max_tokens_per_task": str(loaded.max_tokens_per_task),
+        "max_usd_per_milestone": f"{loaded.max_usd_per_milestone:.2f}",
+    }
+    payload = {"env": env_values, "repo": repo_values, "policy": policy_values}
+    if getattr(args, "effective", False):
+        payload["effective"] = {attr: str(getattr(config, attr)) for _env, attr in _INT_SETTINGS}
+    if getattr(args, "as_json", False):
+        sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
+    else:
+        for section, values in payload.items():
+            for key in sorted(values):
+                print(f"{section}.{key}={values[key]}")
+    return 0
+
+
+def cmd_slo(args: argparse.Namespace) -> int:
+    from .. import engine, slo
+
+    root = engine.project_root(args)
+    open_tasks = 0
+    for role in engine.list_roles(root):
+        for task in engine.parse_tasks(engine.task_file(root, role)):
+            if task.get("status") != "done":
+                open_tasks += 1
+    metrics = slo.TeamMetrics(
+        review_p90_minutes=0.0,
+        merge_stall_hours=0.0,
+        rework_rate=0.0,
+        open_tasks=open_tasks,
+    )
+    violations = slo.evaluate_slos(slo.SLOConfig(), metrics)
+    if getattr(args, "as_json", False):
+        payload = {
+            "open_tasks": open_tasks,
+            "violations": [
+                {
+                    "metric": item.metric,
+                    "observed": item.observed,
+                    "threshold": item.threshold,
+                    "action": item.action,
+                    "severity": item.severity,
+                }
+                for item in violations
+            ],
+        }
+        sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
+    else:
+        print(f"open_tasks={open_tasks}")
+        for item in violations:
+            print(
+                f"{item.severity}:{item.metric} observed={item.observed} "
+                f"threshold={item.threshold} action={item.action}"
+            )
+    return 2 if any(item.severity == "high" for item in violations) else 0
+
+
+def cmd_capability(args: argparse.Namespace) -> int:
+    from .. import capabilities
+
+    verb = str(getattr(args, "capability_command", "") or "")
+    if verb == "issue":
+        name = str(getattr(args, "secret_env", "") or "")
+        secret = os.environ.get(name, "")
+        if not secret:
+            print(f"teamwork: capability secret {name!r} is missing or empty", file=sys.stderr)
+            return 2
+        scopes = list(getattr(args, "scopes", None) or [])
+        token = capabilities.issue_token(secret, scopes, str(args.subject))
+        if not token:
+            print("teamwork: could not issue capability token", file=sys.stderr)
+            return 2
+        print(f"subject={args.subject}")
+        print(f"scopes={','.join(scopes) if scopes else 'none'}")
+        print(f"token={token}")
+        return 0
+
+    secret = os.environ.get("TEAMWORK_CAPABILITY_SECRET", "")
+    if not secret:
+        print(
+            "teamwork: capability secret 'TEAMWORK_CAPABILITY_SECRET' is missing or empty",
+            file=sys.stderr,
+        )
+        return 2
+    verdict = capabilities.verify_token(secret, str(args.token), str(args.scope))
+    print(f"ok={'true' if verdict['ok'] else 'false'}")
+    print(f"subject={verdict['subject']}")
+    print(f"scopes={','.join(verdict['scopes']) if verdict['scopes'] else 'none'}")
+    print(f"reason={verdict['reason']}")
+    return 0 if verdict["ok"] else 2
