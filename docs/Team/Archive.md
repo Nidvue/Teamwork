@@ -2405,3 +2405,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 3 passed; audit reads archived evidence from shards
 - findings history: 
 - branch / merge: developer/t-0081-p21-w1-shrink-archived-task-queues-below / fd11b545
+
+## T-0082 · P21-W2 audit reads repro from task archive shards  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read the archived repro lookup and the audit call site. The pointer is validated for containment, the section is located by task id, and a missing or empty repro still fails the gate. | test: pytest tests/unit/test_p21_task_archive.py @HEAD -> 4 passed | preflight: PF-a183eca30aac @d4955e539903 (8 checks, 0 failed)
+- author evidence: commit d4955e53
+- reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 4 passed; repro gate reads shard
+- findings history: 
+- branch / merge: developer/t-0082-p21-w2-audit-reads-repro-from-task-archi / pending
