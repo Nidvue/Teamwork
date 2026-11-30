@@ -2236,3 +2236,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git merge-base --is-ancestor 8bd51002 630b0fd7 @630b0fd7 -> exit 0 (8bd51002 = main = direct parent, dirty=false); ledger verify @R -> chain intact, record #3011 (ledger.export @16:01:50) hash dba4d661... == manifest ledger.head; sha256sum of 4 artifacts @630b0fd7 -> all match; links @R -> 0 issues; audit @R -> no skipped selfcheck/forged completion
 - findings history: 
 - branch / merge: ceo/t-0046-close-b4-m50-export-and-land-the-audit-m / f9f057cc
+
+## T-0013 · P19-W0 freeze interfaces, config validation and SLO env keys  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: config
+- self-check: [pass] Re-read config.py validate_range/_env_int/_env_float, slo.py SLOConfig defaults, the Architecture.md frozen contracts and the 47 tests. Existing callers are unchanged; validate_range is fail-closed and names the variable; the arbiter enum is exactly TRIBUNAL. | test: pytest tests/unit/test_p19_config.py @cd842c31 -> 47 passed | preflight: PF-b5c919e154f5 @cd842c310706 (9 checks, 0 failed) || [pass] Rebased onto main and re-ran the contract tests. Re-read config.py validate_range/_env_int/_env_float, slo.py defaults and the frozen Architecture.md interfaces; all existing callers stay source-compatible and failures name the variable. | test: pytest tests/unit/test_p19_config.py @f841d1c4 -> 47 passed | preflight: PF-f3e6413e03ba @f841d1c4b86c (9 checks, 0 failed)
+- author evidence: commit cd842c31
+- reviewer evidence: pytest tests/unit/test_p19_config.py @f841d1c4 -> 47 passed; git merge-tree main..branch clean; preflight 8/9 checks ok (gate blocked only by unrun p19/deploy test-layer records, not by code)
+- findings history: 
+- branch / merge: architect/t-0013-p19-w0-freeze-interfaces-config-validati / pending
