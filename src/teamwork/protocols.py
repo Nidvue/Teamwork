@@ -77,6 +77,13 @@ class TelemetrySink(Protocol):
         labels: Mapping[str, str] | None = None,
     ) -> None: ...
 
+    def observe_histogram(
+        self,
+        name: str,
+        value: float,
+        labels: Mapping[str, str] | None = None,
+    ) -> None: ...
+
     def render_prometheus(self) -> str: ...
 
     def render_otel_json(self) -> str: ...

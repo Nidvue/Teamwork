@@ -32,6 +32,7 @@ class TelemetryCollector:
         self.service_name = service_name
         self._gauges: dict[tuple[str, tuple[tuple[str, str], ...]], float] = {}
         self._counters: dict[tuple[str, tuple[tuple[str, str], ...]], float] = {}
+        self._histograms: dict[tuple[str, tuple[tuple[str, str], ...]], list[float]] = {}
 
     def record_gauge(
         self,
@@ -50,6 +51,16 @@ class TelemetryCollector:
         key = (name, _label_key(labels))
         self._counters[key] = self._counters.get(key, 0.0) + float(delta)
 
+    def observe_histogram(
+        self,
+        name: str,
+        value: float,
+        labels: Mapping[str, str] | None = None,
+    ) -> None:
+        """Observe one sample; existing gauge and counter series are untouched."""
+        key = (name, _label_key(labels))
+        self._histograms.setdefault(key, []).append(float(value))
+
     def render_prometheus(self) -> str:
         lines: list[str] = []
         seen_types: set[str] = set()
@@ -63,6 +74,12 @@ class TelemetryCollector:
                 lines.append(f"# TYPE {name} counter")
                 seen_types.add(name)
             lines.append(f"{name}{_format_prom_labels(labels)} {value:g}")
+        for (name, labels), samples in sorted(self._histograms.items()):
+            if name not in seen_types:
+                lines.append(f"# TYPE {name} histogram")
+                seen_types.add(name)
+            lines.append(f"{name}_sum{_format_prom_labels(labels)} {sum(samples):g}")
+            lines.append(f"{name}_count{_format_prom_labels(labels)} {len(samples)}")
         return ("\n".join(lines) + "\n") if lines else ""
 
     def render_otel_json(self) -> str:
@@ -100,6 +117,24 @@ class TelemetryCollector:
                                 ],
                             }
                         ],
+                    },
+                }
+            )
+        for (name, labels), samples in sorted(self._histograms.items()):
+            metrics.append(
+                {
+                    "name": name,
+                    "histogram": {
+                        "dataPoints": [
+                            {
+                                "count": str(len(samples)),
+                                "sum": sum(samples),
+                                "timeUnixNano": now_ns,
+                                "attributes": [
+                                    {"key": k, "value": {"stringValue": v}} for k, v in labels
+                                ],
+                            }
+                        ]
                     },
                 }
             )

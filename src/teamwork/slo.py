@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import datetime
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from . import config, events
 
@@ -37,6 +41,83 @@ class SLOViolation:
     threshold: float
     action: str
     severity: str
+
+
+def _load_records(ledger: Path) -> list[dict[str, Any]]:
+    if not ledger.is_file():
+        return []
+    records: list[dict[str, Any]] = []
+    for line in ledger.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(value, dict):
+            records.append(value)
+    return records
+
+
+def _timestamp(record: dict[str, Any]) -> datetime.datetime | None:
+    raw = str(record.get("ts") or "")
+    try:
+        return datetime.datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _p90(values: list[float]) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, int(0.9 * (len(ordered) - 1)))
+    return ordered[index]
+
+
+def measure_from_ledger(
+    ledger: Path, *, open_tasks: int = 0, now: datetime.datetime | None = None
+) -> TeamMetrics:
+    """Derive SLO inputs from recorded review and merge events, not placeholders."""
+    records = _load_records(ledger)
+    claims: dict[str, datetime.datetime] = {}
+    opened: dict[str, datetime.datetime] = {}
+    merged: set[str] = set()
+    verdicts: dict[str, list[str]] = {}
+    durations: list[float] = []
+    for record in records:
+        action = str(record.get("action") or "")
+        target = str(record.get("target") or record.get("task") or "")
+        ts = _timestamp(record)
+        if ts is None:
+            continue
+        if action == "review.claim":
+            claims[target] = ts
+        elif action in ("review.pass", "review.fail"):
+            if target in claims:
+                durations.append((ts - claims[target]).total_seconds() / 60.0)
+            verdicts.setdefault(target, []).append(action)
+        elif action == "pr.open":
+            opened[target] = ts
+        elif action == "pr.merge":
+            merged.add(target)
+    current = now or datetime.datetime.now(datetime.UTC)
+    stalls = [
+        (current - ts).total_seconds() / 3600.0
+        for target, ts in opened.items()
+        if target not in merged
+    ]
+    rework_rate = (
+        sum(1 for actions in verdicts.values() if "review.fail" in actions) / len(verdicts)
+        if verdicts
+        else 0.0
+    )
+    return TeamMetrics(
+        review_p90_minutes=_p90(durations),
+        merge_stall_hours=max(stalls, default=0.0),
+        rework_rate=rework_rate,
+        open_tasks=open_tasks,
+    )
 
 
 def evaluate_slos(config: SLOConfig, metrics: TeamMetrics) -> list[SLOViolation]:

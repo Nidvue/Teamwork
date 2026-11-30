@@ -98,17 +98,27 @@ class ControlPlaneState:
         """Mark the control plane stopped so new work is no longer accepted."""
         self.stopped.set()
 
+    def record_request(self, path: str) -> None:
+        """Count a request with a bounded label set so /metrics is live."""
+        name = path.split("?", 1)[0]
+        label = (
+            name.lstrip("/") if name in ("/healthz", "/readyz", "/metrics", "/webhook") else "other"
+        )
+        self.sink.record_counter("teamwork_requests_total", 1.0, {"path": label})
+
     @contextmanager
     def track_request(self) -> Iterator[None]:
         """Count an in-flight request so shutdown can drain it within a bound."""
         with self._in_flight_lock:
             self._in_flight += 1
             self._idle.clear()
+            self.sink.record_gauge("teamwork_in_flight", float(self._in_flight))
         try:
             yield
         finally:
             with self._in_flight_lock:
                 self._in_flight -= 1
+                self.sink.record_gauge("teamwork_in_flight", float(self._in_flight))
                 if self._in_flight == 0:
                     self._idle.set()
 
@@ -173,6 +183,7 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     int(HTTPStatus.SERVICE_UNAVAILABLE), "application/json", b'{"error":"stopping"}'
                 )
                 return
+            state.record_request(str(getattr(self, "path", "")))
             with state.track_request():
                 if self.path == "/healthz":
                     self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
@@ -207,6 +218,7 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     int(HTTPStatus.SERVICE_UNAVAILABLE), "application/json", b'{"error":"stopping"}'
                 )
                 return
+            state.record_request(str(getattr(self, "path", "")))
             with state.track_request():
                 if self.path != "/webhook":
                     self._send(

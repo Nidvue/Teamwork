@@ -84,6 +84,14 @@ class _DummyTelemetry:
     ) -> None:
         return None
 
+    def observe_histogram(
+        self,
+        name: str,
+        value: float,
+        labels: Mapping[str, str] | None = None,
+    ) -> None:
+        return None
+
     def render_prometheus(self) -> str:
         return ""
 

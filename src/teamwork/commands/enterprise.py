@@ -27,6 +27,8 @@ _INT_SETTINGS = (
     ("TEAMWORK_WIKI_BUDGET_BYTES", "WIKI_BUDGET_BYTES"),
     ("TEAMWORK_WIKI_MAX_PAGES", "WIKI_MAX_PAGES"),
     ("TEAMWORK_MAX_DISPUTE_ROUNDS", "MAX_ROUNDS"),
+    ("TEAMWORK_SLO_REVIEW_P90_MINUTES", "TEAMWORK_SLO_REVIEW_P90_MINUTES"),
+    ("TEAMWORK_SLO_MERGE_STALL_HOURS", "TEAMWORK_SLO_MERGE_STALL_HOURS"),
 )
 
 _SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
@@ -40,6 +42,8 @@ _KNOWN_CONFIG_KEYS = frozenset(
         "TEAMWORK_CAPABILITY_KEY",
         "TEAMWORK_CAPABILITY_SECRET",
         "TEAMWORK_SKIP_GIT_CHECK",
+        "TEAMWORK_SLO_REWORK_RATE",
+        "TEAMWORK_LOG_LEVEL",
     ]
 )
 
@@ -133,6 +137,8 @@ def cmd_metrics(args: argparse.Namespace) -> int:
 
         document = json.loads(sink.render_otel_json())
         verdict = otlp.OTLPExporter(str(getattr(args, "endpoint", "") or "")).export(document)
+        if not verdict["ok"]:
+            sink.record_counter("teamwork_otlp_dropped_total", 1.0, {"team": root.name})
         print(f"ok={'true' if verdict['ok'] else 'false'}")
         print(f"status={verdict['status']}")
         print(f"reason={verdict['reason']}")
@@ -555,12 +561,7 @@ def cmd_slo(args: argparse.Namespace) -> int:
         for task in engine.parse_tasks(engine.task_file(root, role)):
             if task.get("status") != "done":
                 open_tasks += 1
-    metrics = slo.TeamMetrics(
-        review_p90_minutes=0.0,
-        merge_stall_hours=0.0,
-        rework_rate=0.0,
-        open_tasks=open_tasks,
-    )
+    metrics = slo.measure_from_ledger(engine.ledger_path(root), open_tasks=open_tasks)
     violations = slo.evaluate_slos(slo.SLOConfig(), metrics)
     if getattr(args, "as_json", False):
         payload = {

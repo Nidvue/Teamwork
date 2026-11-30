@@ -167,9 +167,10 @@ class Daemon:
         return "killed"
 
     def _serve(self, *, host: str, port: int) -> dict:
-        from . import controlplane
+        from . import controlplane, telemetry
 
-        state = controlplane.ControlPlaneState(repo=self.root, team_root=self.team_root)
+        sink = telemetry.TelemetryCollector(service_name=f"teamwork-{self.team_root.name.lower()}")
+        state = controlplane.ControlPlaneState(repo=self.root, team_root=self.team_root, sink=sink)
         server = controlplane.create_server(state, host=host, port=port)
         bound_port = int(server.server_address[1])
         self._write_pid(os.getpid())
