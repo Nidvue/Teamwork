@@ -1976,3 +1976,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @39abfad4 -> 1 file already formatted (exit 0); teamwork links @39abfad4 -> # issues: 0 (120 md files, 575 links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @39abfad4 -> 20 passed
 - findings history: 
 - branch / merge: architect/t-0007-m48-b1-normalize-the-frozen-section-24-c / f88b65d3
+
+## T-0008 · M48-B1 list the four B2 modules in Architecture.md section 2  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-4
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read the section 2 tree and the exact-name portability gate | test: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_portability.py @b82a8864 -> 36 passed | preflight: PF-0c34da60d85c @b82a88645a5c (10 checks, 0 failed)
+- author evidence: commit b82a8864
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @b82a8864 -> 36 passed; ruff format --check docs/Team/Architecture.md -> 1 file already formatted (exit 0); teamwork.py links -> # issues: 0
+- findings history: 
+- branch / merge: architect/t-0008-m48-b1-list-the-four-b2-modules-in-archi / pending
