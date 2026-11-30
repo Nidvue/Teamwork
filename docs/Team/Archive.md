@@ -1963,3 +1963,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_forgeconfig.py @d9b7f22d -> 21 passed in 0.03s; ruff check src/teamwork/forgeconfig.py tests/unit/test_forgeconfig.py @d9b7f22d -> All checks passed (rc=0); ruff format --check same two files @d9b7f22d -> 2 files already formatted (rc=0); mypy src/teamwork/forgeconfig.py @d9b7f22d -> Success: no issues found in 1 source file; check_comments.py on both files @d9b7f22d -> 0 explanatory commentary (rc=0); frozen Architecture.md 24.1 verified unchanged since b7fddb7f
 - findings history: 
 - branch / merge: developer-2/t-0058-m48-b2-1-config-driven-forgeadapter-sele / 8abb0612
+
+## T-0007 · M48-B1 normalize the frozen section 24 code blocks for ruff format  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-6
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read section 24 after formatting; every signature and invariant is unchanged | test: ruff format --check docs/Team/Architecture.md @39abfad41bb429173a6bcf494819a6b3738afc7e -> 1 file already formatted (exit 0); teamwork links -> 0 issues; pytest tests/unit/test_docs_contracts.py -> 20 passed | preflight: PF-4fb4d9bd5c0e @39abfad41bb4 (10 checks, 0 failed)
+- author evidence: commit 39abfad4
+- reviewer evidence: ruff format --check docs/Team/Architecture.md @39abfad4 -> 1 file already formatted (exit 0); teamwork links @39abfad4 -> # issues: 0 (120 md files, 575 links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @39abfad4 -> 20 passed
+- findings history: 
+- branch / merge: architect/t-0007-m48-b1-normalize-the-frozen-section-24-c / pending
