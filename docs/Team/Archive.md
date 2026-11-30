@@ -2040,4 +2040,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit cf60a601
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_backends.py @cf60a601 -> 8 passed; ruff check @cf60a601 -> All checks passed; ruff format --check @cf60a601 -> 2 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork @cf60a601 -> Success: no issues found in 68 source files; env -i python3 -S -c import probe @cf60a601 -> {"postgres": false, "redis": false}, psycopg/redis absent from sys.modules; check_comments.py @cf60a601 -> 0 explanatory comments; scope = 2 new files only
 - findings history: 
-- branch / merge: developer-4/t-0067-m49-b3-3-optional-postgres-and-redis-bac / pending
+- branch / merge: developer-4/t-0067-m49-b3-3-optional-postgres-and-redis-bac / 4cc4bc66
