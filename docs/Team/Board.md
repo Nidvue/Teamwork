@@ -223,6 +223,7 @@ under two roles is two tasks.
 | developer | T-0079 | packaging | done | P-0152 | 5ec57b9c |
 | developer | T-0080 | deploy | done | P-0154 | 118a9c18 |
 | developer | T-0081 | records | done | P-0157 | fd11b545 |
+| developer | T-0082 | records | done | P-0158 | e0942d2b |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
