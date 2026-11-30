@@ -2352,4 +2352,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e20598e0
 - reviewer evidence: pytest test_p20_image+test_p19_deploy+test_ci_contracts @e20598e0 -> 95 passed; digest pin verified from registry; publish limited to v* tags
 - findings history: 
-- branch / merge: releaseengineer/t-0005-p20-w1-full-multi-arch-image-and-control / pending
+- branch / merge: releaseengineer/t-0005-p20-w1-full-multi-arch-image-and-control / ae967d3c
