@@ -202,8 +202,8 @@ under two roles is two tasks.
 | developer | T-0065 | mcp | done | P-0129 | cbe71cfd |
 | developer | T-0066 | daemon | done | P-0132 | fd667175 |
 | developer | T-0067 | backends | done | P-0130 | 4cc4bc66 |
-| developer | T-0068 | - | todo | - | - |
-| developer | T-0069 | - | todo | - | - |
+| developer | T-0068 | mcp | done | P-0135 | 072d4179 |
+| developer | T-0069 | cli | done | P-0134 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -245,8 +245,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0068 · M49-B3-4 CLI for mcp and daemon | P0 | todo | - |
-| developer | T-0069 · M49-B3-5 parser family extraction | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
