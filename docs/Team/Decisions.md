@@ -3872,3 +3872,35 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: pytest tests/unit/test_p19_flex.py, test_m49_cli.py @HEAD -> 8 targeted passed; sha256 of teamwork --help ffee6935
 - falsified by: Any preexisting leaf help text or flag changes.
 - consequences: -
+
+## D-20261130-CEO-13 - R-16 history rewrite authorized but not executed in P-0021
+
+- date: 2026-11-30
+- kind: redline
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Not authorized|Authorized (chosen, execution deferred)
+- decision: The user explicitly authorized rewriting published history. Execution is deferred to a separate controlled cut because P-0021 scope is locally completable work only, and a rewrite cannot undo the already disclosed forge object.
+- why: A force-push rewrites shared history and is irreversible; the risk record states the object is already served by SHA, so rewriting prevents carrying the identity forward but does not un-disclose it.
+- evidence: ask answer Q-0025 choice 2 (user via question tool); Risks.md:25 R-16; git remote -v shows origin github.com/Nidvue/Teamwork
+- falsified by: A force-push or history rewrite is executed in P-0021.
+- consequences: R-16 stays open with a recorded authorization; a future cut must reconcile collaborators before pushing.
+
+## D-20261130-CEO-14 - R-26 engine split deferred to a separate milestone
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Split now|Defer (chosen)
+- decision: Do not split the 19k-line engine.py in P-0021; record it as the single remaining structural follow-up with a separate milestone.
+- why: The owner chose to close locally completable leftovers this round; a family-by-family split needs multiple PRs and a dedicated contract review.
+- evidence: ask answer Q-0024 choice 1; wc -l src/teamwork/engine.py -> 19072
+- falsified by: engine.py loses lines in P-0021.
+- consequences: R-26 remains open with a clear next step.
