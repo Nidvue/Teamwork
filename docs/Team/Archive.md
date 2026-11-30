@@ -1715,4 +1715,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d6e20213
 - reviewer evidence: Manifest @d6e20213: dirty False, head 6af72532 (pushed CI-green SHA), records 2324, chain verified; links 0; loop STOP; audit 0. Correction of 2301->2324 disclosed in self-check.
 - findings history: 
-- branch / merge: ceo/t-0042-ci-fix-close-export-and-land-the-audit-m / pending
+- branch / merge: ceo/t-0042-ci-fix-close-export-and-land-the-audit-m / f2afd391
