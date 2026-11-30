@@ -88,6 +88,7 @@ under two roles is two tasks.
 | architect | T-0005 | architecture | done | P-0111 | ea770a6a |
 | architect | T-0006 | architecture | done | P-0119 | b7fddb7f |
 | architect | T-0007 | architecture | done | P-0124 | f88b65d3 |
+| architect | T-0008 | architecture | done | P-0127 | c41aec87 |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -193,8 +194,8 @@ under two roles is two tasks.
 | developer | T-0059 | cost-guard | done | P-0120 | 73bb9d41 |
 | developer | T-0060 | config | done | P-0122 | f34dd123 |
 | developer | T-0061 | ledger | done | P-0121 | fdba3e67 |
-| developer | T-0062 | - | doing | - | - |
-| developer | T-0063 | privacy | doing | - | - |
+| developer | T-0062 | sandbox | review | P-0126 | - |
+| developer | T-0063 | privacy | review | P-0125 | - |
 | developer | T-0064 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -237,8 +238,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring | P1 | doing | - |
-| developer | T-0063 · M48-B2-6 incremental privacy watermark | P1 | doing | - |
+| developer | T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring | P1 | review | - |
+| developer | T-0063 · M48-B2-6 incremental privacy watermark | P1 | review | - |
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
