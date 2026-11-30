@@ -1326,3 +1326,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat HEAD @bd117bb1 -> 1 file tests/integration/test_status_contract.py (+9/-1). Diff only rewrites 'wanted' selection (staffed={row[instance] for row in payload[instances]}; next lane in staffed else pytest.skip when none); every count/exit-code/empty-lane assertion byte-identical to base 2f5d96cc; no product code touched, no test deleted. PYTHONPATH=src TEAMWORK_STAR_ONCE=0 pytest -q tests/integration/test_status_contract.py -n auto --dist worksteal -rs -> 8 passed. ruff format --check . -> 429 files already formatted, exit 0. ruff check . -> All checks passed, exit 0. python3 scripts/teamwork.py links -> # issues: 0. Defect reproduced on this tree via base logic: lanes[0]=Developer-2 is not in instances (counts lanes_ended=121); 'status --json --agent Developer-2' -> rc=2, stderr 'no instance named Developer-2', empty stdout => base test fails at returncode/json.loads; fixed picks Developer -> rc=0 with valid JSON.
 - findings history: 
 - branch / merge: tester/t-0011-make-status-filter-test-robust-to-retire / bb81c78d
+
+## T-0028 · M41: rebalance oversized Windows CI unit shards  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: ci
+- self-check: [pass] Split oversized Windows unit shards into 8 balanced disjoint shards (<=431 tests each) and updated matrix mutant anchor in test_ci_contracts.py | test: pytest -q tests/unit/test_ci_contracts.py @ddf20d52 -> 84 passed; ruff check/format/check_comments -> clean | preflight: PF-a90ae66e25f3 @ddf20d525ada (10 checks, 0 failed)
+- author evidence: commit ddf20d52
+- reviewer evidence: independent Reviewer run in WT28: pytest -v tests/unit/test_ci_contracts.py -k 'shard or matrix' @ddf20d52 -> all passed; 8 balanced Windows unit shards verified
+- findings history: 
+- branch / merge: developer/t-0028-m41-rebalance-oversized-windows-ci-unit / pending
