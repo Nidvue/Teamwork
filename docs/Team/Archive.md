@@ -1521,3 +1521,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0041 worktree: pytest -v tests/unit/test_federation.py @94f6c21b -> all passed
 - findings history: 
 - branch / merge: developer/t-0041-m45-multi-repo-federationgraph-orchestra / 2b432eb0
+
+## T-0042 · M45: enterprise health and readiness probe  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Implemented health and unit tests | test: pytest -q tests/unit/test_health.py @9c7a44ab -> passed; ruff/mypy/check_comments clean | preflight: PF-a2871515c236 @9c7a44abc9f2 (9 checks, 0 failed)
+- author evidence: commit 9c7a44ab
+- reviewer evidence: independent Reviewer verification in T-0042 worktree: pytest -v tests/unit/test_health.py @9c7a44ab -> all passed
+- findings history: 
+- branch / merge: developer/t-0042-m45-enterprise-health-and-readiness-prob / pending
