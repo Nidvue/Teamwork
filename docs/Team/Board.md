@@ -156,7 +156,7 @@ under two roles is two tasks.
 | developer | T-0034 | provenance | done | P-0081 | 7ca0a57d |
 | developer | T-0035 | observability | done | P-0082 | 715ac68c |
 | developer | T-0036 | observability | done | P-0084 | 19631e69 |
-| developer | T-0037 | architecture | review | P-0085 | - |
+| developer | T-0037 | architecture | done | P-0085 | 3374e724 |
 | developer | T-0038 | architecture | review | P-0086 | - |
 | developer | T-0039 | provenance | review | P-0087 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
@@ -197,7 +197,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0037 · M43: SandboxLauncher adapter with credential scrubbing | P0 | review | - |
 | developer | T-0038 · M43: unified GitHub/GitLab ForgeAdapter | P0 | review | - |
 | developer | T-0039 · M43: asymmetric OpenSSH provenance signing in events.py | P0 | review | - |
 
