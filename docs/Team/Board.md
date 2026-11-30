@@ -195,8 +195,8 @@ under two roles is two tasks.
 | developer | T-0060 | config | done | P-0122 | f34dd123 |
 | developer | T-0061 | ledger | done | P-0121 | fdba3e67 |
 | developer | T-0062 | sandbox | done | P-0126 | e5e816af |
-| developer | T-0063 | privacy | review | P-0125 | - |
-| developer | T-0064 | - | todo | - | - |
+| developer | T-0063 | privacy | done | P-0125 | d4106534 |
+| developer | T-0064 | - | doing | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -238,8 +238,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0063 · M48-B2-6 incremental privacy watermark | P1 | review | - |
-| developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | todo | - |
+| developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
