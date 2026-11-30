@@ -176,7 +176,7 @@ under two roles is two tasks.
 | developer | T-0046 | storage | done | P-0094 | 450d5ede |
 | developer | T-0047 | observability | done | P-0095 | 19351498 |
 | developer | T-0048 | privacy | done | P-0097 | a6826a30 |
-| developer | T-0049 | serve | review | P-0106 | - |
+| developer | T-0049 | serve | done | P-0106 | 02281156 |
 | developer | T-0050 | storage | done | P-0109 | e0024646 |
 | developer | T-0051 | sarif | done | P-0110 | 815f5e74 |
 | developer | T-0052 | capabilities | done | P-0107 | 50c3f1d9 |
@@ -206,7 +206,7 @@ under two roles is two tasks.
 | tester | T-0011 | status | done | P-0074 | bb81c78d |
 | tester | T-0012 | - | done | P-0098 | 10d7f514 |
 | tester | T-0013 | records | done | P-0103 | f060c658 |
-| tester | T-0014 | imports | doing | - | - |
+| tester | T-0014 | imports | review | P-0112 | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -224,10 +224,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0049 · M47-B1-1 wire and harden the local control plane serve entry point | P0 | review | - |
 | developer | T-0054 · M47-B1-6 wire the new enterprise CLI commands | P0 | doing | - |
 | developer | T-0055 · M47-B1-7 enterprise operator runbook and config reference | P1 | doing | - |
-| tester | T-0014 · M47-B1-8 structural guards and doc drift | P1 | doing | - |
+| tester | T-0014 · M47-B1-8 structural guards and doc drift | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
