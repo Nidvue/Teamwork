@@ -1481,4 +1481,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d4e5e2fc
 - reviewer evidence: independent Reviewer verification in T-0038 worktree: pytest -v tests/unit/test_forge.py @d4e5e2fc -> all passed
 - findings history: 
-- branch / merge: developer/t-0038-m43-unified-github-gitlab-forgeadapter / pending
+- branch / merge: developer/t-0038-m43-unified-github-gitlab-forgeadapter / 1e676a19
