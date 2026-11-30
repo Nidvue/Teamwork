@@ -2275,3 +2275,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest p19_resilience+controlplane+health+events+m50_operability @29dc792b -> 28 passed; make ci-fast code gates green; fail-closed privacy test updated to raise
 - findings history: 
 - branch / merge: developer/t-0075-p19-w2-resilience-control-plane-hardenin / 42fd822a
+
+## T-0076 · P19-W3 observability: wired structured logs, live metrics, real SLO metrics, OTLP retry  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: observability
+- self-check: [pass] Re-read the frozen contracts in Architecture.md and the four modules. emit keeps existing callers unchanged; the histogram is additive; the daemon now injects one shared sink and labels are bounded to five values; SLO inputs come from ledger review/merge events instead of zeros; OTLP retries are bounded and failures increment a dropped counter. | test: pytest tests/unit/test_p19_obs.py tests/unit/test_telemetry.py tests/unit/test_slo.py tests/unit/test_otlp.py tests/unit/test_logging.py tests/unit/test_controlplane.py @HEAD -> 41 passed | preflight: PF-3bef96c054c9 @7089454a17d4 (8 checks, 0 failed)
+- author evidence: commit 7089454a
+- reviewer evidence: pytest p19_obs+telemetry+slo+otlp+logging+controlplane @7089454a -> 41 passed; no CLI flag removed; SLO metrics derived from ledger events
+- findings history: 
+- branch / merge: developer/t-0076-p19-w3-observability-wired-structured-lo / pending
