@@ -1728,4 +1728,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ff4ff2c8
 - reviewer evidence: links @ff4ff2c8 (worktree) -> issues 0; .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @ff4ff2c8 -> 20 passed; git show ff4ff2c8 -- docs/Team/Architecture.md -> section 23 has all five frozen contracts (database backup/restore/verify/migrate; sarif Finding/parse_sarif/map_level/route_findings; capabilities ROLE_SCOPES/issue_token/verify_token; otlp OTLPExporter; 7 CLI forms) and the no-existing-flag/output/schema-change clause; wc -l engine.py @fd9e807f -> 18882 (10,566 removed)
 - findings history: 
-- branch / merge: architect/t-0004-m47-b0-freeze-enterprise-interfaces-in-a / pending
+- branch / merge: architect/t-0004-m47-b0-freeze-enterprise-interfaces-in-a / f3c6b8aa
