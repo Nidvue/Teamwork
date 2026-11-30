@@ -3728,3 +3728,35 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: teamwork.py ask list -> Q-0016 answered choice 5, Q-0017 answered choice 2; teamwork.py ask gate -> no blocking question is open
 - falsified by: An implemented change alters a CLI command name/flag/output contract or a record schema, weakens a gate, or crosses a standing boundary.
 - consequences: -
+
+## D-20261130-CEO-4 - M47 history privacy findings are unpushed local commit...
+
+- date: 2026-11-30
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: M47 history privacy findings are unpushed local commit messages containing an absolute interpreter path; no push, tag or history rewrite is authorized in this task, so they stay as a documented limitation and are removed by the project standard publish squash (D-20261130-CEO) before any publish.
+- why: the tree privacy gate is clean at 0d3ed29d (0 findings) and the fixture defect was fixed on T-0056 with a fail-to-pass repro; only immutable local commit bodies written by M47 lanes remain, and rewriting them would invalidate the SHAs cited in Archive.md and Decisions.md.
+- evidence: privacy_scan --root . --tree --allow .github/privacy-allow.txt -> PASS 0 findings; privacy_scan --root . --tree --history --allow ... -> 5 findings, 3 of them commit messages ea770a6a/088889f1/50c3f1d9; git status -sb -> main...origin/main [ahead 34]
+- falsified by: A publish, tag or push is authorized for this revision without first cleaning those commit messages; or a tree-level privacy finding appears.
+- consequences: -
+
+## D-20261130-CEO-5 - M-0005: the 103-name engine.__all__ re-export gap is...
+
+- date: 2026-11-30
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: M-0005: the 103-name engine.__all__ re-export gap is accepted as a documented B2/B3 structural follow-up, not an M47 blocker. The new guard pins the exact gap and fails on any new missing export or stale name.
+- why: closing the gap needs the lower core/ helper layer and a one-family-at-a-time migration under ADR D-20261102-Architect-ADR; that is a higher-risk refactor than the M47 wiring batch and the guard already prevents regression.
+- evidence: pytest -q tests/unit/test_import_direction.py tests/unit/test_all_exports.py @da5cda38 -> 17 passed; Reviewer-2 probe: synthetic new export and gap-close both fail the guard
+- falsified by: A new missing command-family export appears in engine.__all__ without being covered by the pinned set, or a lane attempts the core/ migration without a frozen interface.
+- consequences: -
