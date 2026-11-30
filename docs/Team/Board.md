@@ -206,7 +206,7 @@ under two roles is two tasks.
 | tester | T-0011 | status | done | P-0074 | bb81c78d |
 | tester | T-0012 | - | done | P-0098 | 10d7f514 |
 | tester | T-0013 | records | done | P-0103 | f060c658 |
-| tester | T-0014 | imports | review | P-0112 | - |
+| tester | T-0014 | imports | done | P-0112 | da5cda38 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -226,7 +226,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | developer | T-0054 · M47-B1-6 wire the new enterprise CLI commands | P0 | doing | - |
 | developer | T-0055 · M47-B1-7 enterprise operator runbook and config reference | P1 | doing | - |
-| tester | T-0014 · M47-B1-8 structural guards and doc drift | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
