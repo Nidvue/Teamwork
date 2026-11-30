@@ -128,6 +128,7 @@ under two roles is two tasks.
 | ceo | T-0040 | audit | done | P-0101 | bddbfe61 |
 | ceo | T-0041 | records | done | P-0102 | 0e06b6a2 |
 | ceo | T-0042 | audit | done | P-0104 | f2afd391 |
+| designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -184,6 +185,7 @@ under two roles is two tasks.
 | developer | T-0054 | enterprise | done | P-0115 | c6d03503 |
 | developer | T-0055 | enterprise | done | P-0113 | 35d59123 |
 | developer | T-0056 | capabilities | done | P-0114 | cf3a937f |
+| developer | T-0057 | hygiene | review | P-0116 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -225,6 +227,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0057 · M47-B1-11 allowlist the committed .env.example root entry | P0 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
