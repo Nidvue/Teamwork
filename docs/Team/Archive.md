@@ -1274,3 +1274,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 150a6b26 @150a6b26 -> only docs/Team/AuditManifest.json + .md; git show 150a6b26:AuditManifest.json -> records=1839 git.head=b3d60e2998e10281b97d7daa676d8619c8d33794 dirty=false; git merge-base --is-ancestor b3d60e29 150a6b26 -> ANCESTOR_OK; ledger_read+#1839 digest -> 9e35b415a86e45091f31aba16c7a4ddf8ba4ccf6a5fca70d536cda69bd109d16 = manifest ledger.head; teamwork.py ledger verify -> 1844 records, chain intact; teamwork.py links -> issues 0; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 findings; .venv/bin/python -m pytest tests/integration/test_docs_pipeline_flow.py tests/acceptance/test_operator_contracts.py -q -> 15 passed; review --queue -> only ceo T-0034 / P-0070
 - findings history: 
 - branch / merge: ceo/t-0034-m39-close-export-and-land-the-audit-mani / f512aeae
+
+## T-0035 · M40 intake: dispute-family extraction brief  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: m40
+- self-check: [pass] The brief moves only the dispute family against the frozen section 22 pattern. | test: criteria list | grep -c AC-M40- -> 4; task check -> 0 problems; links -> 0 issues | preflight: PF-bf865a32e41d @1fe2137e737a (9 checks, 0 failed)
+- author evidence: commit 1fe2137e
+- reviewer evidence: git show --stat 1fe2137e -> 1 file changed (docs/Team/Project.md, 24 insertions); packet matches one prose file; brief adds only M40 dispute-family extraction section, objective 'dispute command family ... byte-identical CLI behaviour', non-goals 'no tribunal-rule change' and constraints 'three-round cap unchanged' -> excludes tribunal-rule changes, consistent with Architecture §22 frozen one-family-per-PR re-export pattern; criteria list | grep AC-M40 -> 4 records (AC-M40-1..4 @base local state); task check -> 0 problems (worktree 0 queue(s), base 7 queues); links @1fe2137e worktree -> 0 issues
+- findings history: 
+- branch / merge: ceo/t-0035-m40-intake-dispute-family-extraction-bri / pending
