@@ -39,6 +39,9 @@ ARCHIVE_DIR = ARCHIVE.parent / "Archive"
 SHARD_NAME = re.compile(r"\d{4}-\d{2}-\d+\.md")
 
 MERGE_FIELD = re.compile(r"^- branch / merge: (\S+) / (\S+)$", re.MULTILINE)
+EVIDENCE_FIELD = re.compile(r"^- (?:self-check|author evidence|reviewer evidence):")
+NOT_A_VALID_OBJECT = re.compile(r"git cat-file -e ([0-9a-fA-F]+) -> not a valid object")
+NOT_A_VALID_COMMIT = re.compile(r"([0-9a-fA-F]+)\^\{commit\} -> fatal: Not a valid object name")
 
 PENDING = {"pending", "-"}
 
@@ -62,6 +65,23 @@ def filled_fields() -> list[tuple[str, str]]:
             (branch, rev) for branch, rev in MERGE_FIELD.findall(text) if rev not in PENDING
         )
     return fields
+
+
+def claimed_missing_objects() -> list[tuple[str, str]]:
+    """(file, sha) for each 'not a valid object' claim in archive evidence prose.
+
+    Findings-history lines quote false claims to explain them, so only the
+    evidence fields - where an agent records an observed result - are scanned.
+    """
+    claims: list[tuple[str, str]] = []
+    for path in (ARCHIVE, *shard_files()):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not EVIDENCE_FIELD.match(line):
+                continue
+            for pattern in (NOT_A_VALID_OBJECT, NOT_A_VALID_COMMIT):
+                for sha in pattern.findall(line):
+                    claims.append((path.name, sha))
+    return claims
 
 
 def git(*argv: str, root: Path = REPO_ROOT) -> subprocess.CompletedProcess:
@@ -126,6 +146,18 @@ def test_every_archive_merge_revision_is_on_main() -> None:
     assert unreachable == [], (
         "the archive records these branches as merged, but their revision is not "
         f"an ancestor of {base}: {unreachable}"
+    )
+
+
+def test_archived_missing_object_claims_name_unresolvable_shas() -> None:
+    """A claim that git called a sha invalid must name a sha git cannot resolve."""
+    if shallow():
+        pytest.skip("shallow clone: object resolution is truncated, not missing")
+    claims = claimed_missing_objects()
+    assert claims, "no archived 'not a valid object' claims found; this guard is vacuous"
+    resolvable = [f"{path}:{sha}" for path, sha in claims if resolves(sha)]
+    assert resolvable == [], (
+        f"the archive calls these shas invalid objects, but git resolves them: {resolvable}"
     )
 
 
