@@ -3936,3 +3936,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: docs/Team/Risks.md:44-75; git ls-remote origin; git log --all --remotes shows only role and allowlisted mailboxes
 - falsified by: A published ref is found that carries the operator identity.
 - consequences: R-16 becomes accepted disclosure with a clean published history and a local-only red that cannot be removed.
+
+## D-20261130-CEO-17 - P-0023 local-only history rewrite by replace refs
+
+- date: 2026-11-30
+- kind: redline
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Full rebase rewrite|Local replace refs (chosen)
+- decision: Use git replace on the four measured commits to scrub home paths locally. No SHA changes, no force-push, no remote operation.
+- why: The user explicitly asked for a local-only rewrite; replace refs achieve the scrub without invalidating recorded @rev evidence or touching published history.
+- evidence: temporary clone test: history findings 25 -> 21 with SHAs unchanged; git log shows scrubbed message
+- falsified by: Any recorded @rev SHA becomes unreachable or a remote operation occurs.
+- consequences: Local history reads cleanly for the four messages; replace refs are not pushed.
