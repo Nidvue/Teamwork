@@ -2496,3 +2496,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest test_skill_contracts @HEAD -> 111 passed; all concepts retained
 - findings history: 
 - branch / merge: tester/t-0018-p26-w1-convert-another-batch-of-wording / 3a4d0e2b
+
+## T-0086 · P27-W0 finish R-26 by moving all remaining command handlers  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] Re-read the full extraction. Relative module imports were rewritten for the commands package, the re-exported import surface was preserved with scoped noqa, and the fallback pid_alive import uses a local alias so neither ruff nor mypy sees a duplicate. Parser and gates remain in engine; CLI is byte-identical. | test: make ci-fast @HEAD -> code gates green; pytest CLI/export tests -> 130 passed | preflight: PF-af4eaf595c33 @e6b2fc3b38db (9 checks, 0 failed)
+- author evidence: commit e6b2fc3b
+- reviewer evidence: make ci-fast @e6b2fc3b -> 0 problems; CLI/export tests 130 passed; engine reduced to 15421 lines
+- findings history: 
+- branch / merge: developer/t-0086-p27-w0-finish-r-26-by-moving-all-remaini / pending
