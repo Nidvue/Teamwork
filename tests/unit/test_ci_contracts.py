@@ -56,6 +56,7 @@ EXPECTED_JOBS = (
     "release-consistency",
     "docs",
     "docs-contract",
+    "container",
 )
 
 TIMEOUT_MINUTES = {
@@ -69,6 +70,7 @@ TIMEOUT_MINUTES = {
     "release-consistency": 10,
     "docs": 10,
     "docs-contract": 10,
+    "container": 20,
 }
 
 DOCS_READING_TESTS = (

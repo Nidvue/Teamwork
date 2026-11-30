@@ -6,12 +6,19 @@ import hashlib
 import hmac
 import json
 import os
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 from . import events, health, telemetry
+
+SHUTDOWN_TIMEOUT = 5.0
+SERVE_POLL_INTERVAL = 0.1
 
 
 class ControlPlaneState:
@@ -32,6 +39,58 @@ class ControlPlaneState:
         self.sink = sink if sink is not None else telemetry.TelemetryCollector()
         self.bus = bus if bus is not None else events.EventBus()
         self.signing_key = signing_key
+        self.stopped = threading.Event()
+        self._in_flight = 0
+        self._in_flight_lock = threading.Lock()
+        self._idle = threading.Event()
+        self._idle.set()
+
+    def request_stop(self) -> None:
+        """Mark the control plane stopped so new work is no longer accepted."""
+        self.stopped.set()
+
+    @contextmanager
+    def track_request(self) -> Iterator[None]:
+        """Count an in-flight request so shutdown can drain it within a bound."""
+        with self._in_flight_lock:
+            self._in_flight += 1
+            self._idle.clear()
+        try:
+            yield
+        finally:
+            with self._in_flight_lock:
+                self._in_flight -= 1
+                if self._in_flight == 0:
+                    self._idle.set()
+
+    def drain(self, timeout: float = SHUTDOWN_TIMEOUT) -> bool:
+        """Wait for in-flight requests; return False when the bound expires."""
+        deadline = time.monotonic() + max(0.0, timeout)
+        while True:
+            with self._in_flight_lock:
+                if self._in_flight == 0:
+                    return True
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            self._idle.wait(remaining)
+
+
+def begin_shutdown(server: ThreadingHTTPServer, state: ControlPlaneState) -> None:
+    """Ask serve_forever to stop from a helper thread, safe inside a signal handler."""
+    state.request_stop()
+    threading.Thread(target=server.shutdown, daemon=True).start()
+
+
+def finish_shutdown(
+    server: ThreadingHTTPServer,
+    state: ControlPlaneState,
+    timeout: float = SHUTDOWN_TIMEOUT,
+) -> bool:
+    """Drain in-flight requests within the bound, then close the listener."""
+    drained = state.drain(timeout)
+    server.server_close()
+    return drained
 
 
 def verify_webhook_signature(body: bytes, header_sig: str, secret: bytes) -> bool:
@@ -60,66 +119,80 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(body)
 
         def do_GET(self) -> None:
-            if self.path == "/healthz":
-                self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
-                return
-            if self.path == "/readyz":
-                report = health.run_health_check(
-                    repo=state.repo,
-                    team_root=state.team_root,
-                    db_path=state.db_path,
-                    skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
+            if state.stopped.is_set():
+                self._send(
+                    int(HTTPStatus.SERVICE_UNAVAILABLE), "application/json", b'{"error":"stopping"}'
                 )
-                ready = report.status == health.STATUS_OK
-                code = HTTPStatus.OK if ready else HTTPStatus.SERVICE_UNAVAILABLE
-                payload = json.dumps({"ready": ready, "status": report.status}).encode("utf-8")
-                self._send(int(code), "application/json", payload)
                 return
-            if self.path == "/metrics":
-                body = state.sink.render_prometheus().encode("utf-8")
-                self._send(int(HTTPStatus.OK), "text/plain; version=0.0.4", body)
-                return
-            self._send(int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}')
+            with state.track_request():
+                if self.path == "/healthz":
+                    self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
+                    return
+                if self.path == "/readyz":
+                    report = health.run_health_check(
+                        repo=state.repo,
+                        team_root=state.team_root,
+                        db_path=state.db_path,
+                        skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
+                    )
+                    ready = report.status == health.STATUS_OK
+                    code = HTTPStatus.OK if ready else HTTPStatus.SERVICE_UNAVAILABLE
+                    payload = json.dumps({"ready": ready, "status": report.status}).encode("utf-8")
+                    self._send(int(code), "application/json", payload)
+                    return
+                if self.path == "/metrics":
+                    body = state.sink.render_prometheus().encode("utf-8")
+                    self._send(int(HTTPStatus.OK), "text/plain; version=0.0.4", body)
+                    return
+                self._send(int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}')
 
         def do_POST(self) -> None:
-            if self.path != "/webhook":
-                self._send(int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}')
-                return
-            length = int(self.headers.get("Content-Length") or "0")
-            raw = self.rfile.read(length)
-            signing_key = state.signing_key
-            if not signing_key:
+            if state.stopped.is_set():
                 self._send(
-                    int(HTTPStatus.UNAUTHORIZED),
-                    "application/json",
-                    b'{"error":"missing_signing_key"}',
+                    int(HTTPStatus.SERVICE_UNAVAILABLE), "application/json", b'{"error":"stopping"}'
                 )
                 return
-            sig = self.headers.get("X-Teamwork-Signature") or ""
-            if not verify_webhook_signature(raw, sig, signing_key):
-                self._send(
-                    int(HTTPStatus.UNAUTHORIZED),
-                    "application/json",
-                    b'{"error":"invalid_signature"}',
+            with state.track_request():
+                if self.path != "/webhook":
+                    self._send(
+                        int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}'
+                    )
+                    return
+                length = int(self.headers.get("Content-Length") or "0")
+                raw = self.rfile.read(length)
+                signing_key = state.signing_key
+                if not signing_key:
+                    self._send(
+                        int(HTTPStatus.UNAUTHORIZED),
+                        "application/json",
+                        b'{"error":"missing_signing_key"}',
+                    )
+                    return
+                sig = self.headers.get("X-Teamwork-Signature") or ""
+                if not verify_webhook_signature(raw, sig, signing_key):
+                    self._send(
+                        int(HTTPStatus.UNAUTHORIZED),
+                        "application/json",
+                        b'{"error":"invalid_signature"}',
+                    )
+                    return
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except ValueError:
+                    self._send(
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json",
+                        b'{"error":"invalid_json"}',
+                    )
+                    return
+                event_type = str(data.get("event_type") or "webhook.received")
+                payload = data.get("payload") if isinstance(data.get("payload"), dict) else data
+                emitted = state.bus.emit(event_type, payload)
+                state.sink.record_counter("teamwork_webhooks_total", 1.0, {"event": event_type})
+                resp = json.dumps({"accepted": True, "event_type": emitted["event_type"]}).encode(
+                    "utf-8"
                 )
-                return
-            try:
-                data = json.loads(raw.decode("utf-8"))
-            except ValueError:
-                self._send(
-                    int(HTTPStatus.BAD_REQUEST),
-                    "application/json",
-                    b'{"error":"invalid_json"}',
-                )
-                return
-            event_type = str(data.get("event_type") or "webhook.received")
-            payload = data.get("payload") if isinstance(data.get("payload"), dict) else data
-            emitted = state.bus.emit(event_type, payload)
-            state.sink.record_counter("teamwork_webhooks_total", 1.0, {"event": event_type})
-            resp = json.dumps({"accepted": True, "event_type": emitted["event_type"]}).encode(
-                "utf-8"
-            )
-            self._send(int(HTTPStatus.ACCEPTED), "application/json", resp)
+                self._send(int(HTTPStatus.ACCEPTED), "application/json", resp)
 
     return ControlPlaneHandler
 

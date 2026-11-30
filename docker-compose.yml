@@ -7,9 +7,27 @@ services:
     environment:
       - TEAMWORK_WEBHOOK_KEY
       - TEAMWORK_SKIP_GIT_CHECK=1
+    volumes:
+      - teamwork-pi:/srv/teamwork/.pi
+      - ${TEAMWORK_PROJECT_REPO:-.}:/srv/teamwork/project:ro
     healthcheck:
       test: ["CMD", "teamwork", "health", "--skip-git-check"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /var/tmp:rw,noexec,nosuid,size=64m
+      - /home/tw:rw,nosuid,size=64m
+
+volumes:
+  teamwork-pi:

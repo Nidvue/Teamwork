@@ -1,0 +1,28 @@
+# P19-W1: registry publishing is added as code only. The job is inert until the
+# CEO records an explicit authorization for an external, irreversible publish.
+# No push, tag or schedule trigger exists, and the guard is `if: false`.
+name: ghcr (inert until authorized)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          lfs: true
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build image
+        run: docker build --tag "ghcr.io/${{ github.repository }}:${{ github.sha }}" .
+      - name: Push image (requires recorded CEO authorization)
+        run: docker push "ghcr.io/${{ github.repository }}:${{ github.sha }}"

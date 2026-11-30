@@ -8,6 +8,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -176,7 +177,7 @@ def test_foreground_serves_in_process_and_clears_pid(
 ) -> None:
     state: dict[str, int] = {"served": 0, "closed": 0}
 
-    def serve_forever() -> None:
+    def serve_forever(poll_interval: float = 0.5) -> None:
         state["served"] += 1
         raise KeyboardInterrupt
 
@@ -188,9 +189,24 @@ def test_foreground_serves_in_process_and_clears_pid(
         serve_forever=serve_forever,
         server_close=server_close,
     )
+
+    class FakeState(SimpleNamespace):
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            self.stopped = threading.Event()
+
+        def request_stop(self) -> None:
+            self.stopped.set()
+
+        def drain(self, timeout: float = 5.0) -> bool:
+            return True
+
     fake_controlplane = SimpleNamespace(
-        ControlPlaneState=lambda **kwargs: SimpleNamespace(**kwargs),
+        ControlPlaneState=FakeState,
         create_server=lambda state_arg, host, port: server,
+        begin_shutdown=lambda server_arg, state: state.request_stop(),
+        finish_shutdown=lambda server_arg, state, timeout=5.0: server_close(),
+        SERVE_POLL_INTERVAL=0.1,
     )
     monkeypatch.setattr(teamwork, "controlplane", fake_controlplane, raising=False)
     monkeypatch.setitem(sys.modules, "teamwork.controlplane", fake_controlplane)

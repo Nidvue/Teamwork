@@ -43,7 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MAKEFILE = "Makefile"
 CI_PATH = ".github/workflows/ci.yml"
 
-NON_GATE_JOBS = {"scope"}
+NON_GATE_JOBS = {"scope", "container"}
 
 SHELL_WORDS = {
     "set",

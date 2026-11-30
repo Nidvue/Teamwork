@@ -173,13 +173,19 @@ class Daemon:
         server = controlplane.create_server(state, host=host, port=port)
         bound_port = int(server.server_address[1])
         self._write_pid(os.getpid())
+
+        def on_sigterm(_signum: int, _frame: Any) -> None:
+            controlplane.begin_shutdown(server, state)
+
+        previous = signal.signal(signal.SIGTERM, on_sigterm)
         try:
-            server.serve_forever()
+            server.serve_forever(poll_interval=controlplane.SERVE_POLL_INTERVAL)
         except KeyboardInterrupt:
-            pass
+            state.request_stop()
         finally:
-            server.server_close()
+            controlplane.finish_shutdown(server, state)
             self._clear_pid()
+            signal.signal(signal.SIGTERM, previous)
         return {"ok": True, "pid": os.getpid(), "host": host, "port": bound_port}
 
     def start(

@@ -8,3 +8,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 *.pyc
+.env
+.env.*
+*.pem
+*.key
+*.p12
+Runtime/
+*.db
+*.sqlite*

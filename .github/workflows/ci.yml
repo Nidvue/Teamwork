@@ -8,8 +8,9 @@
 #
 # Jobs: scope, lint, typecheck (blocking), test (5-cell OS/Python matrix, the
 # Windows cell split into nine path shards), build, privacy, committer guard,
-# release-consistency, docs, docs-contract. Every job must be green on the pushed
-# revision.
+# release-consistency, docs, docs-contract, container (image build, hadolint,
+# Trivy HIGH/CRITICAL scan, compose smoke with /healthz and /readyz). Every job
+# must be green on the pushed revision.
 #
 # The matrix is sized to the portability question instead of running the whole
 # suite five times (T-0105). The question is "does the suite work on the Python
@@ -659,3 +660,48 @@ jobs:
             tests/unit/test_provider_caps.py \
             tests/unit/test_docs_contracts.py \
             tests/unit/test_skill_contracts.py
+
+  container:
+    name: container (build, lint, scan, compose smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: scope
+    if: github.event_name != 'push' || needs.scope.outputs.code == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          lfs: true
+      - name: Build image
+        run: docker build --tag teamwork-agents:ci .
+      - name: Lint Dockerfile
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
+      - name: Scan image for HIGH and CRITICAL findings
+        run: |
+          docker run --rm \
+            --volume /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image \
+            --exit-code 1 --severity HIGH,CRITICAL --no-progress \
+            teamwork-agents:ci
+      - name: Bring compose up
+        run: docker compose up --detach --build
+      - name: Probe /healthz and /readyz
+        run: |
+          for endpoint in healthz readyz; do
+            code=000
+            for attempt in $(seq 1 30); do
+              code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+                "http://127.0.0.1:8765/${endpoint}" || true)
+              if [ "${code}" = "200" ]; then
+                break
+              fi
+              sleep 2
+            done
+            if [ "${code}" != "200" ]; then
+              echo "::error::/${endpoint} did not return 200"
+              exit 1
+            fi
+          done
+      - name: Tear compose down
+        if: always()
+        run: docker compose down --volumes
