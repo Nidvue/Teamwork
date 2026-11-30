@@ -3760,3 +3760,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: pytest -q tests/unit/test_import_direction.py tests/unit/test_all_exports.py @da5cda38 -> 17 passed; Reviewer-2 probe: synthetic new export and gap-close both fail the guard
 - falsified by: A new missing command-family export appears in engine.__all__ without being covered by the pinned set, or a lane attempts the core/ migration without a frozen interface.
 - consequences: -
+
+## D-20261130-CEO-6 - REJECT all mechanism adoptions from N01ennn...
+
+- date: 2026-11-30
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: REJECT all mechanism adoptions from N01ennn self-improving-team article 2126736245652963328: harness/router/lesson-gate/critic/scoreboard are duplicates or weaker than ours; weekly golden-exam A/B has false preconditions here (held-out exam an isolated A/B runner and a per-task cost series are absent) and would add a second improvement-decision path beside Evolution.md and tw-self-evolve.
+- why: Evidence table: cmd_load engine.py:6651, cmd_loop engine.py:13279, review.py:719-730 with 3-fail tribunal, memory dream engine.py:7107, Evolution.md:57 Change lifecycle and tw-self-evolve verdicts already enforce the invariants; article mechanisms need Antigravity host hooks paid tiers and a grader model, none of which are true for our stdlib CLI. No duplicate paths per tw-learn rule 4.
+- evidence: article https://x.com/i/article/2126736245652963328 §4-8 - accessed 2026-11-30; ours: engine.py:6651, engine.py:13279, commands/review.py:719-730, engine.py:7107, docs/Team/Evolution.md:57, AGENTS.md:282
+- falsified by: Build a frozen held-out task set the measured roles cannot edit, run two team configurations in isolated branches on it, and show a per-task cost time series where one change raises score >0 and cost per task <=10% over two cuts; if that succeeds without weakening a gate, re-open the A/B ruling.
+- consequences: -
