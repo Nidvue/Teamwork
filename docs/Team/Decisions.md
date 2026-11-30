@@ -3712,3 +3712,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: [demolab plugin.json:4](https://github.com/google-gemini/demolab@6a5e364114af46a31afd64f833a41e3d83271da6#plugin.json:4); #.codex-plugin/plugin.json:8; #.cursor-plugin/plugin.json:8; #README.md:63-103 - accessed 2026-11-27; K-0006 @d1b75685
 - falsified by: A host that fails to see an updated skill after make sync-skill, or a recorded version drift in our mirror.
 - consequences: -
+
+## D-20261130-CEO-3 - P-0016 scope: implement all four improvement groups...
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: P-0016 scope: implement all four improvement groups (remaining enterprise capabilities, deployment/ops hardening, structural refactor, security/compliance) in value/risk-ordered batches; allow internal engine.py refactoring but freeze CLI behavior and record formats; keep standing boundaries (stdlib-only core, AGPL, no publish, no history rewrite, no gate weakened, autostar default unchanged).
+- why: Owner answered Q-0016 choice 5 (all, batched by value/risk) and Q-0017 choice 2 (internal engine.py refactor allowed, CLI behavior and record formats unchanged); both answers recorded through the host question tool and closed in the ask gate.
+- evidence: teamwork.py ask list -> Q-0016 answered choice 5, Q-0017 answered choice 2; teamwork.py ask gate -> no blocking question is open
+- falsified by: An implemented change alters a CLI command name/flag/output contract or a record schema, weakens a gate, or crosses a standing boundary.
+- consequences: -
