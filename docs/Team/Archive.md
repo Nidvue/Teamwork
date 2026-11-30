@@ -1456,3 +1456,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0036 worktree: pytest -v tests/unit/test_enterprise_cli.py @7e34a933 -> all passed
 - findings history: 
 - branch / merge: developer/t-0036-m43-wire-metrics-and-policy-cli-commands / 19631e69
+
+## T-0037 · M43: SandboxLauncher adapter with credential scrubbing  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: architecture
+- self-check: [pass] Implemented SandboxLauncher satisfying LauncherAdapter with credential scrubbing and Docker argv builder | test: pytest -q tests/unit/test_sandbox.py @6bfda887 -> 3 passed; ruff/mypy/check_comments clean | preflight: PF-654719084e64 @6bfda887a355 (9 checks, 0 failed)
+- author evidence: commit 6bfda887
+- reviewer evidence: independent Reviewer verification in T-0037 worktree: pytest -v tests/unit/test_sandbox.py @6bfda887 -> all passed
+- findings history: 
+- branch / merge: developer/t-0037-m43-sandboxlauncher-adapter-with-credent / pending
