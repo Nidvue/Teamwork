@@ -1754,4 +1754,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ff398c78
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_database.py @ff398c78 -> 5 passed; ruff check @ff398c78 -> All checks passed; ruff format --check @ff398c78 -> 2 files already formatted; mypy src/teamwork/database.py @ff398c78 -> Success: no issues in 1 source file; check_comments.py @ff398c78 -> 0 explanatory commentary (all run in worktree Developer-2/T-0050)
 - findings history: 
-- branch / merge: developer-2/t-0050-m47-b1-2-sqlite-backup-restore-verify-mi / pending
+- branch / merge: developer-2/t-0050-m47-b1-2-sqlite-backup-restore-verify-mi / e0024646
