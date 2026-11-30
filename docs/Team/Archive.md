@@ -1742,3 +1742,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @0e31b9a8 -> 16 passed; ruff check + ruff format --check @0e31b9a8 -> All checks passed / 2 files already formatted; mypy src/teamwork/capabilities.py @0e31b9a8 -> Success no issues; CPython 3.11.18 py_compile + runtime smoke (all 4 verdicts + wildcard) @0e31b9a8 -> OK, f-string genuinely 3.11-safe; fuzz 58344 verify_token calls @0e31b9a8 -> zero exceptions; check_comments @0e31b9a8 -> 0 explanatory comments
 - findings history: 
 - branch / merge: developer-4/t-0052-m47-b1-4-scoped-hmac-capability-tokens / 50c3f1d9
+
+## T-0050 · M47-B1-2 SQLite backup restore verify migrate tooling  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: storage
+- self-check: [pass] I re-read frozen contract 23.1 and tested round-trip, force rule and idempotent migration | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_database.py @ff398c78a016f21bc957e8706b3705d7f3555536 -> 5 passed | preflight: PF-5c9acc227c72 @ff398c78a016 (9 checks, 0 failed)
+- author evidence: commit ff398c78
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_database.py @ff398c78 -> 5 passed; ruff check @ff398c78 -> All checks passed; ruff format --check @ff398c78 -> 2 files already formatted; mypy src/teamwork/database.py @ff398c78 -> Success: no issues in 1 source file; check_comments.py @ff398c78 -> 0 explanatory commentary (all run in worktree Developer-2/T-0050)
+- findings history: 
+- branch / merge: developer-2/t-0050-m47-b1-2-sqlite-backup-restore-verify-mi / pending
