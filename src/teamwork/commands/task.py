@@ -205,7 +205,17 @@ def cmd_task_list(args) -> int:
     return 0
 
 
-ARCHIVED_TASK_FIELDS = ("self_note", "review_evidence", "findings", "body")
+ARCHIVED_TASK_FIELDS = (
+    "self_note",
+    "review_evidence",
+    "findings",
+    "body",
+    "evidence",
+    "repro",
+    "mandate_basis",
+    "review_artifacts",
+    "self_artifacts",
+)
 TASK_ARCHIVE_DIR = "TaskArchive"
 TASK_ARCHIVE_MAX_BYTES = 512 * 1024
 TASK_ARCHIVE_MAX_ENTRIES = 200
@@ -320,6 +330,30 @@ def _archived_evidence(root: Path, role: str, t: dict) -> bool:
     return False
 
 
+def _replace_archived_section(base: Path, pointer: str, section: str) -> bool:
+    """Replace an existing archived entry in place, so a re-archive cannot duplicate it."""
+    rel, sep, _ = pointer.partition("#")
+    if not sep or not rel.startswith(TASK_ARCHIVE_DIR + "/"):
+        return False
+    name = rel[len(TASK_ARCHIVE_DIR) + 1 :]
+    if "/" in name or not TASK_ARCHIVE_SEGMENT_RE.fullmatch(name):
+        return False
+    path = base / TASK_ARCHIVE_DIR / name
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8")
+    header = section.splitlines()[0]
+    if header not in text:
+        return False
+    before, rest = text.split(header, 1)
+    if rest.startswith(" "):
+        rest = rest.lstrip(" ")
+    _, _, after = rest.partition("\n## ")
+    replaced = before + section.rstrip("\n") + ("\n\n## " + after if after else "\n")
+    write_lf(path, replaced)
+    return True
+
+
 def cmd_task_archive(args) -> int:
     """Move a closed task's long evidence out of the queue, keeping its id."""
     root = project_root(args)
@@ -329,7 +363,19 @@ def cmd_task_archive(args) -> int:
     index = role_dir(root, role) / F_TASK_ARCHIVE
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
-        closed = [t for t in tasks if t["status"] in ("done", "dropped") and not t.get("archived")]
+        rearchive = bool(getattr(args, "rearchive", False))
+        if rearchive:
+            closed = [
+                t
+                for t in tasks
+                if t["status"] in ("done", "dropped")
+                and t.get("archived")
+                and any((t.get(field) or "").strip() for field in ARCHIVED_TASK_FIELDS)
+            ]
+        else:
+            closed = [
+                t for t in tasks if t["status"] in ("done", "dropped") and not t.get("archived")
+            ]
         kept = [t for t in closed if t["status"] == "done" and not _task_has_execution_evidence(t)]
         closed = [t for t in closed if t not in kept]
         for t in kept:
@@ -347,14 +393,18 @@ def cmd_task_archive(args) -> int:
         for t in closed:
             month = _task_archive_month(t)
             section = _archived_section(t)
-            segment, text = _task_archive_target(folder, month, section)
-            write_lf(
-                folder / segment,
-                section + "\n" if not text else text.rstrip() + "\n\n" + section + "\n",
+            replaced = rearchive and _replace_archived_section(
+                role_dir(root, role), str(t.get("archived") or ""), section
             )
-            rows[(t["id"], month, f"{TASK_ARCHIVE_DIR}/{segment}")] = ""
-            t["archived"] = f"{TASK_ARCHIVE_DIR}/{segment}#{t['id'].lower()}"
-            written.append(f"{TASK_ARCHIVE_DIR}/{segment}")
+            if not replaced:
+                segment, text = _task_archive_target(folder, month, section)
+                write_lf(
+                    folder / segment,
+                    section + "\n" if not text else text.rstrip() + "\n\n" + section + "\n",
+                )
+                rows[(t["id"], month, f"{TASK_ARCHIVE_DIR}/{segment}")] = ""
+                t["archived"] = f"{TASK_ARCHIVE_DIR}/{segment}#{t['id'].lower()}"
+            written.append(str(t.get("archived") or "").partition("#")[0])
         _write_task_archive_index(index, role, rows)
         for t in closed:
             for field in ARCHIVED_TASK_FIELDS:

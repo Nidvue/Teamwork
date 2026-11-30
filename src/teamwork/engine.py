@@ -17411,6 +17411,11 @@ def _parsers_workspace(sub, common) -> None:
         help="move closed task evidence into the role's TaskArchive.md, keeping the ids",
     )
     s.add_argument("agent")
+    s.add_argument(
+        "--rearchive",
+        action="store_true",
+        help="refresh already archived entries with fields still held in the queue",
+    )
     s.set_defaults(func=cmd_task_archive)
 
     s = tsub.add_parser(
