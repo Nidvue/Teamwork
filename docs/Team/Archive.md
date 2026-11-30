@@ -1832,4 +1832,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 9061bcfb
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @9061bcfb -> 16 passed; python3 scripts/privacy_scan.py --root W --tree --allow R/.github/privacy-allow.txt @9061bcfb -> PASS 0 findings; ruff check + ruff format --check @9061bcfb -> All checks passed / 1 file already formatted; pre @dc27525a scanner -> 1 critical/env-secret finding at line 14 (repro genuine), post @9061bcfb -> 0 findings
 - findings history: 
-- branch / merge: developer-2/t-0056-m47-b1-10-fix-the-privacy-false-positive / pending
+- branch / merge: developer-2/t-0056-m47-b1-10-fix-the-privacy-false-positive / cf3a937f
