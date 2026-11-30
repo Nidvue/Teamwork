@@ -1962,4 +1962,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d9b7f22d
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_forgeconfig.py @d9b7f22d -> 21 passed in 0.03s; ruff check src/teamwork/forgeconfig.py tests/unit/test_forgeconfig.py @d9b7f22d -> All checks passed (rc=0); ruff format --check same two files @d9b7f22d -> 2 files already formatted (rc=0); mypy src/teamwork/forgeconfig.py @d9b7f22d -> Success: no issues found in 1 source file; check_comments.py on both files @d9b7f22d -> 0 explanatory commentary (rc=0); frozen Architecture.md 24.1 verified unchanged since b7fddb7f
 - findings history: 
-- branch / merge: developer-2/t-0058-m48-b2-1-config-driven-forgeadapter-sele / pending
+- branch / merge: developer-2/t-0058-m48-b2-1-config-driven-forgeadapter-sele / 8abb0612
