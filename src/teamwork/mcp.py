@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any, TextIO
 
+from . import logging as event_log
+
 PROTOCOL_VERSION = "2024-11-05"
 PARSE_ERROR = -32700
 INVALID_PARAMS = -32602
@@ -186,12 +188,30 @@ class MCPServer:
         for line in stream_in:
             if not line.strip():
                 continue
+            correlation_id = event_log.new_correlation_id()
+            method = "<parse_error>"
+            status = "error"
             try:
                 message = json.loads(line)
             except (ValueError, TypeError) as exc:
                 response = _rpc_error(None, PARSE_ERROR, f"parse error: {exc}")
             else:
                 response = self.handle(message)
+                if isinstance(message, dict) and isinstance(message.get("method"), str):
+                    method = str(message["method"])
+                result = response.get("result")
+                status = (
+                    "error"
+                    if "error" in response
+                    or (isinstance(result, dict) and result.get("isError") is True)
+                    else "ok"
+                )
+            event_log.emit(
+                "mcp.request",
+                correlation_id=correlation_id,
+                method=method,
+                status=status,
+            )
             stream_out.write(json.dumps(response, sort_keys=True, ensure_ascii=False) + "\n")
             stream_out.flush()
         return 0
