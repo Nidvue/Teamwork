@@ -2157,4 +2157,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 244ca521
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_packaging.py tests/unit/test_backends.py tests/unit/test_pi_package.py @244ca521 -> 22 passed; ruff check @244ca521 -> All checks passed; ruff format --check @244ca521 -> 1 file already formatted; wheel METADATA @/tmp/opencode/m50-wheel -> Provides-Extra dev/enterprise/imaging/postgres/redis, Requires-Dist psycopg[binary]>=3 & redis>=5 & teamwork[postgres,redis], no unmarked core Requires-Dist
 - findings history: 
-- branch / merge: developer-3/t-0071-m50-b4-2-postgres-redis-enterprise-extra / pending
+- branch / merge: developer-3/t-0071-m50-b4-2-postgres-redis-enterprise-extra / 929787ba
