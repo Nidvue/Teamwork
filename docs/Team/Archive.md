@@ -2105,7 +2105,7 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 5fb1b167
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_m49_cli.py tests/unit/test_cli_contract.py @5fb1b167 -> 58 passed in 0.55s; ruff check + ruff format --check (4 changed py files) @5fb1b167 -> All checks passed / 4 files already formatted; mypy mcpcmd.py+daemoncmd.py @5fb1b167 -> Success: no issues found in 2 source files; teamwork.py links @5fb1b167 -> # issues: 0 (120 md, 575 links); real --help mcp serve / daemon {start,stop,status} @5fb1b167 -> frozen forms, globals before group verb, flags on all verbs; real mcp serve ping + daemon status @5fb1b167 -> JSON result {}, pid=None running=false exit 0, no pid file/background proc; frozen leaf/help digests reproduced on main @281b00a1 == b66e9165.../a1ff46fa... (no drift)
 - findings history: 
-- branch / merge: developer-5/t-0068-m49-b3-4-cli-for-mcp-and-daemon / pending
+- branch / merge: developer-5/t-0068-m49-b3-4-cli-for-mcp-and-daemon / 072d4179
 
 ## T-0069 · M49-B3-5 parser family extraction  (developer)
 - date: 2026-11-30
