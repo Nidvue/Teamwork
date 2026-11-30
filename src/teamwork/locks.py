@@ -22,12 +22,17 @@ class LockBackend(Protocol):
 
     def owner(self, key: str) -> str | None: ...
 
+    def fence(self, key: str, holder: str) -> int | None: ...
+
+    def verify_fence(self, key: str, holder: str, epoch: int) -> bool: ...
+
 
 class InMemoryLockBackend:
     """Fast in-process LockBackend for unit tests and single-process orchestration."""
 
     def __init__(self) -> None:
-        self._leases: dict[str, tuple[str, float]] = {}
+        self._leases: dict[str, tuple[str, float, int]] = {}
+        self._epochs: dict[str, int] = {}
 
     def _purge(self, key: str, now: float) -> None:
         entry = self._leases.get(key)
@@ -40,7 +45,9 @@ class InMemoryLockBackend:
         entry = self._leases.get(key)
         if entry is not None and entry[0] != holder:
             return False
-        self._leases[key] = (holder, now + max(ttl_seconds, 0.001))
+        epoch = self._epochs.get(key, 0) + 1
+        self._epochs[key] = epoch
+        self._leases[key] = (holder, now + max(ttl_seconds, 0.001), epoch)
         return True
 
     def renew(self, key: str, holder: str, ttl_seconds: float) -> bool:
@@ -49,7 +56,7 @@ class InMemoryLockBackend:
         entry = self._leases.get(key)
         if entry is None or entry[0] != holder:
             return False
-        self._leases[key] = (holder, now + max(ttl_seconds, 0.001))
+        self._leases[key] = (holder, now + max(ttl_seconds, 0.001), entry[2])
         return True
 
     def release(self, key: str, holder: str) -> bool:
@@ -67,6 +74,17 @@ class InMemoryLockBackend:
         entry = self._leases.get(key)
         return entry[0] if entry is not None else None
 
+    def fence(self, key: str, holder: str) -> int | None:
+        """Return the current fencing epoch when ``holder`` owns a live lease."""
+        now = time.monotonic()
+        self._purge(key, now)
+        entry = self._leases.get(key)
+        return entry[2] if entry is not None and entry[0] == holder else None
+
+    def verify_fence(self, key: str, holder: str, epoch: int) -> bool:
+        """True only for the holder whose lease still carries ``epoch``."""
+        return self.fence(key, holder) == epoch
+
 
 class SQLiteLockBackend:
     """Atomic SQLite-WAL lease lock backend with automatic TTL expiry."""
@@ -79,8 +97,12 @@ class SQLiteLockBackend:
                 "CREATE TABLE IF NOT EXISTS leases ("
                 "lock_key TEXT PRIMARY KEY, "
                 "holder TEXT NOT NULL, "
-                "expires_at REAL NOT NULL)"
+                "expires_at REAL NOT NULL, "
+                "epoch INTEGER NOT NULL DEFAULT 0)"
             )
+            columns = {str(row[1]) for row in conn.execute("PRAGMA table_info(leases)")}
+            if "epoch" not in columns:
+                conn.execute("ALTER TABLE leases ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0")
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -98,13 +120,17 @@ class SQLiteLockBackend:
         expires = now + max(ttl_seconds, 0.001)
         with self._connect() as conn:
             conn.execute("DELETE FROM leases WHERE lock_key = ? AND expires_at <= ?", (key, now))
-            row = conn.execute("SELECT holder FROM leases WHERE lock_key = ?", (key,)).fetchone()
+            row = conn.execute(
+                "SELECT holder, epoch FROM leases WHERE lock_key = ?", (key,)
+            ).fetchone()
             if row is not None and str(row[0]) != holder:
                 return False
+            epoch = int(row[1]) + 1 if row is not None else 1
             conn.execute(
-                "INSERT INTO leases (lock_key, holder, expires_at) VALUES (?, ?, ?) "
-                "ON CONFLICT(lock_key) DO UPDATE SET holder = excluded.holder, expires_at = excluded.expires_at",
-                (key, holder, expires),
+                "INSERT INTO leases (lock_key, holder, expires_at, epoch) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(lock_key) DO UPDATE SET holder = excluded.holder, "
+                "expires_at = excluded.expires_at, epoch = excluded.epoch",
+                (key, holder, expires, epoch),
             )
             return True
 
@@ -132,3 +158,19 @@ class SQLiteLockBackend:
             conn.execute("DELETE FROM leases WHERE lock_key = ? AND expires_at <= ?", (key, now))
             row = conn.execute("SELECT holder FROM leases WHERE lock_key = ?", (key,)).fetchone()
             return str(row[0]) if row is not None else None
+
+    def fence(self, key: str, holder: str) -> int | None:
+        """Return the current fencing epoch when ``holder`` owns a live lease."""
+        now = time.time()
+        with self._connect() as conn:
+            conn.execute("DELETE FROM leases WHERE lock_key = ? AND expires_at <= ?", (key, now))
+            row = conn.execute(
+                "SELECT holder, epoch FROM leases WHERE lock_key = ?", (key,)
+            ).fetchone()
+            if row is None or str(row[0]) != holder:
+                return None
+            return int(row[1])
+
+    def verify_fence(self, key: str, holder: str, epoch: int) -> bool:
+        """Refuse a protected write from a stale lease after reacquisition."""
+        return self.fence(key, holder) == epoch

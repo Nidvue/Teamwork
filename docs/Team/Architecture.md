@@ -53,6 +53,7 @@ Teamwork/
 │   ├── daemon.py             # explicit local daemon start/stop/status lifecycle
 │   ├── database.py           # SQLite-WAL backup/restore/verify/migrate
 │   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
+│   ├── dispatch.py           # stable command-family registry for one-family-at-a-time moves
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
 │   ├── events.py             # HMAC-SHA256 signed provenance chain and event-driven scheduling
 │   ├── evolution.py          # the self-evolution books: check + snapshot, wired into audit
@@ -87,6 +88,7 @@ Teamwork/
 │   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
 │   ├── presets.py            # declarative role/gate presets from TOML
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
+│   ├── records_shard.py      # lossless archive shard reader (canonical + dated shards)
 │   ├── sandbox.py            # sandbox LauncherAdapter: credential scrubbing, isolation
 │   ├── sarif.py              # SARIF 2.1.0 parse/map/route
 │   ├── searchindex.py        # disposable SQLite FTS5 index over the team records (M34)
