@@ -1988,4 +1988,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit b82a8864
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @b82a8864 -> 36 passed; ruff format --check docs/Team/Architecture.md -> 1 file already formatted (exit 0); teamwork.py links -> # issues: 0
 - findings history: 
-- branch / merge: architect/t-0008-m48-b1-list-the-four-b2-modules-in-archi / pending
+- branch / merge: architect/t-0008-m48-b1-list-the-four-b2-modules-in-archi / c41aec87
