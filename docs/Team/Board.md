@@ -119,6 +119,7 @@ under two roles is two tasks.
 | ceo | T-0033 | m39 | done | P-0067 | 13dd407d |
 | ceo | T-0034 | audit | done | P-0070 | f512aeae |
 | ceo | T-0035 | m40 | done | P-0071 | 39bb880c |
+| ceo | T-0036 | audit | done | P-0083 | 7002e3f3 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -154,6 +155,10 @@ under two roles is two tasks.
 | developer | T-0033 | policy | done | P-0080 | 2c3b3e8a |
 | developer | T-0034 | provenance | done | P-0081 | 7ca0a57d |
 | developer | T-0035 | observability | done | P-0082 | 715ac68c |
+| developer | T-0036 | observability | review | P-0084 | - |
+| developer | T-0037 | architecture | review | P-0085 | - |
+| developer | T-0038 | architecture | review | P-0086 | - |
+| developer | T-0039 | provenance | review | P-0087 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -192,6 +197,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0036 · M43: wire metrics and policy CLI commands | P0 | review | - |
+| developer | T-0037 · M43: SandboxLauncher adapter with credential scrubbing | P0 | review | - |
+| developer | T-0038 · M43: unified GitHub/GitLab ForgeAdapter | P0 | review | - |
+| developer | T-0039 · M43: asymmetric OpenSSH provenance signing in events.py | P0 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
