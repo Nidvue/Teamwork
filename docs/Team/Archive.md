@@ -1871,4 +1871,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 65ef9955
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_readme_layout.py @65ef9955 -> 10 passed; teamwork links --project R -> issues 0 (573 internal links, 0 broken)
 - findings history: 
-- branch / merge: designer/t-0001-m47-b1-12-add-enterprise-guide-pages-to / pending
+- branch / merge: designer/t-0001-m47-b1-12-add-enterprise-guide-pages-to / ed4bd2b9
