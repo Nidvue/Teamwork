@@ -1703,3 +1703,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 284ef421 -> 1 file tests/unit/test_archive_merge_revisions.py, 32 insertions 0 deletions (numstat 32/0), no existing test altered; claimed_missing_objects() -> 4 claims all Archive.md sha 67a56992, all resolves()=False, matched lines are self-check/reviewer-evidence fields only, findings-history quotations excluded; git cat-file -e 67a56992 -> rc 128 Not a valid object name; PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit/test_archive_merge_revisions.py -n auto --dist worksteal @284ef421 -> 7 passed; full suite same flags @284ef421 -> 3575 passed 19 skipped; .venv/bin/python -m mypy src/teamwork -> Success: no issues found in 59 source files; ruff format --check . -> 460 files already formatted; ruff check . -> All checks passed!; python3 scripts/teamwork.py links -> # issues: 0; scratch clone /tmp/opencode/reviewer2-t0013 (worktree unmodified) mutate one evidence line to claim reachable HEAD sha 284ef421 -> 1 failed 6 passed with the archive calls these shas invalid objects, but git resolves them: Archive.md:284ef421; git checkout -- restore -> 7 passed
 - findings history: 
 - branch / merge: tester/t-0013-pin-archive-evidence-claims-to-observed / f060c658
+
+## T-0042 · CI fix close: export and land the audit manifest  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the CI-green final head from a clean tree; the recorded head is the pushed SHA that ran the full matrix. | test: python3 -c 'json.load(AuditManifest.json)' @d6e20213 -> dirty False, head 6af72532, records 2301; CI 46393121734 -> 25/25 success; loop -> STOP; audit -> 0 problems | preflight: PF-8ff905141cda @d6e20213efbc (9 checks, 0 failed) || [pass] CORRECTION: the export reported 2324 ledger records, not 2301. Head and dirty flag unchanged. | test: python3 -c 'json.load(AuditManifest.json)' @d6e20213 -> dirty False, head 6af72532ca6c3b6df0209cc76a05f700aace0bde, records 2324 | preflight: PF-8ff905141cda @d6e20213efbc (9 checks, 0 failed)
+- author evidence: commit d6e20213
+- reviewer evidence: Manifest @d6e20213: dirty False, head 6af72532 (pushed CI-green SHA), records 2324, chain verified; links 0; loop STOP; audit 0. Correction of 2301->2324 disclosed in self-check.
+- findings history: 
+- branch / merge: ceo/t-0042-ci-fix-close-export-and-land-the-audit-m / pending
