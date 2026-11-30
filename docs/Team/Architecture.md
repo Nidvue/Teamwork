@@ -3489,3 +3489,119 @@ teamwork metrics --format otlp --export --endpoint URL
 - `metrics`: the flags above are new only; `prometheus` and `otlp` stdout
   behaviour is unchanged.
 
+## 24. M48 B2 enterprise integration interfaces (frozen)
+
+This section ratifies the public contracts the M48 B2 implementation lanes build
+against. They are frozen: a signature, its argument names, its return keys and
+its invariants do not change without a recorded decision in
+[Decisions](Decisions.md). Every module below uses the standard library only,
+importing at most an existing sibling module named in its subsection - no new
+runtime dependency (section 7) and no `engine` import. The signatures are
+normative; the implementation and its unit tests belong to the Developer lane,
+the integration tests to the Tester lane. Each contract is opt-in: until a
+caller selects it, the existing engine path is byte-identical.
+
+### 24.1 `src/teamwork/forgeconfig.py` - forge selection (stdlib + `forge.py` only)
+
+```python
+FORGE_CHOICES: tuple[str, ...] = ("github", "gitlab", "auto")
+
+def select_forge(repo: Path, override: str | None = None, detect=forge.detect_forge) -> forge.ForgeAdapter | None: ...
+def forge_name(adapter: forge.ForgeAdapter) -> str: ...
+```
+
+- An explicit `github` or `gitlab` override constructs that adapter; `auto` or
+  `None` delegates to `detect`.
+- An unknown override raises `ValueError`.
+- Invariant: with no override and no detectable forge the result is `None`, and
+  all existing engine paths behave exactly as before.
+
+### 24.2 `src/teamwork/costguard.py` - spend guard (stdlib + `policy`/`events` only)
+
+```python
+@dataclass(frozen=True)
+class CostDecision:
+    allowed: bool
+    reasons: tuple[str, ...]
+    action: str
+
+def evaluate_spend(pol, *, tokens: int = 0, usd: float = 0.0, bus: events.EventBus | None = None) -> CostDecision: ...
+```
+
+- Delegates the verdict to `policy.evaluate_budget`.
+- When that verdict hard-stops, emits `cost.circuit_break` through `bus` (when
+  given) carrying `tokens`, `usd` and `reasons`, and returns
+  `action="circuit_break"`.
+- Invariant: a policy with no cap always returns `allowed=True`,
+  `action="none"`; no exception escapes; no existing lane behaviour changes
+  unless the caller opts in.
+
+### 24.3 `src/teamwork/presets.py` - named presets (stdlib `tomllib` only)
+
+```python
+PRESET_DIR_NAME = "presets"
+
+def load_presets(root: Path) -> dict[str, dict]: ...
+def resolve_preset(presets: dict[str, dict], name: str) -> dict: ...
+def roles_for(preset: dict) -> list[str]: ...
+def review_profile_for(preset: dict, path: str) -> str: ...
+```
+
+- `load_presets` reads `<root>/presets/*.toml`; a missing or unreadable directory
+  returns `{}`; malformed TOML raises `ValueError` naming the file.
+- `resolve_preset` returns `{}` for a missing name.
+- `review_profile_for` returns one of `fast|standard|deep`, defaulting to
+  `standard`.
+- Invariant: built-in defaults in `config.py` are unchanged; a preset only takes
+  effect when explicitly selected.
+
+### 24.4 `src/teamwork/ledgersign.py` - optional ledger signing (stdlib `hmac` + `events.py` only)
+
+```python
+def sign_line(line: str, secret: bytes) -> dict: ...   # {"payload": line, "sig": "<hex>", "alg": "hmac-sha256"}
+def verify_line(entry: dict, secret: bytes) -> bool: ...
+def sign_chain(lines: Sequence[str], secret: bytes) -> list[dict]: ...
+def verify_chain(entries: Sequence[dict], secret: bytes) -> dict: ...   # keys: ok, count, first_bad
+```
+
+- `verify_line` returns `False` for a missing or invalid signature or a tampered
+  payload.
+- Invariant: legacy unsigned ledger lines remain valid under the existing SHA
+  chain; signatures are opt-in via an explicit key and never stored in the tree.
+
+### 24.5 Sandbox mode reconciliation in `src/teamwork/sandbox.py`
+
+```python
+VALID_MODES: tuple[str, ...] = ("local", "docker", "container", "readonly")
+
+def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> LauncherAdapter: ...
+```
+
+- `container` maps to `docker`; `readonly` maps to `local` with read-only
+  enforcement; an unknown mode raises `ValueError`.
+- Invariant: `lanes.spawn`'s existing local path is unchanged unless a
+  `container` or `readonly` mode is explicitly configured.
+
+### 24.6 `scripts/privacy_scan.py` - incremental watermark (additive flags only)
+
+```python
+def load_watermark(path: Path) -> dict: ...
+def save_watermark(path: Path, state: dict) -> None: ...
+def scan_fingerprint(path: Path) -> dict: ...
+```
+
+- New optional flags: `--watermark PATH` and `--reset-watermark`.
+- A watermark file stores `{path, mtime_ns, size, digest}` per scanned file plus
+  the rule-set version.
+- Invariant: with no `--watermark` flag the current tree/history scan output and
+  exit code are byte-identical; a watermark hit skips only files whose
+  fingerprint is unchanged; a rule-set change invalidates all entries; no secret
+  is stored in the watermark (path + mtime + size + digest only).
+
+### 24.7 Engine integration boundary
+
+- One lane owns `src/teamwork/engine.py`; it may only **call** the contracts in
+  24.1-24.5, behind existing or new opt-in config/env keys.
+- No existing command name, flag, output string or record schema changes.
+- Invariant: default behaviour is byte-identical.
+
