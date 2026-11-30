@@ -1781,3 +1781,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sarif.py @390992cc2a6a8969e31c4d4386062b084d994f1f -> 29 passed; ruff check -> All checks passed (exit 0); ruff format --check -> 2 files already formatted (exit 0); mypy src/teamwork/sarif.py -> Success: no issues found in 1 source file (exit 0); preflight developer T-0051 in worktree -> PASS 9 checks 0 failed PF-cac318f43b9e @390992cc2a6a; absent-ruleIndex probe -> result with ruleId B and no ruleIndex yields level "" (does NOT borrow rules[0] warning), explicit-index case also stays "" when ruleId matches; ast.parse feature_version=(3,11) -> both files parse under 3.11 grammar; no engine import, no # comments, stdlib-only; KNOWN cross-cutting gap make ci-fast test_portability.py::test_architecture_lists_exactly_the_shipped_modules routed to CEO/Architect (Architecture.md §2 tree), NOT an author defect
 - findings history: 
 - branch / merge: developer-3/t-0051-m47-b1-3-sarif-2-1-0-import / 815f5e74
+
+## T-0005 · M47-B1-9 list the four new modules in Architecture.md section 2  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read the section 2 tree and the exact-name portability gate | test: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_portability.py @52e49e2b8588f72ad6801b8c33751ac7556967f6 -> 36 passed | preflight: PF-ab90696fe7a2 @52e49e2b8588 (10 checks, 0 failed)
+- author evidence: commit 52e49e2b
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @52e49e2b -> 36 passed (exact shipped-module set, no quoted version, ownership coverage); teamwork.py links --project R @52e49e2b -> # issues: 0 (571 internal links, no broken/back-link gaps); PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @52e49e2b -> 20 passed
+- findings history: 
+- branch / merge: architect/t-0005-m47-b1-9-list-the-four-new-modules-in-ar / pending
