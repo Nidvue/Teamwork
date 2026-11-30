@@ -1339,3 +1339,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer run in WT28: pytest -v tests/unit/test_ci_contracts.py -k 'shard or matrix' @ddf20d52 -> all passed; 8 balanced Windows unit shards verified
 - findings history: 
 - branch / merge: developer/t-0028-m41-rebalance-oversized-windows-ci-unit / 3e0c475c
+
+## T-0029 · M41: rebase-resilient review credits via patch-id  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: review
+- self-check: [pass] Updated creditable_tests to accept non-author passing test records matching branch HEAD patch-id via _same_patch_revs and added rebase/changed-patch unit tests | test: pytest -q tests/unit/test_credit_patch_id.py tests/unit/test_preflight_patch_id.py @e41d62c5 -> 7 passed; ruff/mypy/check_comments -> clean | preflight: PF-26079fe0c93a @e41d62c5eb73 (9 checks, 0 failed)
+- author evidence: commit e41d62c5
+- reviewer evidence: independent Reviewer run in WT29: pytest -v tests/unit/test_credit_patch_id.py @e41d62c5 -> 2 passed; rebase-resilient credit + changed-patch refusal verified
+- findings history: 
+- branch / merge: developer/t-0029-m41-rebase-resilient-review-credits-via / pending
