@@ -2457,3 +2457,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI digest tests 65 passed; engine reduced by 197 lines
 - findings history: 
 - branch / merge: developer/t-0084-p25-w0-extract-workspace-meta-command-fa / 4701749a
+
+## T-0017 · P25-W1 convert wording pins to structural pins  (tester)
+- date: 2026-11-30
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: skill-contracts
+- self-check: [pass] Re-read all three converted tests and the new helper. Every original policy concept still has an assertion, and a mutation test proves a missing concept fails the gate. | test: pytest tests/unit/test_skill_contracts.py @HEAD -> 111 passed | preflight: PF-0c6d7b1c0559 @9f971f07fa7f (8 checks, 0 failed)
+- author evidence: commit 9f971f07
+- reviewer evidence: pytest tests/unit/test_skill_contracts.py @HEAD -> 111 passed; mutation proof included
+- findings history: 
+- branch / merge: tester/t-0017-p25-w1-convert-wording-pins-to-structura / pending
