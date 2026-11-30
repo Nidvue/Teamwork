@@ -2041,3 +2041,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_backends.py @cf60a601 -> 8 passed; ruff check @cf60a601 -> All checks passed; ruff format --check @cf60a601 -> 2 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork @cf60a601 -> Success: no issues found in 68 source files; env -i python3 -S -c import probe @cf60a601 -> {"postgres": false, "redis": false}, psycopg/redis absent from sys.modules; check_comments.py @cf60a601 -> 0 explanatory comments; scope = 2 new files only
 - findings history: 
 - branch / merge: developer-4/t-0067-m49-b3-3-optional-postgres-and-redis-bac / 4cc4bc66
+
+## T-0065 · M49-B3-1 native stdlib MCP server  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: mcp
+- self-check: [pass] Boundary: exactly four TOOLS, JSON-RPC -32601 unknown method and -32602 bad params/unknown tool; tools/call returns MCP content with JSON-serialisable data or isError. Empty tree returns empty lists; duplicate/second handle() and serve() calls are stateless (each line answered once, EOF returns 0). Contract surface: initialize/ping/tools/list/tools/call + newline-delimited stdio only. Concurrency/shared writes: all helpers are read-only; test_tools_never_mutate_the_team_tree snapshots a temp tree across all four calls; no sockets; lazy imports keep import side-effect free (subprocess test). Scope: only src/teamwork/mcp.py and tests/unit/test_mcp.py. Hostile-reviewer failure considered: health helper unavailable is caught as isError result (monkeypatch test); non-dict params and malformed JSON do not raise or stop serve. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_mcp.py @dc765d8c -> 15 passed in 0.07s | preflight: PF-1726984f181d @dc765d8c4d18 (9 checks, 0 failed)
+- author evidence: commit dc765d8c
+- reviewer evidence: fresh @dc765d8c: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_mcp.py -> 15 passed in 0.06s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy -> Success: no issues found in 2 source files; scripts/check_comments.py -> 0 explanatory commentary, exit 0; ast.parse feature_version=(3,11) -> OK; full tests/unit -> 0 failures through 42% before 180s timeout; conformance to Architecture.md §25.1 and AC-M49-1 verified by diff inspection
+- findings history: 
+- branch / merge: developer-2/t-0065-m49-b3-1-native-stdlib-mcp-server / pending
