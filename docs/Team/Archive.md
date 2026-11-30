@@ -1403,4 +1403,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 684d0054
 - reviewer evidence: independent Reviewer verification in T-0033 worktree: pytest -v tests/unit/test_policy.py @684d0054 -> all passed
 - findings history: 
-- branch / merge: developer/t-0033-m42-policy-as-code-toml-engine-and-finop / pending
+- branch / merge: developer/t-0033-m42-policy-as-code-toml-engine-and-finop / 2c3b3e8a
