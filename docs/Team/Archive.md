@@ -1859,3 +1859,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: FRESH IN WORKTREE @c7ee0c9e: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py -> 60 passed; pytest -q tests/unit -> 3100 passed 8 skipped; ruff check + ruff format --check -> All checks passed / 2 files already formatted; mypy src/teamwork/commands/enterprise.py -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; ast feature_version=(3,11) parse -> OK. REAL CLI: serve --help lists all flags; db verify ok=true integrity=ok; sarif import --json routed developer level=error; config show --effective masks TEAMWORK_DEMO_TOKEN as <set>; slo evaluate --json violations=[]; capability issue/verify ok=true with secret absent from output; metrics --format otlp --export --endpoint http://127.0.0.1:9/unreachable -> ok=false status=0 rc=2; metrics without --export byte-identical (fixed-collector assertion + unchanged code path). ROUTED (not author defects): privacy_scan --tree at this revision reports 1 finding in UNTOUCHED tests/unit/test_capabilities.py:14 (unit-test-secret); git diff main...HEAD for that file is empty, branch base d51ec84 has unit-test-secret while current main 196e103b has your-test-key, so the stale base carries it and the merged tree resolves it; history scan red per the known local-only absolute-home-path commit messages, out of scope with no push authorized.
 - findings history: 
 - branch / merge: developer-6/t-0054-m47-b1-6-wire-the-new-enterprise-cli-com / c6d03503
+
+## T-0001 · M47-B1-12 add enterprise guide pages to the README documentation map  (designer)
+- date: 2026-11-30
+- priority: P0
+- owner: designer role (work by: Designer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: readme-map
+- self-check: [pass] I re-read the docs-map contract and added only the two missing links with accurate descriptions | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_readme_layout.py @65ef9955 -> 10 passed | preflight: PF-e7ee8abf1d47 @65ef995505bd (9 checks, 0 failed)
+- author evidence: commit 65ef9955
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_readme_layout.py @65ef9955 -> 10 passed; teamwork links --project R -> issues 0 (573 internal links, 0 broken)
+- findings history: 
+- branch / merge: designer/t-0001-m47-b1-12-add-enterprise-guide-pages-to / pending
