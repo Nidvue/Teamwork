@@ -1,13 +1,13 @@
 # Audit report
 
-- generated: 2026-11-30T22:01:13
+- generated: 2026-11-30T23:03:36
 - team: Teamwork
-- ledger: 3191 records, chain verified: True
-- checkpoint: record #3191 (the ledger.export event behind this manifest; later records are work that happened after it)
-- head hash: `5cc31a0444df853430b08de619b55691`
-- git: 9ad762314183 on main, dirty: False
+- ledger: 3300 records, chain verified: True
+- checkpoint: record #3300 (the ledger.export event behind this manifest; later records are work that happened after it)
+- head hash: `b2904e5bcd502acb32558a2d509bb182`
+- git: df4496395fe3 on main, dirty: True
 - externally verifiable artifacts: 4
-- local-only state files: 38
+- local-only state files: 42
 
 ## Verification (external, no trust required)
 
@@ -21,7 +21,7 @@ teamwork.py trace <T-id>     # follow any claim end to end
 
 | path | bytes | sha256 |
 |---|---|---|
-| docs/Team/Architecture.md | 245102 | `a2a51e624d72c49f…` |
-| docs/Team/Decisions.md | 507317 | `89756a5b9d5b767a…` |
+| docs/Team/Architecture.md | 246902 | `b2baa18d307d2188…` |
+| docs/Team/Decisions.md | 510561 | `b1d60286d6b21143…` |
 | docs/Team/Plan.md | 105578 | `ae249b5384401177…` |
-| docs/Team/Project.md | 104231 | `79953cf2e8bab682…` |
+| docs/Team/Project.md | 106540 | `652250eeee063a26…` |

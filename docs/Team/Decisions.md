@@ -3824,3 +3824,51 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: ask answer Q-0019 choice 1 (user); controlplane.py:90-105 mandatory HMAC precedent; config.py fail-closed _env_int
 - falsified by: A new gate logs a warning and continues when its input cannot be verified.
 - consequences: Some existing flows may start failing where evidence is missing; each such case needs an explicit recorded authorization.
+
+## D-20261130-CEO-10 - P-0020 dual path: published OCI image plus zero-install self-bootstrap
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: OCI only|OCI + zero-install bootstrap (chosen)|self-contained binary only
+- decision: Keep and publish a multi-arch OCI image on version tags, and add a self-bootstrap path that uses only the Python runtime the product already requires plus each OS native service manager (systemd user / launchd / schtasks). No new container runtime is imposed on end users.
+- why: The owner asked for an enterprise container on Linux, macOS and Windows with no extra software to install and teamwork doing its own setup. A true OCI runtime must be installed on Windows/macOS, so an OCI-only answer cannot satisfy 'no extra software'; the dual path satisfies both the container requirement and the zero-install requirement.
+- evidence: ask answer Q-0021/Q-0022/Q-0023 (user, via question tool); pyproject.toml requires-python>=3.11; src/teamwork/resources.py self_invocation_argv; Dockerfile:1-20
+- falsified by: An end user needs to install Docker, Podman or a new third-party tool before works.
+- consequences: Two supported deployment paths, one engine; both must be documented and tested. GHCR publish is authorized only on version tags, never on a developer push.
+
+## D-20261130-CEO-11 - P-0020 architecture: dual deployment path (corrected record)
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: OCI only|Dual path chosen|Self-contained binary only
+- decision: Publish a multi-arch OCI image on version tags, and add a teamwork up self-bootstrap command that needs only the Python runtime the product already requires plus each OS native service manager.
+- why: The owner asked for an enterprise container on Linux macOS and Windows with no extra software and self-installation; OCI alone cannot satisfy the no-extra-software constraint on Windows and macOS.
+- evidence: ask answer Q-0021 choice 1, Q-0022 choice 1, Q-0023 choice 1 (user via harness question tool); pyproject.toml requires-python >=3.11
+- falsified by: An end user must install Docker Podman or a new third-party tool before the bootstrap works.
+- consequences: Two supported paths and one engine; both documented and tested; GHCR publish only on version tags.
+
+## D-20261130-CEO-12 - P20-W2 adds the deploy command to the CLI surface
+
+- date: 2026-11-30
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: The frozen CLI help digest changes from 12742eab to ffee6935 because the additive deploy command and its three leaves are registered. All preexisting leaves stay byte-identical; the pre-M50 baseline test excludes the new hook.
+- why: The owner asked for teamwork to install and configure itself, which needs a CLI entry point; no existing command or flag changes.
+- evidence: pytest tests/unit/test_p19_flex.py, test_m49_cli.py @HEAD -> 8 targeted passed; sha256 of teamwork --help ffee6935
+- falsified by: Any preexisting leaf help text or flag changes.
+- consequences: -

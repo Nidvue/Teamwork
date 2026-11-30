@@ -1179,3 +1179,31 @@ first pass; this round closes the gaps four fresh research lanes found. The
 | 8 | Lanes | W0 ARCH + W1 DEPLOY in parallel; then W2 RESILIENCE, W3 OBS, W4 FLEX, W5 TEST sequentially; Reviewer owns every verdict. |
 | 9 | Unknowns and assumptions | Docker is not installed locally, so image properties are proven by static assertions and a CI job, with the unexecuted image build recorded as a limitation (owner: ceo; evidence: `which docker` -> absent). |
 | 10 | Evidence plan | Each lane runs its own tests and `ci-fast`; Reviewer verdicts each wave; CEO verifies criteria, `loop`, `audit` and the final report. |
+
+## Brief (P-0020 - enterprise container for three hosts)
+
+Owner: CEO. Intake record P-0020, decisions D-20261130-CEO-10/11 and the six
+machine criteria `AC-P20-01`..`AC-P20-08` are the ground truth.
+
+### Original prompt (verbatim)
+
+- 2026-11-30 — `/tw 要方便部署企业级container用于各种linux,windows和macos主机且安装和维护容易且功能满足所有本项目需求`
+
+### Owner answers (one consolidated round)
+
+- Q-0021 choice 1 — publish a multi-arch image to GHCR on version tags, with source-build fallback.
+- Q-0022 choice 1 — choose the best solution: no extra software for the user; teamwork installs and configures itself.
+- Q-0023 choice 1 — full-feature image with skill bundle, scripts and git.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Make the container path the easy, complete way to deploy on Linux, macOS and Windows without repeating P-0019. |
+| 2 | User and job | The owner wants an enterprise container that is simple to install and maintain on any host and retains every engine capability. |
+| 3 | Deliverables | Full wheel payload, digest-pinned multi-arch image with git, tag-only GHCR publish, zero-install `teamwork deploy` bootstrap for systemd/launchd/schtasks, and a cross-platform operator guide. |
+| 4 | Acceptance criteria | AC-P20-01..AC-P20-08 below; all prior criteria stay verified. |
+| 5 | Non-goals | No native Windows container, no Kubernetes manifests, no autostar/dual-license change, no publish executed, no force-push. |
+| 6 | Constraints and invariants | stdlib runtime; one engine on both paths; secrets only in 0600 files; tag-only publication; Reviewer-only merge. |
+| 7 | Interfaces to freeze | `Architecture.md` section `P-0020 frozen deployment contracts`: wheel payload, compose contract and self-bootstrap contract. |
+| 8 | Lanes | W0 wheel, W1 image, W2 bootstrap, W3 guide, W4 tester; phased because several waves touch workflows and docs. |
+| 9 | Unknowns and assumptions | Docker is absent locally, so image facts are asserted statically and proven in CI; an OCI runtime cannot satisfy no-extra-software on Windows/macOS, hence the dual path (owner: ceo). |
+| 10 | Evidence plan | Unit/integration/acceptance runs by owning roles; Reviewer verdicts; CEO verifies criteria, `loop`, `audit` and the final report. |
