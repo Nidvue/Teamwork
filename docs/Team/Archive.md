@@ -1885,3 +1885,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: fresh @77e104608a097d5de4e978b1e92c05d84bcf878e in worktree: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_hygiene.py -> 14 passed; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run -> 1 passed (AC-19 proof re-run, matrix untouched); ruff check -> All checks passed, ruff format --check -> 1 file already formatted. Diff tests/unit/test_hygiene.py only (+10): exactly one named root entry ".env.example" added to ROOT_ALLOWLIST, git ls-files --error-unmatch .env.example -> tracked real committed root template; reason pinned in ROOT_ALLOWLIST_REASONS["M47 ... P-0016 / D-20261130-CEO-3"] and enforced by test_env_example_root_entry_names_its_m47_origin; gate loop test_repository_root_contains_only_expected_entries untouched by diff, scratch probe with unexpected_probe_entry -> AssertionError "unexpected entries in the repository root" so gate still fails on unexpected entries; no assertion weakened, no gate weakened.
 - findings history: 
 - branch / merge: developer-3/t-0057-m47-b1-11-allowlist-the-committed-env-ex / 01bfb1ec
+
+## T-0043 · M47-B1-13 close: export and land the audit manifest  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported from clean main 35a7d79d; the recorded head is intentionally the pre-commit clean revision and the manifest is read back at this branch head | test: python3 -c 'import json; d=json.load(open("docs/Team/AuditManifest.json")); print(d["git"]["dirty"], d["git"]["head"][:8], d["ledger"]["records"], d["ledger"]["verified"])' @e7ce530 -> False 35a7d79d 2562 True | preflight: PF-a09c47e6e66f @e7ce530fd7a2 (9 checks, 0 failed)
+- author evidence: commit e7ce530f
+- reviewer evidence: fresh @e7ce530 -> ledger verify: 2568 records chain intact digests match; links: 0 issues; audit: 0 forced overrides, no defect; python3 -c json.load(worktree manifest) -> git.dirty=False git.head=35a7d79d ledger.verified=True records=2562 team_id=03a763fe8f4b4f75964ee121e651d9e7; git merge-base --is-ancestor 35a7d79d e7ce530 -> 0 and cat-file -t 35a7d79d -> commit; ledger rec#2562 hash 01d46b15 == manifest ledger.head; 4 artifact sha256+bytes match e7ce530; .md matches .json. Preflight PF-a09c47e6e66f 9/0 at authored rev; fresh re-run flags only T-0043 awaiting review (cleared on merge)
+- findings history: 
+- branch / merge: ceo/t-0043-m47-b1-13-close-export-and-land-the-audi / pending
