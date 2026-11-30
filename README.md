@@ -124,6 +124,8 @@ switches it: `model auto --apply --allow-switch --reason '<who asked>'`.
 | [For agents](docs/guide/for-agents.md) | The install-and-drive routine. |
 | [Usage patterns](docs/guide/usage.md) | The recurring jobs, as transcripts. |
 | [Operations](docs/guide/operations.md) | Slots, memory, live state, the mailbox, the ledger. |
+| [Configuration](docs/guide/configuration.md) | Layers, knobs, defaults. |
+| [Enterprise](docs/guide/enterprise.md) | M47 ops runbook. |
 | [How it works](docs/guide/how-it-works.md) | The loop, the gate, the workspace tree. |
 | [Features](docs/guide/features.md) | Every capability, and what the gate refuses. |
 | [Architecture](docs/guide/architecture.md) | Package layout, resource resolution, workspace format. |
