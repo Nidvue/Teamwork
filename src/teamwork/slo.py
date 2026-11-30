@@ -5,16 +5,16 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from . import events
+from . import config, events
 
 
 @dataclass(frozen=True)
 class SLOConfig:
     """Configurable enterprise throughput and quality SLO thresholds."""
 
-    max_review_p90_minutes: float = 15.0
-    max_merge_stall_hours: float = 2.0
-    max_rework_rate: float = 0.30
+    max_review_p90_minutes: float = float(config.TEAMWORK_SLO_REVIEW_P90_MINUTES)
+    max_merge_stall_hours: float = float(config.TEAMWORK_SLO_MERGE_STALL_HOURS)
+    max_rework_rate: float = config.TEAMWORK_SLO_REWORK_RATE
     max_open_tasks: int = 50
 
 

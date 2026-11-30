@@ -3875,3 +3875,106 @@ other section of this document.
 - Invariant: after the repairs `teamwork links` reports zero issues, with every
   internal link reciprocated.
 
+## P-0019 frozen interfaces
+
+Owner: Architect. Frozen for the four P-0019 waves; no signature below changes
+without a recorded decision in [Decisions](Decisions.md).
+
+Related: [Decisions](Decisions.md).
+
+Every surface below is additive. No existing command name, flag, output string,
+record schema or exit code changes. A later wave owns the implementation; this
+section owns the wording.
+
+### P-0019.1 telemetry and control plane (W3 OBS)
+
+```python
+class TelemetryCollector:
+    def record_gauge(
+        self, name: str, value: float, labels: Mapping[str, str] | None = None
+    ) -> None: ...
+    def record_counter(
+        self, name: str, delta: float = 1.0, labels: Mapping[str, str] | None = None
+    ) -> None: ...
+    def observe_histogram(
+        self, name: str, value: float, labels: Mapping[str, str] | None = None
+    ) -> None: ...
+```
+
+- The brief names this sink `TelemetrySink`; the shipped class is
+  `TelemetryCollector`, so the histogram method is added there and no alias is
+  introduced. `record_gauge`, `record_counter` and both renderers keep their
+  signatures and output shape.
+- `ControlPlaneState` already exposes the shared-sink injection point as its
+  optional `sink` argument. `/metrics` must render from that injected collector,
+  not a fresh one; omitting `sink` still builds a private empty collector.
+- Invariant: one shared sink per daemon; a histogram observation adds a sample
+  without disturbing existing counter or gauge series.
+
+### P-0019.2 structured logging (W3 OBS)
+
+```python
+def emit(
+    event: str,
+    *,
+    level: str = "INFO",
+    correlation_id: str | None = None,
+    trace_id: str | None = None,
+    parent_id: str | None = None,
+    **fields: Any,
+) -> dict: ...
+```
+
+- `trace_id` and `parent_id` are additive, keyword-only and default to `None`.
+  Existing callers stay byte-identical: when both are omitted, no new record key
+  appears. When supplied, each is written to the one JSON line and the returned
+  dict.
+- Secret redaction, the stderr sink and the "never raise on sink failure" rule
+  from section 26.1 are unchanged.
+
+### P-0019.3 config validation and SLO keys (W0, landed here)
+
+```python
+def validate_range(
+    name: str,
+    raw: str,
+    minimum: int,
+    maximum: int | None = None,
+    allowed: tuple[str, ...] | None = None,
+) -> int | str: ...
+```
+
+- `_env_int` now rejects a value below `1` (zero or negative) for every TTL,
+  cap, budget and threshold, naming the variable in the one-line usage error.
+  A non-integer keeps the existing `must be an integer` message and exit 2.
+- `TEAMWORK_MEMORY_ARBITER` and the resulting `MEMORY_ARBITER_ROLE` accept only
+  `TRIBUNAL = ("ceo", "cto", "cfo")`; an unknown value is refused by name and
+  lists the allowed roles. The default stays `cto`.
+- New optional keys with today's `slo.py` defaults:
+  `TEAMWORK_SLO_REVIEW_P90_MINUTES=15`, `TEAMWORK_SLO_MERGE_STALL_HOURS=2`,
+  `TEAMWORK_SLO_REWORK_RATE=0.30` (strictly between 0 and 1). They are exposed
+  as same-named `config` attributes and seed `SLOConfig`. `config.SLO_ENV_KEYS`
+  is the single list of the three names.
+- `teamwork config check --json` and `teamwork doctor --json` keep their key
+  sets and mask secrets as `<set>`. W3 OBS must extend `enterprise.py`'s
+  `_KNOWN_CONFIG_KEYS` and `_INT_SETTINGS` with `config.SLO_ENV_KEYS`, otherwise
+  a set SLO key is reported as unknown; that is an additive CLI change, not a
+  new flag.
+
+### P-0019.4 event replay and idempotency (W2 RESILIENCE)
+
+```python
+def replay(self) -> list[dict[str, Any]]: ...
+def append_event(
+    self, event_type: str, payload: Mapping[str, Any], *, idempotency_key: str | None = None
+) -> int: ...
+```
+
+- `EventBus.replay` keeps returning the persisted events and additionally
+  restores `_last_sig` from the last signed event's `sig`, or `GENESIS_HASH` when
+  the log has no signed event. A post-restart `emit` therefore continues the
+  HMAC chain; an unsigned bus is unaffected.
+- `append_event(..., idempotency_key=...)` is keyword-only and additive. With a
+  key, a redelivery returns the original sequence and inserts no second row;
+  with no key, insert behaviour and the returned `lastrowid` are unchanged.
+

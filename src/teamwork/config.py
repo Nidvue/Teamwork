@@ -236,22 +236,78 @@ DEFAULT_PROVIDER_LIMITS = {
 }
 
 
-def _env_int(name: str, default: int) -> int:
+def validate_range(
+    name: str,
+    raw: str,
+    minimum: int,
+    maximum: int | None = None,
+    allowed: tuple[str, ...] | None = None,
+) -> int | str:
+    """Parse one raw config value, returning an int or an allowed enum string.
+
+    A malformed, out-of-range or unknown value prints one line naming the
+    variable and exits 2 (usage), the same failure shape as ``_env_int``.
+    """
+    text = raw.strip()
+    if allowed is not None:
+        if text not in allowed:
+            sys.stderr.write(
+                f"teamwork.py: error: {name} must be one of {', '.join(allowed)}, got {text!r}\n"
+            )
+            raise SystemExit(2) from None
+        return text
+    try:
+        value = int(text)
+    except ValueError:
+        sys.stderr.write(f"teamwork.py: error: {name} must be an integer, got {text!r}\n")
+        raise SystemExit(2) from None
+    if value < minimum:
+        sys.stderr.write(f"teamwork.py: error: {name} must be at least {minimum}, got {value}\n")
+        raise SystemExit(2) from None
+    if maximum is not None and value > maximum:
+        sys.stderr.write(f"teamwork.py: error: {name} must be at most {maximum}, got {value}\n")
+        raise SystemExit(2) from None
+    return value
+
+
+def _env_int(name: str, default: int, minimum: int = 1, maximum: int | None = None) -> int:
     """Read an integer from the environment, or fail as a usage error.
 
     A malformed value used to raise ``ValueError`` while this module was still
     being imported, so every command died with a traceback that named neither
     the variable nor a fix (M19 engine audit, finding 5). The failure is now one
-    line naming the variable and exit 2 (usage). A blank value counts as unset.
+    line naming the variable and exit 2 (usage). A blank value counts as unset;
+    a value below ``minimum`` or above ``maximum`` is refused by name. All
+    shipped numeric settings are TTLs, caps, budgets or thresholds, so the
+    default lower bound is one.
     """
     raw = os.environ.get(name, "").strip()
     if not raw:
         return default
+    return int(validate_range(name, raw, minimum, maximum))
+
+
+def _env_float(
+    name: str, default: float, minimum: float = 0.0, maximum: float | None = None
+) -> float:
+    """Read a strictly positive fractional threshold, or fail as a usage error."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
     try:
-        return int(raw)
+        value = float(raw)
     except ValueError:
-        sys.stderr.write(f"teamwork.py: error: {name} must be an integer, got {raw!r}\n")
+        sys.stderr.write(f"teamwork.py: error: {name} must be a number, got {raw!r}\n")
         raise SystemExit(2) from None
+    if value <= minimum:
+        sys.stderr.write(
+            f"teamwork.py: error: {name} must be greater than {minimum}, got {value}\n"
+        )
+        raise SystemExit(2) from None
+    if maximum is not None and value > maximum:
+        sys.stderr.write(f"teamwork.py: error: {name} must be at most {maximum}, got {value}\n")
+        raise SystemExit(2) from None
+    return value
 
 
 SLOT_TTL_MINUTES = _env_int("TEAMWORK_SLOT_TTL_MINUTES", 90)
@@ -263,8 +319,6 @@ REVIEW_LEASE_MINUTES = _env_int("TEAMWORK_REVIEW_LEASE_MINUTES", 20)
 MEMORY_LEASE_MINUTES = _env_int("TEAMWORK_MEMORY_LEASE_MINUTES", 30)
 
 MEMORY_STALL_MINUTES = _env_int("TEAMWORK_MEMORY_STALL_MINUTES", 15)
-
-MEMORY_ARBITER_ROLE = os.environ.get("TEAMWORK_MEMORY_ARBITER", "cto")
 
 SHORT_CAP = _env_int("TEAMWORK_SHORT_CAP", 24)
 
@@ -285,6 +339,18 @@ DREAM_BUDGET_SECONDS = _env_int("TEAMWORK_DREAM_BUDGET_SECONDS", 2)
 WIKI_BUDGET_BYTES = _env_int("TEAMWORK_WIKI_BUDGET_BYTES", 1200)
 
 WIKI_MAX_PAGES = _env_int("TEAMWORK_WIKI_MAX_PAGES", 20)
+
+TEAMWORK_SLO_REVIEW_P90_MINUTES = _env_int("TEAMWORK_SLO_REVIEW_P90_MINUTES", 15)
+
+TEAMWORK_SLO_MERGE_STALL_HOURS = _env_int("TEAMWORK_SLO_MERGE_STALL_HOURS", 2)
+
+TEAMWORK_SLO_REWORK_RATE = _env_float("TEAMWORK_SLO_REWORK_RATE", 0.30, 0.0, 1.0)
+
+SLO_ENV_KEYS = (
+    "TEAMWORK_SLO_REVIEW_P90_MINUTES",
+    "TEAMWORK_SLO_MERGE_STALL_HOURS",
+    "TEAMWORK_SLO_REWORK_RATE",
+)
 
 DOCS = {
     "Project.md": "CEO",
@@ -406,6 +472,15 @@ EVIDENCE_DIRS = (DIR_ARTIFACTS, DIR_REPORTS, DIR_RUNS)
 MAX_ROUNDS = _env_int("TEAMWORK_MAX_DISPUTE_ROUNDS", 3)
 
 TRIBUNAL = ("ceo", "cto", "cfo")
+
+MEMORY_ARBITER_ROLE = str(
+    validate_range(
+        "TEAMWORK_MEMORY_ARBITER",
+        os.environ.get("TEAMWORK_MEMORY_ARBITER", "").strip() or "cto",
+        0,
+        allowed=TRIBUNAL,
+    )
+)
 
 ROLE_PARENT = {
     "ceo": None,
