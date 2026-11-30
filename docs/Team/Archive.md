@@ -2495,4 +2495,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 153554de
 - reviewer evidence: pytest test_skill_contracts @HEAD -> 111 passed; all concepts retained
 - findings history: 
-- branch / merge: tester/t-0018-p26-w1-convert-another-batch-of-wording / pending
+- branch / merge: tester/t-0018-p26-w1-convert-another-batch-of-wording / 3a4d0e2b
