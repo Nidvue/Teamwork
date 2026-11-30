@@ -1949,4 +1949,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit aa6542e8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_ledgersign.py @aa6542e8 -> 10 passed in 0.02s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/ledgersign.py -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; ast.parse feature_version=(3,11) -> OK for both files
 - findings history: 
-- branch / merge: developer-5/t-0061-m48-b2-4-optional-signed-ledger-entries / pending
+- branch / merge: developer-5/t-0061-m48-b2-4-optional-signed-ledger-entries / fdba3e67
