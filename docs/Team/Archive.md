@@ -2145,3 +2145,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @0fa3dfde -> 1 file already formatted; teamwork links --project R @0fa3dfde -> # issues: 0 (120 files, 575 links, no broken/back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @0fa3dfde -> 20 passed
 - findings history: 
 - branch / merge: architect/t-0011-m50-b0-freeze-b4-residual-interfaces-in / aebdcff2
+
+## T-0071 · M50-B4-2 postgres redis enterprise extras  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer-4
+- task / issue: -
+- area: packaging
+- self-check: [pass] Re-read pyproject extras against backends.py strings; wheel METADATA exposes all three extras; docs state env-only DSN/URL and zero core dependencies; link check 0 issues. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_packaging.py tests/unit/test_backends.py tests/unit/test_pi_package.py @244ca521 -> 22 passed | preflight: PF-a009ee177209 @244ca52106cf (10 checks, 0 failed)
+- author evidence: commit 244ca521
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_packaging.py tests/unit/test_backends.py tests/unit/test_pi_package.py @244ca521 -> 22 passed; ruff check @244ca521 -> All checks passed; ruff format --check @244ca521 -> 1 file already formatted; wheel METADATA @/tmp/opencode/m50-wheel -> Provides-Extra dev/enterprise/imaging/postgres/redis, Requires-Dist psycopg[binary]>=3 & redis>=5 & teamwork[postgres,redis], no unmarked core Requires-Dist
+- findings history: 
+- branch / merge: developer-3/t-0071-m50-b4-2-postgres-redis-enterprise-extra / pending
