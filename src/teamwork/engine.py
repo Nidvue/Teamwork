@@ -17247,6 +17247,9 @@ def build_parser() -> argparse.ArgumentParser:
     _parsers_scheduling(sub, common)
     _parsers_meta(sub, common)
     _parsers_model(sub, common)
+    from .commands import enterprise as _enterprise_cmd
+
+    _enterprise_cmd.add_parsers(sub, common)
     return p
 
 

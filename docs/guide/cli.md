@@ -1028,6 +1028,22 @@ teamwork stats [--agent AGENT] [--all]
 
 Show memory sizes and cap violations.
 
+### `metrics`
+
+```text
+teamwork metrics [--format prometheus|otel]
+```
+
+Export live team metrics (open tasks, review queue depth, reviewer lanes, ledger records) in Prometheus text or OpenTelemetry JSON format.
+
+### `policy`
+
+```text
+teamwork policy [--org PATH] [--repo PATH] [--check-path PATH ...] [--tokens N] [--usd AMOUNT]
+```
+
+Load org-baseline and repo-override `policy.toml` rules, classify changed paths into `fast`/`standard`/`deep` profiles, flag protected paths, and evaluate FinOps token/USD budgets (exits `2` on hard-stop or protected-path violations).
+
 
 ## The rest of the reference
 
