@@ -89,6 +89,7 @@ under two roles is two tasks.
 | architect | T-0006 | architecture | done | P-0119 | b7fddb7f |
 | architect | T-0007 | architecture | done | P-0124 | f88b65d3 |
 | architect | T-0008 | architecture | done | P-0127 | c41aec87 |
+| architect | T-0009 | architecture | done | P-0128 | d15fdfd8 |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -197,6 +198,11 @@ under two roles is two tasks.
 | developer | T-0062 | sandbox | done | P-0126 | e5e816af |
 | developer | T-0063 | privacy | done | P-0125 | d4106534 |
 | developer | T-0064 | - | doing | - | - |
+| developer | T-0065 | - | doing | - | - |
+| developer | T-0066 | - | doing | - | - |
+| developer | T-0067 | - | doing | - | - |
+| developer | T-0068 | - | todo | - | - |
+| developer | T-0069 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -239,6 +245,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | doing | - |
+| developer | T-0065 · M49-B3-1 native stdlib MCP server | P0 | doing | - |
+| developer | T-0066 · M49-B3-2 local daemon lifecycle | P1 | doing | - |
+| developer | T-0067 · M49-B3-3 optional Postgres and Redis backends | P0 | doing | - |
+| developer | T-0068 · M49-B3-4 CLI for mcp and daemon | P0 | todo | - |
+| developer | T-0069 · M49-B3-5 parser family extraction | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
