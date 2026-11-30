@@ -195,6 +195,7 @@ under two roles is two tasks.
 | tester | T-0010 | m40 | done | P-0073 | dd176bb1 |
 | tester | T-0011 | status | done | P-0074 | bb81c78d |
 | tester | T-0012 | - | done | P-0098 | 10d7f514 |
+| tester | T-0013 | records | done | P-0103 | f060c658 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
