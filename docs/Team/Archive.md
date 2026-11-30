@@ -2288,3 +2288,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest p19_obs+telemetry+slo+otlp+logging+controlplane @7089454a -> 41 passed; no CLI flag removed; SLO metrics derived from ledger events
 - findings history: 
 - branch / merge: developer/t-0076-p19-w3-observability-wired-structured-lo / d17cddd9
+
+## T-0077 · P19-W4 flexibility: engine family extraction, record sharding, lease fencing  (developer)
+- date: 2026-11-30
+- priority: P1
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: flexibility
+- self-check: [pass] Re-read dispatch.py, records_shard.py and both lock backends. Every one of the 83 top-level commands maps to a family; the top-level help digest is frozen at 12742eab; shard reads equal the monolith entry-for-entry; both backends bump and verify an epoch so an old holder is refused. Architecture.md inventory was updated with the two new modules. | test: pytest tests/unit/test_p19_flex.py tests/unit/test_locks.py tests/unit/test_portability.py @HEAD -> 8 targeted passed; full ci-fast code gates green | preflight: PF-4da670a25f41 @652e9154f4e0 (9 checks, 0 failed)
+- author evidence: commit 652e9154
+- reviewer evidence: pytest test_p19_flex+test_locks+test_portability targeted -> 8 passed; full ci-fast code gates green; help digest 12742eab unchanged
+- findings history: 
+- branch / merge: developer-2/t-0077-p19-w4-flexibility-engine-family-extract / pending
