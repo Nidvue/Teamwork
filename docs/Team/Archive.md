@@ -2314,3 +2314,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_p19_deploy.py @821f4850 -> 7 passed including process-level SIGTERM repro
 - findings history: 
 - branch / merge: developer/t-0078-p19-w2b-graceful-sigterm-in-the-serve-cl / 961b7504
+
+## T-0015 · P19-W5 integration and acceptance tests for the enterprise program  (tester)
+- date: 2026-11-30
+- priority: P1
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: p19
+- self-check: [pass] Re-ran at the commit head after the commit changed the revision. The live test covers health, readiness, webhook idempotency, oversized body, live metrics and clean SIGTERM; the acceptance file covers config, SLO, doctor and deployment artifacts. | test: pytest tests/integration/test_p19_controlplane.py tests/acceptance/test_p19_enterprise.py @594d3e7 -> 5 passed | preflight: PF-2ba65f270846 @594d3e792e40 (8 checks, 0 failed)
+- author evidence: commit 594d3e79
+- reviewer evidence: pytest integration+acceptance @594d3e7 -> 5 passed; live SIGTERM exit 0 and webhook dedupe verified
+- findings history: 
+- branch / merge: tester/t-0015-p19-w5-integration-and-acceptance-tests / pending
