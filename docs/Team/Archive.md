@@ -1936,4 +1936,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 571e750f
 - reviewer evidence: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer-4/T-0060 && PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_presets.py @0f3b4cbd -> 13 passed; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork -> Success: no issues found in 64 source files | replay: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_presets.py; ruff check; ruff format --check; mypy src/teamwork
 - findings history: 
-- branch / merge: developer-4/t-0060-m48-b2-3-declarative-role-gate-presets / pending
+- branch / merge: developer-4/t-0060-m48-b2-3-declarative-role-gate-presets / f34dd123
