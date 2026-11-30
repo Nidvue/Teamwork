@@ -212,7 +212,7 @@ under two roles is two tasks.
 | developer | T-0071 | packaging | done | P-0138 | 929787ba |
 | developer | T-0072 | operability | done | P-0142 | ff121339 |
 | developer | T-0073 | release-docs | done | P-0140 | c9b12b1c |
-| developer | T-0074 | - | doing | - | - |
+| developer | T-0074 | cli | done | P-0143 | 78b3b110 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -254,7 +254,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0074 · M50-B5 fix hygiene allowlist and cli leaf docs for B4 | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
