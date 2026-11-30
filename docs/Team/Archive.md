@@ -2482,4 +2482,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 23bd47bb
 - reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI/export tests 130 passed; engine reduced by 740 lines
 - findings history: 
-- branch / merge: developer/t-0085-p26-w0-extract-governance-knowledge-comm / pending
+- branch / merge: developer/t-0085-p26-w0-extract-governance-knowledge-comm / dc171450
