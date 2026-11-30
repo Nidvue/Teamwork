@@ -2326,4 +2326,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 594d3e79
 - reviewer evidence: pytest integration+acceptance @594d3e7 -> 5 passed; live SIGTERM exit 0 and webhook dedupe verified
 - findings history: 
-- branch / merge: tester/t-0015-p19-w5-integration-and-acceptance-tests / pending
+- branch / merge: tester/t-0015-p19-w5-integration-and-acceptance-tests / de3b933f
