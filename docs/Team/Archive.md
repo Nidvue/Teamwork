@@ -2119,3 +2119,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_m49_parsers.py tests/unit/test_cli_contract.py tests/unit/test_import_direction.py tests/unit/test_all_exports.py @4653c6c0 -> 73 passed in 2.17s; ruff check+format --check -> All checks passed / 3 files already formatted; mypy src/teamwork/parsers/model.py -> Success no issues; python -m teamwork model --help -> 575 B stdout, 0 B stderr, byte-identical to independent pre-move oracle (git archive 281b00a1 build_parser) and frozen 575-B reference; module import alone -> engine not in sys.modules, stdout/stderr empty
 - findings history: 
 - branch / merge: developer-6/t-0069-m49-b3-5-parser-family-extraction / 0b5a3e3c
+
+## T-0045 · close B2/B3 and tw-learn: export and land the audit manifest  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-6
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest read back at branch head: git.dirty=false, head 621cb59c is the clean main revision and an ancestor, ledger verified | test: python3 -c 'import json; d=json.load(open("docs/Team/AuditManifest.json")); print(d["git"]["dirty"], d["git"]["head"][:8], d["ledger"]["records"], d["ledger"]["verified"])' @f8e74f33 -> False 621cb59c 2860 True | preflight: PF-59a878cd1b39 @f8e74f33fdda (9 checks, 0 failed)
+- author evidence: commit f8e74f33
+- reviewer evidence: ledger verify @f8e74f33 -> exit 0, 2866 records chain intact, every digest matches; links @f8e74f33 -> 0 issues (575 internal links); git merge-base --is-ancestor 621cb59c f8e74f33 -> exit 0, cat-file -t = commit, main clean; ledger.export record #2860 hash 86d18e0742c0adf5ec38 = manifest ledger.head, generated_at 14:51:38 matches export ts; sha256+bytes of 4 committed artifacts at head 621cb59c -> 4/4 MATCH; AuditManifest.md agrees with JSON (generated/records/checkpoint/head/dirty/counts); selfcheck repro in worktree @f8e74f33 -> False 621cb59c 2860 True; no hand-edit after export (normal gate: export->task.add->branch.start->commit->selfcheck->pr.open)
+- findings history: 
+- branch / merge: ceo/t-0045-close-b2-b3-and-tw-learn-export-and-land / pending
