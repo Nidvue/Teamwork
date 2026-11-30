@@ -2378,4 +2378,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e1743a1d
 - reviewer evidence: make ci-fast @e1743a1d -> links 0 issues; guide covers both paths and all three hosts with maintenance flow
 - findings history: 
-- branch / merge: technicalwriter/t-0001-p20-w3-cross-platform-deployment-guide / pending
+- branch / merge: technicalwriter/t-0001-p20-w3-cross-platform-deployment-guide / a6fad977
