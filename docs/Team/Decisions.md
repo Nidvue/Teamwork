@@ -3968,3 +3968,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: teamwork board -> no open tasks; teamwork loop -> STOP; wc -l engine.py -> 19072; wc -c tests/unit/test_skill_contracts.py -> 87707
 - falsified by: A queue task remains open or a gate is green only because a test was weakened.
 - consequences: -
+
+## D-20261130-CEO-19 - P-0025 first cuts of R-26 and R-30
+
+- date: 2026-11-30
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Force full completion|First cuts with measured progress (chosen)
+- decision: Extract one workspace/meta command family and convert three wording-pin tests; keep both risks mitigating until all families and all pins migrate.
+- why: A full 19k-line split and an 87 KB pin rewrite cannot be done safely in one round; the first cuts prove the pattern with byte-identical CLI and unchanged gate concepts.
+- evidence: pytest CLI digest tests -> 65 passed; make ci-fast -> 0 problems; pytest test_skill_contracts.py -> 111 passed
+- falsified by: CLI help digest changed or a policy concept lost its assertion.
+- consequences: -
