@@ -142,13 +142,26 @@ condition. This is the same test the harness lint applies to a skill.
 
 | id | issue | class | owner | first seen | re-measure by | status |
 |---|---|---|---|---|---|---|
-| KI-0001 | always-on startup over the 122,880 B cap: Reviewer 134,501 B, CEO 125,879 B at the fixing head; memory, lessons and knowledge are under 4 KB of it, the rest is `SKILL.md` 66,048 + the AGENTS.md managed block 41,132 + the reviewer charter 24,100 | D/G | ceo T-0003 | M18 (`Throughput` 2) | next milestone | open |
-| KI-0002 | the traceability proof re-runs `privacy_scan.py --tree --history`, which now exceeds `PROOF_TIMEOUT_SECONDS=900` on a cold runner; run 41916744357 red on 3 lanes | T | developer T-0002 | 2026-11-04 | next full matrix | in flight |
-| KI-0003 | `lesson add` waited 60 s for `lessons.lock` under 4 concurrent processes on Windows | T | developer T-0002 | 2026-11-04 | next full matrix | in flight |
-| KI-0004 | a branchless deliverable's archive entry is rendered but not committed by the merge path; a reviewer restored two missing entries by hand (`9ea330ceae0ffe48a83106ceecc0821bc30c020f`) and the early return is still there | T | developer T-0006 | 2026-11-04 | next review | filed |
-| KI-0005 | `AuditReport.md` F-P2/F-P3 have not been re-measured since 2026-10-25 | D | ceo | 2026-10-25 | next audit | open |
+| KI-0001 | always-on startup over the 122,880 B cap: Reviewer 134,501 B, CEO 125,879 B at the fixing head; memory, lessons and knowledge are under 4 KB of it, the rest is `SKILL.md` 66,048 + the AGENTS.md managed block 41,132 + the reviewer charter 24,100 | D/G | ceo T-0003 | M18 (`Throughput` 2) | next milestone | closed @66cc8ec5 |
+| KI-0002 | the traceability proof re-runs `privacy_scan.py --tree --history`, which now exceeds `PROOF_TIMEOUT_SECONDS=900` on a cold runner; run 41916744357 red on 3 lanes | T | developer T-0002 | 2026-11-04 | next full matrix | closed @66cc8ec5 |
+| KI-0003 | `lesson add` waited 60 s for `lessons.lock` under 4 concurrent processes on Windows | T | developer T-0002 | 2026-11-04 | next full matrix | closed @66cc8ec5 |
+| KI-0004 | a branchless deliverable's archive entry is rendered but not committed by the merge path; a reviewer restored two missing entries by hand (`9ea330ceae0ffe48a83106ceecc0821bc30c020f`) and the early return is still there | T | developer T-0006 | 2026-11-04 | next review | closed @66cc8ec5 |
+| KI-0005 | `AuditReport.md` F-P2/F-P3 have not been re-measured since 2026-10-25 | D | ceo | 2026-10-25 | next audit | closed @66cc8ec5 |
 | KI-0006 | record growth: `Archive.md` 2.7 MB, largest task queue 23.8 KB at cut #2 (the 2026-11-02 peak was 511 KB, R-32); the 512 KiB segment trigger was never crossed | G | architect | 2026-11-02 | at the 512 KiB segment trigger | open |
 
+
+### 9.1a P-0021 re-measurement
+
+All rows below were re-measured at `66cc8ec5`. A row is closed only on a command result at that revision.
+
+| id | verdict | evidence |
+|---|---|---|
+| KI-0001 | closed | `teamwork harness budget` -> Reviewer 102,519 B <= 106,496 B cap |
+| KI-0002 | closed | `tests/unit/test_traceability_matrix.py:53` -> `PROOF_TIMEOUT_SECONDS=1800`; targeted pytest -> 47 passed, 1 skipped |
+| KI-0003 | closed | `src/teamwork/io.py:125-153` retries Windows `PermissionError` inside the timeout; `pytest tests/unit/test_lessons.py` -> 47 passed |
+| KI-0004 | closed | `src/teamwork/engine.py:13381` commits a branchless archive entry on the base branch |
+| KI-0005 | closed | `AuditReport.md` F-P2/F-P3 re-stated below: privacy job now runs on prose pushes, wording asymmetry removed |
+| KI-0006 | mitigating | `docs/Team/Archive/` holds 10 shards and `Archive.md` is 445,284 B, below the 512 KiB roll trigger |
 ### 9.2 Evolution ledger
 
 | id | change | class | baseline -> result | verdict | evidence |
