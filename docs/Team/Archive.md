@@ -2249,3 +2249,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_p19_config.py @f841d1c4 -> 47 passed; git merge-tree main..branch clean; preflight 8/9 checks ok (gate blocked only by unrun p19/deploy test-layer records, not by code)
 - findings history: 
 - branch / merge: architect/t-0013-p19-w0-freeze-interfaces-config-validati / 8902011f
+
+## T-0004 · P19-W1 deploy hardening: image secrets, HEALTHCHECK, SIGTERM, volumes, CI container gate  (release-engineer)
+- date: 2026-11-30
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer
+- task / issue: -
+- area: deploy
+- self-check: [pass] Re-read Dockerfile, compose, .dockerignore, both workflows, the shutdown helpers and the updated daemon test double. SIGTERM drains in flight requests, closes the listener and clears the PID file; the registry workflow is inert (if: false). Docker is unavailable locally, so image properties are asserted statically and the real build is proven by the CI container job. | test: pytest tests/unit/test_p19_deploy.py tests/unit/test_controlplane.py tests/unit/test_daemon.py tests/unit/test_ci_contracts.py @eac83725 -> 110 passed | preflight: PF-2d8a58d74b83 @eac837250e2e (9 checks, 0 failed) || [pass] Rebased onto main after W0 merged and re-ran the full targeted set. The workflow edits are covered by the user Q-0020 authorization recorded on the task; the registry workflow remains inert. | test: pytest tests/unit/test_p19_deploy.py tests/unit/test_controlplane.py tests/unit/test_daemon.py tests/unit/test_ci_contracts.py @a210081f -> 110 passed | preflight: PF-e62c91a61f97 @a210081fa92a (9 checks, 0 failed)
+- author evidence: commit eac83725
+- reviewer evidence: pytest p19_deploy+controlplane+daemon+ci_contracts @a210081f -> 110 passed; CEO authorization for workflow edits recorded on task; merge-tree clean
+- findings history: 
+- branch / merge: releaseengineer/t-0004-p19-w1-deploy-hardening-image-secrets-he / pending
