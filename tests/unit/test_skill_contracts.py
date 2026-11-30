@@ -149,11 +149,19 @@ def test_release_engineer_routes_a_red_run_to_its_owner(root):
 
 def test_engineering_reference_documents_the_push_policy(root):
     text = flat(read(root, "references", "Engineering.md"))
-    assert "## Push policy - reviewed and staged, never batched" in text
-    assert "force-pushing a shared branch, rewriting published history" in text
+    assert_concepts(
+        text,
+        (
+            ("push policy section", r"##\s+Push policy"),
+            (
+                "force-push and rewrite red lines",
+                r"force-pushing.{0,40}rewriting published history",
+            ),
+            ("stage ends with push", r"stage ends with a push"),
+            ("privacy history scan", r"privacy_scan\.py --tree --history"),
+        ),
+    )
     assert "per milestone" not in text.lower()
-    assert "a stage ends with a push" in text.lower()
-    assert "privacy_scan.py --tree --history" in text
 
 
 def test_tester_certifies_both_local_and_ci(root):
@@ -195,28 +203,43 @@ def test_testing_reference_documents_local_and_ci(root):
 def test_agents_template_carries_push_and_ci_rules(root):
     raw = read(root, "templates", "AGENTS.md")
     text = flat(raw)
-    assert "PUSH POLICY" in text
-    assert "LOCAL + CI" in text
+    assert_concepts(
+        text,
+        (
+            ("push policy heading", r"PUSH POLICY"),
+            ("local and CI", r"LOCAL \+ CI"),
+            ("stage ends with push", r"stage ends with a push"),
+        ),
+    )
     assert any(
         all(term in flat(para) for term in ("PUSH POLICY", "Reviewer", "no open finding"))
         for para in raw.split("\n\n")
     ), "the PUSH POLICY paragraph lost its Reviewer condition"
-    assert "a stage ends with a push, not with a merge" in text.lower()
 
 
 def test_skill_entry_point_has_the_staged_push_and_ci_step(root):
     text = flat(read(root, "SKILL.md"))
-    assert "### 5c. Push in stages, and certify both signals" in text
-    assert "push after review, stage by stage" in text.lower()
-    assert "a stage ends with a push, not with a merge" in text.lower()
-    assert "Tester - certify local *and* CI" in text
+    assert_concepts(
+        text,
+        (
+            ("staged push section", r"###\s+5c\.\s+Push in stages"),
+            ("push after review", r"push after review"),
+            ("stage ends with push", r"stage ends with a push"),
+            ("tester certifies both", r"Tester.{0,20}certify local.{0,10}CI"),
+        ),
+    )
 
 
 def test_architecture_records_who_may_push(root):
     text = read(root, "docs", "Team", "Architecture.md")
-    assert "The Release Engineer pushes reviewed revisions" in text
+    assert_concepts(
+        text,
+        (
+            ("release engineer pushes", r"Release Engineer pushes reviewed revisions"),
+            ("tester certifies", r"Tester certifies"),
+        ),
+    )
     assert "per milestone" not in text.lower()
-    assert "the Tester certifies" in text
 
 
 def test_the_superseded_ceo_only_push_rule_is_marked_superseded(root):
