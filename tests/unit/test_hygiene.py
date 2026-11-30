@@ -42,6 +42,7 @@ DIRECTIVE = re.compile(
 
 ROOT_ALLOWLIST = {
     ".agents",
+    ".dockerignore",
     ".editorconfig",
     ".env.example",
     ".git",
@@ -59,6 +60,7 @@ ROOT_ALLOWLIST = {
     "CITATION.cff",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
+    "Dockerfile",
     "LICENSE",
     "Makefile",
     "README.md",
@@ -67,6 +69,7 @@ ROOT_ALLOWLIST = {
     "assets",
     "build",
     "dist",
+    "docker-compose.yml",
     "docs",
     "extensions",
     "mkdocs.yml",
@@ -95,7 +98,23 @@ ROOT_ALLOWLIST_REASONS = {
     "teamwork.config.json": (
         "Architecture.md section 19.3 / D-20261102-Architect-ADR: config externalisation"
     ),
+    ".dockerignore": ("M50/B4 non-root container build context from P-0018 / D-20261130-CEO-3"),
+    "Dockerfile": ("M50/B4 non-root container image build from P-0018 / D-20261130-CEO-3"),
+    "docker-compose.yml": (
+        "M50/B4 non-root container loopback deployment from P-0018 / D-20261130-CEO-3"
+    ),
 }
+
+CONTAINER_ROOT_ENTRIES = (".dockerignore", "Dockerfile", "docker-compose.yml")
+
+
+def test_container_root_entries_are_justified() -> None:
+    """M50/B4's non-root container artifacts are allowlisted with a pinned origin."""
+    for name in CONTAINER_ROOT_ENTRIES:
+        assert name in ROOT_ALLOWLIST, name
+        reason = ROOT_ALLOWLIST_REASONS[name]
+        assert "M50/B4" in reason and "non-root container" in reason, (name, reason)
+        assert "P-0018" in reason and "D-20261130-CEO-3" in reason, (name, reason)
 
 
 def test_repo_config_root_entry_names_its_frozen_interface() -> None:
@@ -147,12 +166,7 @@ def test_no_temp_or_stale_files_are_tracked(root):
     assert offenders == [], f"temp/stale files are tracked: {offenders}"
 
 
-def test_repository_root_contains_only_expected_entries(root):
-    """Committed debris is the defect; gitignored build/CI output is expected.
-
-    The CI test job writes ``reports/`` for the junit and coverage artefacts, so
-    an entry that ``git check-ignore`` matches is not a hygiene failure.
-    """
+def unexpected_root_entries(root: Path) -> list[str]:
     unexpected = []
     for entry in sorted(root.iterdir()):
         name = entry.name
@@ -166,7 +180,25 @@ def test_repository_root_contains_only_expected_entries(root):
         )
         if not ignored:
             unexpected.append(name)
+    return unexpected
+
+
+def test_repository_root_contains_only_expected_entries(root):
+    """Committed debris is the defect; gitignored build/CI output is expected.
+
+    The CI test job writes ``reports/`` for the junit and coverage artefacts, so
+    an entry that ``git check-ignore`` matches is not a hygiene failure.
+    """
+    unexpected = unexpected_root_entries(root)
     assert unexpected == [], f"unexpected entries in the repository root: {unexpected}"
+
+
+def test_a_genuine_stray_root_file_is_still_rejected(tmp_path: Path) -> None:
+    """Allowlisting the container artifacts does not open the root to debris."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    stray = "stray-root-artifact.txt"
+    (tmp_path / stray).write_text("debris\n", encoding="utf-8")
+    assert unexpected_root_entries(tmp_path) == [stray]
 
 
 def test_no_editor_or_os_noise_on_disk(root):

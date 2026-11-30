@@ -1,7 +1,7 @@
 """Owner: developer. Layer: unit. Area: mcp-cli.
 
 Covers Architecture.md section 25.4: the CLI surface for the MCP stdio server
-and the local daemon lifecycle, and the byte-identical pre-existing CLI surface.
+and the local daemon lifecycle, and the byte-identical post-M50 CLI surface.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from teamwork.commands import daemoncmd, mcpcmd
 
 NEW_LEAVES = frozenset({"mcp serve", "daemon start", "daemon stop", "daemon status"})
 
-FROZEN_LEAF_DIGEST = "b66e91652fedf7229da3e155ed0c28ed4d3b4894b6206f774ba993688cad0b74"
-FROZEN_HELP_DIGEST = "a1ff46fab7ba8414ada80125caa61e81cfb1f763b7bf19784ffaa9691e61cdef"
+FROZEN_LEAF_DIGEST = "a6883ea7bc48dec9ddd0b578c969acbd76a4e8597aac1df748f02e1528ddf38b"
+FROZEN_HELP_DIGEST = "c0341b1f034c634f0abd43b194b78188f2750f0c330a531917d60fdb9a6e8a82"
 
 
 def _choices() -> dict:
@@ -220,12 +220,14 @@ def test_daemon_status_has_no_ok_key_and_exits_zero(
 
 
 def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Disabling only the two new hooks reproduces the frozen CLI exactly.
+    """Disabling only the two new hooks reproduces the post-M50 frozen CLI.
 
     The leaf walk and help text come from the cli-contract helpers; the digests
-    were recorded on merged main before the M49-B3-4 hooks landed, so the two
-    byte-level comparisons fail on any change to an existing command, flag or
-    help string.
+    were re-frozen on merged main after M50/B4 added the non-root container
+    artifacts and the `doctor` and `config check` leaves, while the M49-B3-4
+    `mcp serve` and `daemon` hooks stayed the only disabled ones. The post-M50
+    baseline has 188 leaves; both byte-level comparisons still fail on any
+    change to an existing command, flag or help string.
     """
     from test_cli_contract import _leaf_commands
 
@@ -238,7 +240,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
         baseline = engine.build_parser()
 
     leaves = _leaf_commands(baseline)
-    assert len(leaves) == 186
+    assert len(leaves) == 188
     assert hashlib.sha256("\n".join(sorted(leaves)).encode("utf-8")).hexdigest() == (
         FROZEN_LEAF_DIGEST
     )
@@ -247,3 +249,23 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
     current = frozenset(_leaf_commands(engine.build_parser()))
     assert NEW_LEAVES <= current
     assert current - NEW_LEAVES == frozenset(leaves)
+
+
+def test_leaf_digest_changes_when_a_baseline_leaf_is_removed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The post-M50 digest is a measurement, not a constant a removed leaf can slip past."""
+    from test_cli_contract import _leaf_commands
+
+    def noop(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
+        return None
+
+    with monkeypatch.context() as scope:
+        scope.setattr(mcpcmd, "add_parsers", noop)
+        scope.setattr(daemoncmd, "add_parsers", noop)
+        baseline = engine.build_parser()
+
+    leaves = sorted(_leaf_commands(baseline))
+    assert "doctor" in leaves and "config check" in leaves
+    reduced = [leaf for leaf in leaves if leaf != "doctor"]
+    assert hashlib.sha256("\n".join(reduced).encode("utf-8")).hexdigest() != FROZEN_LEAF_DIGEST

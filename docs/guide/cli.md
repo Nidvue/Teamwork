@@ -1052,6 +1052,21 @@ teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
 
 Run enterprise health and readiness checks across git cleanliness, Policy-as-Code validity, SQLite-WAL storage, and Ledger JSONL integrity (exits `2` on `fail`).
 
+### `doctor`
+
+```text
+teamwork doctor [--json]
+```
+
+Run one-shot operability diagnostics: health, configuration validity, ledger
+chain integrity and the presence of the capability secret. Text output prints
+sorted `key=value` lines (`capability_secret`, `config`, `health`, `ledger`);
+`--json` emits the same four keys as one JSON object. Secret values are never
+printed: the capability secret reads `<set>` when present and `<missing>` when
+absent. Set `TEAMWORK_SKIP_GIT_CHECK=1` to omit the git repository and cleanliness
+check. Exit `2` when health is degraded or failed, configuration is invalid, the
+ledger check fails or the capability secret is missing; otherwise `0`.
+
 ### `federate`
 
 ```text
@@ -1148,6 +1163,20 @@ values. Any variable whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD`
 is printed as `<set>` and never in clear text. `--effective` adds the resolved
 integer settings, which are validated through the config module; a malformed
 integer exits `2`.
+
+### `config check`
+
+```text
+teamwork config check [--json]
+```
+
+Report unknown or renamed `TEAMWORK_*` configuration keys and the resolved
+integer settings. Text output prints `status`, `unknown`, `renamed` and `invalid`,
+then each `env.KEY` and `effective.KEY` value; `--json` emits those fields as one
+JSON object. A key whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD` is
+printed as `<set>`, and the legacy `TEAMWORK_CAPABILITY_KEY` is reported as
+renamed to `TEAMWORK_CAPABILITY_SECRET`. Exit `2` when an integer setting is
+malformed, otherwise `0`.
 
 ### `slo evaluate`
 
