@@ -1223,6 +1223,9 @@ def test_identifiers_are_not_renamed_by_the_brand(root):
         (root / "src" / "teamwork" / "engine.py").read_text(encoding="utf-8")
         + (root / "src" / "teamwork" / "commands" / "workspacecmd.py").read_text(encoding="utf-8")
         + (root / "src" / "teamwork" / "commands" / "governancecmd.py").read_text(encoding="utf-8")
+        + (root / "src" / "teamwork" / "commands" / "engine_commands.py").read_text(
+            encoding="utf-8"
+        )
     )
     assert "TEAMWORK_IDENTITY_DOMAIN" in owned
     assert (
