@@ -47,6 +47,7 @@ Teamwork/
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
 │   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
+│   ├── costguard.py          # automatic cost circuit breaker decisions
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim
 │   ├── database.py           # SQLite-WAL backup/restore/verify/migrate
 │   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
@@ -55,6 +56,7 @@ Teamwork/
 │   ├── evolution.py          # the self-evolution books: check + snapshot, wired into audit
 │   ├── federation.py         # multi-repo dependency orchestration: cycles, parallel waves
 │   ├── forge.py              # GitHub/GitLab ForgeAdapter with remote auto-detection
+│   ├── forgeconfig.py        # config-driven ForgeAdapter selection
 │   ├── gitutil.py            # git plumbing (branch/merge/LFS)
 │   ├── grades.py             # two pure classifications: evidence grade, undo class (gates)
 │   ├── graph.py              # the task graph: waves, critical path, what one dependency costs
@@ -68,6 +70,7 @@ Teamwork/
 │   ├── lanerun.py            # one lane's detached child: budget + outcome file
 │   ├── lanes.py              # the engine's own lane runtime: spawn, supervise, dynamic waves
 │   ├── layout.py             # team tree paths and cross-links
+│   ├── ledgersign.py         # optional HMAC-signed ledger entries
 │   ├── locks.py              # pluggable lock backends: SQLite-WAL and in-memory TTL leases
 │   ├── memorypack.py         # task-aware memory: score, pack, search, dream (Memory.md 4)
 │   ├── prompts.py            # the prompt record: original, research rounds, enhanced
@@ -78,6 +81,7 @@ Teamwork/
 │   ├── names.py              # names, roles, commit identities
 │   ├── otlp.py               # stdlib OTLP HTTP exporter
 │   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
+│   ├── presets.py            # declarative role/gate presets from TOML
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
 │   ├── sandbox.py            # sandbox LauncherAdapter: credential scrubbing, isolation
 │   ├── sarif.py              # SARIF 2.1.0 parse/map/route
