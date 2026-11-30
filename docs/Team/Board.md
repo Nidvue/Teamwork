@@ -198,7 +198,7 @@ under two roles is two tasks.
 | developer | T-0062 | sandbox | done | P-0126 | e5e816af |
 | developer | T-0063 | privacy | done | P-0125 | d4106534 |
 | developer | T-0064 | engine | review | P-0131 | - |
-| developer | T-0065 | mcp | review | P-0129 | - |
+| developer | T-0065 | mcp | done | P-0129 | cbe71cfd |
 | developer | T-0066 | - | doing | - | - |
 | developer | T-0067 | backends | done | P-0130 | 4cc4bc66 |
 | developer | T-0068 | - | todo | - | - |
@@ -245,7 +245,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | review | - |
-| developer | T-0065 · M49-B3-1 native stdlib MCP server | P0 | review | - |
 | developer | T-0066 · M49-B3-2 local daemon lifecycle | P1 | doing | - |
 | developer | T-0068 · M49-B3-4 CLI for mcp and daemon | P0 | todo | - |
 | developer | T-0069 · M49-B3-5 parser family extraction | P1 | todo | - |
