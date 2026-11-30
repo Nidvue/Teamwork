@@ -1364,4 +1364,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ed9b5327
 - reviewer evidence: independent Reviewer run in WT30: pytest -v tests/unit/test_ci_scope.py -k 'select_tests or cli_tests' @ed9b5327 -> 4 passed; fail-closed fallback verified
 - findings history: 
-- branch / merge: developer/t-0030-m41-diff-targeted-test-selection-in-ci-s / pending
+- branch / merge: developer/t-0030-m41-diff-targeted-test-selection-in-ci-s / 35b3a427
