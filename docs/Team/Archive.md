@@ -1287,3 +1287,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: git show --stat 1fe2137e -> 1 file changed (docs/Team/Project.md, 24 insertions); packet matches one prose file; brief adds only M40 dispute-family extraction section, objective 'dispute command family ... byte-identical CLI behaviour', non-goals 'no tribunal-rule change' and constraints 'three-round cap unchanged' -> excludes tribunal-rule changes, consistent with Architecture §22 frozen one-family-per-PR re-export pattern; criteria list | grep AC-M40 -> 4 records (AC-M40-1..4 @base local state); task check -> 0 problems (worktree 0 queue(s), base 7 queues); links @1fe2137e worktree -> 0 issues
 - findings history: 
 - branch / merge: ceo/t-0035-m40-intake-dispute-family-extraction-bri / 39bb880c
+
+## T-0027 · Extract dispute command family from engine.py  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] The 336-line dispute block is byte-identical; helpers outside it are imported. Parser, flags, strings, schemas, three-round cap and tribunal rules are unchanged. | test: PYTHONPATH=<worktree>/src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @1cd87b97 -> 2990 passed 8 skipped; identity True; mypy -> Success 44 files; links -> 0 issues | preflight: PF-b1eae0031b4d @1cd87b975a27 (10 checks, 0 failed)
+- author evidence: commit 1cd87b97
+- reviewer evidence: git show --stat @1cd87b97 -> 2 files, 379+/336-; cmp engine.py@HEAD~1:16450..16783 (334 lines) vs commands/dispute.py:30..363 -> exit 0, sha256 fc2eddc3 both; 14 symbols re-exported in engine.py:19000..19016, no duplicate defs; runtime identity all 14 engine.X is dispute.X -> ALL TRUE; build_parser AST source byte-identical HEAD~1 vs HEAD -> True; MAX_ROUNDS=3 TRIBUNAL_MIN_SIGNERS=2 intact; PYTHONPATH=src TEAMWORK_STAR_ONCE=0 .venv/bin/python -m pytest -q tests/unit -n auto --dist worksteal @1cd87b97 -> 2990 passed 8 skipped; mypy src/teamwork -> Success 44 files; ruff format --check -> 2 files already formatted; ruff check -> All checks passed; teamwork.py selftest -> 5/5; teamwork.py links -> 0 issues; worktree clean
+- findings history: 
+- branch / merge: developer/t-0027-extract-dispute-command-family-from-engi / pending
