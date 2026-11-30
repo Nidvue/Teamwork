@@ -42,11 +42,13 @@ Teamwork/
 │   ├── attention.py          # team-local attention items + the task stage table
 │   ├── autostar.py           # silent detached best-effort star at init; GitHub state is the idempotency source
 │   ├── board.py              # docs/Team/Board.md: render both task tables from the queues, check them
+│   ├── capabilities.py       # scoped HMAC capability tokens
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
 │   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim
+│   ├── database.py           # SQLite-WAL backup/restore/verify/migrate
 │   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
 │   ├── events.py             # HMAC-SHA256 signed provenance chain and event-driven scheduling
@@ -74,9 +76,11 @@ Teamwork/
 │   ├── memverify.py          # memory verify: the focused, score-ranked check pass
 │   ├── messages.py           # the agent mailbox: priority queue, take/done, preemption
 │   ├── names.py              # names, roles, commit identities
+│   ├── otlp.py               # stdlib OTLP HTTP exporter
 │   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
 │   ├── sandbox.py            # sandbox LauncherAdapter: credential scrubbing, isolation
+│   ├── sarif.py              # SARIF 2.1.0 parse/map/route
 │   ├── searchindex.py        # disposable SQLite FTS5 index over the team records (M34)
 │   ├── resources.py          # locate the skill bundle (checkout or wheel)
 │   ├── slo.py                # enterprise SLO evaluator and event-driven remediation
