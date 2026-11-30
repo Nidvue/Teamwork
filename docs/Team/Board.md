@@ -93,6 +93,7 @@ under two roles is two tasks.
 | architect | T-0010 | architecture | done | P-0133 | 5620a839 |
 | architect | T-0011 | architecture | done | P-0137 | aebdcff2 |
 | architect | T-0012 | architecture | done | P-0141 | 964696ed |
+| architect | T-0013 | config | done | P-0145 | 8902011f |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -214,9 +215,13 @@ under two roles is two tasks.
 | developer | T-0072 | operability | done | P-0142 | ff121339 |
 | developer | T-0073 | release-docs | done | P-0140 | c9b12b1c |
 | developer | T-0074 | cli | done | P-0143 | 78b3b110 |
+| developer | T-0075 | - | todo | - | - |
+| developer | T-0076 | - | todo | - | - |
+| developer | T-0077 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
+| release-engineer | T-0004 | deploy | review | P-0146 | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -238,6 +243,7 @@ under two roles is two tasks.
 | tester | T-0012 | - | done | P-0098 | 10d7f514 |
 | tester | T-0013 | records | done | P-0103 | f060c658 |
 | tester | T-0014 | imports | done | P-0112 | da5cda38 |
+| tester | T-0015 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -255,6 +261,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0075 · P19-W2 resilience: control-plane hardening, health chain verify, event chain restore, masking fail-closed | P0 | todo | - |
+| developer | T-0076 · P19-W3 observability: wired structured logs, live metrics, real SLO metrics, OTLP retry | P0 | todo | - |
+| developer | T-0077 · P19-W4 flexibility: engine family extraction, record sharding, lease fencing | P1 | todo | - |
+| release-engineer | T-0004 · P19-W1 deploy hardening: image secrets, HEALTHCHECK, SIGTERM, volumes, CI container gate | P0 | review | - |
+| tester | T-0015 · P19-W5 integration and acceptance tests for the enterprise program | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
