@@ -3980,3 +3980,38 @@ def append_event(
   key, a redelivery returns the original sequence and inserts no second row;
   with no key, insert behaviour and the returned `lastrowid` are unchanged.
 
+## P-0020 frozen deployment contracts
+
+Owner: Developer. Frozen for the cross-platform container and self-bootstrap
+waves; a change needs a recorded decision in [Decisions](Decisions.md).
+
+Related: [Decisions](Decisions.md), [Installation](../guide/install.md).
+
+### P-0020.1 wheel payload
+
+The wheel must place these paths under `teamwork/data/`: `SKILL.md`, `roles/`,
+`references/`, `templates/`, `scripts/`. `scripts/privacy_scan.py` is a
+functional requirement, not a convenience: `engine._privacy_scan` resolves it
+through `resources.asset("scripts")`, and P19-W2 makes a failed load a hard
+error. A wheel without it cannot write records. The wheel keeps zero runtime
+dependencies; isolation is provided by the host OS, never by a Python package.
+
+### P-0020.2 compose contract
+
+Stable: service name `teamwork`, port `8765`, named volume `teamwork-pi`,
+env names `TEAMWORK_WEBHOOK_KEY`, `TEAMWORK_SKIP_GIT_CHECK` and
+`TEAMWORK_PROJECT_REPO`. Additive keys are allowed; a rename is a contract
+change. The same file must be readable by Docker Compose and Podman Compose,
+so it uses only portable YAML and host-path substitution through
+`${TEAMWORK_PROJECT_REPO:-.}`.
+
+### P-0020.3 self-bootstrap contract
+
+`teamwork deploy` is additive and needs no third-party tool. It writes a
+0600 signing key and one native service definition under a user-writable
+root: a systemd user unit on Linux, a launchd plist on macOS, and a
+scheduled-task PowerShell script on Windows. It never starts a service,
+pushes an image or changes system-wide state without an explicit operator
+command. The generated command line uses `resources.self_invocation_argv()`
+so a space in the interpreter path cannot break it.
+

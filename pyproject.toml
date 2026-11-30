@@ -94,6 +94,7 @@ packages = ["src/teamwork"]
 "roles" = "teamwork/data/roles"
 "references" = "teamwork/data/references"
 "templates" = "teamwork/data/templates"
+"scripts" = "teamwork/data/scripts"
 
 [tool.hatch.build.targets.sdist]
 include = [
