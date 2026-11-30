@@ -1741,4 +1741,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0e31b9a8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @0e31b9a8 -> 16 passed; ruff check + ruff format --check @0e31b9a8 -> All checks passed / 2 files already formatted; mypy src/teamwork/capabilities.py @0e31b9a8 -> Success no issues; CPython 3.11.18 py_compile + runtime smoke (all 4 verdicts + wildcard) @0e31b9a8 -> OK, f-string genuinely 3.11-safe; fuzz 58344 verify_token calls @0e31b9a8 -> zero exceptions; check_comments @0e31b9a8 -> 0 explanatory comments
 - findings history: 
-- branch / merge: developer-4/t-0052-m47-b1-4-scoped-hmac-capability-tokens / pending
+- branch / merge: developer-4/t-0052-m47-b1-4-scoped-hmac-capability-tokens / 50c3f1d9
