@@ -2235,4 +2235,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 630b0fd7
 - reviewer evidence: git merge-base --is-ancestor 8bd51002 630b0fd7 @630b0fd7 -> exit 0 (8bd51002 = main = direct parent, dirty=false); ledger verify @R -> chain intact, record #3011 (ledger.export @16:01:50) hash dba4d661... == manifest ledger.head; sha256sum of 4 artifacts @630b0fd7 -> all match; links @R -> 0 issues; audit @R -> no skipped selfcheck/forged completion
 - findings history: 
-- branch / merge: ceo/t-0046-close-b4-m50-export-and-land-the-audit-m / pending
+- branch / merge: ceo/t-0046-close-b4-m50-export-and-land-the-audit-m / f9f057cc
