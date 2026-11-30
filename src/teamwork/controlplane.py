@@ -60,21 +60,13 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
 
         def do_GET(self) -> None:
             if self.path == "/healthz":
-                report = health.run_health_check(
-                    repo=state.repo, team_root=state.team_root, db_path=state.db_path
-                )
-                code = (
-                    HTTPStatus.SERVICE_UNAVAILABLE
-                    if report.status == health.STATUS_FAIL
-                    else HTTPStatus.OK
-                )
-                self._send(int(code), "application/json", report.to_json().encode("utf-8"))
+                self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
                 return
             if self.path == "/readyz":
                 report = health.run_health_check(
                     repo=state.repo, team_root=state.team_root, db_path=state.db_path
                 )
-                ready = report.status != health.STATUS_FAIL
+                ready = report.status == health.STATUS_OK
                 code = HTTPStatus.OK if ready else HTTPStatus.SERVICE_UNAVAILABLE
                 payload = json.dumps({"ready": ready, "status": report.status}).encode("utf-8")
                 self._send(int(code), "application/json", payload)
@@ -91,15 +83,22 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                 return
             length = int(self.headers.get("Content-Length") or "0")
             raw = self.rfile.read(length)
-            if state.signing_key is not None:
-                sig = self.headers.get("X-Teamwork-Signature") or ""
-                if not verify_webhook_signature(raw, sig, state.signing_key):
-                    self._send(
-                        int(HTTPStatus.UNAUTHORIZED),
-                        "application/json",
-                        b'{"error":"invalid_signature"}',
-                    )
-                    return
+            signing_key = state.signing_key
+            if not signing_key:
+                self._send(
+                    int(HTTPStatus.UNAUTHORIZED),
+                    "application/json",
+                    b'{"error":"missing_signing_key"}',
+                )
+                return
+            sig = self.headers.get("X-Teamwork-Signature") or ""
+            if not verify_webhook_signature(raw, sig, signing_key):
+                self._send(
+                    int(HTTPStatus.UNAUTHORIZED),
+                    "application/json",
+                    b'{"error":"invalid_signature"}',
+                )
+                return
             try:
                 data = json.loads(raw.decode("utf-8"))
             except ValueError:
