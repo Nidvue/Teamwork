@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import sys
 from pathlib import Path
 
@@ -388,12 +389,18 @@ def cmd_serve(args: argparse.Namespace) -> int:
     server = controlplane.create_server(state, host, port)
     bound_host, bound_port = server.server_address[:2]
     print(f"serving=http://{str(bound_host)}:{bound_port}")
+
+    def on_sigterm(_signum: int, _frame: object) -> None:
+        controlplane.begin_shutdown(server, state)
+
+    previous = signal.signal(signal.SIGTERM, on_sigterm)
     try:
-        server.serve_forever()
+        server.serve_forever(poll_interval=controlplane.SERVE_POLL_INTERVAL)
     except KeyboardInterrupt:
-        server.server_close()
-        return 0
-    server.server_close()
+        state.request_stop()
+    finally:
+        controlplane.finish_shutdown(server, state)
+        signal.signal(signal.SIGTERM, previous)
     return 0
 
 

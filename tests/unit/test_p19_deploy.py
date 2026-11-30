@@ -108,3 +108,48 @@ def test_drain_respects_the_bound_when_a_request_is_in_flight(tmp_path: Path) ->
     with state.track_request():
         assert state.drain(0.05) is False
     assert state.drain(0.05) is True
+
+
+def test_serve_cli_exits_cleanly_on_sigterm() -> None:
+    import os
+    import signal
+    import socket
+    import subprocess
+    import sys
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = int(sock.getsockname()[1])
+    env = dict(os.environ, TEAMWORK_WEBHOOK_KEY="p19-sigterm-key", PYTHONPATH=str(ROOT / "src"))
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "teamwork.py"),
+            "serve",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--signing-key-env",
+            "TEAMWORK_WEBHOOK_KEY",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    try:
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.1):
+                    break
+            except OSError:
+                time.sleep(0.02)
+        process.send_signal(signal.SIGTERM)
+        process.communicate(timeout=8)
+        assert process.returncode == 0
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.communicate(timeout=5)

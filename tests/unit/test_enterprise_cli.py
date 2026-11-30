@@ -80,7 +80,7 @@ def test_serve_builds_state_prints_url_and_handles_sigint(
             self.interrupt = interrupt
             self.closed = False
 
-        def serve_forever(self) -> None:
+        def serve_forever(self, poll_interval: float = 0.5) -> None:
             if self.interrupt:
                 raise KeyboardInterrupt
 
