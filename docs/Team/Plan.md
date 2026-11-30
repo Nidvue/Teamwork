@@ -1103,3 +1103,30 @@ D-20261102-Architect-ADR.
 
 Interfaces freeze first; one writer per file; docs never block code; a pass
 merges at once; no CLI flag, output string or record schema changes in B1.
+
+## M48 - B2 enterprise integration and B3 new surfaces (live)
+
+Owner: CEO. Source: P-0017 (re-issued prompt), D-20261130-CEO-3, M47 B2/B3 queue.
+Interfaces: `Architecture.md` section 24 (frozen before any B2 lane starts).
+
+### Batch B2 - wire the existing modules (medium risk)
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| B2-1 forge | Developer | `forgeconfig.py`, `tests/unit/test_forgeconfig.py` | interface freeze |
+| B2-2 cost | Developer | `costguard.py`, `tests/unit/test_costguard.py` | interface freeze |
+| B2-3 presets | Developer | `presets.py`, `tests/unit/test_presets.py` | interface freeze |
+| B2-4 signing | Developer | `ledgersign.py`, `tests/unit/test_ledgersign.py` | interface freeze |
+| B2-5 sandbox | Developer | `sandbox.py`, `lanes.py`, `tests/unit/test_sandbox.py` | interface freeze |
+| B2-6 watermark | Developer | `scripts/privacy_scan.py`, `tests/unit/test_privacy_scan.py` | interface freeze |
+| B2-7 engine | Developer | `engine.py`, `tests/unit/test_m48_integration.py` | B2-1..B2-4 |
+
+Default behaviour is byte-identical in every B2 lane: each integration is opt-in
+through config or an environment key. No command name, flag, output string or
+record schema changes.
+
+### Batch B3 - new surfaces (higher risk, queued after B2)
+
+Native `teamwork mcp serve`; local daemon lifecycle; optional Postgres/Redis
+`StorageBackend`/`LockBackend` extras; continuation of the `engine.py` parser
+and command-family extraction under ADR D-20261102-Architect-ADR.
