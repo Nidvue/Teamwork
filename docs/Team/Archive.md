@@ -2444,3 +2444,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest test_worktree_isolation+test_p22_commit_gate @792546a5 -> 14 passed; dirty primary refused with path named
 - findings history: 
 - branch / merge: developer/t-0083-p22-w0-refuse-worktree-commits-from-a-di / 5256ee59
+
+## T-0084 · P25-W0 extract workspace/meta command family  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] Re-read the extracted family and the AST-driven move. Only function bodies moved; all helper names are locally imported from engine, so no import cycle. The two contract tests were updated to reflect the new owning module, not to drop assertions. | test: make ci-fast @HEAD -> code gates green; pytest test_m49_cli+test_cli_contract+test_p19_flex -> 65 passed | preflight: PF-e9bcedf2ee1a @edbc2265ed03 (8 checks, 0 failed)
+- author evidence: commit edbc2265
+- reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI digest tests 65 passed; engine reduced by 197 lines
+- findings history: 
+- branch / merge: developer/t-0084-p25-w0-extract-workspace-meta-command-fa / pending
