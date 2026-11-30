@@ -328,6 +328,30 @@ the extraction pattern; this milestone moves the `pr`/merge command family.
 | 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
 | 10 | Evidence plan | Focused PR tests, full suite, CI, CEO gate battery. |
 
+## Brief (M40 - engine split, dispute family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `dispute` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `dispute` command family lives in `src/teamwork/commands/dispute.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/dispute.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M40-1 moved and re-exported; AC-M40-2 dispute CLI parity; AC-M40-3 no import cycle; AC-M40-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change, no tribunal-rule change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; three-round cap unchanged. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused dispute tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
