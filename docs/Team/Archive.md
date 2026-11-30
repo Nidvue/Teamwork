@@ -2366,3 +2366,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_p20_deploy.py @52b7d51a -> 6 passed; three OS manifests generated and key mode 0600 verified; no service started
 - findings history: 
 - branch / merge: developer-2/t-0080-p20-w2-zero-install-self-bootstrap-comma / 118a9c18
+
+## T-0001 · P20-W3 cross-platform deployment guide  (technical-writer)
+- date: 2026-11-30
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: deployment
+- self-check: [pass] Re-read the new guide against the shipped Dockerfile, compose file, deploy command and GHCR workflow. Both paths use full functionality, publish is tag-only, and every host convention is explicit. Reciprocal back-links cover index, install, enterprise, configuration, cli and the new page. | test: make ci-fast @HEAD -> links 0 issues; code gates green | preflight: PF-8d98206b5481 @e1743a1d8134 (8 checks, 0 failed)
+- author evidence: commit e1743a1d
+- reviewer evidence: make ci-fast @e1743a1d -> links 0 issues; guide covers both paths and all three hosts with maintenance flow
+- findings history: 
+- branch / merge: technicalwriter/t-0001-p20-w3-cross-platform-deployment-guide / pending
