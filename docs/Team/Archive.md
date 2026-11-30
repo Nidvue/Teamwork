@@ -2196,4 +2196,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 4f1a0764
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @d8a89e24 -> 36 passed in 3.29s; ruff format --check docs/Team/Architecture.md @d8a89e24 -> 1 file already formatted; links --project <worktree@d8a89e24> -> 0 issues; full diff = 1 file, 1 insertion (logging.py in §2 between locks.py and mcp.py), no version literal, no other line changed; mailbox M-0002 closed @Ledger n=2958
 - findings history: 
-- branch / merge: architect/t-0012-m50-b1-list-logging-py-in-architecture-m / pending
+- branch / merge: architect/t-0012-m50-b1-list-logging-py-in-architecture-m / 964696ed
