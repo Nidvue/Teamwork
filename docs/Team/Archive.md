@@ -2353,3 +2353,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest test_p20_image+test_p19_deploy+test_ci_contracts @e20598e0 -> 95 passed; digest pin verified from registry; publish limited to v* tags
 - findings history: 
 - branch / merge: releaseengineer/t-0005-p20-w1-full-multi-arch-image-and-control / ae967d3c
+
+## T-0080 · P20-W2 zero-install self-bootstrap command  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer
+- task / issue: -
+- area: deploy
+- self-check: [pass] Re-read deploy.py, deploycmd.py, the parser registration and all three service templates. plan writes nothing, apply creates a 0600 key and env file and is idempotent, and no service is started by the command. The CLI help digest was updated by a recorded decision while preexisting leaves stay byte-identical. | test: pytest tests/unit/test_p20_deploy.py @52b7d51a -> 6 passed | preflight: PF-f60aea242263 @52b7d51a06b2 (9 checks, 0 failed)
+- author evidence: commit 52b7d51a
+- reviewer evidence: pytest tests/unit/test_p20_deploy.py @52b7d51a -> 6 passed; three OS manifests generated and key mode 0600 verified; no service started
+- findings history: 
+- branch / merge: developer-2/t-0080-p20-w2-zero-install-self-bootstrap-comma / pending
