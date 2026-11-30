@@ -194,7 +194,7 @@ under two roles is two tasks.
 | developer | T-0059 | cost-guard | done | P-0120 | 73bb9d41 |
 | developer | T-0060 | config | done | P-0122 | f34dd123 |
 | developer | T-0061 | ledger | done | P-0121 | fdba3e67 |
-| developer | T-0062 | sandbox | review | P-0126 | - |
+| developer | T-0062 | sandbox | done | P-0126 | e5e816af |
 | developer | T-0063 | privacy | review | P-0125 | - |
 | developer | T-0064 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
@@ -238,7 +238,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring | P1 | review | - |
 | developer | T-0063 · M48-B2-6 incremental privacy watermark | P1 | review | - |
 | developer | T-0064 · M48-B2-7 engine integration behind opt-in config | P0 | todo | - |
 
