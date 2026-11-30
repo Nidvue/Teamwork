@@ -2456,4 +2456,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit edbc2265
 - reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI digest tests 65 passed; engine reduced by 197 lines
 - findings history: 
-- branch / merge: developer/t-0084-p25-w0-extract-workspace-meta-command-fa / pending
+- branch / merge: developer/t-0084-p25-w0-extract-workspace-meta-command-fa / 4701749a
