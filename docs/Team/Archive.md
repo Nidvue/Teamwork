@@ -1897,4 +1897,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e7ce530f
 - reviewer evidence: fresh @e7ce530 -> ledger verify: 2568 records chain intact digests match; links: 0 issues; audit: 0 forced overrides, no defect; python3 -c json.load(worktree manifest) -> git.dirty=False git.head=35a7d79d ledger.verified=True records=2562 team_id=03a763fe8f4b4f75964ee121e651d9e7; git merge-base --is-ancestor 35a7d79d e7ce530 -> 0 and cat-file -t 35a7d79d -> commit; ledger rec#2562 hash 01d46b15 == manifest ledger.head; 4 artifact sha256+bytes match e7ce530; .md matches .json. Preflight PF-a09c47e6e66f 9/0 at authored rev; fresh re-run flags only T-0043 awaiting review (cleared on merge)
 - findings history: 
-- branch / merge: ceo/t-0043-m47-b1-13-close-export-and-land-the-audi / pending
+- branch / merge: ceo/t-0043-m47-b1-13-close-export-and-land-the-audi / d7f6052c
