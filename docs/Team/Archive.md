@@ -2222,4 +2222,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 7659ac5a
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_hygiene.py tests/unit/test_cli_contract.py tests/unit/test_m49_cli.py tests/unit/test_docs_contracts.py @7659ac5a -> 95 passed in 1.40s; R/.venv/bin/ruff check + format --check tests/unit/test_hygiene.py tests/unit/test_m49_cli.py @7659ac5a -> All checks passed!, 2 files already formatted; python3 R/scripts/teamwork.py links --project R @7659ac5a -> # issues: 0 (120 markdown files, 599 internal links, 0 broken/bare/missing-backlinks)
 - findings history: 
-- branch / merge: developer/t-0074-m50-b5-fix-hygiene-allowlist-and-cli-lea / pending
+- branch / merge: developer/t-0074-m50-b5-fix-hygiene-allowlist-and-cli-lea / 78b3b110
