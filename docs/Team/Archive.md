@@ -1455,4 +1455,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 7e34a933
 - reviewer evidence: independent Reviewer verification in T-0036 worktree: pytest -v tests/unit/test_enterprise_cli.py @7e34a933 -> all passed
 - findings history: 
-- branch / merge: developer/t-0036-m43-wire-metrics-and-policy-cli-commands / pending
+- branch / merge: developer/t-0036-m43-wire-metrics-and-policy-cli-commands / 19631e69
