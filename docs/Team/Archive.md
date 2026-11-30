@@ -2443,4 +2443,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 792546a5
 - reviewer evidence: pytest test_worktree_isolation+test_p22_commit_gate @792546a5 -> 14 passed; dirty primary refused with path named
 - findings history: 
-- branch / merge: developer/t-0083-p22-w0-refuse-worktree-commits-from-a-di / pending
+- branch / merge: developer/t-0083-p22-w0-refuse-worktree-commits-from-a-di / 5256ee59
