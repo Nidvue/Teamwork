@@ -2379,3 +2379,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: make ci-fast @e1743a1d -> links 0 issues; guide covers both paths and all three hosts with maintenance flow
 - findings history: 
 - branch / merge: technicalwriter/t-0001-p20-w3-cross-platform-deployment-guide / a6fad977
+
+## T-0016 · P20-W4 integration certification for cross-platform deployment  (tester)
+- date: 2026-11-30
+- priority: P1
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: p20
+- self-check: [pass] Re-read both test files and ran them against the merged tree. The integration test drives the shipped CLI for Linux apply/status and macOS/Windows plan generation, checks 0600 key mode and that plan writes nothing. The acceptance file checks tag-only publishing, guide coverage, back-links and image contract. | test: pytest tests/integration/test_p20_deploy_flow.py tests/acceptance/test_p20_cross_platform.py @HEAD -> 6 passed | preflight: PF-49f2c4fd7bfd @af97abd13924 (9 checks, 0 failed)
+- author evidence: commit af97abd1
+- reviewer evidence: pytest test_p20_deploy_flow+test_p20_cross_platform @af97abd1 -> 6 passed; tag-only publish and 0600 key verified
+- findings history: 
+- branch / merge: tester/t-0016-p20-w4-integration-certification-for-cro / pending
