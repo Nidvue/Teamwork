@@ -1716,3 +1716,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: Manifest @d6e20213: dirty False, head 6af72532 (pushed CI-green SHA), records 2324, chain verified; links 0; loop STOP; audit 0. Correction of 2301->2324 disclosed in self-check.
 - findings history: 
 - branch / merge: ceo/t-0042-ci-fix-close-export-and-land-the-audit-m / f2afd391
+
+## T-0004 · M47-B0 freeze enterprise interfaces in Architecture.md section 23  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read section 23 against the frozen signatures in the packet and confirmed the stale line count is gone | test: python3 scripts/teamwork.py links @HEAD -> issues 0 | preflight: PF-b86c2cd37551 @ff4ff2c807ee (10 checks, 0 failed)
+- author evidence: commit ff4ff2c8
+- reviewer evidence: links @ff4ff2c8 (worktree) -> issues 0; .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @ff4ff2c8 -> 20 passed; git show ff4ff2c8 -- docs/Team/Architecture.md -> section 23 has all five frozen contracts (database backup/restore/verify/migrate; sarif Finding/parse_sarif/map_level/route_findings; capabilities ROLE_SCOPES/issue_token/verify_token; otlp OTLPExporter; 7 CLI forms) and the no-existing-flag/output/schema-change clause; wc -l engine.py @fd9e807f -> 18882 (10,566 removed)
+- findings history: 
+- branch / merge: architect/t-0004-m47-b0-freeze-enterprise-interfaces-in-a / pending
