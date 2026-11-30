@@ -1482,3 +1482,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0038 worktree: pytest -v tests/unit/test_forge.py @d4e5e2fc -> all passed
 - findings history: 
 - branch / merge: developer/t-0038-m43-unified-github-gitlab-forgeadapter / 1e676a19
+
+## T-0039 · M43: asymmetric OpenSSH provenance signing in events.py  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: provenance
+- self-check: [pass] Added ssh_sign_payload and ssh_verify_payload with real ed25519 keypair tamper test | test: pytest -q tests/unit/test_events.py @0b4057a6 -> 3 passed; ruff/mypy/check_comments clean | preflight: PF-8096f59c4af3 @0b4057a6d719 (9 checks, 0 failed)
+- author evidence: commit 0b4057a6
+- reviewer evidence: independent Reviewer verification in T-0039 worktree: pytest -v tests/unit/test_events.py @0b4057a6 -> all passed
+- findings history: 
+- branch / merge: developer/t-0039-m43-asymmetric-openssh-provenance-signin / pending
