@@ -1833,3 +1833,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @9061bcfb -> 16 passed; python3 scripts/privacy_scan.py --root W --tree --allow R/.github/privacy-allow.txt @9061bcfb -> PASS 0 findings; ruff check + ruff format --check @9061bcfb -> All checks passed / 1 file already formatted; pre @dc27525a scanner -> 1 critical/env-secret finding at line 14 (repro genuine), post @9061bcfb -> 0 findings
 - findings history: 
 - branch / merge: developer-2/t-0056-m47-b1-10-fix-the-privacy-false-positive / cf3a937f
+
+## T-0055 · M47-B1-7 enterprise operator runbook and config reference  (developer)
+- date: 2026-11-30
+- priority: P1
+- owner: developer role (work by: Developer-7)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: enterprise
+- self-check: [pass] I re-read the frozen CLI contract and ran links, mkdocs strict, privacy and docs contract tests | test: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @58d1bcc9 -> 20 passed; python3 R/scripts/teamwork.py links --project R @58d1bcc9 -> # issues: 0; R/.venv/bin/python -m mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m47-docs @58d1bcc9 -> built in 0.42s | preflight: PF-fe838d7ca43d @58d1bcc95db2 (10 checks, 1 failed)
+- author evidence: commit 58d1bcc9
+- reviewer evidence: links --project W @58d1bcc9 -> # issues: 0 (120 md files, 573 links, 0 broken/0 bare/0 missing back); mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m47-docs-review @58d1bcc9 -> built in 0.52s; PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @58d1bcc9 -> 20 passed; privacy_scan --tree --root W @58d1bcc9 -> 0 findings in the 4 changed files (canonical --allow gate 5 findings identical on main, pre-existing); frozen CLI spellings in Architecture.md 23.5 match docs; AC-M47-4 runbook and AC-M47-8 config reference satisfied; .env.example placeholders only
+- findings history: 
+- branch / merge: developer-7/t-0055-m47-b1-7-enterprise-operator-runbook-and / pending
