@@ -161,9 +161,9 @@ under two roles is two tasks.
 | developer | T-0038 | architecture | done | P-0086 | 1e676a19 |
 | developer | T-0039 | provenance | done | P-0087 | 6186bb1d |
 | developer | T-0040 | - | doing | - | - |
-| developer | T-0041 | - | doing | - | - |
-| developer | T-0042 | - | doing | - | - |
-| developer | T-0043 | - | doing | - | - |
+| developer | T-0041 | architecture | done | P-0089 | 2b432eb0 |
+| developer | T-0042 | observability | review | P-0090 | - |
+| developer | T-0043 | storage | review | P-0091 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -204,9 +204,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0040 · Extract skill command family from engine.py | P0 | doing | - |
-| developer | T-0041 · M45: multi-repo FederationGraph orchestrator | P0 | doing | - |
-| developer | T-0042 · M45: enterprise health and readiness probe | P0 | doing | - |
-| developer | T-0043 · M45: lossless monthly Decisions.md sharder | P0 | doing | - |
+| developer | T-0042 · M45: enterprise health and readiness probe | P0 | review | - |
+| developer | T-0043 · M45: lossless monthly Decisions.md sharder | P0 | review | - |
 | tester | T-0012 · M44 skill CLI parity certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
