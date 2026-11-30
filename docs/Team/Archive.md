@@ -1546,4 +1546,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit b9aa0240
 - reviewer evidence: independent Reviewer verification in T-0043 worktree: pytest -v tests/unit/test_decisions_shard.py @b9aa0240 -> all passed
 - findings history: 
-- branch / merge: developer/t-0043-m45-lossless-monthly-decisions-md-sharde / pending
+- branch / merge: developer/t-0043-m45-lossless-monthly-decisions-md-sharde / fa42fb1b
