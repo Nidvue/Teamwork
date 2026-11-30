@@ -2053,4 +2053,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit dc765d8c
 - reviewer evidence: fresh @dc765d8c: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_mcp.py -> 15 passed in 0.06s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy -> Success: no issues found in 2 source files; scripts/check_comments.py -> 0 explanatory commentary, exit 0; ast.parse feature_version=(3,11) -> OK; full tests/unit -> 0 failures through 42% before 180s timeout; conformance to Architecture.md §25.1 and AC-M49-1 verified by diff inspection
 - findings history: 
-- branch / merge: developer-2/t-0065-m49-b3-1-native-stdlib-mcp-server / pending
+- branch / merge: developer-2/t-0065-m49-b3-1-native-stdlib-mcp-server / cbe71cfd
