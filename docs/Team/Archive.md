@@ -2470,3 +2470,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_skill_contracts.py @HEAD -> 111 passed; mutation proof included
 - findings history: 
 - branch / merge: tester/t-0017-p25-w1-convert-wording-pins-to-structura / a12bb725
+
+## T-0085 · P26-W0 extract governance/knowledge command family  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: engine
+- self-check: [pass] Re-read the extracted family and restored the import surface that ruff auto-fix had wrongly pruned because other command modules re-export through engine. No CLI name or flag changed; all concept assertions retained. | test: make ci-fast @HEAD -> code gates green; pytest CLI and export tests -> 130 passed | preflight: PF-3544e10ccbe4 @23bd47bbb29c (9 checks, 0 failed)
+- author evidence: commit 23bd47bb
+- reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI/export tests 130 passed; engine reduced by 740 lines
+- findings history: 
+- branch / merge: developer/t-0085-p26-w0-extract-governance-knowledge-comm / pending
