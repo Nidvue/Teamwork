@@ -178,7 +178,7 @@ under two roles is two tasks.
 | developer | T-0048 | privacy | done | P-0097 | a6826a30 |
 | developer | T-0049 | serve | review | P-0106 | - |
 | developer | T-0050 | storage | done | P-0109 | e0024646 |
-| developer | T-0051 | sarif | review | P-0110 | - |
+| developer | T-0051 | sarif | done | P-0110 | 815f5e74 |
 | developer | T-0052 | capabilities | done | P-0107 | 50c3f1d9 |
 | developer | T-0053 | telemetry | done | P-0108 | 088889f1 |
 | developer | T-0054 | - | doing | - | - |
@@ -226,7 +226,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | architect | T-0005 · M47-B1-9 list the four new modules in Architecture.md section 2 | P0 | todo | - |
 | developer | T-0049 · M47-B1-1 wire and harden the local control plane serve entry point | P0 | review | - |
-| developer | T-0051 · M47-B1-3 SARIF 2.1.0 import | P0 | review | - |
 | developer | T-0054 · M47-B1-6 wire the new enterprise CLI commands | P0 | doing | - |
 | developer | T-0055 · M47-B1-7 enterprise operator runbook and config reference | P1 | doing | - |
 | tester | T-0014 · M47-B1-8 structural guards and doc drift | P1 | doing | - |
