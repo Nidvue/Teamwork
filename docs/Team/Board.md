@@ -218,6 +218,7 @@ under two roles is two tasks.
 | developer | T-0075 | resilience | done | P-0147 | 42fd822a |
 | developer | T-0076 | observability | done | P-0148 | d17cddd9 |
 | developer | T-0077 | flexibility | done | P-0149 | 3d245ca2 |
+| developer | T-0078 | deploy | done | P-0150 | 961b7504 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -243,7 +244,7 @@ under two roles is two tasks.
 | tester | T-0012 | - | done | P-0098 | 10d7f514 |
 | tester | T-0013 | records | done | P-0103 | f060c658 |
 | tester | T-0014 | imports | done | P-0112 | da5cda38 |
-| tester | T-0015 | - | todo | - | - |
+| tester | T-0015 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -261,7 +262,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| tester | T-0015 · P19-W5 integration and acceptance tests for the enterprise program | P1 | todo | - |
+| tester | T-0015 · P19-W5 integration and acceptance tests for the enterprise program | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
