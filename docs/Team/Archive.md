@@ -2067,3 +2067,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_daemon.py @ec601116 -> 10 passed in 0.03s; ruff check @ec601116 -> All checks passed; ruff format --check @ec601116 -> 2 files already formatted; mypy @ec601116 -> Success: no issues found; check_comments.py @ec601116 -> 0 explanatory commentary; ast.parse feature_version=(3,11) @ec601116 -> OK
 - findings history: 
 - branch / merge: developer-3/t-0066-m49-b3-2-local-daemon-lifecycle / fd667175
+
+## T-0010 · M49-B1 list the three B3 modules in Architecture.md section 2  (architect)
+- date: 2026-11-30
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-6
+- task / issue: -
+- area: architecture
+- self-check: [pass] I re-read the section 2 tree and the exact-name portability gate | test: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @57415b34df3d50abf42fdd085c790c452e66c779 -> 36 passed | preflight: PF-39ed70c5d252 @57415b34df3d (10 checks, 0 failed)
+- author evidence: commit 57415b34
+- reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @57415b34 -> 36 passed; R/.venv/bin/ruff format --check docs/Team/Architecture.md @57415b34 -> 1 file already formatted (exit 0); teamwork links @57415b34 -> # issues: 0, 575 internal links, 0 broken/0 bare/0 missing-backlinks. Diff @57415b34 -> exactly 3 insertions, 0 deletions, 0 other lines; backends.py/daemon.py/mcp.py in correct alphabetical positions, aligned # comments, no version literal; Architect/M-0001 state=done (result: added daemon.py to Architecture.md section 2 on task T-0010). ROUTED (not an author defect): ci-fast layered coverage gaps for backends/cost-guard/daemon/forge/ledger/mcp/sandbox are CEO-owned close records, out of scope for this prose deliverable.
+- findings history: 
+- branch / merge: architect/t-0010-m49-b1-list-the-three-b3-modules-in-arch / pending
