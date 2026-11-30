@@ -1,0 +1,103 @@
+"""HMAC-SHA256 signed provenance chain and event-driven EventBus for immediate scheduling."""
+
+from __future__ import annotations
+
+import datetime
+import hashlib
+import hmac
+import json
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+GENESIS_HASH = "0" * 64
+
+
+def _canonical_json(payload: Mapping[str, Any]) -> bytes:
+    return json.dumps(
+        dict(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+
+
+def _utc_now() -> str:
+    return datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat()
+
+
+def sign_record(
+    record: Mapping[str, Any],
+    secret: bytes,
+    prev_hash: str = GENESIS_HASH,
+) -> dict[str, Any]:
+    """Return a copy of ``record`` chained to ``prev_hash`` with an HMAC-SHA256 signature."""
+    body = {k: v for k, v in record.items() if k not in ("prev_hash", "sig")}
+    body["prev_hash"] = prev_hash
+    sig = hmac.new(secret, _canonical_json(body), hashlib.sha256).hexdigest()
+    signed = dict(body)
+    signed["sig"] = sig
+    return signed
+
+
+def verify_record(record: Mapping[str, Any], secret: bytes) -> bool:
+    """True when ``record`` carries a valid HMAC-SHA256 signature for its canonical payload."""
+    sig = str(record.get("sig") or "")
+    if not sig or "prev_hash" not in record:
+        return False
+    body = {k: v for k, v in record.items() if k != "sig"}
+    expected = hmac.new(secret, _canonical_json(body), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
+
+
+def verify_chain(records: Sequence[Mapping[str, Any]], secret: bytes) -> tuple[bool, str]:
+    """Verify both the HMAC signature and prev_hash linkage across an ordered record sequence."""
+    expected_prev = GENESIS_HASH
+    for idx, record in enumerate(records):
+        if str(record.get("prev_hash") or "") != expected_prev:
+            return False, f"broken prev_hash at index {idx}"
+        if not verify_record(record, secret):
+            return False, f"invalid signature at index {idx}"
+        expected_prev = str(record["sig"])
+    return True, "ok"
+
+
+EventHandler = Callable[[dict[str, Any]], None]
+
+
+class EventBus:
+    """Event-driven pub/sub bus with optional JSONL persistence for immediate lane wakeups."""
+
+    def __init__(self, log_path: Path | None = None, secret: bytes | None = None) -> None:
+        self.log_path = Path(log_path) if log_path is not None else None
+        self._secret = secret
+        self._subscribers: dict[str, list[EventHandler]] = {}
+        self._last_sig = GENESIS_HASH
+
+    def subscribe(self, event_type: str, handler: EventHandler) -> None:
+        self._subscribers.setdefault(event_type, []).append(handler)
+
+    def emit(self, event_type: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        event: dict[str, Any] = {
+            "event_type": event_type,
+            "ts": _utc_now(),
+            "payload": dict(payload),
+        }
+        if self._secret is not None:
+            event = sign_record(event, self._secret, prev_hash=self._last_sig)
+            self._last_sig = str(event["sig"])
+        if self.log_path is not None:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.log_path.open("a", encoding="utf-8", newline="\n") as handle:
+                handle.write(json.dumps(event, sort_keys=True, ensure_ascii=False) + "\n")
+        for handler in self._subscribers.get(event_type, ()):
+            handler(event)
+        for handler in self._subscribers.get("*", ()):
+            handler(event)
+        return event
+
+    def replay(self) -> list[dict[str, Any]]:
+        if self.log_path is None or not self.log_path.is_file():
+            return []
+        out: list[dict[str, Any]] = []
+        for line in self.log_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                out.append(json.loads(line))
+        return out
