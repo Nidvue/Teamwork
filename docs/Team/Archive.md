@@ -1352,3 +1352,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer run in WT29: pytest -v tests/unit/test_credit_patch_id.py @e41d62c5 -> 2 passed; rebase-resilient credit + changed-patch refusal verified
 - findings history: 
 - branch / merge: developer/t-0029-m41-rebase-resilient-review-credits-via / 9d3951c4
+
+## T-0030 · M41: diff-targeted test selection in ci_scope.py  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: ci
+- self-check: [pass] Added deterministic select_tests and --tests CLI flag to scripts/ci_scope.py with fail-closed fallback on core/shared files plus unit tests | test: pytest -q tests/unit/test_ci_scope.py @ed9b5327 -> 49 passed; ruff/check_comments -> clean | preflight: PF-2d9ffabc522d @ed9b53270c16 (9 checks, 0 failed)
+- author evidence: commit ed9b5327
+- reviewer evidence: independent Reviewer run in WT30: pytest -v tests/unit/test_ci_scope.py -k 'select_tests or cli_tests' @ed9b5327 -> 4 passed; fail-closed fallback verified
+- findings history: 
+- branch / merge: developer/t-0030-m41-diff-targeted-test-selection-in-ci-s / pending
