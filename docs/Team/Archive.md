@@ -2001,4 +2001,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit b6788fdf1bf9 (rebased onto main) -- 3 files; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed in 44.10s; ruff check + ruff format --check (3 files) @b6788fdf -> All checks passed / 3 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork/sandbox.py src/teamwork/lanes.py @b6788fdf -> Success: no issues found in 2 source files
 - findings history: 
-- branch / merge: developer-6/t-0062-m48-b2-5-sandbox-mode-reconciliation-and / pending
+- branch / merge: developer-6/t-0062-m48-b2-5-sandbox-mode-reconciliation-and / e5e816af
