@@ -92,7 +92,7 @@ under two roles is two tasks.
 | architect | T-0009 | architecture | done | P-0128 | d15fdfd8 |
 | architect | T-0010 | architecture | done | P-0133 | 5620a839 |
 | architect | T-0011 | architecture | done | P-0137 | aebdcff2 |
-| architect | T-0012 | - | doing | - | - |
+| architect | T-0012 | architecture | done | P-0141 | 964696ed |
 | ceo | T-0001 | records | done | P-0001 | 070513da |
 | ceo | T-0002 | gate | done | P-0002 | b6d7240f |
 | ceo | T-0003 | widget | done | P-0004 | a5064c31 |
@@ -253,7 +253,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0012 · M50-B1 list logging.py in Architecture.md section 2 | P0 | doing | - |
 | developer | T-0072 · M50-B4-3 container artifacts doctor and readiness | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
