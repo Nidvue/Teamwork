@@ -1,0 +1,177 @@
+# Configuration reference - Nidvue Teamwork
+
+Owner: Technical Writer.
+
+Related: [Enterprise runbook](enterprise.md)
+
+Configuration comes from four layers: the process environment, the repository
+file `teamwork.config.json`, the team's `Settings.json`, and optional
+`policy.toml` files. This page names every knob, its default and its precedence.
+Operational use of the enterprise commands is in the
+[Enterprise runbook](enterprise.md).
+
+## 1. Where configuration lives
+
+| Layer | Location | Read by | Precedence |
+|---|---|---|---|
+| Environment | `TEAMWORK_*` variables of the process | `config.py` at import, and some commands at call time | highest for the knobs it names |
+| Repository config | `teamwork.config.json` at the repo root | `config.py` | below the matching environment variable |
+| Team settings | `.pi/Teamwork/Teams/<Team>/Settings.json` | engine commands | per team, gitignored |
+| Policy | org and repo `policy.toml` paths | `policy.load_policy` | repo overlays org, org overlays defaults |
+
+- A blank environment value counts as unset for the integer knobs in section 2.
+- A malformed integer prints one line naming the variable and exits `2`; it never
+  raises a traceback at import.
+- `Settings.json` keys are team state, not repository configuration; keep them
+  out of commits.
+- The one authoritative resolver is `teamwork config show --effective` (section 7).
+
+## 2. Environment knobs in `config.py`
+
+Every `TEAMWORK_*` name read by `src/teamwork/config.py` is listed here with its
+default. None of these knobs is a secret.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TEAMWORK_IDENTITY_DOMAIN` | `teamwork.config.json::identity_domain`, else `agents.example.com` | domain for role commit mailboxes |
+| `TEAMWORK_SLOT_TTL_MINUTES` | `90` | provider slot lease lifetime in minutes |
+| `TEAMWORK_REVIEW_FAIL_LIMIT` | `3` | failed review rounds before a dispute is opened |
+| `TEAMWORK_REVIEW_LEASE_MINUTES` | `20` | review claim lease in minutes |
+| `TEAMWORK_MEMORY_LEASE_MINUTES` | `30` | default role memory pen lease in minutes |
+| `TEAMWORK_MEMORY_STALL_MINUTES` | `15` | age at which `memory status` marks a lease `SLOW` |
+| `TEAMWORK_MEMORY_ARBITER` | `cto` | role that rules memory lease contests |
+| `TEAMWORK_SHORT_CAP` | `24` | maximum short-term memory entries per role |
+| `TEAMWORK_LONG_CAP` | `64` | maximum long-term memory entries per role |
+| `TEAMWORK_ARCHIVE_CAP` | `256` | maximum archived memory entries per role |
+| `TEAMWORK_STALE_DAYS` | `3` | days without use before a short-term entry is stale |
+| `TEAMWORK_PROMOTE_USES` | `2` | uses before a short-term entry is promoted |
+| `TEAMWORK_PROMOTE_MIN_IMPORTANCE` | `2` | minimum importance for promotion |
+| `TEAMWORK_STALE_AFTER_DAYS` | `90` | days unused before a long-term entry moves to the archive |
+| `TEAMWORK_DREAM_BUDGET_SECONDS` | `2` | wall-clock budget for `memory dream` proposals |
+| `TEAMWORK_WIKI_BUDGET_BYTES` | `1200` | maximum bytes for one wiki page |
+| `TEAMWORK_WIKI_MAX_PAGES` | `20` | maximum number of wiki pages |
+| `TEAMWORK_MAX_DISPUTE_ROUNDS` | `3` | dispute rounds before the tribunal rules |
+
+- Integer knobs are read once at import into module constants.
+- `TEAMWORK_IDENTITY_DOMAIN` wins over the committed `identity_domain` value.
+- Leave a knob unset to keep the shipped default; override it per process for a
+  drill, not by editing source code.
+
+## 3. Secret-bearing variables
+
+These variables carry key material. Each one is **set in the environment only;
+never commit**. The committed `.env.example` contains placeholders, not values.
+
+| Variable | Used by | Rule |
+|---|---|---|
+| `TEAMWORK_WEBHOOK_KEY` | `teamwork serve --signing-key-env TEAMWORK_WEBHOOK_KEY` | set in the environment only; never commit |
+| `TEAMWORK_CAPABILITY_KEY` | `teamwork capability issue --secret-env TEAMWORK_CAPABILITY_KEY ...` | set in the environment only; never commit |
+
+- `--secret-env NAME` accepts any variable name; whatever name you choose is
+  subject to the same rule: set in the environment only; never commit.
+- Rotate a webhook key by changing the environment value and restarting `serve`;
+  rotate a capability secret by issuing new tokens with the new value.
+- Keep `.env`, `.env.local`, `*.pem` and `*.key` gitignored; the privacy gate scans
+  both the tree and the history for leaked values.
+
+## 4. Repository config: `teamwork.config.json`
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `identity_domain` | string | `agents.example.com` | mail domain for role identities |
+| `scan_route` | ordered array of `[glob, role]` pairs | the shipped route | maps a changed path to the owner role for scan findings |
+
+- An absent file, invalid JSON or a non-object is a no-op: shipped defaults apply.
+- `identity_domain` is overridden by `TEAMWORK_IDENTITY_DOMAIN`.
+- `scan_route` is first match wins by glob; a malformed or empty list falls back
+  to the shipped route.
+- The shipped route begins with `.github/**` → `release-engineer`, then
+  `scripts/**` and `src/**` → `developer`, then `docs/**` → `technical-writer`.
+
+```json
+{
+  "identity_domain": "agents.example.com",
+  "scan_route": [
+    ["scripts/**", "developer"],
+    ["docs/**", "technical-writer"]
+  ]
+}
+```
+
+## 5. Policy-as-Code layering
+
+```console
+$ teamwork policy [--org PATH] [--repo PATH]
+$ teamwork policy --check-path PATH [--check-path PATH ...]
+$ teamwork policy --tokens N [--usd AMOUNT]
+```
+
+`policy.toml` files are deep-merged in this order: shipped defaults, then the
+org baseline (`--org`), then the repo override (`--repo`). A later layer wins per
+key; nested tables merge rather than replace.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `policy_version` | `1` | version stamp of the resolved policy |
+| `protected_paths` | `.github/workflows/**`, `pyproject.toml`, `SECURITY.md` | paths needing explicit authorization |
+| `review_profiles.fast` | `docs/**`, `README.md`, `CHANGELOG.md`, `assets/**` | prose paths |
+| `review_profiles.deep` | `.github/workflows/**`, `src/teamwork/hooks.py`, `scripts/privacy_scan.py` | high-risk paths |
+| `budget.max_tokens_per_task` | `250000` | token cap per task |
+| `budget.max_usd_per_milestone` | `25.0` | USD cap per milestone |
+| `budget.hard_stop` | `true` | whether a breach is refused |
+| `security.require_signed_ledger` | `false` | require ledger signatures |
+| `security.sandbox_mode` | `local` | one of `local`, `container`, `readonly` |
+
+- Profile rule: `deep` if any path is deep, else `fast` if every path is fast,
+  else `standard`.
+- Any protected path makes `policy --check-path` exit `2`.
+- A budget breach with `hard_stop=true` makes `policy --tokens/--usd` exit `2`;
+  reasons are printed as `budget_reason` lines.
+- An unsupported `sandbox_mode` is a policy failure, not a silent fallback.
+
+## 6. Config presets
+
+Presets are recipes, not hidden files. Start from a tier and add named instances
+only for a deliverable.
+
+| Preset | Roles | When to use |
+|---|---|---|
+| `slim` | `ceo`, `architect`, `developer`, `tester`, `reviewer` | default; most teams |
+| `standard` | slim plus `team-leader`, `product-manager`, `project-manager`, `release-engineer` | larger product work |
+| `full` | every role in `ROSTER_TIERS`, including `cto`, `coo`, `cfo`, `designer`, `technical-writer`, `data-engineer`, `security-auditor` | regulated or cost-audited work |
+
+- `teamwork init --roster <preset>` chooses the starting roster; `--agents` names
+  instances and overrides the tier.
+- `teamwork instance apply <preset>` changes a live team to a tier; it adds roles
+  that are needed and move-only retires roles that are dropped.
+- `ceo`, `developer`, `tester` and `reviewer` are the required roles; a tier that
+  folds a lane keeps its verification inside a staffed role.
+- For an enterprise control plane, use `slim`, bind loopback, and put only the two
+  secret variables from section 3 into the `serve` process environment.
+
+## 7. Show the effective configuration
+
+```console
+$ teamwork config show [--effective] [--json]
+```
+
+| Flag | Meaning |
+|---|---|
+| `--effective` | resolve environment, repo config, defaults and policy into one view |
+| `--json` | one machine-readable object |
+
+- Exit `0` on success, `2` on failure.
+- `--effective` is the answer to "what is this process actually using", not a
+  restatement of the source defaults.
+- Use `teamwork health --json` to check the same policy files as a dependency.
+
+## 8. Verify a configuration change
+
+| Question | Command |
+|---|---|
+| Did an env knob change? | `teamwork config show --effective` |
+| Is the policy valid? | `teamwork policy` |
+| Does a path need special review? | `teamwork policy --check-path PATH` |
+| Is the budget respected? | `teamwork policy --tokens N --usd AMOUNT` |
+| Is the workspace ready? | `teamwork health --json` |
+| Did a secret reach the tree? | `python3 scripts/privacy_scan.py --tree --history` |

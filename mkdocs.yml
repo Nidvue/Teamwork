@@ -62,6 +62,8 @@ nav:
       - For agents: guide/for-agents.md
       - Usage patterns: guide/usage.md
       - Operations: guide/operations.md
+      - Configuration: guide/configuration.md
+      - Enterprise runbook: guide/enterprise.md
       - How it works: guide/how-it-works.md
       - Features: guide/features.md
       - Architecture: guide/architecture.md
