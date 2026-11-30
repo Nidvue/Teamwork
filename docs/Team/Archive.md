@@ -2066,4 +2066,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_daemon.py @ec6011161aab37f7c3c571be98aea4378376cd7c -> 10 passed; ruff check/format clean; mypy clean; commit ec601116
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_daemon.py @ec601116 -> 10 passed in 0.03s; ruff check @ec601116 -> All checks passed; ruff format --check @ec601116 -> 2 files already formatted; mypy @ec601116 -> Success: no issues found; check_comments.py @ec601116 -> 0 explanatory commentary; ast.parse feature_version=(3,11) @ec601116 -> OK
 - findings history: 
-- branch / merge: developer-3/t-0066-m49-b3-2-local-daemon-lifecycle / pending
+- branch / merge: developer-3/t-0066-m49-b3-2-local-daemon-lifecycle / fd667175
