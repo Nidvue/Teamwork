@@ -1494,4 +1494,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0b4057a6
 - reviewer evidence: independent Reviewer verification in T-0039 worktree: pytest -v tests/unit/test_events.py @0b4057a6 -> all passed
 - findings history: 
-- branch / merge: developer/t-0039-m43-asymmetric-openssh-provenance-signin / pending
+- branch / merge: developer/t-0039-m43-asymmetric-openssh-provenance-signin / 6186bb1d
