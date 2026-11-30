@@ -2340,3 +2340,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest tests/unit/test_p20_packaging.py @1a351743 -> 3 passed; wheel payload verified; no publish executed
 - findings history: 
 - branch / merge: developer/t-0079-p20-w0-wheel-payload-and-contract-freeze / 5ec57b9c
+
+## T-0005 · P20-W1 full multi-arch image and controlled publish  (release-engineer)
+- date: 2026-11-30
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: deploy
+- self-check: [pass] Re-read the Dockerfile, both workflows and the static tests. The base digest is the resolved OCI index for python:3.11-slim (recorded in the Dockerfile comment), the runtime adds git and CA certificates, CI builds amd64 and arm64 and scans both the local image, and publication runs only on v* tags with a pushed manifest. No publish was executed locally. | test: pytest tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py tests/unit/test_ci_contracts.py @HEAD -> 95 passed | preflight: PF-435ce1deb315 @e20598e06b2b (9 checks, 0 failed)
+- author evidence: commit e20598e0
+- reviewer evidence: pytest test_p20_image+test_p19_deploy+test_ci_contracts @e20598e0 -> 95 passed; digest pin verified from registry; publish limited to v* tags
+- findings history: 
+- branch / merge: releaseengineer/t-0005-p20-w1-full-multi-arch-image-and-control / pending
