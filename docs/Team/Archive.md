@@ -2183,4 +2183,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 55bfbc807be1a5e531f60a1c0386268e86071e9c (rebased onto main b00ef17b): links 0 issues; pytest 44 passed; mkdocs built; release-consistency 0 problems
 - reviewer evidence: links --project R @55bfbc80 -> 120 md/599 internal links, # issues: 0, no broken links and no missing back-links; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py tests/unit/test_makefile_contracts.py @55bfbc80 -> 44 passed in 0.63s; .venv/bin/python -m mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m50-docs-review @55bfbc80 -> built in 0.34s, exit 0 (no strict warnings); make release-consistency PYTHON=R/.venv/bin/python @55bfbc80 -> R10 ok 6 licence surface(s) agree on AGPL-3.0-or-later, # release consistency: 0 problem(s), exit 0
 - findings history: 
-- branch / merge: developer-4/t-0073-m50-b4-4-documentation-drift-and-back-li / pending
+- branch / merge: developer-4/t-0073-m50-b4-4-documentation-drift-and-back-li / c9b12b1c
