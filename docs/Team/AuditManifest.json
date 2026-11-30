@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-11-30T23:32:04",
+  "generated_at": "2026-11-30T23:37:14",
   "team": "Teamwork",
   "team_id": "03a763fe8f4b4f75964ee121e651d9e7",
   "project": "Teamwork",
   "ledger": {
-    "records": 3396,
-    "checkpoint_n": 3396,
-    "head": "b3f4eb1612b5517607951f05a6d08548acc3fb3d88bed3c1f4bff85fcb2d404e",
+    "records": 3408,
+    "checkpoint_n": 3408,
+    "head": "d448fd0e2382f626ac1635114f14539809f7476be9b554f5e2eb87277e00c219",
     "verified": true,
     "problems": []
   },
   "git": {
-    "head": "3fb1327763a038ca16f2cda3f6d05003ce0ed53b",
+    "head": "36cb93699a0ce15fe240a4e3996fe60f2aa1d27d",
     "branch": "main",
     "dirty": false,
     "lfs_files": 0
@@ -24,8 +24,8 @@
     },
     {
       "path": "docs/Team/Decisions.md",
-      "sha256": "7b802003e5184ed087600c35f72540982c499bb74b806398a0107ccd68a589a2",
-      "bytes": 514297
+      "sha256": "c7dad83d81593660257bb461ff56ca527a9bb6fbed65f5e3f6cd611d6407f696",
+      "bytes": 515158
     },
     {
       "path": "docs/Team/Plan.md",
@@ -41,8 +41,8 @@
   "local_state": [
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Criteria.md",
-      "sha256": "9b259d1061e64ee29ceedfd725356befef2af82221de67fda1f74ac9da11ffbb",
-      "bytes": 62553
+      "sha256": "9b73e99a4042ff6093188cc5724987a0c8abdf73bed68ced015ce1f88bf93e10",
+      "bytes": 63588
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Disputes.md",
@@ -252,7 +252,7 @@
   ],
   "how_to_verify": [
     "1. teamwork.py ledger verify   # recompute the sha256 chain over Ledger.jsonl",
-    "2. take record #3396 (the ledger.export event) and compare its hash with ledger.head above: the chain up to this checkpoint must reproduce, and any record after it is work that happened later (a rebuilt or truncated trail cannot reproduce the checkpoint)",
+    "2. take record #3408 (the ledger.export event) and compare its hash with ledger.head above: the chain up to this checkpoint must reproduce, and any record after it is work that happened later (a rebuilt or truncated trail cannot reproduce the checkpoint)",
     "3. sha256sum each artifact in this manifest",
     "4. git cat-file -t <git.head>   # the reviewed revision still exists",
     "5. teamwork.py trace <T-id|AC-id|P-id>   # follow any single claim",
