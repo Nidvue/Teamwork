@@ -147,7 +147,7 @@ condition. This is the same test the harness lint applies to a skill.
 | KI-0003 | `lesson add` waited 60 s for `lessons.lock` under 4 concurrent processes on Windows | T | developer T-0002 | 2026-11-04 | next full matrix | closed @66cc8ec5 |
 | KI-0004 | a branchless deliverable's archive entry is rendered but not committed by the merge path; a reviewer restored two missing entries by hand (`9ea330ceae0ffe48a83106ceecc0821bc30c020f`) and the early return is still there | T | developer T-0006 | 2026-11-04 | next review | closed @66cc8ec5 |
 | KI-0005 | `AuditReport.md` F-P2/F-P3 have not been re-measured since 2026-10-25 | D | ceo | 2026-10-25 | next audit | closed @66cc8ec5 |
-| KI-0006 | record growth: `Archive.md` 2.7 MB, largest task queue 23.8 KB at cut #2 (the 2026-11-02 peak was 511 KB, R-32); the 512 KiB segment trigger was never crossed | G | architect | 2026-11-02 | at the 512 KiB segment trigger | open |
+| KI-0006 | record growth: `Archive.md` 2.7 MB, largest task queue 23.8 KB at cut #2 (the 2026-11-02 peak was 511 KB, R-32); the 512 KiB segment trigger was never crossed | G | architect | 2026-11-02 | at the 512 KiB segment trigger | mitigating |
 
 
 ### 9.1a P-0021 re-measurement
