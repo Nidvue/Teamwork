@@ -1377,4 +1377,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 330151bb
 - reviewer evidence: independent Reviewer verification in T-0031 worktree: pytest -v tests/unit/test_protocols.py @330151bb -> all passed
 - findings history: 
-- branch / merge: developer/t-0031-m42-enterprise-runtime-protocols / pending
+- branch / merge: developer/t-0031-m42-enterprise-runtime-protocols / 4a50826c
