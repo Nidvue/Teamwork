@@ -208,8 +208,8 @@ under two roles is two tasks.
 | developer | T-0068 | mcp | done | P-0135 | 072d4179 |
 | developer | T-0069 | cli | done | P-0134 | 0b5a3e3c |
 | developer | T-0070 | - | doing | - | - |
-| developer | T-0071 | - | doing | - | - |
-| developer | T-0072 | - | todo | - | - |
+| developer | T-0071 | packaging | done | P-0138 | 929787ba |
+| developer | T-0072 | - | doing | - | - |
 | developer | T-0073 | - | doing | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -253,8 +253,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0070 · M50-B4-1 stdlib structured logging and mcp wiring | P0 | doing | - |
-| developer | T-0071 · M50-B4-2 postgres redis enterprise extras | P0 | doing | - |
-| developer | T-0072 · M50-B4-3 container artifacts doctor and readiness | P0 | todo | - |
+| developer | T-0072 · M50-B4-3 container artifacts doctor and readiness | P0 | doing | - |
 | developer | T-0073 · M50-B4-4 documentation drift and back-links | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
