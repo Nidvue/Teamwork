@@ -1937,3 +1937,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer-4/T-0060 && PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_presets.py @0f3b4cbd -> 13 passed; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork -> Success: no issues found in 64 source files | replay: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_presets.py; ruff check; ruff format --check; mypy src/teamwork
 - findings history: 
 - branch / merge: developer-4/t-0060-m48-b2-3-declarative-role-gate-presets / f34dd123
+
+## T-0061 · M48-B2-4 optional signed ledger entries  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer-5)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: ledger
+- self-check: [pass] Implemented sign_line/verify_line/sign_chain/verify_chain per frozen Architecture 24.4; verify_chain accepts legacy string and payload-only entries, rejects any signed entry that fails HMAC; AST test proves no engine import; ruff check/format clean and mypy src/teamwork green on 64 files | test: PYTHONPATH=src python -m pytest -q tests/unit/test_ledgersign.py @aa6542e8 -> 10 passed | replay: PYTHONPATH=src python -m pytest -q tests/unit/test_ledgersign.py | preflight: PF-24d88e157c4f @aa6542e83c4e (9 checks, 0 failed)
+- author evidence: commit aa6542e8
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_ledgersign.py @aa6542e8 -> 10 passed in 0.02s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/ledgersign.py -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; ast.parse feature_version=(3,11) -> OK for both files
+- findings history: 
+- branch / merge: developer-5/t-0061-m48-b2-4-optional-signed-ledger-entries / pending
