@@ -2014,4 +2014,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 2359426c
 - reviewer evidence: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_privacy_scan.py @2359426c -> 198 passed; ruff check + format --check @2359426c -> All checks passed / 2 files already formatted; privacy_scan --root <worktree> --tree --allow .github/privacy-allow.txt @2359426c -> PASS 0 findings exit 0; full suite @2359426c -> 3672 passed 18 skipped; mypy src/teamwork @2359426c -> Success 63 files; check_comments.py @2359426c -> 0 explanatory comments. Spec: exact helper signatures, path/mtime_ns/size/digest+version only, ruleset+allowlist version invalidation, dirty files never cached, tree-path/history always scanned, mkstemp+fsync+replace at 0600, corrupt/missing -> full rescan, no-flag byte-identical output/exit verified by exact string snapshot test, stdlib-only, 3.11-compatible.
 - findings history: 
-- branch / merge: developer-7/t-0063-m48-b2-6-incremental-privacy-watermark / pending
+- branch / merge: developer-7/t-0063-m48-b2-6-incremental-privacy-watermark / d4106534
