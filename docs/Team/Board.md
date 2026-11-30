@@ -233,7 +233,7 @@ under two roles is two tasks.
 | reviewer | T-0005 | lanes | dropped | - | - |
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
-| technical-writer | T-0001 | - | todo | - | - |
+| technical-writer | T-0001 | deployment | done | P-0155 | a6fad977 |
 | tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
 | tester | T-0002 | m33 | done | P-0042 | d2a7bedc |
 | tester | T-0003 | m34 | done | P-0047 | ddb9b0be |
@@ -267,7 +267,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| technical-writer | T-0001 · P20-W3 cross-platform deployment guide | P1 | todo | - |
 | tester | T-0016 · P20-W4 integration certification for cross-platform deployment | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
