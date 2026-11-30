@@ -2131,4 +2131,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit f8e74f33
 - reviewer evidence: ledger verify @f8e74f33 -> exit 0, 2866 records chain intact, every digest matches; links @f8e74f33 -> 0 issues (575 internal links); git merge-base --is-ancestor 621cb59c f8e74f33 -> exit 0, cat-file -t = commit, main clean; ledger.export record #2860 hash 86d18e0742c0adf5ec38 = manifest ledger.head, generated_at 14:51:38 matches export ts; sha256+bytes of 4 committed artifacts at head 621cb59c -> 4/4 MATCH; AuditManifest.md agrees with JSON (generated/records/checkpoint/head/dirty/counts); selfcheck repro in worktree @f8e74f33 -> False 621cb59c 2860 True; no hand-edit after export (normal gate: export->task.add->branch.start->commit->selfcheck->pr.open)
 - findings history: 
-- branch / merge: ceo/t-0045-close-b2-b3-and-tw-learn-export-and-land / pending
+- branch / merge: ceo/t-0045-close-b2-b3-and-tw-learn-export-and-land / cb6d3284
