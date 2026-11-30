@@ -121,6 +121,10 @@ def test_commit_from_the_shared_checkout_is_refused(cli, project: Path, capsys) 
 
     with in_lane(project, "T-0001") as work:
         (work / "feature.txt").write_text("done\n", encoding="utf-8")
+        assert cli(*argv) == 2, "a dirty primary checkout must not be swept into a lane commit"
+        third = capsys.readouterr().err
+        assert "primary checkout" in third and "feature.txt" in third
+        (project / "feature.txt").unlink()
         assert (
             cli(
                 "--project",

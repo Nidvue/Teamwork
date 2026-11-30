@@ -5170,12 +5170,32 @@ def _git_author(project: Path, env: dict) -> tuple:
     return (match.group(1), match.group(2)) if match else ("", "")
 
 
+def _primary_checkout_dirty(root: Path, project: Path) -> list[str]:
+    """Uncommitted paths in the primary checkout while committing from a worktree."""
+    primary = project_of(root).resolve()
+    if primary == Path(project).resolve():
+        return []
+    result = run_git(primary, "status", "--porcelain")
+    return [line[3:] for line in result.stdout.splitlines() if line.strip()]
+
+
 def cmd_commit(args) -> int:
     """Stage, LFS-track and commit a coherent change-set with the fixed style."""
     root = project_root(args)
     project = work_repo(root)
     if not is_git_repo(project):
         die("not a git repository here: run `teamwork.py repo` first")
+    dirty_primary = _primary_checkout_dirty(root, project)
+    if dirty_primary:
+        die(
+            f"refusing to commit work in {project}: the primary checkout "
+            f"{project_of(root)} has uncommitted path(s): "
+            + ", ".join(dirty_primary)
+            + ". A records pass stages what it finds there, so one lane's "
+            "edit can land in another lane's commit. Commit or clean those "
+            "paths first, or commit on the primary checkout deliberately.",
+            2,
+        )
 
     raw_area = getattr(args, "area", None) or ""
     area = check_area(raw_area, 2) if raw_area else ""
