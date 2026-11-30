@@ -2287,4 +2287,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 7089454a
 - reviewer evidence: pytest p19_obs+telemetry+slo+otlp+logging+controlplane @7089454a -> 41 passed; no CLI flag removed; SLO metrics derived from ledger events
 - findings history: 
-- branch / merge: developer/t-0076-p19-w3-observability-wired-structured-lo / pending
+- branch / merge: developer/t-0076-p19-w3-observability-wired-structured-lo / d17cddd9
