@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Quickstart](quickstart.md) · [Usage patterns](usage.md) · [How it works](how-it-works.md) · [Features](features.md) · [CLI reference](cli.md)
+Related: [Home](../index.md) · [Quickstart](quickstart.md) · [Usage patterns](usage.md) · [How it works](how-it-works.md) · [Features](features.md) · [CLI reference](cli.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
 
 How to run a team that is already staffed: keep it inside provider caps, keep its
 memory coherent, resume it after a crash, prove its audit trail, route its models,

@@ -6,7 +6,7 @@
 # implemented by `scripts/ci_scope.py`, and run by the `scope` job below - never
 # by a workflow-level filter.
 #
-# Jobs: scope, lint, typecheck (non-blocking), test (5-cell OS/Python matrix, the
+# Jobs: scope, lint, typecheck (blocking), test (5-cell OS/Python matrix, the
 # Windows cell split into nine path shards), build, privacy, committer guard,
 # release-consistency, docs, docs-contract. Every job must be green on the pushed
 # revision.

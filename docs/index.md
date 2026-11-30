@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Installation](guide/install.md) · [Quickstart](guide/quickstart.md) · [For agents](guide/for-agents.md) · [Usage patterns](guide/usage.md) · [Operations](guide/operations.md) · [How it works](guide/how-it-works.md) · [Features](guide/features.md) · [CLI reference](guide/cli.md) · [Architecture](guide/architecture.md) · [Alternatives](guide/alternatives.md) · [Roadmap](guide/roadmap.md) · [CI pipeline](guide/ci.md) · [Releases](releases.md)
+Related: [Installation](guide/install.md) · [Quickstart](guide/quickstart.md) · [For agents](guide/for-agents.md) · [Usage patterns](guide/usage.md) · [Operations](guide/operations.md) · [How it works](guide/how-it-works.md) · [Features](guide/features.md) · [CLI reference](guide/cli.md) · [Architecture](guide/architecture.md) · [Alternatives](guide/alternatives.md) · [Roadmap](guide/roadmap.md) · [CI pipeline](guide/ci.md) · [Releases](releases.md) · [Enterprise operations](guide/enterprise.md) · [Configuration](guide/configuration.md)
 
 Nidvue Teamwork turns one prompt into a self-organising team of AI agents that plans,
 builds, tests and reviews a project until every acceptance criterion is verified.
