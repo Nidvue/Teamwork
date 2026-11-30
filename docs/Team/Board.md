@@ -120,6 +120,7 @@ under two roles is two tasks.
 | ceo | T-0034 | audit | done | P-0070 | f512aeae |
 | ceo | T-0035 | m40 | done | P-0071 | 39bb880c |
 | ceo | T-0036 | audit | done | P-0083 | 7002e3f3 |
+| ceo | T-0037 | m44 | done | P-0088 | 05db8c9a |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
 | developer | T-0003 | engine | done | P-0014 | 6dba0ef0 |
@@ -159,6 +160,10 @@ under two roles is two tasks.
 | developer | T-0037 | architecture | done | P-0085 | 3374e724 |
 | developer | T-0038 | architecture | done | P-0086 | 1e676a19 |
 | developer | T-0039 | provenance | done | P-0087 | 6186bb1d |
+| developer | T-0040 | - | doing | - | - |
+| developer | T-0041 | - | doing | - | - |
+| developer | T-0042 | - | doing | - | - |
+| developer | T-0043 | - | doing | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -180,6 +185,7 @@ under two roles is two tasks.
 | tester | T-0009 | m39 | done | P-0069 | 1b04c2c2 |
 | tester | T-0010 | m40 | done | P-0073 | dd176bb1 |
 | tester | T-0011 | status | done | P-0074 | bb81c78d |
+| tester | T-0012 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -197,6 +203,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0040 · Extract skill command family from engine.py | P0 | doing | - |
+| developer | T-0041 · M45: multi-repo FederationGraph orchestrator | P0 | doing | - |
+| developer | T-0042 · M45: enterprise health and readiness probe | P0 | doing | - |
+| developer | T-0043 · M45: lossless monthly Decisions.md sharder | P0 | doing | - |
+| tester | T-0012 · M44 skill CLI parity certification | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
