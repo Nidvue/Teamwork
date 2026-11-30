@@ -1975,4 +1975,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 39abfad4
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @39abfad4 -> 1 file already formatted (exit 0); teamwork links @39abfad4 -> # issues: 0 (120 md files, 575 links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @39abfad4 -> 20 passed
 - findings history: 
-- branch / merge: architect/t-0007-m48-b1-normalize-the-frozen-section-24-c / pending
+- branch / merge: architect/t-0007-m48-b1-normalize-the-frozen-section-24-c / f88b65d3
