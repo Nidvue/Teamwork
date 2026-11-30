@@ -216,7 +216,7 @@ under two roles is two tasks.
 | developer | T-0073 | release-docs | done | P-0140 | c9b12b1c |
 | developer | T-0074 | cli | done | P-0143 | 78b3b110 |
 | developer | T-0075 | resilience | done | P-0147 | 42fd822a |
-| developer | T-0076 | - | todo | - | - |
+| developer | T-0076 | observability | done | P-0148 | d17cddd9 |
 | developer | T-0077 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -261,7 +261,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0076 · P19-W3 observability: wired structured logs, live metrics, real SLO metrics, OTLP retry | P0 | todo | - |
 | developer | T-0077 · P19-W4 flexibility: engine family extraction, record sharding, lease fencing | P1 | todo | - |
 | tester | T-0015 · P19-W5 integration and acceptance tests for the enterprise program | P1 | todo | - |
 
