@@ -2431,3 +2431,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: teamwork audit @2c990da6 -> only in-flight blockers; measured budget and queue sizes reproduced
 - findings history: 
 - branch / merge: ceo/t-0047-p21-w0-close-the-remaining-locally-compl / ae8baff8
+
+## T-0083 · P22-W0 refuse worktree commits from a dirty primary checkout  (developer)
+- date: 2026-11-30
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: commit-gate
+- self-check: [pass] Re-read the dirty-primary helper, its call site and both test files. The gate only applies when committing from a worktree; an existing isolation test was updated to prove refusal first and success after the primary checkout is cleaned. No path is deleted by the tool. | test: pytest tests/unit/test_worktree_isolation.py tests/unit/test_p22_commit_gate.py @792546a5 -> 14 passed | preflight: PF-148c23c165ff @792546a5a938 (8 checks, 0 failed)
+- author evidence: commit 792546a5
+- reviewer evidence: pytest test_worktree_isolation+test_p22_commit_gate @792546a5 -> 14 passed; dirty primary refused with path named
+- findings history: 
+- branch / merge: developer/t-0083-p22-w0-refuse-worktree-commits-from-a-di / pending
