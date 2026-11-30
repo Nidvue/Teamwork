@@ -2027,4 +2027,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 219c0157
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @219c0157 -> 1 file already formatted; links --project R @219c0157 -> 0 issues (120 files, 575 internal links, none broken, no missing back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @219c0157 -> 20 passed; diff 219c0157 -> 122 insertions/0 deletions, only docs/Team/Architecture.md (section 25 appended, no other section touched)
 - findings history: 
-- branch / merge: architect/t-0009-m49-b0-freeze-b3-interfaces-in-architect / pending
+- branch / merge: architect/t-0009-m49-b0-freeze-b3-interfaces-in-architect / d15fdfd8
