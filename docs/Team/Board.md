@@ -225,7 +225,7 @@ under two roles is two tasks.
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
 | release-engineer | T-0004 | deploy | done | P-0146 | defda6b6 |
-| release-engineer | T-0005 | - | todo | - | - |
+| release-engineer | T-0005 | deploy | done | P-0153 | ae967d3c |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -268,7 +268,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0080 · P20-W2 zero-install self-bootstrap command | P0 | todo | - |
-| release-engineer | T-0005 · P20-W1 full multi-arch image and controlled publish | P0 | todo | - |
 | technical-writer | T-0001 · P20-W3 cross-platform deployment guide | P1 | todo | - |
 | tester | T-0016 · P20-W4 integration certification for cross-platform deployment | P1 | todo | - |
 
