@@ -2248,4 +2248,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit cd842c31
 - reviewer evidence: pytest tests/unit/test_p19_config.py @f841d1c4 -> 47 passed; git merge-tree main..branch clean; preflight 8/9 checks ok (gate blocked only by unrun p19/deploy test-layer records, not by code)
 - findings history: 
-- branch / merge: architect/t-0013-p19-w0-freeze-interfaces-config-validati / pending
+- branch / merge: architect/t-0013-p19-w0-freeze-interfaces-config-validati / 8902011f
