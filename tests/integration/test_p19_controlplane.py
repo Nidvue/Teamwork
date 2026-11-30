@@ -1,0 +1,121 @@
+"""Integration: the merged P-0019 control plane under real HTTP and SIGTERM."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CLI = ROOT / "scripts" / "teamwork.py"
+TEAM_TREE = Path(".pi/Teamwork/Teams/Teamwork")
+
+
+def _repo_with_team() -> Path:
+    for candidate in (ROOT, *ROOT.parents):
+        if (candidate / TEAM_TREE).is_dir():
+            return candidate
+    raise AssertionError("no checkout with a local team tree found")
+
+
+PROJECT = _repo_with_team()
+SECRET = b"p19-integration-secret"
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def _request(
+    base: str, path: str, data: bytes | None = None, headers: dict[str, str] | None = None
+):
+    headers = dict(headers or {})
+    if data is not None:
+        digest = hmac.new(SECRET, data, hashlib.sha256).hexdigest()
+        headers["X-Teamwork-Signature"] = digest
+    req = urllib.request.Request(
+        f"{base}{path}", data=data, headers=headers, method="POST" if data is not None else "GET"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        try:
+            return error.code, error.read()
+        finally:
+            error.close()
+
+
+def test_live_control_plane_probe_metrics_webhook_and_sigterm() -> None:
+    port = _free_port()
+    env = dict(os.environ, TEAMWORK_WEBHOOK_KEY=SECRET.decode(), TEAMWORK_SKIP_GIT_CHECK="1")
+    env["PYTHONPATH"] = str(ROOT / "src")
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            str(CLI),
+            "--project",
+            str(PROJECT),
+            "--team",
+            "Teamwork",
+            "serve",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--signing-key-env",
+            "TEAMWORK_WEBHOOK_KEY",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    base = f"http://127.0.0.1:{port}"
+    try:
+        ready = False
+        for _ in range(60):
+            if process.poll() is not None:
+                raise AssertionError(f"serve exited early: {process.communicate()}")
+            try:
+                code, _ = _request(base, "/healthz")
+                if code == 200:
+                    ready = True
+                    break
+            except OSError:
+                time.sleep(0.1)
+        assert ready, "the control plane never became healthy"
+        assert _request(base, "/readyz")[0] == 200
+
+        body = json.dumps(
+            {"event_id": "p19-it-1", "event_type": "p19.integration", "payload": {"n": 1}}
+        ).encode()
+        assert _request(base, "/webhook", body)[0] == 202
+        duplicate = _request(base, "/webhook", body)
+        assert duplicate[0] == 202 and json.loads(duplicate[1])["duplicate"] is True
+
+        oversized = b"x" * (1024 * 1024 + 1)
+        assert _request(base, "/webhook", oversized)[0] == 413
+
+        metrics = _request(base, "/metrics")[1].decode()
+        assert "teamwork_requests_total" in metrics
+        assert "teamwork_in_flight" in metrics
+
+        process.send_signal(signal.SIGTERM)
+        out, err = process.communicate(timeout=8)
+        assert process.returncode == 0, (out, err)
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.communicate(timeout=5)
