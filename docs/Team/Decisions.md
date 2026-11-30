@@ -3952,3 +3952,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: temporary clone test: history findings 25 -> 21 with SHAs unchanged; git log shows scrubbed message
 - falsified by: Any recorded @rev SHA becomes unreachable or a remote operation occurs.
 - consequences: Local history reads cleanly for the four messages; replace refs are not pushed.
+
+## D-20261130-CEO-18 - No remaining single-round jobs
+
+- date: 2026-11-30
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Force both now|Finish all jobs, defer structural milestones (chosen)
+- decision: Treat all jobs as finished; keep R-26 and R-30 as separately scoped milestones rather than force them into one round.
+- why: The queues are empty and the only open rows are a 19k-line engine split and an 87 KB prose-pin rewrite; doing either in one round would break contracts or weaken gates.
+- evidence: teamwork board -> no open tasks; teamwork loop -> STOP; wc -l engine.py -> 19072; wc -c tests/unit/test_skill_contracts.py -> 87707
+- falsified by: A queue task remains open or a gate is green only because a test was weakened.
+- consequences: -
