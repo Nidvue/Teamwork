@@ -1196,9 +1196,11 @@ def test_identifiers_are_not_renamed_by_the_brand(root):
     assert 'name = "teamwork-agents"' in pyproject
     assert 'teamwork = "teamwork.cli:main"' in pyproject
     assert (root / "scripts" / "teamwork.py").is_file()
-    owned = (root / "src" / "teamwork" / "engine.py").read_text(encoding="utf-8") + (
-        root / "src" / "teamwork" / "commands" / "workspacecmd.py"
-    ).read_text(encoding="utf-8")
+    owned = (
+        (root / "src" / "teamwork" / "engine.py").read_text(encoding="utf-8")
+        + (root / "src" / "teamwork" / "commands" / "workspacecmd.py").read_text(encoding="utf-8")
+        + (root / "src" / "teamwork" / "commands" / "governancecmd.py").read_text(encoding="utf-8")
+    )
     assert "TEAMWORK_IDENTITY_DOMAIN" in owned
     assert (
         "Nidvue"
