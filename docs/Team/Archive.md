@@ -1430,3 +1430,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: independent Reviewer verification in T-0035 worktree: pytest -v tests/unit/test_telemetry.py @ab6f2925 -> all passed
 - findings history: 
 - branch / merge: developer/t-0035-m42-prometheus-and-otel-json-telemetry-e / 715ac68c
+
+## T-0036 · M40 close: export and land the audit manifest  (ceo)
+- date: 2026-11-30
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: audit
+- self-check: [pass] Manifest exported after the final merge from a clean tree; git.head is the CI-green pushed head and dirty is false. | test: python3 -c 'json.load(AuditManifest.json)' @af68497d -> dirty False, head a56dabf4, records 2070; ledger verify -> chain intact; loop -> STOP; audit -> 0 problems | preflight: PF-acb17c3c20ba @af68497da827 (9 checks, 0 failed) || [pass] CORRECTION: the export recorded git.head fd4d6c4e (the current main head after record commits), not a56dabf4 from the CI certification. dirty is still false and the recorded head is an ancestor of this manifest commit; no hand edit. | test: python3 -c 'json.load(AuditManifest.json)' @af68497d -> dirty False, head fd4d6c4e15e8e5d077f2124b1ccf12cb3d2c38d1, records 2070 | preflight: PF-acb17c3c20ba @af68497da827 (9 checks, 0 failed)
+- author evidence: commit af68497d
+- reviewer evidence: git show --stat af68497d @af68497d -> only docs/Team/AuditManifest.json and AuditManifest.md (2 files, 28+/28-); git show af68497d:docs/Team/AuditManifest.json | json.load -> git.dirty=false, git.head=fd4d6c4e15e8e5d077f2124b1ccf12cb3d2c38d1, ledger.records=2070, verified=true; git merge-base --is-ancestor fd4d6c4e af68497d -> exit 0; teamwork.py ledger verify @Teamwork -> 2089 records chain intact, record #2070 hash=3f0f05a5096247f1e9731ec650e7e990f9f57d07181d5b74962d1744766a4f1e matches manifest head; teamwork.py links @review worktree -> # issues: 0; privacy_scan.py --tree --allow .github/privacy-allow.txt @review worktree -> PASS 0 findings; pytest tests/unit/test_docs_contracts.py tests/unit/test_cli_contract.py @review worktree -> 69 passed; review --queue -> only ceo T-0036 / P-0083. Author correction accepted: a56dabf4 was the CI-certified head; export recorded fd4d6c4e after record commits, dirty still false and recorded head is an ancestor of af68497d.
+- findings history: 
+- branch / merge: ceo/t-0036-m40-close-export-and-land-the-audit-mani / pending
