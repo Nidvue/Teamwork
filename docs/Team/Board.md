@@ -150,7 +150,7 @@ under two roles is two tasks.
 | developer | T-0029 | review | done | P-0076 | 9d3951c4 |
 | developer | T-0030 | ci | done | P-0077 | 35b3a427 |
 | developer | T-0031 | architecture | done | P-0078 | 4a50826c |
-| developer | T-0032 | storage | review | P-0079 | - |
+| developer | T-0032 | storage | done | P-0079 | 2c1726ef |
 | developer | T-0033 | policy | review | P-0080 | - |
 | developer | T-0034 | provenance | review | P-0081 | - |
 | developer | T-0035 | observability | review | P-0082 | - |
@@ -192,7 +192,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0032 · M42: SQLite-WAL transactional store with migrations | P0 | review | - |
 | developer | T-0033 · M42: Policy-as-Code TOML engine and FinOps budget | P0 | review | - |
 | developer | T-0034 · M42: signed provenance chain and EventBus | P0 | review | - |
 | developer | T-0035 · M42: Prometheus and OTel-JSON telemetry exporter | P0 | review | - |
