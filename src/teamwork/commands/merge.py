@@ -23,6 +23,7 @@ from ..engine import (
     branch_worktree,
     build_commit_message,
     commit_archive_merge_sha,
+    commit_identity,
     current_branch,
     die,
     find_pr,
@@ -49,7 +50,6 @@ from ..engine import (
     retire_worktree,
     review_profile_for,
     reviews_path,
-    role_identity,
     run_git,
     task_file,
     today_iso,
@@ -609,22 +609,15 @@ def _merge_commit_env(project=None, role: str = "reviewer") -> dict:
     are the one exception the rule names, so they carry the marker explicitly
     instead of depending on whoever ran the command to export it.
 
-    The identity is pinned here as well: the merge passes ``-c user.name``, which
-    loses to an exported ``GIT_AUTHOR_NAME`` left by a rebase, a forge runner or
-    a wrapper shell, so without this a merge could land authored by the operator.
-    The pair is ``role``'s **role mailbox** - the producer of the work the commit
-    lands, not the reviewer who runs the merge - computed directly rather than from
-    ``commit_identity``: that helper falls back to the repository's configured pair
-    (the operator), and the committer guard rejects an operator pair on the default
-    branch - a merge on ``main`` is exactly the commit it audits (v1.5.10 tag run).
-    ``TEAMWORK_COMMIT_IDENTITY=role`` is set too, so any nested git call the merge
-    makes resolves the same role pair instead of the ambient one.
+    The identity is pinned here using ``commit_identity(role, project)`` (local
+    project config, then global git config, then the acting role's mailbox) so
+    an exported ``GIT_AUTHOR_NAME`` left by a rebase, a forge runner or a
+    wrapper shell cannot override it.
     """
-    name, email = role_identity(role)
+    name, email = commit_identity(role, project)
     return dict(
         os.environ,
         TEAMWORK_ALLOW_MAIN="1",
-        TEAMWORK_COMMIT_IDENTITY="role",
         GIT_AUTHOR_NAME=name,
         GIT_AUTHOR_EMAIL=email,
         GIT_COMMITTER_NAME=name,
@@ -843,7 +836,7 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
             )
             rr = subprocess.run(
                 ["git", "-C", str(here)]
-                + git_identity_args(producer)
+                + git_identity_args(producer, here)
                 + _sign_args(here)
                 + ["commit", "-q", "-F", "-", "--", *records],
                 input=rec_msg,
@@ -888,7 +881,7 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
                 if r.returncode == 0:
                     r = subprocess.run(
                         ["git", "-C", str(here)]
-                        + git_identity_args(producer)
+                        + git_identity_args(producer, here)
                         + _sign_args(here)
                         + ["commit", "-q", "-F", "-"],
                         input=message,

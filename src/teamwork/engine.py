@@ -4522,6 +4522,7 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
     dependency pull request red on the guard.
     """
     canonical = canonical_identities(project)
+    configured = {pair for pair in (declared_identity(project), preset_identity(project)) if pair}
     proc = run_git(
         project, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e", rev_range
     )
@@ -4565,7 +4566,7 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
             continue
         seen += 1
         bot_author = an in BOT_IDENTITIES and _RE_BOT_EMAIL.match(ae) is not None
-        if ce in canonical:
+        if ce in canonical or (cn, ce) in configured:
             continue
         if _RE_FORGE_COMMITTER_EMAIL.match(ce) and (ae in canonical or bot_author):
             continue
@@ -7647,7 +7648,7 @@ def ensure_repo(project: Path, commit: bool = True, quiet: bool = False) -> int:
         r = subprocess.run(
             ["git", "-C", str(project)]
             + _sign_args(project)
-            + git_identity_args("ceo")
+            + git_identity_args("ceo", project)
             + ["commit", "-q", "-F", "-"],
             input=msg,
             capture_output=True,
@@ -13204,7 +13205,7 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
     run_git(repo, "add", "--", *dirty)
     committed = subprocess.run(
         ["git", "-C", str(repo)]
-        + git_identity_args(producer)
+        + git_identity_args(producer, repo)
         + _sign_args(repo)
         + ["commit", "-q", "-F", "-", "--", *dirty],
         input=message,
@@ -13560,7 +13561,7 @@ def commit_archive_merge_sha(
     )
     committed = subprocess.run(
         ["git", "-C", str(here)]
-        + git_identity_args(producer)
+        + git_identity_args(producer, here)
         + _sign_args(here)
         + ["commit", "-q", "-F", "-", "--", rel],
         input=close_msg,
@@ -15035,7 +15036,7 @@ def render_board_at_merge(root: Path, repo: Path, pr: dict) -> str:
     )
     committed = subprocess.run(
         ["git", "-C", str(repo)]
-        + git_identity_args(producer)
+        + git_identity_args(producer, repo)
         + _sign_args(repo)
         + ["commit", "-q", "-F", "-", "--", rel],
         input=message,

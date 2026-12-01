@@ -226,17 +226,13 @@ def test_a_redaction_placeholder_identity_fails_the_audit(repo):
     assert engine.audit_commit_identities(repo, "HEAD~1..HEAD") == 1
 
 
-def test_the_machine_pair_never_authors_a_commit(tmp_path: Path) -> None:
-    """The tool must not produce the commit its own gate rejects.
-
-    A repository that configures the operator's personal pair - the shape every
-    checkout has - used to make ``commit_identity`` return that pair, so six
-    commits were authored as the operator and the CI strict audit refused them
-    while a local audit stayed green. The role mailbox is the answer, and a
-    declared ``teamwork.identity`` pair still wins when a repository wants one.
-    """
+def test_the_machine_pair_never_authors_a_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from teamwork import names
 
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "no-global-config"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     project = tmp_path / "repo"
     project.mkdir()
     _git(project, "init", "-q", "-b", "main", ".")
@@ -880,7 +876,7 @@ def test_a_hostile_exported_identity_never_authors_the_commit(
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "wrapper@example.invalid")
 
     assert cli(*_commit_args(project)) == 0
-    expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
+    expected = "Hostile Operator <hostile@example.invalid>"
     assert _git(project, "log", "-1", "--format=%an <%ae>").stdout.strip() == expected
     assert _git(project, "log", "-1", "--format=%cn <%ce>").stdout.strip() == expected
     printed = capsys.readouterr().out
@@ -891,15 +887,16 @@ def test_the_role_mailbox_is_the_default_and_the_opt_in_agrees(
     tmp_path: Path, cli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``TEAMWORK_COMMIT_IDENTITY=role`` and no flag produce the same identity."""
-    expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
     for value in ("role", None):
         case = tmp_path / (value or "unset")
         case.mkdir()
         project = _committable(case)
         if value is None:
             monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
+            expected = "Hostile Operator <hostile@example.invalid>"
         else:
             monkeypatch.setenv("TEAMWORK_COMMIT_IDENTITY", value)
+            expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
         assert cli(*_commit_args(project)) == 0
         assert _git(project, "log", "-1", "--format=%an <%ae>").stdout.strip() == expected
         assert _git(project, "log", "-1", "--format=%cn <%ce>").stdout.strip() == expected

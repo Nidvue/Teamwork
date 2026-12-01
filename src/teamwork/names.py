@@ -244,12 +244,11 @@ PRESET_EMAIL_KEY = "teamwork.identity.email"
 
 
 def preset_identity(project=None) -> tuple | None:
-    """The host's ambient identity: the repository's local config, else global.
+    """The configured git identity: local project config first, else global config.
 
-    This is what ``identity --audit`` accepts as the operator's own history, not
-    what a new commit is authored with - ``commit_identity`` reads only the
-    declared pair, because an ambient pair made every lane commit as whoever owns
-    the machine (A-0012).
+    Ignores role-mailbox addresses on ``IDENTITY_DOMAIN`` so a bootstrapped role
+    entry in local config does not shadow a global user credential or another
+    role's fallback mailbox.
     """
     import subprocess
 
@@ -327,19 +326,20 @@ def role_mailbox_opted_in() -> bool:
 def commit_identity(role: str, project=None) -> tuple:
     """(name, email) a commit is authored with.
 
-    A declared ``teamwork.identity`` pair authors the commit when the repository
-    sets one; otherwise it is the acting role's mailbox. The machine's ambient
-    ``user.name``/``user.email`` is never the answer: it is whatever host the lane
-    happens to run on, and the identity audit rejects that pair on every commit
-    after the published boundary, so falling back to it made the tool produce the
-    exact commits its own gate fails (A-0012, and the 2026-11-18 push where six
-    commits were authored as the operator and CI refused them). The role mailbox
-    is also what ``TEAMWORK_COMMIT_IDENTITY=role`` selects, so the opt-in and the
-    default now agree.
+    Resolution order: an explicit ``TEAMWORK_COMMIT_IDENTITY=role`` opt-in, then a
+    declared ``teamwork.identity`` pair, then the repository's local (project)
+    ``user.name``/``user.email``, then the global ``user.name``/``user.email``,
+    and finally the acting role's mailbox when none of the above is available.
     """
     if role_mailbox_opted_in():
         return role_identity(role)
-    return declared_identity(project) or role_identity(role)
+    declared = declared_identity(project)
+    if declared is not None:
+        return declared
+    preset = preset_identity(project)
+    if preset is not None:
+        return preset
+    return role_identity(role)
 
 
 def git_identity_args(role: str, project=None) -> list:

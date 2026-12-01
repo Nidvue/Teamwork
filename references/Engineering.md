@@ -31,14 +31,15 @@ CEO <ceo@agents.nidvue.com>   CTO <cto@agents.nidvue.com>   COO <coo@agents.nidv
 
 Rules:
 
-- **Default:** the acting role's mailbox authors and commits - the display name is
-  the role and the email is the lowercase role id at `agents.nidvue.com`.
-- **Declared pair:** `teamwork.identity.name` + `teamwork.identity.email` authors a
-  commit when a repository sets both. The ambient `user.name`/`user.email` is not a
-  declaration and is never used: an identity on the project's own domain has to be
-  a role mailbox, and `identity --audit` says so on every commit after the boundary.
-- **Opt-in:** `TEAMWORK_COMMIT_IDENTITY=role` still selects the role mailbox
-  explicitly, so the flag and the default now agree.
+- **Default:** commits use the local project git credential (`user.name` +
+  `user.email` in `--local` config) if configured, otherwise the global user
+  credential (`--global` git config), and fall back to the acting role's mailbox
+  (display name is the role, email is the lowercase role id at
+  `agents.nidvue.com`, e.g. `CEO <ceo@agents.nidvue.com>`) when neither is
+  available.
+- **Declared pair:** `teamwork.identity.name` + `teamwork.identity.email` overrides
+  local/global config when a repository sets both.
+- **Opt-in:** `TEAMWORK_COMMIT_IDENTITY=role` selects the role mailbox explicitly.
 - **Never** use an instance-numbered identity: no `Developer-1`, no
   `developer-1@agents.nidvue.com`.
 - The product identity `Teamwork <teamwork@agents.nidvue.com>` is **never** a valid

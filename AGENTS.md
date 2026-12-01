@@ -414,12 +414,13 @@ real deliverables and evidence.
 
 ## Engineering policy
 
-- **COMMIT IDENTITY** - the acting role's mailbox authors and commits, e.g.
-  `Developer <developer@agents.nidvue.com>`, never instance-numbered. A repository that
-  declares `teamwork.identity.name`/`teamwork.identity.email` wins; the machine's
-  ambient `user.name`/`user.email` is never used, because the identity audit refuses
-  it on every commit after the published boundary. `TEAMWORK_COMMIT_IDENTITY=role`
-  selects the mailbox explicitly.
+- **COMMIT IDENTITY** - commits use the local project git credential
+  (`user.name`/`user.email`) if configured, otherwise the global git credential
+  (`git config --global`), and fall back to the acting role's mailbox (e.g.
+  `CEO <ceo@agents.nidvue.com>`, `Developer <developer@agents.nidvue.com>`, never
+  instance-numbered) when neither is available. A repository that declares
+  `teamwork.identity.name`/`teamwork.identity.email` overrides local/global, and
+  `TEAMWORK_COMMIT_IDENTITY=role` selects the role mailbox explicitly.
 - **COMMIT MESSAGE STYLE** - the subject is `<type>(<area>): <summary>`, at most 72
   characters, then the seven fields: `Role`, `Producers`, `Goal`, `Deliverable`,
   `Why`, `Status`, `Result`. The fields are the record the commit is; a field with

@@ -465,7 +465,13 @@ def test_repo_bootstrap_never_overwrites_an_existing_local_identity(tmp_path: Pa
     )
 
 
-def test_repo_bootstrap_preserves_a_name_only_local_identity(tmp_path: Path) -> None:
+def test_repo_bootstrap_preserves_a_name_only_local_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    global_cfg = tmp_path / "empty-gitconfig"
+    global_cfg.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     project = tmp_path / "repo-name-only"
     project.mkdir()
     engine.run_git(project, "init", "-q", "-b", "main")
@@ -478,7 +484,7 @@ def test_repo_bootstrap_preserves_a_name_only_local_identity(tmp_path: Path) -> 
         assert resolved == declared, "a complete declared pair wins, per key"
     else:
         assert resolved == ("CEO", "ceo@agents.nidvue.com"), (
-            "the acting role's mailbox authors the commit; the machine's pair is not a declaration"
+            "incomplete local config with no global config falls back to the role mailbox"
         )
     assert engine.run_git(project, "config", "--local", "user.name").stdout.strip() == "Ops Person"
 
