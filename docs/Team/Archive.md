@@ -2535,3 +2535,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest test_clean_and_preflight_flow + test_p22_commit_gate -> 9 passed
 - findings history: 
 - branch / merge: developer/t-0087-p28-w1-pin-reviewer-archive-commit-ident / 933a71f7
+
+## T-0001 · P28-W2 narrow privacy allowlist entries  (security-auditor)
+- date: 2026-12-01
+- priority: P0
+- owner: security-auditor role (work by: SecurityAuditor)
+- reviewer: Reviewer
+- task / issue: -
+- area: privacy
+- self-check: [pass] Re-read every new allowlist entry and verified the tree scan. Credential-like entries use character classes or wildcard userinfo so the allowlist file itself does not become a finding. | test: privacy_scan.py --tree --allow .github/privacy-allow.txt @HEAD -> PASS 0 findings | preflight: PF-2ef23334f08d @c67b41dafebd (9 checks, 0 failed)
+- author evidence: commit c67b41da
+- reviewer evidence: privacy_scan --tree -> PASS 0 findings; entries anchored
+- findings history: 
+- branch / merge: securityauditor/t-0001-p28-w2-narrow-privacy-allowlist-entries / pending
