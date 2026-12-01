@@ -2647,4 +2647,4 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 645dc681
 - reviewer evidence: pytest test_daemon + test_m49_cli -> 20 passed
 - findings history: 
-- branch / merge: tester/t-0021-p28-w5-restore-package-attribute-on-daem / pending
+- branch / merge: tester/t-0021-p28-w5-restore-package-attribute-on-daem / ca55bd9f
