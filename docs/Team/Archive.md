@@ -2648,3 +2648,16 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - reviewer evidence: pytest test_daemon + test_m49_cli -> 20 passed
 - findings history: 
 - branch / merge: tester/t-0021-p28-w5-restore-package-attribute-on-daem / ca55bd9f
+
+## T-0089 · P28-W6 honor local git credential including role mailbox  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: identity
+- self-check: [pass] Re-read the identity resolution order and both pinned tests. The local project pair now wins, including a role mailbox; the global credential is used only when the local pair is absent. | test: pytest tests/unit/test_integrity_fixes.py tests/unit/test_names.py @HEAD -> 87 passed | preflight: PF-7377b5ae7d0b @d673c522c18e (8 checks, 0 failed)
+- author evidence: commit d673c522
+- reviewer evidence: pytest identity tests -> 87 passed; local credential wins
+- findings history: 
+- branch / merge: developer/t-0089-p28-w6-honor-local-git-credential-includ / pending
