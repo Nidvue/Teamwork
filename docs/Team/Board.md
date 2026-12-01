@@ -233,6 +233,7 @@ under two roles is two tasks.
 | developer | T-0089 | identity | done | P-0172 | c22161c7 |
 | developer | T-0090 | privacy | done | P-0173 | f6f1c4f5 |
 | developer | T-0091 | identity | done | P-0174 | 8edc5581 |
+| developer | T-0092 | identity | done | P-0175 | efa11603 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
