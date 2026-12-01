@@ -2661,3 +2661,16 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - reviewer evidence: pytest identity tests -> 87 passed; local credential wins
 - findings history: 
 - branch / merge: developer/t-0089-p28-w6-honor-local-git-credential-includ / c22161c7
+
+## T-0090 · P28-W7 replace credential-shaped test fixtures  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: privacy
+- self-check: [pass] Re-read both fixtures and the allowlist. The DSN placeholders carry no credential or email shape, so the remaining entries are exact escaped literals with a real finding each. | test: pytest tests/unit/test_privacy_scan.py tests/unit/test_backends.py @HEAD -> 206 passed | preflight: PF-6bcca964bfde @9b9c339af46c (9 checks, 0 failed)
+- author evidence: commit 9b9c339a
+- reviewer evidence: privacy tree scan PASS; privacy+backends -> 206 passed
+- findings history: 
+- branch / merge: developer/t-0090-p28-w7-replace-credential-shaped-test-fi / pending
