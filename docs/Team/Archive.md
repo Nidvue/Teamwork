@@ -2509,3 +2509,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: make ci-fast @e6b2fc3b -> 0 problems; CLI/export tests 130 passed; engine reduced to 15421 lines
 - findings history: 
 - branch / merge: developer/t-0086-p27-w0-finish-r-26-by-moving-all-remaini / 1bc40a32
+
+## T-0019 · P28-W0 fix stale CI assertions and order dependence  (tester)
+- date: 2026-12-01
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer
+- task / issue: -
+- area: ci
+- self-check: [pass] Re-read the four files. Stale ghcr and flag assertions now match shipped behavior; fixtures commit generated workspace files before lane commits. The remaining lifecycle case needs the generated-record allowance in the gate, handled in the developer lane. | test: pytest acceptance test_p19_enterprise + integration test_m35_task_family + test_m10_layers -> 18 passed, 1 skipped | preflight: PF-43707b16b5af @5d27f427f4e5 (8 checks, 0 failed)
+- author evidence: commit 5d27f427
+- reviewer evidence: targeted tests 18 passed 1 skipped; stale assertions refreshed
+- findings history: 
+- branch / merge: tester/t-0019-p28-w0-fix-stale-ci-assertions-and-order / pending
