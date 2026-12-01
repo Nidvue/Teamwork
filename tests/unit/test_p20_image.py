@@ -15,7 +15,11 @@ DIGEST = "sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a3
 def test_image_is_pinned_by_digest_and_feature_complete() -> None:
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert dockerfile.count(DIGEST) == 2
-    assert "apt-get install --no-install-recommends --yes git ca-certificates" in dockerfile
+    assert (
+        "apt-get install --no-install-recommends --yes "
+        "git=1:2.47.3-0+deb13u1 ca-certificates=20250419+deb13u1"
+    ) in dockerfile
+    assert "pip==24.0 build==1.6.1" in dockerfile
     assert "USER tw" in dockerfile and "HEALTHCHECK" in dockerfile
     assert "python:3.11-slim@" in dockerfile
 
