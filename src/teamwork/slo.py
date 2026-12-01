@@ -59,10 +59,20 @@ def _load_records(ledger: Path) -> list[dict[str, Any]]:
     return records
 
 
+def as_utc(moment: datetime.datetime) -> datetime.datetime:
+    """``moment`` in UTC, with one awareness, whichever one it arrived in.
+
+    The ledger writes ``ts`` with a naive ``datetime.now()``, so a stamp without an
+    offset is the writer's local time; ``astimezone`` reads it that way and never
+    shifts every age by the host's offset.
+    """
+    return moment.astimezone(datetime.UTC)
+
+
 def _timestamp(record: dict[str, Any]) -> datetime.datetime | None:
     raw = str(record.get("ts") or "")
     try:
-        return datetime.datetime.fromisoformat(raw)
+        return as_utc(datetime.datetime.fromisoformat(raw))
     except ValueError:
         return None
 
@@ -101,7 +111,7 @@ def measure_from_ledger(
             opened[target] = ts
         elif action == "pr.merge":
             merged.add(target)
-    current = now or datetime.datetime.now(datetime.UTC)
+    current = as_utc(now) if now is not None else datetime.datetime.now(datetime.UTC)
     stalls = [
         (current - ts).total_seconds() / 3600.0
         for target, ts in opened.items()

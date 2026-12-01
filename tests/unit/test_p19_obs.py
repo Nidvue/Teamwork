@@ -70,6 +70,56 @@ def test_slo_metrics_are_derived_from_ledger_records(tmp_path: Path) -> None:
     assert metrics.open_tasks == 3
 
 
+def test_slo_reads_a_naive_ledger_stamp_without_a_datetime_typeerror(tmp_path: Path) -> None:
+    """The ledger writes ``ts`` naive; the injected clock is aware. Both must subtract."""
+    ledger = tmp_path / "Ledger.jsonl"
+    now = datetime.now(UTC)
+    local_now = now.astimezone().replace(tzinfo=None)
+
+    def stamp(minutes_ago: float) -> str:
+        return (local_now - timedelta(minutes=minutes_ago)).isoformat()
+
+    records = [
+        {"action": "review.claim", "target": "T-1", "ts": stamp(60)},
+        {"action": "review.pass", "target": "T-1", "ts": stamp(40)},
+        {"action": "pr.open", "target": "T-2", "ts": stamp(180)},
+    ]
+    ledger.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    metrics = slo.measure_from_ledger(ledger, open_tasks=1, now=now)
+
+    assert metrics.review_p90_minutes == 20.0
+    assert 2.9 < metrics.merge_stall_hours < 3.1
+
+
+def test_slo_mixes_aware_and_naive_stamps_and_reads_a_naive_clock(tmp_path: Path) -> None:
+    ledger = tmp_path / "Ledger.jsonl"
+    now = datetime.now(UTC)
+    local_now = now.astimezone().replace(tzinfo=None)
+    records = [
+        {"action": "pr.open", "target": "T-1", "ts": local_now.isoformat()},
+        {"action": "pr.merge", "target": "T-1", "ts": (now - timedelta(hours=1)).isoformat()},
+        {"action": "pr.open", "target": "T-2", "ts": (now - timedelta(hours=2)).isoformat()},
+        {"action": "pr.merge", "target": "T-3", "ts": (now - timedelta(hours=9)).isoformat()},
+    ]
+    ledger.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    metrics = slo.measure_from_ledger(ledger, open_tasks=0, now=local_now)
+
+    assert 1.9 < metrics.merge_stall_hours < 2.1
+    assert metrics.review_p90_minutes == 0.0
+
+
+def test_slo_ignores_an_unreadable_stamp(tmp_path: Path) -> None:
+    ledger = tmp_path / "Ledger.jsonl"
+    records = [{"action": "pr.open", "target": "T-1", "ts": "not-a-date"}]
+    ledger.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    metrics = slo.measure_from_ledger(ledger, open_tasks=0, now=datetime.now(UTC))
+
+    assert metrics.merge_stall_hours == 0.0
+
+
 def test_request_labels_are_bounded_and_metrics_are_live(tmp_path: Path) -> None:
     state = controlplane.ControlPlaneState(repo=tmp_path)
     state.record_request("/healthz")

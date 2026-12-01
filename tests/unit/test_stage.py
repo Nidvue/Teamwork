@@ -186,6 +186,44 @@ def test_claim_state_agrees_with_the_engine_rule(minutes: int, expected: bool) -
     assert live is expected
 
 
+@pytest.mark.parametrize("aware", [False, True])
+def test_claim_state_subtracts_a_stamp_of_either_awareness(aware: bool) -> None:
+    """A naive record stamp against the aware clock raised TypeError; both must agree."""
+    clock = (
+        datetime.datetime.now(datetime.UTC)
+        if aware
+        else datetime.datetime.now().replace(tzinfo=None)
+    )
+    stamp = (clock - datetime.timedelta(minutes=5)).isoformat()
+    record = task(review_claim="Reviewer-1", review_claim_ts=stamp, review_claim_lease="20")
+
+    lane, age, live = attention.claim_state(record)
+    engine_lane, engine_age, engine_live = engine.review_claim_state(record)
+
+    assert (lane, live) == (engine_lane, engine_live) == ("Reviewer-1", True)
+    assert age is not None and engine_age is not None
+    assert 4 <= age <= 6 and 4 <= engine_age <= 6
+
+
+@pytest.mark.parametrize("aware", [False, True])
+def test_idle_hours_subtracts_a_stamp_of_either_awareness(aware: bool) -> None:
+    clock = (
+        datetime.datetime.now(datetime.UTC)
+        if aware
+        else datetime.datetime.now().replace(tzinfo=None)
+    )
+    record = task(updated=(clock - datetime.timedelta(hours=3)).isoformat())
+
+    hours = attention.idle_hours(record)
+
+    assert hours is not None
+    assert 2.9 < hours < 3.1
+
+
+def test_idle_hours_is_none_for_an_unusable_stamp() -> None:
+    assert attention.idle_hours(task(updated="not-a-date")) is None
+
+
 def _write_queue(root: Path, records: list) -> None:
     engine.write_tasks(root / "Roles" / "Developer" / engine.F_TASKS, records, "developer")
 

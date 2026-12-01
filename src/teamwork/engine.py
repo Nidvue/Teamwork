@@ -7498,7 +7498,12 @@ def claim_stamp() -> str:
 
 
 def claim_age_minutes(value: str) -> int | None:
-    """Whole minutes since a claim was taken; None when the stamp is unusable."""
+    """Whole minutes since a claim was taken; None when the stamp is unusable.
+
+    Both sides are normalised to UTC first: an aware stamp is converted and a
+    naive one is read as local time, which is how ``claim_stamp`` writes it, so a
+    mixed pair never raises a naive/aware subtraction error.
+    """
     raw = (value or "").strip()
     if not raw:
         return None
@@ -7506,7 +7511,8 @@ def claim_age_minutes(value: str) -> int | None:
         taken = datetime.datetime.fromisoformat(raw)
     except ValueError:
         return None
-    return max(int((datetime.datetime.now() - taken).total_seconds() // 60), 0)
+    now = datetime.datetime.now().astimezone(datetime.UTC)
+    return max(int((now - taken.astimezone(datetime.UTC)).total_seconds() // 60), 0)
 
 
 def review_lease_minutes(root: Path) -> int:
