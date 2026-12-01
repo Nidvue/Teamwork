@@ -284,7 +284,7 @@ under two roles is two tasks.
 | tester | T-0021 | daemon | done | P-0171 | ca55bd9f |
 | tester | T-0022 | clean-and-preflight-flow | done | P-0182 | 6332bb5e |
 | tester | T-0023 | tests | done | P-0185 | 05eaf830 |
-| tester | T-0024 | daemon | review | P-0187 | - |
+| tester | T-0024 | daemon | done | P-0187 | 7edc6390 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -306,7 +306,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | developer | T-0098 · area=tests slips past the layer guard and creates a phantom coverage area | P0 | review | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
 | release-engineer | T-0008 · Commit the rendered Board.md for the in-flight CI-fix tasks | P0 | todo | - |
-| tester | T-0024 · Split the remaining unguarded 0o600 assertions so they do not fail on Windows | P0 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
