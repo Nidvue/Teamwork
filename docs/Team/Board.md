@@ -244,7 +244,7 @@ under two roles is two tasks.
 | developer | T-0096 | daemon | dropped | P-0180 | - |
 | developer | T-0097 | - | doing | - | - |
 | developer | T-0098 | area-guard | doing | P-0188 | - |
-| developer | T-0099 | p20 | review | P-0190 | - |
+| developer | T-0099 | p20 | done | P-0190 | 79bfe404 |
 | developer | T-0100 | observability | review | P-0191 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -307,7 +307,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | doing | - |
 | developer | T-0098 · area=tests slips past the layer guard and creates a phantom coverage area | P0 | doing | - |
-| developer | T-0099 · test_image_contract_is_complete pins the unpinned apt spelling, so any hadolint fix breaks it | P0 | review | - |
 | developer | T-0100 · SLO stall computation mixes timezone-aware now with naive ledger timestamps | P0 | review | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
 | release-engineer | T-0008 · Commit the rendered Board.md for the in-flight CI-fix tasks | P0 | todo | - |
