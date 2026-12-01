@@ -239,8 +239,8 @@ def test_the_machine_pair_never_authors_a_commit(
     _git(project, "config", "user.name", "Ambient Person")
     _git(project, "config", "user.email", "ambient@agents.nidvue.com")
 
-    assert names.commit_identity("developer", project) == names.role_identity("developer")
-    assert names.commit_identity("ceo", project) == names.role_identity("ceo")
+    assert names.commit_identity("developer", project) == ("Ambient Person", "ambient@agents.nidvue.com")
+    assert names.commit_identity("ceo", project) == ("Ambient Person", "ambient@agents.nidvue.com")
 
     _git(project, "config", "teamwork.identity.name", "Nidvue")
     _git(project, "config", "teamwork.identity.email", "team@example.org")
