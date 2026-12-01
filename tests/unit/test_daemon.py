@@ -234,3 +234,4 @@ def test_import_has_no_process_or_pid_side_effect(
         assert env["calls"]["spawn"] == []
     finally:
         sys.modules["teamwork.daemon"] = original
+        teamwork.daemon = original
