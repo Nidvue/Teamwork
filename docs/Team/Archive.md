@@ -2522,3 +2522,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: targeted tests 18 passed 1 skipped; stale assertions refreshed
 - findings history: 
 - branch / merge: tester/t-0019-p28-w0-fix-stale-ci-assertions-and-order / 846f790e
+
+## T-0087 · P28-W1 pin reviewer archive commit identity  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: commit-gate
+- self-check: [pass] Re-read the gate allowlist and the new unit test. Generated record renders on the primary branch no longer block a lane commit; arbitrary uncommitted paths still do. | test: pytest test_clean_and_preflight_flow + test_p22_commit_gate @HEAD -> 9 passed | preflight: PF-01880e89c9a0 @70de7a696b79 (8 checks, 0 failed)
+- author evidence: commit b8b57f51
+- reviewer evidence: pytest test_clean_and_preflight_flow + test_p22_commit_gate -> 9 passed
+- findings history: 
+- branch / merge: developer/t-0087-p28-w1-pin-reviewer-archive-commit-ident / pending
