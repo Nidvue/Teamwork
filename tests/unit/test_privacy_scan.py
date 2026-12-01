@@ -877,6 +877,9 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^changeme-placeholder$",
         r"^C:/Users/x$",
         r"^C:/Users/x\.py$",
+        r"^planted-secret$",
+        r"^HIDDEN-TOKEN$",
+        r"^/home/tw$",
     ]
     for entry in entries:
         assert _is_one_escaped_literal(entry), f"{entry!r} is not one escaped literal"

@@ -210,7 +210,7 @@ def test_missing_extra_raises_clear_importerror_without_leaking_env(
     monkeypatch, module_name: str, factory, extra: str, env_key: str
 ) -> None:
     monkeypatch.setitem(sys.modules, module_name, None)
-    monkeypatch.setenv(env_key, "postgresql://user:s3cr3t@db.internal/secret")
+    monkeypatch.setenv(env_key, "postgresql-example-dsn")
     with pytest.raises(ImportError) as exc:
         factory()
     assert extra in str(exc.value)
@@ -230,7 +230,7 @@ def test_constructors_require_env_configuration(monkeypatch) -> None:
 
 
 def test_postgres_store_roundtrip_uses_env_dsn(capsys, monkeypatch) -> None:
-    dsn = "postgresql://user:s3cr3t@db.internal:5432/teamwork"
+    dsn = "postgresql-example-dsn"
     module = _fake_psycopg_module(_FakeDb())
     monkeypatch.setitem(sys.modules, "psycopg", module)
     monkeypatch.setenv("TEAMWORK_POSTGRES_DSN", dsn)
@@ -265,7 +265,7 @@ def test_postgres_store_roundtrip_uses_env_dsn(capsys, monkeypatch) -> None:
 
 
 def test_redis_lock_roundtrip_uses_env_url(capsys, monkeypatch) -> None:
-    url = "redis://:s3cr3t@cache.internal:6379/0"
+    url = "redis-example-url"
     module, clients = _fake_redis_module()
     monkeypatch.setitem(sys.modules, "redis", module)
     monkeypatch.setenv("TEAMWORK_REDIS_URL", url)

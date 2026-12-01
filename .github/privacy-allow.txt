@@ -118,9 +118,5 @@
 # to the exact literal so no other token of the same shape is exempted.
 ^planted-secret$
 ^HIDDEN-TOKEN$
-^s3cr3t@db.internal$
-^s3cr3t@cache.internal$
-^postgresql://[^@]+@db\.internal/secret$
-^postgresql://[^@]+@db\.internal:5432/teamwork$
 # The container's non-root user home is a tmpfs mount, not an operator path.
 ^/home/tw$
