@@ -2687,3 +2687,16 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - reviewer evidence: pytest test_commit_identity -> 53 passed
 - findings history: 
 - branch / merge: developer/t-0091-p28-w8-identity-test-follows-local-crede / 8edc5581
+
+## T-0092 · P28-W9 format identity test  (developer)
+- date: 2026-12-01
+- priority: P2
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: identity
+- self-check: [pass] Reformatted the single edited assertion; no behavior changed. | test: ruff format --check . @HEAD -> clean | preflight: PF-48932bbb53e0 @15c37ffbd201 (8 checks, 0 failed)
+- author evidence: commit 15c37ffb
+- reviewer evidence: ruff format --check clean
+- findings history: 
+- branch / merge: developer/t-0092-p28-w9-format-identity-test / pending
