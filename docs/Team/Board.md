@@ -231,6 +231,7 @@ under two roles is two tasks.
 | developer | T-0087 | commit-gate | done | P-0167 | 933a71f7 |
 | developer | T-0088 | records | done | P-0170 | 09e41c9b |
 | developer | T-0089 | identity | done | P-0172 | c22161c7 |
+| developer | T-0090 | privacy | done | P-0173 | f6f1c4f5 |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
