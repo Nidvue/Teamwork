@@ -2721,3 +2721,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest test_archive_merge_revisions -> 7 passed
 - findings history: 
 - branch / merge: developer/t-0093-p28-w10-repair-archive-revisions-from-th / cdadd0fc
+
+## T-0094 · P28-W11 clear MAKEFLAGS in makefile test env  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: makefile
+- self-check: [pass] Re-read the test environment helper and verified under a simulated release-check MAKEFLAGS that all makefile-flow assertions pass. | test: MAKEFLAGS=PYTHON=.venv/bin/python pytest tests/integration/test_makefile_flow.py @HEAD -> 9 passed | preflight: PF-90801b6bca4b @2e3a120369fd (9 checks, 0 failed)
+- author evidence: commit 2e3a1203
+- reviewer evidence: makefile flow under MAKEFLAGS -> 9 passed
+- findings history: 
+- branch / merge: developer/t-0094-p28-w11-clear-makeflags-in-makefile-test / pending
