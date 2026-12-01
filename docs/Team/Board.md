@@ -235,6 +235,7 @@ under two roles is two tasks.
 | developer | T-0091 | identity | done | P-0174 | 8edc5581 |
 | developer | T-0092 | identity | done | P-0175 | efa11603 |
 | developer | T-0093 | records | done | P-0176 | cdadd0fc |
+| developer | T-0094 | makefile | done | P-0177 | 3da4ff9a |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
