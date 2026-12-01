@@ -113,3 +113,14 @@
 # escaped dot puts a \ after the name.
 ^C:/Users/x$
 ^C:/Users/x\.py$
+
+# P28-W2: fabricated values that ship as test fixtures. Each entry is anchored
+# to the exact literal so no other token of the same shape is exempted.
+^planted-secret$
+^HIDDEN-TOKEN$
+^s3cr3t@db.internal$
+^s3cr3t@cache.internal$
+^postgresql://[^@]+@db\.internal/secret$
+^postgresql://[^@]+@db\.internal:5432/teamwork$
+# The container's non-root user home is a tmpfs mount, not an operator path.
+^/home/tw$
