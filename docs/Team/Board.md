@@ -228,6 +228,7 @@ under two roles is two tasks.
 | developer | T-0084 | engine | done | P-0161 | 4701749a |
 | developer | T-0085 | engine | done | P-0163 | dc171450 |
 | developer | T-0086 | engine | done | P-0165 | 1bc40a32 |
+| developer | T-0087 | - | doing | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -240,6 +241,7 @@ under two roles is two tasks.
 | reviewer | T-0005 | lanes | dropped | - | - |
 | reviewer | T-0006 | lanes | dropped | - | - |
 | reviewer | T-0007 | engine | done | - | - |
+| security-auditor | T-0001 | - | todo | - | - |
 | technical-writer | T-0001 | deployment | done | P-0155 | a6fad977 |
 | tester | T-0001 | m32 | done | P-0034 | fdc65a8c |
 | tester | T-0002 | m33 | done | P-0042 | d2a7bedc |
@@ -259,6 +261,7 @@ under two roles is two tasks.
 | tester | T-0016 | p20 | done | P-0156 | af1b1aa7 |
 | tester | T-0017 | skill-contracts | done | P-0162 | a12bb725 |
 | tester | T-0018 | skill-contracts | done | P-0164 | 3a4d0e2b |
+| tester | T-0019 | ci | done | P-0166 | 846f790e |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -276,6 +279,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0087 · P28-W1 pin reviewer archive commit identity | P0 | doing | - |
+| security-auditor | T-0001 · P28-W2 narrow privacy allowlist entries | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
