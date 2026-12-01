@@ -2686,4 +2686,4 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 00f01308
 - reviewer evidence: pytest test_commit_identity -> 53 passed
 - findings history: 
-- branch / merge: developer/t-0091-p28-w8-identity-test-follows-local-crede / pending
+- branch / merge: developer/t-0091-p28-w8-identity-test-follows-local-crede / 8edc5581
