@@ -343,6 +343,7 @@ from .records import (
     TASK_HEADER,
     TASK_RE,
     area_is_layer,
+    area_is_test_dir,
     area_looks_like_path,
     assign_ids,
     candidate_problems,
@@ -629,6 +630,7 @@ __all__ = [
     "find_criterion",
     "new_test_record",
     "area_is_layer",
+    "area_is_test_dir",
     "area_looks_like_path",
     "parse_tests",
     "render_tests",
@@ -1439,13 +1441,22 @@ def check_area(area: str, code: int = 1) -> str:
     """An area names the subject a layer covers: not a file path, not the layer itself.
 
     ``(layer, area)`` is a pair, so an area equal to a layer name makes the plan ask
-    for that phantom area in every layer and reports a gap no lane can close.
+    for that phantom area in every layer and reports a gap no lane can close. The
+    repository directory the layers live in (``test``, ``tests``) is the same
+    phantom by another spelling.
     """
     text = one_line(area).strip().lower()
     if area_looks_like_path(text):
         die(
             f"area '{text}' is a file path, not an area: name the subject the "
             "layer covers (e.g. 'ci-matrix'), not the test file",
+            code,
+        )
+    if area_is_test_dir(text):
+        die(
+            f"area '{text}' is the tests directory, not an area: the pair is "
+            "(layer, area), so name the subject the layer covers "
+            "(e.g. 'ci-matrix')",
             code,
         )
     if area_is_layer(text):
