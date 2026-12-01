@@ -54,6 +54,8 @@ def make_env() -> dict[str, str]:
     env = {key: value for key, value in os.environ.items() if not key.startswith("TEAMWORK_")}
     env["PYTHON"] = sys.executable
     env.pop("PYTHONPATH", None)
+    env.pop("MAKEFLAGS", None)
+    env.pop("MFLAGS", None)
     return env
 
 
