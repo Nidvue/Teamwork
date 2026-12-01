@@ -2759,4 +2759,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e2340b60
 - reviewer evidence: knowledge records K-0052..K-0064 and REJECT decision recorded; links clean
 - findings history: 
-- branch / merge: ceo/t-0048-study-claude-code-code-review-for-review / pending
+- branch / merge: ceo/t-0048-study-claude-code-code-review-for-review / 799f99f8
