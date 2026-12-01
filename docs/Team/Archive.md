@@ -1728,7 +1728,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ff4ff2c8
 - reviewer evidence: links @ff4ff2c8 (worktree) -> issues 0; .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @ff4ff2c8 -> 20 passed; git show ff4ff2c8 -- docs/Team/Architecture.md -> section 23 has all five frozen contracts (database backup/restore/verify/migrate; sarif Finding/parse_sarif/map_level/route_findings; capabilities ROLE_SCOPES/issue_token/verify_token; otlp OTLPExporter; 7 CLI forms) and the no-existing-flag/output/schema-change clause; wc -l engine.py @fd9e807f -> 18882 (10,566 removed)
 - findings history: 
-- branch / merge: architect/t-0004-m47-b0-freeze-enterprise-interfaces-in-a / f3c6b8aa
+- branch / merge: architect/t-0004-m47-b0-freeze-enterprise-interfaces-in-a / 
+9905361e9e6dbae4b85828012ce884f0e551a66f
 
 ## T-0052 · M47-B1-4 scoped HMAC capability tokens  (developer)
 - date: 2026-11-30
@@ -1741,7 +1742,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0e31b9a8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @0e31b9a8 -> 16 passed; ruff check + ruff format --check @0e31b9a8 -> All checks passed / 2 files already formatted; mypy src/teamwork/capabilities.py @0e31b9a8 -> Success no issues; CPython 3.11.18 py_compile + runtime smoke (all 4 verdicts + wildcard) @0e31b9a8 -> OK, f-string genuinely 3.11-safe; fuzz 58344 verify_token calls @0e31b9a8 -> zero exceptions; check_comments @0e31b9a8 -> 0 explanatory comments
 - findings history: 
-- branch / merge: developer-4/t-0052-m47-b1-4-scoped-hmac-capability-tokens / 50c3f1d9
+- branch / merge: developer-4/t-0052-m47-b1-4-scoped-hmac-capability-tokens / 
+d52a8ce044a3e1e19597f01d342c075c6162447b
 
 ## T-0050 · M47-B1-2 SQLite backup restore verify migrate tooling  (developer)
 - date: 2026-11-30
@@ -1754,7 +1756,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ff398c78
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_database.py @ff398c78 -> 5 passed; ruff check @ff398c78 -> All checks passed; ruff format --check @ff398c78 -> 2 files already formatted; mypy src/teamwork/database.py @ff398c78 -> Success: no issues in 1 source file; check_comments.py @ff398c78 -> 0 explanatory commentary (all run in worktree Developer-2/T-0050)
 - findings history: 
-- branch / merge: developer-2/t-0050-m47-b1-2-sqlite-backup-restore-verify-mi / e0024646
+- branch / merge: developer-2/t-0050-m47-b1-2-sqlite-backup-restore-verify-mi / 
+307005eb0ddffb75364e0b22365ece984a535418
 
 ## T-0053 · M47-B1-5 stdlib OTLP HTTP exporter  (developer)
 - date: 2026-11-30
@@ -1767,7 +1770,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 97f49f52
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q -W error tests/unit/test_otlp.py @97f49f52 -> 5 passed (no ResourceWarning); ruff check @97f49f52 -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/otlp.py -> Success: no issues; check_comments.py -> 0 explanatory commentary
 - findings history: 
-- branch / merge: developer-5/t-0053-m47-b1-5-stdlib-otlp-http-exporter / 088889f1
+- branch / merge: developer-5/t-0053-m47-b1-5-stdlib-otlp-http-exporter / 
+61635206e13a1ccb1c65ab355c847c7f70b9e566
 
 ## T-0051 · M47-B1-3 SARIF 2.1.0 import  (developer)
 - date: 2026-11-30
@@ -1780,7 +1784,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 390992cc
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sarif.py @390992cc2a6a8969e31c4d4386062b084d994f1f -> 29 passed; ruff check -> All checks passed (exit 0); ruff format --check -> 2 files already formatted (exit 0); mypy src/teamwork/sarif.py -> Success: no issues found in 1 source file (exit 0); preflight developer T-0051 in worktree -> PASS 9 checks 0 failed PF-cac318f43b9e @390992cc2a6a; absent-ruleIndex probe -> result with ruleId B and no ruleIndex yields level "" (does NOT borrow rules[0] warning), explicit-index case also stays "" when ruleId matches; ast.parse feature_version=(3,11) -> both files parse under 3.11 grammar; no engine import, no # comments, stdlib-only; KNOWN cross-cutting gap make ci-fast test_portability.py::test_architecture_lists_exactly_the_shipped_modules routed to CEO/Architect (Architecture.md §2 tree), NOT an author defect
 - findings history: 
-- branch / merge: developer-3/t-0051-m47-b1-3-sarif-2-1-0-import / 815f5e74
+- branch / merge: developer-3/t-0051-m47-b1-3-sarif-2-1-0-import / 
+951e7713c2993fc692ec938fd321de4d98b47d5e
 
 ## T-0005 · M47-B1-9 list the four new modules in Architecture.md section 2  (architect)
 - date: 2026-11-30
@@ -1793,7 +1798,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 52e49e2b
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @52e49e2b -> 36 passed (exact shipped-module set, no quoted version, ownership coverage); teamwork.py links --project R @52e49e2b -> # issues: 0 (571 internal links, no broken/back-link gaps); PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @52e49e2b -> 20 passed
 - findings history: 
-- branch / merge: architect/t-0005-m47-b1-9-list-the-four-new-modules-in-ar / ea770a6a
+- branch / merge: architect/t-0005-m47-b1-9-list-the-four-new-modules-in-ar / 
+2d4572ec8ba17d2d201df02c8bddd36a71aa76c2
 
 ## T-0049 · M47-B1-1 wire and harden the local control plane serve entry point  (developer)
 - date: 2026-11-30
@@ -1806,7 +1812,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 5fc2beaf
 - reviewer evidence: in lane worktree @5fc2beaf: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_controlplane.py -> 10 passed in 4.56s; R/.venv/bin/python -m ruff check src/teamwork/controlplane.py tests/unit/test_controlplane.py -> All checks passed; ruff format --check -> 2 files already formatted; PYTHONPATH=src R/.venv/bin/python -m mypy src/teamwork/controlplane.py -> Success: no issues found in 1 source file; R/.venv/bin/python scripts/check_comments.py -> 0 explanatory commentary; PYTHONPATH=src R/.venv/bin/python -m pytest -q (full suite) -> 3585 passed, 18 skipped in 475.11s; own acceptance record TS-0079 pass @5fc2beaf
 - findings history: 
-- branch / merge: developer/t-0049-m47-b1-1-wire-and-harden-the-local-contr / 02281156
+- branch / merge: developer/t-0049-m47-b1-1-wire-and-harden-the-local-contr / 
+306788131881eeb5e3d7e4041dcd4ee2929010fe
 
 ## T-0014 · M47-B1-8 structural guards and doc drift  (tester)
 - date: 2026-11-30
@@ -1819,7 +1826,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit cb4b9bad
 - reviewer evidence: INDEPENDENT GATES @3e30383e in worktree .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Tester/T-0014: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_import_direction.py tests/unit/test_all_exports.py -> 17 passed in 1.41s; .venv/bin/ruff check <both files> -> All checks passed!; .venv/bin/ruff format --check <both files> -> 2 files already formatted; PYTHONPATH=src .venv/bin/python -m pytest tests/unit --collect-only -q -> 3103 tests collected, 0 errors. REQUIREMENTS AC-M47-6: import-direction guard walks commands/*.py keyed by dotted name (package_sources adds commands.<stem>); module_graph maps qualified edges correctly (test_the_rule_reads_a_qualified_command_import asserts engine->{commands.task}, commands.task->{engine}); 7 pre-existing engine<->commands cycles (audit,dispute,memory,merge,review,skill,task) frozen as DOCUMENTED_CYCLES and tied in docstrings to ADR D-20261102-Architect-ADR / Architecture 22 (both read, both exist); real graph cycles equal exactly DOCUMENTED_CYCLES and the only command-layer importer is engine. Synthetic self-tests prove the rule can fail: test_a_new_cycle_fails_the_gate and test_a_new_command_importer_fails_the_gate, plus test_the_completeness_gate_fails_on_a_synthetic_missing_export and test_the_stale_gate_fails_on_a_synthetic_stale_name. My independent probes: adding records<->commands.task cycle -> assert_only_documented_cycles raises unexpected cycles; adding records->commands.task importer -> assert_only_engine_imports_commands raises command-layer importers [engine,records]; adding a new command export -> assert_no_new_missing_exports raises absent from engine.__all__; closing one gap -> exact-gap assertion fails. __all__ gate compares command_exports with declared_all; DOCUMENTED_MISSING_EXPORTS count=103, real gap==documented exactly, pinned so it fails when it rots. No author defects. ROUTED FINDINGS (not author defects): (a) preflight ci-fast red on 18 pre-existing team-state items outside the two changed files (14 test-layer gaps owned by other lanes, 4 stale merged branches/worktrees owned by Release Engineer) -> CEO owns cleanup at close; (b) the 103-name __all__ gap is pre-existing structural item routed to CEO as M-0005, not introduced here.
 - findings history: 
-- branch / merge: tester/t-0014-m47-b1-8-structural-guards-and-doc-drift / da5cda38
+- branch / merge: tester/t-0014-m47-b1-8-structural-guards-and-doc-drift / 
+2468b7bdb9c5c216cbd4f4bffdf57fd57cdd3c71
 
 ## T-0056 · M47-B1-10 fix the privacy false-positive fixture in test_capabilities.py  (developer)
 - date: 2026-11-30
@@ -1832,7 +1840,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 9061bcfb
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_capabilities.py @9061bcfb -> 16 passed; python3 scripts/privacy_scan.py --root W --tree --allow R/.github/privacy-allow.txt @9061bcfb -> PASS 0 findings; ruff check + ruff format --check @9061bcfb -> All checks passed / 1 file already formatted; pre @dc27525a scanner -> 1 critical/env-secret finding at line 14 (repro genuine), post @9061bcfb -> 0 findings
 - findings history: 
-- branch / merge: developer-2/t-0056-m47-b1-10-fix-the-privacy-false-positive / cf3a937f
+- branch / merge: developer-2/t-0056-m47-b1-10-fix-the-privacy-false-positive / 
+8551705adacbb37857c0862a45cbec3e4cda57ac
 
 ## T-0055 · M47-B1-7 enterprise operator runbook and config reference  (developer)
 - date: 2026-11-30
@@ -1845,7 +1854,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 58d1bcc9
 - reviewer evidence: links --project W @58d1bcc9 -> # issues: 0 (120 md files, 573 links, 0 broken/0 bare/0 missing back); mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m47-docs-review @58d1bcc9 -> built in 0.52s; PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py @58d1bcc9 -> 20 passed; privacy_scan --tree --root W @58d1bcc9 -> 0 findings in the 4 changed files (canonical --allow gate 5 findings identical on main, pre-existing); frozen CLI spellings in Architecture.md 23.5 match docs; AC-M47-4 runbook and AC-M47-8 config reference satisfied; .env.example placeholders only
 - findings history: 
-- branch / merge: developer-7/t-0055-m47-b1-7-enterprise-operator-runbook-and / 35d59123
+- branch / merge: developer-7/t-0055-m47-b1-7-enterprise-operator-runbook-and / 
+a77f51706daf1f9e1a4282e379a2d18f703dbadc
 
 ## T-0054 · M47-B1-6 wire the new enterprise CLI commands  (developer)
 - date: 2026-11-30
@@ -1858,7 +1868,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit c7ee0c9e
 - reviewer evidence: FRESH IN WORKTREE @c7ee0c9e: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py -> 60 passed; pytest -q tests/unit -> 3100 passed 8 skipped; ruff check + ruff format --check -> All checks passed / 2 files already formatted; mypy src/teamwork/commands/enterprise.py -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; ast feature_version=(3,11) parse -> OK. REAL CLI: serve --help lists all flags; db verify ok=true integrity=ok; sarif import --json routed developer level=error; config show --effective masks TEAMWORK_DEMO_TOKEN as <set>; slo evaluate --json violations=[]; capability issue/verify ok=true with secret absent from output; metrics --format otlp --export --endpoint http://127.0.0.1:9/unreachable -> ok=false status=0 rc=2; metrics without --export byte-identical (fixed-collector assertion + unchanged code path). ROUTED (not author defects): privacy_scan --tree at this revision reports 1 finding in UNTOUCHED tests/unit/test_capabilities.py:14 (unit-test-secret); git diff main...HEAD for that file is empty, branch base d51ec84 has unit-test-secret while current main 196e103b has your-test-key, so the stale base carries it and the merged tree resolves it; history scan red per the known local-only absolute-home-path commit messages, out of scope with no push authorized.
 - findings history: 
-- branch / merge: developer-6/t-0054-m47-b1-6-wire-the-new-enterprise-cli-com / c6d03503
+- branch / merge: developer-6/t-0054-m47-b1-6-wire-the-new-enterprise-cli-com / 
+dea2e351f42ea5caefdfac4724b6b7a4b45aa832
 
 ## T-0001 · M47-B1-12 add enterprise guide pages to the README documentation map  (designer)
 - date: 2026-11-30
@@ -1871,7 +1882,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 65ef9955
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_readme_layout.py @65ef9955 -> 10 passed; teamwork links --project R -> issues 0 (573 internal links, 0 broken)
 - findings history: 
-- branch / merge: designer/t-0001-m47-b1-12-add-enterprise-guide-pages-to / ed4bd2b9
+- branch / merge: designer/t-0001-m47-b1-12-add-enterprise-guide-pages-to / 
+721d53bcc05e852edffe2f0902f7b09408c23dff
 
 ## T-0057 · M47-B1-11 allowlist the committed .env.example root entry  (developer)
 - date: 2026-11-30
@@ -1884,7 +1896,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 77e10460
 - reviewer evidence: fresh @77e104608a097d5de4e978b1e92c05d84bcf878e in worktree: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_hygiene.py -> 14 passed; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run -> 1 passed (AC-19 proof re-run, matrix untouched); ruff check -> All checks passed, ruff format --check -> 1 file already formatted. Diff tests/unit/test_hygiene.py only (+10): exactly one named root entry ".env.example" added to ROOT_ALLOWLIST, git ls-files --error-unmatch .env.example -> tracked real committed root template; reason pinned in ROOT_ALLOWLIST_REASONS["M47 ... P-0016 / D-20261130-CEO-3"] and enforced by test_env_example_root_entry_names_its_m47_origin; gate loop test_repository_root_contains_only_expected_entries untouched by diff, scratch probe with unexpected_probe_entry -> AssertionError "unexpected entries in the repository root" so gate still fails on unexpected entries; no assertion weakened, no gate weakened.
 - findings history: 
-- branch / merge: developer-3/t-0057-m47-b1-11-allowlist-the-committed-env-ex / 01bfb1ec
+- branch / merge: developer-3/t-0057-m47-b1-11-allowlist-the-committed-env-ex / 
+04be3ee2cedc6ad331fe472977b8dc01d907223b
 
 ## T-0043 · M47-B1-13 close: export and land the audit manifest  (ceo)
 - date: 2026-11-30
@@ -1897,7 +1910,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e7ce530f
 - reviewer evidence: fresh @e7ce530 -> ledger verify: 2568 records chain intact digests match; links: 0 issues; audit: 0 forced overrides, no defect; python3 -c json.load(worktree manifest) -> git.dirty=False git.head=35a7d79d ledger.verified=True records=2562 team_id=03a763fe8f4b4f75964ee121e651d9e7; git merge-base --is-ancestor 35a7d79d e7ce530 -> 0 and cat-file -t 35a7d79d -> commit; ledger rec#2562 hash 01d46b15 == manifest ledger.head; 4 artifact sha256+bytes match e7ce530; .md matches .json. Preflight PF-a09c47e6e66f 9/0 at authored rev; fresh re-run flags only T-0043 awaiting review (cleared on merge)
 - findings history: 
-- branch / merge: ceo/t-0043-m47-b1-13-close-export-and-land-the-audi / d7f6052c
+- branch / merge: ceo/t-0043-m47-b1-13-close-export-and-land-the-audi / 
+eb490ca8dfb693f7d189524a4282c4cfdb9a6aa8
 
 ## T-0006 · M48-B0 freeze B2 interfaces in Architecture.md section 24  (architect)
 - date: 2026-11-30
@@ -1910,7 +1924,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit c3f4ead9
 - reviewer evidence: links --project R @c3f4ead9 -> 0 issues exit 0; PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @c3f4ead9 -> 20 passed exit 0
 - findings history: 
-- branch / merge: architect/t-0006-m48-b0-freeze-b2-interfaces-in-architect / b7fddb7f
+- branch / merge: architect/t-0006-m48-b0-freeze-b2-interfaces-in-architect / 
+dcf1dae3ab678636e543111b3b3d7355bcf75f96
 
 ## T-0059 · M48-B2-2 automatic cost circuit breaker  (developer)
 - date: 2026-11-30
@@ -1923,7 +1938,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 3ab31ce8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_costguard.py @3ab31ce8 -> 11 passed; ruff check costguard.py+test_costguard.py @3ab31ce8 -> All checks passed!; ruff format --check @3ab31ce8 -> 2 files already formatted; mypy src/teamwork/costguard.py @3ab31ce8 -> Success: no issues found in 1 source file; independent Reviewer acceptance probe (frozen CostDecision fields + evaluate_spend signature, no-cap allowed/none/no-emit, hard-stop exactly one cost.circuit_break with tokens/usd/reasons payload, soft budget no emit, malformed never raises, delegates with clamped negatives, no engine import) @3ab31ce8 -> 0 checks failed / AC-RESULT PASS; check_comments.py @3ab31ce8 -> 0 explanatory comments
 - findings history: 
-- branch / merge: developer-3/t-0059-m48-b2-2-automatic-cost-circuit-breaker / 73bb9d41
+- branch / merge: developer-3/t-0059-m48-b2-2-automatic-cost-circuit-breaker / 
+6f49b7cae7def2e4d1d69bcccdd5134f3b5c0bf8
 
 ## T-0060 · M48-B2-3 declarative role/gate presets  (developer)
 - date: 2026-11-30
@@ -1936,7 +1952,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 571e750f
 - reviewer evidence: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer-4/T-0060 && PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_presets.py @0f3b4cbd -> 13 passed; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork -> Success: no issues found in 64 source files | replay: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_presets.py; ruff check; ruff format --check; mypy src/teamwork
 - findings history: 
-- branch / merge: developer-4/t-0060-m48-b2-3-declarative-role-gate-presets / f34dd123
+- branch / merge: developer-4/t-0060-m48-b2-3-declarative-role-gate-presets / 
+8a1713e98fddfb8e71495e6d7ec4cab8698609f5
 
 ## T-0061 · M48-B2-4 optional signed ledger entries  (developer)
 - date: 2026-11-30
@@ -1949,7 +1966,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit aa6542e8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_ledgersign.py @aa6542e8 -> 10 passed in 0.02s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy src/teamwork/ledgersign.py -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; ast.parse feature_version=(3,11) -> OK for both files
 - findings history: 
-- branch / merge: developer-5/t-0061-m48-b2-4-optional-signed-ledger-entries / fdba3e67
+- branch / merge: developer-5/t-0061-m48-b2-4-optional-signed-ledger-entries / 
+e7e997738e07ac3cd7e4773bee367e6594c96e70
 
 ## T-0058 · M48-B2-1 config-driven ForgeAdapter selection  (developer)
 - date: 2026-11-30
@@ -1962,7 +1980,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d9b7f22d
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_forgeconfig.py @d9b7f22d -> 21 passed in 0.03s; ruff check src/teamwork/forgeconfig.py tests/unit/test_forgeconfig.py @d9b7f22d -> All checks passed (rc=0); ruff format --check same two files @d9b7f22d -> 2 files already formatted (rc=0); mypy src/teamwork/forgeconfig.py @d9b7f22d -> Success: no issues found in 1 source file; check_comments.py on both files @d9b7f22d -> 0 explanatory commentary (rc=0); frozen Architecture.md 24.1 verified unchanged since b7fddb7f
 - findings history: 
-- branch / merge: developer-2/t-0058-m48-b2-1-config-driven-forgeadapter-sele / 8abb0612
+- branch / merge: developer-2/t-0058-m48-b2-1-config-driven-forgeadapter-sele / 
+2117655f2ebebcb04434dba14eb4fca3ece62acd
 
 ## T-0007 · M48-B1 normalize the frozen section 24 code blocks for ruff format  (architect)
 - date: 2026-11-30
@@ -1975,7 +1994,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 39abfad4
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @39abfad4 -> 1 file already formatted (exit 0); teamwork links @39abfad4 -> # issues: 0 (120 md files, 575 links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @39abfad4 -> 20 passed
 - findings history: 
-- branch / merge: architect/t-0007-m48-b1-normalize-the-frozen-section-24-c / f88b65d3
+- branch / merge: architect/t-0007-m48-b1-normalize-the-frozen-section-24-c / 
+5d7771a2b7b3ac3114268a2455a9c0522b500170
 
 ## T-0008 · M48-B1 list the four B2 modules in Architecture.md section 2  (architect)
 - date: 2026-11-30
@@ -1988,7 +2008,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit b82a8864
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_portability.py @b82a8864 -> 36 passed; ruff format --check docs/Team/Architecture.md -> 1 file already formatted (exit 0); teamwork.py links -> # issues: 0
 - findings history: 
-- branch / merge: architect/t-0008-m48-b1-list-the-four-b2-modules-in-archi / c41aec87
+- branch / merge: architect/t-0008-m48-b1-list-the-four-b2-modules-in-archi / 
+182a13b8966dc581219a86b25a9cc2f680fa1a45
 
 ## T-0062 · M48-B2-5 sandbox mode reconciliation and lane wiring  (developer)
 - date: 2026-11-30
@@ -2001,7 +2022,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit b6788fdf1bf9 (rebased onto main) -- 3 files; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_lanes.py @b6788fdf -> 92 passed in 44.10s; ruff check + ruff format --check (3 files) @b6788fdf -> All checks passed / 3 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork/sandbox.py src/teamwork/lanes.py @b6788fdf -> Success: no issues found in 2 source files
 - findings history: 
-- branch / merge: developer-6/t-0062-m48-b2-5-sandbox-mode-reconciliation-and / e5e816af
+- branch / merge: developer-6/t-0062-m48-b2-5-sandbox-mode-reconciliation-and / 
+d5285c0bdf565f3aee19c4dedf1b8fa0ce227150
 
 ## T-0063 · M48-B2-6 incremental privacy watermark  (developer)
 - date: 2026-11-30
@@ -2014,7 +2036,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 2359426c
 - reviewer evidence: PYTHONPATH=src /home/pingz/Storage/Projects/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_privacy_scan.py @2359426c -> 198 passed; ruff check + format --check @2359426c -> All checks passed / 2 files already formatted; privacy_scan --root <worktree> --tree --allow .github/privacy-allow.txt @2359426c -> PASS 0 findings exit 0; full suite @2359426c -> 3672 passed 18 skipped; mypy src/teamwork @2359426c -> Success 63 files; check_comments.py @2359426c -> 0 explanatory comments. Spec: exact helper signatures, path/mtime_ns/size/digest+version only, ruleset+allowlist version invalidation, dirty files never cached, tree-path/history always scanned, mkstemp+fsync+replace at 0600, corrupt/missing -> full rescan, no-flag byte-identical output/exit verified by exact string snapshot test, stdlib-only, 3.11-compatible.
 - findings history: 
-- branch / merge: developer-7/t-0063-m48-b2-6-incremental-privacy-watermark / d4106534
+- branch / merge: developer-7/t-0063-m48-b2-6-incremental-privacy-watermark / 
+5a27e1ed8ad3b3c00c3d654386f0573b55fca19e
 
 ## T-0009 · M49-B0 freeze B3 interfaces in Architecture.md section 25  (architect)
 - date: 2026-11-30
@@ -2027,7 +2050,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 219c0157
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @219c0157 -> 1 file already formatted; links --project R @219c0157 -> 0 issues (120 files, 575 internal links, none broken, no missing back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @219c0157 -> 20 passed; diff 219c0157 -> 122 insertions/0 deletions, only docs/Team/Architecture.md (section 25 appended, no other section touched)
 - findings history: 
-- branch / merge: architect/t-0009-m49-b0-freeze-b3-interfaces-in-architect / d15fdfd8
+- branch / merge: architect/t-0009-m49-b0-freeze-b3-interfaces-in-architect / 
+63364649261d00dbaef774e76c466414a946286d
 
 ## T-0067 · M49-B3-3 optional Postgres and Redis backends  (developer)
 - date: 2026-11-30
@@ -2040,7 +2064,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit cf60a601
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_backends.py @cf60a601 -> 8 passed; ruff check @cf60a601 -> All checks passed; ruff format --check @cf60a601 -> 2 files already formatted; PYTHONPATH=src .venv/bin/python -m mypy src/teamwork @cf60a601 -> Success: no issues found in 68 source files; env -i python3 -S -c import probe @cf60a601 -> {"postgres": false, "redis": false}, psycopg/redis absent from sys.modules; check_comments.py @cf60a601 -> 0 explanatory comments; scope = 2 new files only
 - findings history: 
-- branch / merge: developer-4/t-0067-m49-b3-3-optional-postgres-and-redis-bac / 4cc4bc66
+- branch / merge: developer-4/t-0067-m49-b3-3-optional-postgres-and-redis-bac / 
+e4ee4c26f186313ba2ef9ea22d428137af70d025
 
 ## T-0065 · M49-B3-1 native stdlib MCP server  (developer)
 - date: 2026-11-30
@@ -2053,7 +2078,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit dc765d8c
 - reviewer evidence: fresh @dc765d8c: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_mcp.py -> 15 passed in 0.06s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; mypy -> Success: no issues found in 2 source files; scripts/check_comments.py -> 0 explanatory commentary, exit 0; ast.parse feature_version=(3,11) -> OK; full tests/unit -> 0 failures through 42% before 180s timeout; conformance to Architecture.md §25.1 and AC-M49-1 verified by diff inspection
 - findings history: 
-- branch / merge: developer-2/t-0065-m49-b3-1-native-stdlib-mcp-server / cbe71cfd
+- branch / merge: developer-2/t-0065-m49-b3-1-native-stdlib-mcp-server / 
+c9d05cf884b856f2e26f808230b64ef5fd3d71f5
 
 ## T-0066 · M49-B3-2 local daemon lifecycle  (developer)
 - date: 2026-11-30
@@ -2066,7 +2092,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_daemon.py @ec6011161aab37f7c3c571be98aea4378376cd7c -> 10 passed; ruff check/format clean; mypy clean; commit ec601116
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_daemon.py @ec601116 -> 10 passed in 0.03s; ruff check @ec601116 -> All checks passed; ruff format --check @ec601116 -> 2 files already formatted; mypy @ec601116 -> Success: no issues found; check_comments.py @ec601116 -> 0 explanatory commentary; ast.parse feature_version=(3,11) @ec601116 -> OK
 - findings history: 
-- branch / merge: developer-3/t-0066-m49-b3-2-local-daemon-lifecycle / fd667175
+- branch / merge: developer-3/t-0066-m49-b3-2-local-daemon-lifecycle / 
+5373a01d478f250b4db416e7efe22b3fcf9342ff
 
 ## T-0010 · M49-B1 list the three B3 modules in Architecture.md section 2  (architect)
 - date: 2026-11-30
@@ -2079,7 +2106,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 57415b34
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @57415b34 -> 36 passed; R/.venv/bin/ruff format --check docs/Team/Architecture.md @57415b34 -> 1 file already formatted (exit 0); teamwork links @57415b34 -> # issues: 0, 575 internal links, 0 broken/0 bare/0 missing-backlinks. Diff @57415b34 -> exactly 3 insertions, 0 deletions, 0 other lines; backends.py/daemon.py/mcp.py in correct alphabetical positions, aligned # comments, no version literal; Architect/M-0001 state=done (result: added daemon.py to Architecture.md section 2 on task T-0010). ROUTED (not an author defect): ci-fast layered coverage gaps for backends/cost-guard/daemon/forge/ledger/mcp/sandbox are CEO-owned close records, out of scope for this prose deliverable.
 - findings history: 
-- branch / merge: architect/t-0010-m49-b1-list-the-three-b3-modules-in-arch / 5620a839
+- branch / merge: architect/t-0010-m49-b1-list-the-three-b3-modules-in-arch / 
+fbbbfa65ce3de439ba408146db88430876df3626
 
 ## T-0064 · M48-B2-7 engine integration behind opt-in config  (developer)
 - date: 2026-11-30
@@ -2092,7 +2120,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ec75c633
 - reviewer evidence: two previously failing tests @e4f23256 -> 2 passed (test_offline_switch.py::test_default_unset_keeps_the_star_hook_and_the_scan_call + test_code_scanning.py::test_json_payload_from_the_forge_is_parsed_into_alerts); focused M48 suite @e4f23256 -> 64 passed (test_m48_integration.py + test_cli_contract.py); author full unit suite recorded @e4f23256 -> 3200 passed, 8 skipped; delta ec75c633..e4f23256 = src/teamwork/engine.py only (14+/16-), no test file edited; default forge path now reads config._REPO_CONFIG, no git-config subprocess, bytes preserved
 - findings history: detects: Default no-env star/code-scanning CLI path runs an extra git-config subprocess and can raise an uncaught TypeError for callers that patch subprocess.run; caught by the project own unit suite | Default-path regression in engine.py _forge_is_non_github -> _forge_for_repo -> _git_config_value: with no TEAMWORK_FORGE set, every default star_once/_star_with/_scan_alerts call now runs `git config --get teamwork.forge` via subprocess before existing work, breaking frozen §24.7 "default behaviour is byte-identical". Evidence: test_offline_switch.py::test_default_unset_keeps_the_star_hook_and_the_scan_call @ec75c633 asserts runs[0][:2]==["gh","api"] but gets ["git","config"]; test_code_scanning.py::test_json_payload_from_the_forge_is_parsed_into_alerts @ec75c633 raises TypeError fake_run() got an unexpected keyword argument cwd from _git_config_value, whose except (OSError, subprocess.SubprocessError) does not catch TypeError. Same two tests pass at base 28dc9aa8 -> 2 passed, so ec75c633 introduced the regression. Author self-check ran only the two changed files and missed the full-suite gate. | scope: src/teamwork/engine.py only (existing tests already encode the default-path contract; do not weaken them)
-- branch / merge: developer-8/t-0064-m48-b2-7-engine-integration-behind-opt-i / c02a4755
+- branch / merge: developer-8/t-0064-m48-b2-7-engine-integration-behind-opt-i / 
+b595a0b8f6f4cef90a916e07da14ac2ac5d341dd
 
 ## T-0068 · M49-B3-4 CLI for mcp and daemon  (developer)
 - date: 2026-11-30
@@ -2105,7 +2134,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 5fb1b167
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_m49_cli.py tests/unit/test_cli_contract.py @5fb1b167 -> 58 passed in 0.55s; ruff check + ruff format --check (4 changed py files) @5fb1b167 -> All checks passed / 4 files already formatted; mypy mcpcmd.py+daemoncmd.py @5fb1b167 -> Success: no issues found in 2 source files; teamwork.py links @5fb1b167 -> # issues: 0 (120 md, 575 links); real --help mcp serve / daemon {start,stop,status} @5fb1b167 -> frozen forms, globals before group verb, flags on all verbs; real mcp serve ping + daemon status @5fb1b167 -> JSON result {}, pid=None running=false exit 0, no pid file/background proc; frozen leaf/help digests reproduced on main @281b00a1 == b66e9165.../a1ff46fa... (no drift)
 - findings history: 
-- branch / merge: developer-5/t-0068-m49-b3-4-cli-for-mcp-and-daemon / 072d4179
+- branch / merge: developer-5/t-0068-m49-b3-4-cli-for-mcp-and-daemon / 
+17ac9cf4512df233214f349f66209f3c1a6f465d
 
 ## T-0069 · M49-B3-5 parser family extraction  (developer)
 - date: 2026-11-30
@@ -2118,7 +2148,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 4653c6c0
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_m49_parsers.py tests/unit/test_cli_contract.py tests/unit/test_import_direction.py tests/unit/test_all_exports.py @4653c6c0 -> 73 passed in 2.17s; ruff check+format --check -> All checks passed / 3 files already formatted; mypy src/teamwork/parsers/model.py -> Success no issues; python -m teamwork model --help -> 575 B stdout, 0 B stderr, byte-identical to independent pre-move oracle (git archive 281b00a1 build_parser) and frozen 575-B reference; module import alone -> engine not in sys.modules, stdout/stderr empty
 - findings history: 
-- branch / merge: developer-6/t-0069-m49-b3-5-parser-family-extraction / 0b5a3e3c
+- branch / merge: developer-6/t-0069-m49-b3-5-parser-family-extraction / 
+e6a3a26fd9617c0cff98c82a6888c82c450b16d7
 
 ## T-0045 · close B2/B3 and tw-learn: export and land the audit manifest  (ceo)
 - date: 2026-11-30
@@ -2131,7 +2162,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit f8e74f33
 - reviewer evidence: ledger verify @f8e74f33 -> exit 0, 2866 records chain intact, every digest matches; links @f8e74f33 -> 0 issues (575 internal links); git merge-base --is-ancestor 621cb59c f8e74f33 -> exit 0, cat-file -t = commit, main clean; ledger.export record #2860 hash 86d18e0742c0adf5ec38 = manifest ledger.head, generated_at 14:51:38 matches export ts; sha256+bytes of 4 committed artifacts at head 621cb59c -> 4/4 MATCH; AuditManifest.md agrees with JSON (generated/records/checkpoint/head/dirty/counts); selfcheck repro in worktree @f8e74f33 -> False 621cb59c 2860 True; no hand-edit after export (normal gate: export->task.add->branch.start->commit->selfcheck->pr.open)
 - findings history: 
-- branch / merge: ceo/t-0045-close-b2-b3-and-tw-learn-export-and-land / cb6d3284
+- branch / merge: ceo/t-0045-close-b2-b3-and-tw-learn-export-and-land / 
+4925d14256e189dbc3961e017f31cc288ff06ab5
 
 ## T-0011 · M50-B0 freeze B4 residual interfaces in Architecture.md section 26  (architect)
 - date: 2026-11-30
@@ -2144,7 +2176,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0fa3dfde
 - reviewer evidence: ruff format --check docs/Team/Architecture.md @0fa3dfde -> 1 file already formatted; teamwork links --project R @0fa3dfde -> # issues: 0 (120 files, 575 links, no broken/back-links); PYTHONPATH=src pytest -q tests/unit/test_docs_contracts.py @0fa3dfde -> 20 passed
 - findings history: 
-- branch / merge: architect/t-0011-m50-b0-freeze-b4-residual-interfaces-in / aebdcff2
+- branch / merge: architect/t-0011-m50-b0-freeze-b4-residual-interfaces-in / 
+f5908295d82ed932d35ab6629255debd12b4a82e
 
 ## T-0071 · M50-B4-2 postgres redis enterprise extras  (developer)
 - date: 2026-11-30
@@ -2157,7 +2190,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 244ca521
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_packaging.py tests/unit/test_backends.py tests/unit/test_pi_package.py @244ca521 -> 22 passed; ruff check @244ca521 -> All checks passed; ruff format --check @244ca521 -> 1 file already formatted; wheel METADATA @/tmp/opencode/m50-wheel -> Provides-Extra dev/enterprise/imaging/postgres/redis, Requires-Dist psycopg[binary]>=3 & redis>=5 & teamwork[postgres,redis], no unmarked core Requires-Dist
 - findings history: 
-- branch / merge: developer-3/t-0071-m50-b4-2-postgres-redis-enterprise-extra / 929787ba
+- branch / merge: developer-3/t-0071-m50-b4-2-postgres-redis-enterprise-extra / 
+3944ced41824a64fb6f6eb078b38acdc54f5c71d
 
 ## T-0070 · M50-B4-1 stdlib structured logging and mcp wiring  (developer)
 - date: 2026-11-30
@@ -2170,7 +2204,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e3353a7c
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_logging.py tests/unit/test_mcp.py @438681a6 -> 32 passed; ruff check + ruff format --check + mypy src/teamwork + scripts/check_comments.py @438681a6 -> all green; real CLI "teamwork mcp serve" @438681a6 -> 2 unchanged JSON-RPC lines on stdout, 2 structured mcp.request JSON lines on stderr with distinct correlation ids
 - findings history: 
-- branch / merge: developer-2/t-0070-m50-b4-1-stdlib-structured-logging-and-m / 047f3ffd
+- branch / merge: developer-2/t-0070-m50-b4-1-stdlib-structured-logging-and-m / 
+9576d05d8eaf6f189dd647611e23efdab21ee122
 
 ## T-0073 · M50-B4-4 documentation drift and back-links  (developer)
 - date: 2026-11-30
@@ -2183,7 +2218,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 55bfbc807be1a5e531f60a1c0386268e86071e9c (rebased onto main b00ef17b): links 0 issues; pytest 44 passed; mkdocs built; release-consistency 0 problems
 - reviewer evidence: links --project R @55bfbc80 -> 120 md/599 internal links, # issues: 0, no broken links and no missing back-links; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_docs_contracts.py tests/unit/test_makefile_contracts.py @55bfbc80 -> 44 passed in 0.63s; .venv/bin/python -m mkdocs build --strict -f W/mkdocs.yml -d /tmp/opencode/m50-docs-review @55bfbc80 -> built in 0.34s, exit 0 (no strict warnings); make release-consistency PYTHON=R/.venv/bin/python @55bfbc80 -> R10 ok 6 licence surface(s) agree on AGPL-3.0-or-later, # release consistency: 0 problem(s), exit 0
 - findings history: 
-- branch / merge: developer-4/t-0073-m50-b4-4-documentation-drift-and-back-li / c9b12b1c
+- branch / merge: developer-4/t-0073-m50-b4-4-documentation-drift-and-back-li / 
+f70f6f3ada52fa13759356cf5e845f489dfba14b
 
 ## T-0012 · M50-B1 list logging.py in Architecture.md section 2  (architect)
 - date: 2026-11-30
@@ -2196,7 +2232,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 4f1a0764
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_portability.py @d8a89e24 -> 36 passed in 3.29s; ruff format --check docs/Team/Architecture.md @d8a89e24 -> 1 file already formatted; links --project <worktree@d8a89e24> -> 0 issues; full diff = 1 file, 1 insertion (logging.py in §2 between locks.py and mcp.py), no version literal, no other line changed; mailbox M-0002 closed @Ledger n=2958
 - findings history: 
-- branch / merge: architect/t-0012-m50-b1-list-logging-py-in-architecture-m / 964696ed
+- branch / merge: architect/t-0012-m50-b1-list-logging-py-in-architecture-m / 
+99a3728ccffc99bee0ab1870aa22ed46917299af
 
 ## T-0072 · M50-B4-3 container artifacts doctor and readiness  (developer)
 - date: 2026-11-30
@@ -2209,7 +2246,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 3110c0a9b2356630348a17c783fe396146a2c9ea
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_m50_operability.py tests/unit/test_enterprise_cli.py tests/unit/test_cli_contract.py @3110c0a9 -> 65 passed, 1 failed (test_every_leaf_subcommand_is_documented: undocumented leaves config check/doctor - routed to docs owner via M-0001, not this mandate); ruff check+format --check @3110c0a9 -> clean; mypy 3 modules @3110c0a9 -> Success; privacy_scan --tree @3110c0a9 -> 6 pre-existing findings in unchanged test_backends.py/test_logging.py, identical on main, 0 in the 7 changed files; real CLI @3110c0a9: config check --json -> exit 0, TEAMWORK_DEMO_KEY masked <set> + renamed key reported; health --project W --skip-git-check --json -> exit 0, 3 checks policy/store/ledger and no git; doctor --json -> {"capability_secret":"<set>","config":"valid","health":"degraded","ledger":"ok"} exit 2 on degraded
 - findings history: 
-- branch / merge: developer-5/t-0072-m50-b4-3-container-artifacts-doctor-and / ff121339
+- branch / merge: developer-5/t-0072-m50-b4-3-container-artifacts-doctor-and / 
+e25320943966f7612d7c9c901a3679c436082b6a
 
 ## T-0074 · M50-B5 fix hygiene allowlist and cli leaf docs for B4  (developer)
 - date: 2026-11-30
@@ -2222,7 +2260,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 7659ac5a
 - reviewer evidence: PYTHONPATH=src R/.venv/bin/python -m pytest -q tests/unit/test_hygiene.py tests/unit/test_cli_contract.py tests/unit/test_m49_cli.py tests/unit/test_docs_contracts.py @7659ac5a -> 95 passed in 1.40s; R/.venv/bin/ruff check + format --check tests/unit/test_hygiene.py tests/unit/test_m49_cli.py @7659ac5a -> All checks passed!, 2 files already formatted; python3 R/scripts/teamwork.py links --project R @7659ac5a -> # issues: 0 (120 markdown files, 599 internal links, 0 broken/bare/missing-backlinks)
 - findings history: 
-- branch / merge: developer/t-0074-m50-b5-fix-hygiene-allowlist-and-cli-lea / 78b3b110
+- branch / merge: developer/t-0074-m50-b5-fix-hygiene-allowlist-and-cli-lea / 
+1c1a9564bbc9e01829e744ef41fed0933b8c35e6
 
 ## T-0046 · close B4 M50: export and land the audit manifest  (ceo)
 - date: 2026-11-30
@@ -2235,7 +2274,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 630b0fd7
 - reviewer evidence: git merge-base --is-ancestor 8bd51002 630b0fd7 @630b0fd7 -> exit 0 (8bd51002 = main = direct parent, dirty=false); ledger verify @R -> chain intact, record #3011 (ledger.export @16:01:50) hash dba4d661... == manifest ledger.head; sha256sum of 4 artifacts @630b0fd7 -> all match; links @R -> 0 issues; audit @R -> no skipped selfcheck/forged completion
 - findings history: 
-- branch / merge: ceo/t-0046-close-b4-m50-export-and-land-the-audit-m / f9f057cc
+- branch / merge: ceo/t-0046-close-b4-m50-export-and-land-the-audit-m / 
+5f94d4971f1cf25aee6bc6f8caefced90818c9da
 
 ## T-0013 · P19-W0 freeze interfaces, config validation and SLO env keys  (architect)
 - date: 2026-11-30
@@ -2248,7 +2288,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit cd842c31
 - reviewer evidence: pytest tests/unit/test_p19_config.py @f841d1c4 -> 47 passed; git merge-tree main..branch clean; preflight 8/9 checks ok (gate blocked only by unrun p19/deploy test-layer records, not by code)
 - findings history: 
-- branch / merge: architect/t-0013-p19-w0-freeze-interfaces-config-validati / 8902011f
+- branch / merge: architect/t-0013-p19-w0-freeze-interfaces-config-validati / 
+f701a0b7046e1dca57e6cdb008e95c51072be50e
 
 ## T-0004 · P19-W1 deploy hardening: image secrets, HEALTHCHECK, SIGTERM, volumes, CI container gate  (release-engineer)
 - date: 2026-11-30
@@ -2261,7 +2302,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit eac83725
 - reviewer evidence: pytest p19_deploy+controlplane+daemon+ci_contracts @a210081f -> 110 passed; CEO authorization for workflow edits recorded on task; merge-tree clean
 - findings history: 
-- branch / merge: releaseengineer/t-0004-p19-w1-deploy-hardening-image-secrets-he / defda6b6
+- branch / merge: releaseengineer/t-0004-p19-w1-deploy-hardening-image-secrets-he / 
+449a66acdcb805908642eaf87e08f6b54327e2ea
 
 ## T-0075 · P19-W2 resilience: control-plane hardening, health chain verify, event chain restore, masking fail-closed  (developer)
 - date: 2026-11-30
@@ -2274,7 +2316,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 29dc792b
 - reviewer evidence: pytest p19_resilience+controlplane+health+events+m50_operability @29dc792b -> 28 passed; make ci-fast code gates green; fail-closed privacy test updated to raise
 - findings history: 
-- branch / merge: developer/t-0075-p19-w2-resilience-control-plane-hardenin / 42fd822a
+- branch / merge: developer/t-0075-p19-w2-resilience-control-plane-hardenin / 
+58ef062990b842080a92d180b5b07884d065f0a2
 
 ## T-0076 · P19-W3 observability: wired structured logs, live metrics, real SLO metrics, OTLP retry  (developer)
 - date: 2026-11-30
@@ -2287,7 +2330,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 7089454a
 - reviewer evidence: pytest p19_obs+telemetry+slo+otlp+logging+controlplane @7089454a -> 41 passed; no CLI flag removed; SLO metrics derived from ledger events
 - findings history: 
-- branch / merge: developer/t-0076-p19-w3-observability-wired-structured-lo / d17cddd9
+- branch / merge: developer/t-0076-p19-w3-observability-wired-structured-lo / 
+92a8274c5da8f40bdd6341354a889de408c54deb
 
 ## T-0077 · P19-W4 flexibility: engine family extraction, record sharding, lease fencing  (developer)
 - date: 2026-11-30
@@ -2300,7 +2344,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 652e9154
 - reviewer evidence: pytest test_p19_flex+test_locks+test_portability targeted -> 8 passed; full ci-fast code gates green; help digest 12742eab unchanged
 - findings history: 
-- branch / merge: developer-2/t-0077-p19-w4-flexibility-engine-family-extract / 3d245ca2
+- branch / merge: developer-2/t-0077-p19-w4-flexibility-engine-family-extract / 
+43bb5b1a88c2117838e686011c25b9c0140bfc66
 
 ## T-0078 · P19-W2b graceful SIGTERM in the serve CLI path  (developer)
 - date: 2026-11-30
@@ -2313,7 +2358,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 821f4850
 - reviewer evidence: pytest tests/unit/test_p19_deploy.py @821f4850 -> 7 passed including process-level SIGTERM repro
 - findings history: 
-- branch / merge: developer/t-0078-p19-w2b-graceful-sigterm-in-the-serve-cl / 961b7504
+- branch / merge: developer/t-0078-p19-w2b-graceful-sigterm-in-the-serve-cl / 
+ed4f7b18cbb7c91ede81fdf818d65346097d320b
 
 ## T-0015 · P19-W5 integration and acceptance tests for the enterprise program  (tester)
 - date: 2026-11-30
@@ -2326,7 +2372,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 594d3e79
 - reviewer evidence: pytest integration+acceptance @594d3e7 -> 5 passed; live SIGTERM exit 0 and webhook dedupe verified
 - findings history: 
-- branch / merge: tester/t-0015-p19-w5-integration-and-acceptance-tests / de3b933f
+- branch / merge: tester/t-0015-p19-w5-integration-and-acceptance-tests / 
+206c3d6a96aadf4096e40908a9da7cca53c378e9
 
 ## T-0079 · P20-W0 wheel payload and contract freeze  (developer)
 - date: 2026-11-30
@@ -2339,7 +2386,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 1a351743
 - reviewer evidence: pytest tests/unit/test_p20_packaging.py @1a351743 -> 3 passed; wheel payload verified; no publish executed
 - findings history: 
-- branch / merge: developer/t-0079-p20-w0-wheel-payload-and-contract-freeze / 5ec57b9c
+- branch / merge: developer/t-0079-p20-w0-wheel-payload-and-contract-freeze / 
+50e558e487b3d7c070e0a9c56f4c50b916ff7520
 
 ## T-0005 · P20-W1 full multi-arch image and controlled publish  (release-engineer)
 - date: 2026-11-30
@@ -2352,7 +2400,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e20598e0
 - reviewer evidence: pytest test_p20_image+test_p19_deploy+test_ci_contracts @e20598e0 -> 95 passed; digest pin verified from registry; publish limited to v* tags
 - findings history: 
-- branch / merge: releaseengineer/t-0005-p20-w1-full-multi-arch-image-and-control / ae967d3c
+- branch / merge: releaseengineer/t-0005-p20-w1-full-multi-arch-image-and-control / 
+3e86a378a549fe08572c81f1f7f3a7545daf161c
 
 ## T-0080 · P20-W2 zero-install self-bootstrap command  (developer)
 - date: 2026-11-30
@@ -2365,7 +2414,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 52b7d51a
 - reviewer evidence: pytest tests/unit/test_p20_deploy.py @52b7d51a -> 6 passed; three OS manifests generated and key mode 0600 verified; no service started
 - findings history: 
-- branch / merge: developer-2/t-0080-p20-w2-zero-install-self-bootstrap-comma / 118a9c18
+- branch / merge: developer-2/t-0080-p20-w2-zero-install-self-bootstrap-comma / 
+4dd2800358f492fb2252f9a1099cba0974601162
 
 ## T-0001 · P20-W3 cross-platform deployment guide  (technical-writer)
 - date: 2026-11-30
@@ -2378,7 +2428,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e1743a1d
 - reviewer evidence: make ci-fast @e1743a1d -> links 0 issues; guide covers both paths and all three hosts with maintenance flow
 - findings history: 
-- branch / merge: technicalwriter/t-0001-p20-w3-cross-platform-deployment-guide / a6fad977
+- branch / merge: technicalwriter/t-0001-p20-w3-cross-platform-deployment-guide / 
+2c2404f6d1f94aafa31cbe8bcc3ebf6434d0502c
 
 ## T-0016 · P20-W4 integration certification for cross-platform deployment  (tester)
 - date: 2026-11-30
@@ -2391,7 +2442,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit af97abd1
 - reviewer evidence: pytest test_p20_deploy_flow+test_p20_cross_platform @af97abd1 -> 6 passed; tag-only publish and 0600 key verified
 - findings history: 
-- branch / merge: tester/t-0016-p20-w4-integration-certification-for-cro / af1b1aa7
+- branch / merge: tester/t-0016-p20-w4-integration-certification-for-cro / 
+0d6b266cb367116646f128b6d27f5b47ac9234bb
 
 ## T-0081 · P21-W1 shrink archived task queues below the trigger  (developer)
 - date: 2026-11-30
@@ -2404,7 +2456,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 0c133b8e
 - reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 3 passed; audit reads archived evidence from shards
 - findings history: 
-- branch / merge: developer/t-0081-p21-w1-shrink-archived-task-queues-below / fd11b545
+- branch / merge: developer/t-0081-p21-w1-shrink-archived-task-queues-below / 
+aa7e4044f2dd8dccedc440a1b13ffa5ccb24d089
 
 ## T-0082 · P21-W2 audit reads repro from task archive shards  (developer)
 - date: 2026-11-30
@@ -2417,7 +2470,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit d4955e53
 - reviewer evidence: pytest tests/unit/test_p21_task_archive.py @HEAD -> 4 passed; repro gate reads shard
 - findings history: 
-- branch / merge: developer/t-0082-p21-w2-audit-reads-repro-from-task-archi / e0942d2b
+- branch / merge: developer/t-0082-p21-w2-audit-reads-repro-from-task-archi / 
+18bea5f9db8f26f07c1c7e2bb7cf45f3fede5203
 
 ## T-0047 · P21-W0 close the remaining locally completable backlog  (ceo)
 - date: 2026-11-30
@@ -2430,7 +2484,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 96cfc30c
 - reviewer evidence: teamwork audit @2c990da6 -> only in-flight blockers; measured budget and queue sizes reproduced
 - findings history: 
-- branch / merge: ceo/t-0047-p21-w0-close-the-remaining-locally-compl / ae8baff8
+- branch / merge: ceo/t-0047-p21-w0-close-the-remaining-locally-compl / 
+a4739d5bba3f0557579a42a907a62ba681905a3f
 
 ## T-0083 · P22-W0 refuse worktree commits from a dirty primary checkout  (developer)
 - date: 2026-11-30
@@ -2443,7 +2498,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 792546a5
 - reviewer evidence: pytest test_worktree_isolation+test_p22_commit_gate @792546a5 -> 14 passed; dirty primary refused with path named
 - findings history: 
-- branch / merge: developer/t-0083-p22-w0-refuse-worktree-commits-from-a-di / 5256ee59
+- branch / merge: developer/t-0083-p22-w0-refuse-worktree-commits-from-a-di / 
+031b6d6b4ec98436bd032ffc3cc7c3adc590babc
 
 ## T-0084 · P25-W0 extract workspace/meta command family  (developer)
 - date: 2026-11-30
@@ -2456,7 +2512,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit edbc2265
 - reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI digest tests 65 passed; engine reduced by 197 lines
 - findings history: 
-- branch / merge: developer/t-0084-p25-w0-extract-workspace-meta-command-fa / 4701749a
+- branch / merge: developer/t-0084-p25-w0-extract-workspace-meta-command-fa / 
+b7e3826060ccc813a9557e8d5b76c912388cf43b
 
 ## T-0017 · P25-W1 convert wording pins to structural pins  (tester)
 - date: 2026-11-30
@@ -2469,7 +2526,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 9f971f07
 - reviewer evidence: pytest tests/unit/test_skill_contracts.py @HEAD -> 111 passed; mutation proof included
 - findings history: 
-- branch / merge: tester/t-0017-p25-w1-convert-wording-pins-to-structura / a12bb725
+- branch / merge: tester/t-0017-p25-w1-convert-wording-pins-to-structura / 
+8c49a03a2798c1c7f034594e8258068d18333c54
 
 ## T-0085 · P26-W0 extract governance/knowledge command family  (developer)
 - date: 2026-12-01
@@ -2482,7 +2540,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 23bd47bb
 - reviewer evidence: make ci-fast @HEAD -> 0 problems; CLI/export tests 130 passed; engine reduced by 740 lines
 - findings history: 
-- branch / merge: developer/t-0085-p26-w0-extract-governance-knowledge-comm / dc171450
+- branch / merge: developer/t-0085-p26-w0-extract-governance-knowledge-comm / 
+30a8c41293edce8b7c06f6d4994cc7ff0351be1c
 
 ## T-0018 · P26-W1 convert another batch of wording pins  (tester)
 - date: 2026-12-01
@@ -2495,7 +2554,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 153554de
 - reviewer evidence: pytest test_skill_contracts @HEAD -> 111 passed; all concepts retained
 - findings history: 
-- branch / merge: tester/t-0018-p26-w1-convert-another-batch-of-wording / 3a4d0e2b
+- branch / merge: tester/t-0018-p26-w1-convert-another-batch-of-wording / 
+144462d078f51081b6d521293bc344da0d33bda8
 
 ## T-0086 · P27-W0 finish R-26 by moving all remaining command handlers  (developer)
 - date: 2026-12-01
@@ -2508,7 +2568,8 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit e6b2fc3b
 - reviewer evidence: make ci-fast @e6b2fc3b -> 0 problems; CLI/export tests 130 passed; engine reduced to 15421 lines
 - findings history: 
-- branch / merge: developer/t-0086-p27-w0-finish-r-26-by-moving-all-remaini / 1bc40a32
+- branch / merge: developer/t-0086-p27-w0-finish-r-26-by-moving-all-remaini / 
+0acc247bc8942df36b081ed125ed1f535388ee0e
 
 ## T-0019 · P28-W0 fix stale CI assertions and order dependence  (tester)
 - date: 2026-12-01
