@@ -2720,4 +2720,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e33836c8
 - reviewer evidence: pytest test_archive_merge_revisions -> 7 passed
 - findings history: 
-- branch / merge: developer/t-0093-p28-w10-repair-archive-revisions-from-th / pending
+- branch / merge: developer/t-0093-p28-w10-repair-archive-revisions-from-th / cdadd0fc
