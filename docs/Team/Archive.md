@@ -2694,7 +2694,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 00f01308
 - reviewer evidence: pytest test_commit_identity -> 53 passed
 - findings history: 
-- branch / merge: developer/t-0091-p28-w8-identity-test-follows-local-crede / 8edc5581
+- branch / merge: developer/t-0091-p28-w8-identity-test-follows-local-crede / 7bceac36
 
 ## T-0092 · P28-W9 format identity test  (developer)
 - date: 2026-12-01
@@ -2707,7 +2707,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 15c37ffb
 - reviewer evidence: ruff format --check clean
 - findings history: 
-- branch / merge: developer/t-0092-p28-w9-format-identity-test / efa11603
+- branch / merge: developer/t-0092-p28-w9-format-identity-test / c18dfcf8
 
 ## T-0093 · P28-W10 repair archive revisions from the last merges  (developer)
 - date: 2026-12-01
@@ -2720,7 +2720,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e33836c8
 - reviewer evidence: pytest test_archive_merge_revisions -> 7 passed
 - findings history: 
-- branch / merge: developer/t-0093-p28-w10-repair-archive-revisions-from-th / cdadd0fc
+- branch / merge: developer/t-0093-p28-w10-repair-archive-revisions-from-th / dbbbbcfb
 
 ## T-0094 · P28-W11 clear MAKEFLAGS in makefile test env  (developer)
 - date: 2026-12-01
@@ -2733,7 +2733,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2e3a1203
 - reviewer evidence: makefile flow under MAKEFLAGS -> 9 passed
 - findings history: 
-- branch / merge: developer/t-0094-p28-w11-clear-makeflags-in-makefile-test / 3da4ff9a
+- branch / merge: developer/t-0094-p28-w11-clear-makeflags-in-makefile-test / 29fc808d
 
 ## T-0095 · P29-W0 allow historical fixture blobs narrowly  (developer)
 - date: 2026-12-01
@@ -2760,3 +2760,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: knowledge records K-0052..K-0064 and REJECT decision recorded; links clean
 - findings history: 
 - branch / merge: ceo/t-0048-study-claude-code-code-review-for-review / 799f99f8
+
+## T-0006 · Make the Dockerfile pass hadolint v2.12.0 (DL3013 pip pin, DL3008 apt pin)  (release-engineer)
+- date: 2026-12-01
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: deploy
+- self-check: [pass] Route A (pin), not B (suppress), recorded as D-20261201-ReleaseEngineer. Boundary: the change is confined to the two stage RUN lines (builder pip pin, runtime apt pin) plus the one test that asserted the old unpinned text; no other file, no CI step, no hadolint config. Empty/duplicate/second-call: the image is built twice from the same digest with no ARG indirection (a first attempt with ARG PYTHON_IMAGE tripped DL3006 and was reverted), and the second FROM is byte-identical to the first. Contract surface: git and ca-certificates still installed at runtime at the pinned versions, CA bundle present, ssl verify_mode=2, non-root user tw, CLI exits 0 - behaviour unchanged. Concurrency/shared writes: one worktree, one commit, no shared file touched; Archive.md and Board.md untouched. Why pin: the base digest is Debian 13 trixie (NOT bookworm as the brief said - verified via /etc/os-release), so apt candidates are already frozen behind the digest and only move when the digest is bumped in the same change that re-verifies them; the apt pin therefore adds reproducibility at no breakage cost, and build==1.6.1 satisfies the pyproject range build>=1.2,<2. Inline ignore= was rejected because check_comments.py scope is src/scripts/tests only, so it would not even be caught, and it would silence the linter that detected real drift. Blocker: preflight gate fails on a PRE-EXISTING archive defect (T-0091..T-0094 revisions not ancestors of main), reproduced on untouched main b654d43c, unrelated to this change and escalated as M-0008. | test: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile @96e8ebf3 -> exit=0 (before: DL3013 + DL3008, exit=1); docker build --tag teamwork-agents:local-check . @96e8ebf3 -> exit=0, b34a2ccbee33; docker run dpkg-query git ca-certificates -> 1:2.47.3-0+deb13u1 and 20250419+deb13u1 installed; pytest tests/unit @96e8ebf3 -> 3386 passed, 8 skipped; ruff format --check -> 517 files already formatted exit=0; ruff check -> All checks passed exit=0; mypy src -> Success: no issues found in 81 source files; check_comments -> 0 explanatory exit=0; privacy_scan -> PASS 0 finding(s) | preflight: PF-45009ac43719 @96e8ebf35a22 (8 checks, 0 failed)
+- author evidence: commit 96e8ebf3
+- reviewer evidence: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile @96e8ebf3 -> exit=0 (0 findings); same command @b654d43c -> exit=1 with DL3013 + DL3008, so the fix is load-bearing; docker build --tag teamwork-agents:review-check . @96e8ebf3 -> Successfully built f110a2e78c08 exit=0; docker run --rm teamwork-agents:review-check dpkg-query -W -f=${Version}\n git ca-certificates -> 1:2.47.3-0+deb13u1 and 20250419+deb13u1, both equal apt-cache Candidate on the pinned trixie base (pins real, not invented); runtime git --version 2.47.3, teamwork 1.7.1, py 3.11.18; .github/workflows/ci.yml:684 unchanged bare hadolint v2.12.0, no .hadolint.yaml in tree, no step deleted, no threshold arg; git show --name-status @96e8ebf3 -> only Dockerfile + tests/unit/test_p20_image.py; pytest test_p20_image.py test_p19_deploy.py test_ci_contracts.py @96e8ebf3 -> 95 passed; ruff check -> All checks passed; ruff format --check -> 517 files already formatted; mypy src -> no issues in 81 files; check_comments -> 0 explanatory commentary; privacy_scan --tree -> PASS 0 findings; git merge-tree main 96e8ebf3 -> exit=0 clean | replay: git show 96e8ebf3:Dockerfile | docker run --rm -i hadolint/hadolint:v2.12.0
+- findings history: 
+- branch / merge: releaseengineer/t-0006-make-the-dockerfile-pass-hadolint-v2-12 / pending
