@@ -2548,3 +2548,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: privacy_scan --tree -> PASS 0 findings; entries anchored
 - findings history: 
 - branch / merge: securityauditor/t-0001-p28-w2-narrow-privacy-allowlist-entries / 951eb8a2
+
+## T-0020 · P28-W3 date-relative memory fixture and identity policy  (tester)
+- date: 2026-12-01
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer
+- task / issue: -
+- area: memory
+- self-check: [pass] Re-read both fixtures. Staleness is now driven by offsets from today so the date rollover cannot change the expected counts; identity acceptance includes the configured credential under the current policy. | test: pytest tests/integration/test_memory_pack_flow.py tests/integration/test_context_economy_contract.py @HEAD -> 23 passed | preflight: PF-1ca79d72d831 @ace0ed96d889 (8 checks, 0 failed)
+- author evidence: commit ace0ed96
+- reviewer evidence: pytest memory+context integration -> 23 passed
+- findings history: 
+- branch / merge: tester/t-0020-p28-w3-date-relative-memory-fixture-and / pending
