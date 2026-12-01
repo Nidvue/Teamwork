@@ -3984,3 +3984,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: pytest CLI digest tests -> 65 passed; make ci-fast -> 0 problems; pytest test_skill_contracts.py -> 111 passed
 - falsified by: CLI help digest changed or a policy concept lost its assertion.
 - consequences: -
+
+## D-20261201-CEO - REJECT all mechanism adoptions from Claude Code review article
+
+- date: 2026-12-01
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: Adopt/adapt|Reject all (chosen)
+- decision: REJECT all mechanism adoptions from Addy Osmani "How the Claude Code team does code review" (X article 2114435487905808384, 2026-10-26).
+- why: Every candidate is already enforced here under our own names (risk profile policy.py:122, 3-fail dispute review.py:723, delta re-review engine.py:7997-8016, rework/merge-health guardrail slo.py:110 + engine.py:9654) or its precondition is false (hosted merge queue, feature flags, incident telemetry, human-only approvals).
+- evidence: [X article 2114435487905808384](https://x.com/i/article/2114435487905808384) - accessed 2026-12-01; our paths at @e73ae452 as listed in K-0062
+- falsified by: Our rework_rate or merge-health degrades after a gate relaxation, or review cycles-to-pass exceeds 3, which would show the convergence guard is not equivalent.
+- consequences: -
