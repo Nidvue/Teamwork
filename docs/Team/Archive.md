@@ -2547,4 +2547,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit c67b41da
 - reviewer evidence: privacy_scan --tree -> PASS 0 findings; entries anchored
 - findings history: 
-- branch / merge: securityauditor/t-0001-p28-w2-narrow-privacy-allowlist-entries / pending
+- branch / merge: securityauditor/t-0001-p28-w2-narrow-privacy-allowlist-entries / 951eb8a2
