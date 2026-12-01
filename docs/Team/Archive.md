@@ -2747,3 +2747,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: privacy scan tree+history+stores PASS; test_privacy_scan 198 passed
 - findings history: 
 - branch / merge: developer/t-0095-p29-w0-allow-historical-fixture-blobs-na / pending
+
+## T-0048 · Study Claude Code code review for review convergence  (ceo)
+- date: 2026-12-01
+- priority: P2
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer
+- task / issue: -
+- area: research
+- self-check: [pass] Re-read the pinned article, all nine probe records, the mechanism spec and the axis table. No code was integrated; every candidate was a duplicate here or had a false precondition. | test: knowledge search learn:claude-code-review -> K-0052..K-0064 found; decision REJECT recorded | preflight: PF-19cd185139d4 @- (8 checks, 0 failed) || [pass] Re-read the study records and decision; the article URL is a markdown link so docs link gate is clean. No runtime code changed. | test: teamwork links @HEAD -> 0 issues | preflight: PF-7b52942e7ce4 @e2340b6001a4 (8 checks, 0 failed)
+- author evidence: commit e2340b60
+- reviewer evidence: knowledge records K-0052..K-0064 and REJECT decision recorded; links clean
+- findings history: 
+- branch / merge: ceo/t-0048-study-claude-code-code-review-for-review / pending
