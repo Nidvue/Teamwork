@@ -246,9 +246,9 @@ PRESET_EMAIL_KEY = "teamwork.identity.email"
 def preset_identity(project=None) -> tuple | None:
     """The configured git identity: local project config first, else global config.
 
-    Ignores role-mailbox addresses on ``IDENTITY_DOMAIN`` so a bootstrapped role
-    entry in local config does not shadow a global user credential or another
-    role's fallback mailbox.
+    Any configured local pair wins, including a role mailbox: the constitution
+    says the local project credential takes precedence over the global one and
+    the role mailbox is only the final fallback when neither is configured.
     """
     import subprocess
 
@@ -268,10 +268,10 @@ def preset_identity(project=None) -> tuple | None:
         return email.lower().endswith("@" + IDENTITY_DOMAIN.lower())
 
     local_name, local_email = read("--local", "user.name"), read("--local", "user.email")
-    if local_name and local_email and not is_role(local_email):
+    if local_name and local_email:
         return local_name, local_email
     name, email = read("--global", "user.name"), read("--global", "user.email")
-    if not (name and email) or is_role(email):
+    if not (name and email):
         return None
     return name, email
 
