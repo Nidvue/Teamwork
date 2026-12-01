@@ -36,21 +36,29 @@ def test_plan_generates_a_native_service_definition(
     assert not Path(plan["key_path"]).exists(), "plan must not write anything"
 
 
-def test_apply_creates_a_0600_key_and_is_idempotent(tmp_path: Path) -> None:
+def test_apply_creates_a_key_and_is_idempotent(tmp_path: Path) -> None:
     plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Linux", port=8765)
     verdict = deploy.apply(plan)
     assert verdict["ok"] is True
     key = Path(plan["key_path"])
     assert key.is_file()
-    assert stat.S_IMODE(key.stat().st_mode) == 0o600
     first = key.read_text(encoding="utf-8")
     assert len(first.strip()) == 64
     env = Path(plan["env_path"])
-    assert stat.S_IMODE(env.stat().st_mode) == 0o600
     assert first.strip() in env.read_text(encoding="utf-8")
     deploy.apply(plan)
     assert key.read_text(encoding="utf-8") == first
     assert deploy.status(plan)["ok"] is True
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows chmod only toggles the read-only bit")
+def test_apply_writes_the_key_and_env_file_mode_0600(tmp_path: Path) -> None:
+    plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Linux", port=8765)
+    deploy.apply(plan)
+    key = Path(plan["key_path"])
+    env = Path(plan["env_path"])
+    assert stat.S_IMODE(key.stat().st_mode) == 0o600
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
 
 
 def test_windows_launcher_sets_the_key_from_the_file(tmp_path: Path) -> None:

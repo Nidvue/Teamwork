@@ -1925,12 +1925,18 @@ def test_a_corrupt_or_missing_watermark_loads_as_an_empty_state(tmp_path: Path) 
     assert ps.load_watermark(path) == {}
 
 
-def test_watermark_save_is_atomic_and_mode_0600(tmp_path: Path) -> None:
+def test_watermark_save_is_atomic_and_readable_back(tmp_path: Path) -> None:
+    path = tmp_path / "nested" / "wm.json"
+    ps.save_watermark(path, {"version": "v", "files": {}})
+    assert list(tmp_path.glob("**/*.tmp")) == []
+    assert ps.load_watermark(path) == {"version": "v", "files": {}}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows chmod only toggles the read-only bit")
+def test_watermark_save_is_mode_0600(tmp_path: Path) -> None:
     path = tmp_path / "nested" / "wm.json"
     ps.save_watermark(path, {"version": "v", "files": {}})
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    assert list(tmp_path.glob("**/*.tmp")) == []
-    assert ps.load_watermark(path) == {"version": "v", "files": {}}
 
 
 def test_scan_fingerprint_tracks_content_size_and_mtime(tmp_path: Path) -> None:
