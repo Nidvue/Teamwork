@@ -139,7 +139,7 @@ def test_foreign_pid_is_never_signalled(
     assert d.pid_path.exists()
 
 
-def test_pid_file_is_digits_only_mode_0600_and_secret_free(
+def test_pid_file_is_digits_only_lf_terminated_and_secret_free(
     env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("TEAMWORK_UNIT_SECRET", "s3cr3t-value")
@@ -149,6 +149,12 @@ def test_pid_file_is_digits_only_mode_0600_and_secret_free(
     assert raw == f"{FAKE_PID}\n".encode("ascii")
     assert b"s3cr3t-value" not in raw
     assert str(env["root"]).encode() not in raw
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows chmod only toggles the read-only bit")
+def test_pid_file_is_mode_0600(env: dict[str, Any]) -> None:
+    d = env["daemon"]
+    assert d.start()["ok"] is True
     assert stat.S_IMODE(d.pid_path.stat().st_mode) == 0o600
 
 

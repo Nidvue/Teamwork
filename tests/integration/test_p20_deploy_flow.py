@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
 
@@ -46,12 +48,21 @@ def test_plan_apply_status_for_linux(tmp_path: Path) -> None:
 
     applied = _deploy(home, "Linux", "apply")
     assert applied.returncode == 0, applied.stderr
-    key = Path(plan["key_path"])
-    assert stat.S_IMODE(key.stat().st_mode) == 0o600
 
     status = _deploy(home, "Linux", "status")
     assert status.returncode == 0, status.stderr
     assert json.loads(status.stdout)["ok"] is True
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows chmod only toggles the read-only bit")
+def test_apply_writes_the_key_mode_0600(tmp_path: Path) -> None:
+    home = tmp_path / "linux-home"
+    home.mkdir()
+    plan = json.loads(_deploy(home, "Linux", "plan").stdout)
+    assert _deploy(home, "Linux", "apply").returncode == 0
+    key = Path(plan["key_path"])
+    assert key.is_file()
+    assert stat.S_IMODE(key.stat().st_mode) == 0o600
 
 
 def test_plan_for_macos_and_windows_is_machine_local(tmp_path: Path) -> None:
