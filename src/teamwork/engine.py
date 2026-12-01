@@ -4048,13 +4048,34 @@ def _git_author(project: Path, env: dict) -> tuple:
     return (match.group(1), match.group(2)) if match else ("", "")
 
 
+GENERATED_PRIMARY_PATHS = frozenset(
+    {
+        "docs/Team/Board.md",
+        "docs/Team/Archive.md",
+        "docs/Team/AuditManifest.json",
+        "docs/Team/AuditManifest.md",
+    }
+)
+
+
 def _primary_checkout_dirty(root: Path, project: Path) -> list[str]:
-    """Uncommitted paths in the primary checkout while committing from a worktree."""
+    """Uncommitted lane edits in the primary checkout while committing from a worktree.
+
+    The team's own record passes render the board and the archive on the primary
+    branch; those generated files are not lane edits and must not block a commit.
+    Any other uncommitted path is still refused until it is committed or cleaned.
+    """
     primary = project_of(root).resolve()
     if primary == Path(project).resolve():
         return []
     result = run_git(primary, "status", "--porcelain")
-    return [line[3:] for line in result.stdout.splitlines() if line.strip()]
+    return [
+        path
+        for line in result.stdout.splitlines()
+        if line.strip()
+        for path in [line[3:]]
+        if path not in GENERATED_PRIMARY_PATHS
+    ]
 
 
 def expand_roster(tier: str) -> dict:

@@ -27,6 +27,16 @@ def test_helper_returns_paths_from_the_primary_checkout(monkeypatch, tmp_path: P
     ]
 
 
+def test_generated_primary_paths_are_allowed(monkeypatch, tmp_path: Path) -> None:
+    worktree = tmp_path / "worktree"
+    worktree.mkdir()
+    monkeypatch.setattr(engine, "project_of", lambda root: tmp_path / "main")
+    monkeypatch.setattr(
+        engine, "run_git", lambda repo, *args: _result(" M docs/Team/Board.md\n M widget.py\n")
+    )
+    assert engine._primary_checkout_dirty(tmp_path, worktree) == ["widget.py"]
+
+
 def test_helper_is_quiet_on_the_primary_checkout(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(engine, "project_of", lambda root: tmp_path)
     monkeypatch.setattr(
