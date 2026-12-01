@@ -50,6 +50,7 @@ import tempfile
 import textwrap
 import time
 import tomllib
+from collections.abc import Callable
 from fnmatch import fnmatch  # noqa: F401
 from pathlib import Path  # noqa: F401
 
@@ -2474,6 +2475,62 @@ def ledger_read(root: Path) -> list:
     return out
 
 
+def _whole_head_cache(head: Path, attempts: int = 5) -> tuple[dict, tuple[int, str]]:
+    """The cache and its ``(n, hash)``, re-read while the value is a torn prefix.
+
+    ``ledger_append`` replaces the cache with ``atomic_write`` - a temp file and a
+    rename - so the cache a reader opens is always a whole one. This checkout's
+    workspace is on a mount where the ``os.replace`` is not atomic with respect to
+    an open read: measured under 40 copies of the two-lane test at ``T-0101``, one
+    verify read ``{"n": 1, "hash": "…"}\\x00\\x00\\x00…`` and reported "head cache
+    is unreadable" on an intact trail. A value followed by NUL padding is that
+    tear, never content anyone wrote: it is re-read until a whole value lands,
+    and only a cache that never parses is reported as unreadable.
+    """
+    import json
+
+    for _attempt in range(attempts):
+        try:
+            text = head.read_text(encoding="utf-8")
+        except OSError:
+            text = None
+        try:
+            data = json.loads(text) if text is not None else None
+        except ValueError:
+            pass
+        if isinstance(data, dict):
+            try:
+                return data, (int(data.get("n", 0)), str(data.get("hash") or ""))
+            except (ValueError, TypeError):
+                pass
+        time.sleep(0.005)
+    raise ValueError(f"{head} is not readable JSON")
+
+
+def _whole_head_and_ledger(
+    head: Path, records: list, read: Callable[[Path], list]
+) -> tuple[dict, list]:
+    """The whole cache and a ledger read after it, after one bounded re-read.
+
+    ``ledger_append`` writes the record and then the cache in one critical
+    section, so a verifier that is not holding the lock can open the file before
+    the write and the cache after it. Both halves of that window are one case -
+    the file holds fewer valid records than the cache names, including *no* file
+    at all between the append's ``open`` and its first ``write`` - and both
+    settle on a second read. A deletion is permanent, so a second read that still
+    disagrees keeps the first ledger as the evidence and the caller reports the
+    problem. The read is always *after* the cache here: the reverse interleaving
+    is the one a ``--reconcile`` writer heals, not this function's to hide.
+    """
+    data, (cached_n, _cached_hash) = _whole_head_cache(head)
+    if cached_n <= len(_ledger_valid(records)):
+        return data, records
+    again = read(head.parent.parent)
+    if len(_ledger_valid(again)) > len(_ledger_valid(records)):
+        return data, again
+    return data, records
+
+
 def _ledger_valid(records: list) -> list:
     """The parseable records only.
 
@@ -2536,9 +2593,18 @@ def ledger_verify(
     writer appends the record and then replaces the head cache, and a reader that
     catches the file between two appends must not read the pair as tampering. A
     genuine truncation is permanent, so the second read still reports it. The
-    measured false alarm is CI run 43344749792 (ubuntu 3.12), "head cache knows 2
-    records but the ledger has 1", which did not reproduce in 25 local runs and
-    passed on re-run.
+    same re-read covers the other half of that window, which T-0101 closed: the
+    writer creates the file with its first record and replaces the cache after
+    it, so a reader could take an *empty* trail beside a cache naming one to 21
+    records. Both halves are one case here - the file holds fewer valid records
+    than the cache names - and it is reported only when the second read agrees.
+
+    The measured trail: CI run 43344749792 (ubuntu 3.12) measured "head cache
+    knows 2 records but the ledger has 1", and the full parallel suite at
+    ``bd9d8da0`` measured "the ledger is empty but the head cache knows 1
+    record(s): the trail was deleted" at tests/unit/test_ledger.py:451; both
+    were intact trails, and both are fixed by the bounded re-read recorded as
+    T-0101 rather than left as unreproducible.
     """
     if not _locked and (ledger_path(root).exists() or ledger_head_path(root).exists()):
         with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
@@ -2570,23 +2636,20 @@ def ledger_verify(
         try:
             import json
 
-            data = json.loads(head.read_text(encoding="utf-8"))
-            cached_n = int(data.get("n", 0))
+            data, records = _whole_head_and_ledger(head, records, ledger_read)
+            valid = _ledger_valid(records)
+            cached_n, cached_hash = int(data.get("n", 0)), str(data.get("hash") or "")
             if cached_n and not valid:
                 problems.append(
                     f"the ledger is empty but the head cache knows "
                     f"{cached_n} record(s): the trail was deleted"
                 )
             if valid and cached_n > len(valid):
-                again = _ledger_valid(ledger_read(root))
-                if again:
-                    valid = again
-            if valid and cached_n > len(valid):
                 problems.append(
                     f"head cache knows {cached_n} records but the ledger has "
                     f"{len(valid)}: records were removed (truncated)"
                 )
-            elif valid and (data.get("hash") != valid[-1].get("hash") or cached_n != len(valid)):
+            elif valid and (cached_hash != valid[-1].get("hash") or cached_n != len(valid)):
                 if reconcile:
                     atomic_write(
                         head, json.dumps({"n": len(valid), "hash": valid[-1]["hash"]}) + "\n"

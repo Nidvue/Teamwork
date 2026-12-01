@@ -606,3 +606,54 @@ def test_an_empty_reread_does_not_hide_a_truncation(
     monkeypatch.setattr(engine, "ledger_read", short_then_empty)
     problems = engine.ledger_verify(root)
     assert any("truncated" in problem for problem in problems), problems
+
+
+def test_the_window_between_the_first_record_and_the_head_write_is_not_tampering(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T-0101: an append's two halves are one critical section, a read is not.
+
+    ``ledger_append`` creates the file with the first record and only then
+    replaces the head cache, so a verifier that read the file inside that window
+    and the cache after it saw an empty trail and a cache naming one record and
+    reported "the trail was deleted" (tests/unit/test_ledger.py:451, full
+    parallel suite @bd9d8da0). One bounded re-read resolves it, the same way the
+    cache-ahead branch already does.
+    """
+    root = _seed(tmp_path / "team")
+    real = engine.ledger_read
+    calls: list[Path] = []
+
+    def empty_then_full(path: Path) -> list:
+        calls.append(path)
+        if path == root and len(calls) == 1:
+            return []
+        return real(path)
+
+    monkeypatch.setattr(engine, "ledger_read", empty_then_full)
+    assert engine.ledger_verify(root) == []
+    assert calls[:2] == [root, root], "the window must be proved on two reads"
+
+
+def test_a_deleted_ledger_with_a_head_cache_is_still_reported(tmp_path: Path) -> None:
+    """T-0101: a deletion is permanent, so the bounded re-read still reports it.
+
+    The twin of the window test: the file stays empty across both reads, which is
+    what deleting the trail leaves behind, and ``ledger verify`` must say so.
+    """
+    root = _seed(tmp_path / "team")
+    engine.ledger_path(root).write_text("", encoding="utf-8")
+
+    problems = engine.ledger_verify(root)
+    assert any("the trail was deleted" in problem for problem in problems), problems
+
+
+def test_a_deleted_ledger_file_is_reported_while_the_head_cache_remains(
+    tmp_path: Path,
+) -> None:
+    """T-0101: ``rm`` on the ledger file with the cache intact is a deletion."""
+    root = _seed(tmp_path / "team")
+    engine.ledger_path(root).unlink()
+
+    problems = engine.ledger_verify(root)
+    assert any("the trail was deleted" in problem for problem in problems), problems
