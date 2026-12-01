@@ -144,6 +144,7 @@ under two roles is two tasks.
 | ceo | T-0048 | research | done | P-0179 | 799f99f8 |
 | ceo | T-0049 | records | done | P-0183 | 188ffd79 |
 | ceo | T-0050 | records | done | P-0184 | cb0b76b2 |
+| ceo | T-0051 | records | done | P-0186 | ec0b3b7d |
 | designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
@@ -241,7 +242,8 @@ under two roles is two tasks.
 | developer | T-0094 | makefile | done | P-0177 | 3da4ff9a |
 | developer | T-0095 | privacy | done | P-0178 | 8f1439a3 |
 | developer | T-0096 | daemon | dropped | P-0180 | - |
-| developer | T-0097 | - | todo | - | - |
+| developer | T-0097 | - | doing | - | - |
+| developer | T-0098 | area-guard | review | P-0188 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -281,7 +283,8 @@ under two roles is two tasks.
 | tester | T-0020 | memory | done | P-0169 | 8e9366c9 |
 | tester | T-0021 | daemon | done | P-0171 | ca55bd9f |
 | tester | T-0022 | clean-and-preflight-flow | done | P-0182 | 6332bb5e |
-| tester | T-0023 | - | doing | - | - |
+| tester | T-0023 | tests | review | P-0185 | - |
+| tester | T-0024 | daemon | review | P-0187 | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -299,10 +302,12 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | todo | - |
+| developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | doing | - |
+| developer | T-0098 · area=tests slips past the layer guard and creates a phantom coverage area | P0 | review | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
 | release-engineer | T-0008 · Commit the rendered Board.md for the in-flight CI-fix tasks | P0 | todo | - |
-| tester | T-0023 · Windows portability: 0600-mode assertions and the archive-revision guard must not fail for platform reasons | P0 | doing | - |
+| tester | T-0023 · Windows portability: 0600-mode assertions and the archive-revision guard must not fail for platform reasons | P0 | review | - |
+| tester | T-0024 · Split the remaining unguarded 0o600 assertions so they do not fail on Windows | P0 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
