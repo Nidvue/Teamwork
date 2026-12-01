@@ -15,6 +15,7 @@ Owner: tester. Layer: integration. Area: memory.
 
 from __future__ import annotations
 
+import datetime
 import json
 import shutil
 from pathlib import Path
@@ -22,6 +23,10 @@ from pathlib import Path
 from teamwork import config, engine, memorypack, records
 
 AGENTS = "ceo,developer,reviewer-1"
+
+
+def _days_ago(days: int) -> str:
+    return (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
 
 
 def team_root(project: Path) -> Path:
@@ -262,21 +267,21 @@ def test_memory_dream_reports_then_applies_once_and_is_idempotent(
                 "lock-steal",
                 "claim the lock then re-read the body before unlinking it",
                 evidence,
-                updated="2026-10-01",
+                updated=_days_ago(30),
             ),
             knowledge_record(
                 "K-0004",
                 "lock-steal",
                 "claim the lock then re-read the body before unlinking",
                 evidence,
-                updated="2026-09-01",
+                updated=_days_ago(60),
             ),
             knowledge_record(
                 "K-0005",
                 "forgotten-topic",
                 "a fact nobody has used since the spring",
                 evidence,
-                updated="2026-05-01",
+                updated=_days_ago(200),
             ),
             knowledge_record("K-0006", "unproven", "a claim with no evidence at all", "x"),
         ],
@@ -349,14 +354,14 @@ def test_memory_dream_on_a_copy_is_idempotent_and_keeps_provenance(
                 "lock-steal",
                 "claim the lock then re-read the body before unlinking",
                 evidence,
-                updated="2026-09-01",
+                updated=_days_ago(60),
             ),
             knowledge_record(
                 "K-0003",
                 "forgotten-topic",
                 "a fact nobody has used since the spring",
                 evidence,
-                updated="2026-05-01",
+                updated=_days_ago(200),
             ),
         ],
     )
@@ -400,7 +405,7 @@ def test_memory_dream_on_a_copy_is_idempotent_and_keeps_provenance(
     assert by_id["K-0002"]["status"] == "superseded"
     assert by_id["K-0002"]["superseded_by"] == "K-0001"
     assert by_id["K-0003"]["status"] == "archived"
-    for record_id, updated in (("K-0001", "2026-11-07"), ("K-0002", "2026-09-01")):
+    for record_id, updated in (("K-0001", "2026-11-07"), ("K-0002", _days_ago(60))):
         assert by_id[record_id]["by"] == "Developer"
         assert by_id[record_id]["evidence"] == evidence
         assert by_id[record_id]["updated"] == updated

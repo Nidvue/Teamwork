@@ -28,7 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from support import in_lane, lane_cli
-from teamwork import engine
+from teamwork import engine, names
 
 AGENTS = "ceo,developer-1,reviewer-1,reviewer-2"
 LIMIT = engine.VIEW_CLIP_LIMIT
@@ -269,6 +269,9 @@ def test_the_archive_rewrite_is_its_own_reviewer_commit(cli, project: Path, caps
     head_sha, _name, head_email, head_subject = rows[0].split("\x00", 3)
     assert "Archive.md" in head_subject
     accepted = {email for email in engine.canonical_identities(project)}
+    for pair in (names.declared_identity(project), names.preset_identity(project)):
+        if pair:
+            accepted.add(pair[1])
     assert head_email in accepted, head_email
     body = engine.run_git(project, "log", "-1", "--format=%B", head_sha).stdout
     assert "Acting role" not in body, body
