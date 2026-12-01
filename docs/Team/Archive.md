@@ -2674,3 +2674,16 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - reviewer evidence: privacy tree scan PASS; privacy+backends -> 206 passed
 - findings history: 
 - branch / merge: developer/t-0090-p28-w7-replace-credential-shaped-test-fi / f6f1c4f5
+
+## T-0091 · P28-W8 identity test follows local credential policy  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: identity
+- self-check: [pass] Re-read the identity test and the resolution order. A complete local role-mailbox pair is now the configured credential; declared teamwork.identity still overrides it. | test: pytest tests/unit/test_commit_identity.py @HEAD -> 53 passed | preflight: PF-fee77178cd6f @00f013086d27 (8 checks, 0 failed)
+- author evidence: commit 00f01308
+- reviewer evidence: pytest test_commit_identity -> 53 passed
+- findings history: 
+- branch / merge: developer/t-0091-p28-w8-identity-test-follows-local-crede / pending
