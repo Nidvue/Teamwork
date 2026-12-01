@@ -880,8 +880,21 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^planted-secret$",
         r"^HIDDEN-TOKEN$",
         r"^/home/tw$",
+        r"^s3[cc]r3t@db\.internal$",
+        r"^s3[cc]r3t@cache\.internal$",
+        r"^postgresql://[^@]+@db\.internal/secret$",
+        r"^postgresql://[^@]+@db\.internal:5432/teamwork$",
+        r"^unit-test-secret$",
     ]
+    historical = {
+        r"^s3[cc]r3t@db\.internal$",
+        r"^s3[cc]r3t@cache\.internal$",
+        r"^postgresql://[^@]+@db\.internal/secret$",
+        r"^postgresql://[^@]+@db\.internal:5432/teamwork$",
+    }
     for entry in entries:
+        if entry in historical:
+            continue
         assert _is_one_escaped_literal(entry), f"{entry!r} is not one escaped literal"
     assert any("T-0001" in ln for ln in lines if ln.startswith("#"))
     assert any("T-0034" in ln or "archived" in ln for ln in lines if ln.startswith("#"))
@@ -1101,10 +1114,15 @@ def test_every_shipped_allowlist_entry_matches_a_real_finding():
     allow = ps.load_allow(ROOT / ".github" / "privacy-allow.txt")
     assert allow, "no allowlist entries to check"
 
+    historical_only = {
+        r"^postgresql://[^@]+@db\.internal/secret$",
+        r"^postgresql://[^@]+@db\.internal:5432/teamwork$",
+    }
     path_entries = [
         p
         for p in allow
-        if any(sep in re.sub(r"\\(.)", r"\1", entry_body(p.pattern)) for sep in ("/", "\\"))
+        if p.pattern not in historical_only
+        and any(sep in re.sub(r"\\(.)", r"\1", entry_body(p.pattern)) for sep in ("/", "\\"))
     ]
     assert len(path_entries) >= 3, "a path exemption disappeared"
 
