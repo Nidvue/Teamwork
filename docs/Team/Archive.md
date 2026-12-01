@@ -2534,4 +2534,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit b8b57f51
 - reviewer evidence: pytest test_clean_and_preflight_flow + test_p22_commit_gate -> 9 passed
 - findings history: 
-- branch / merge: developer/t-0087-p28-w1-pin-reviewer-archive-commit-ident / pending
+- branch / merge: developer/t-0087-p28-w1-pin-reviewer-archive-commit-ident / 933a71f7
