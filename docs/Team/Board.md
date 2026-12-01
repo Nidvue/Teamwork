@@ -253,7 +253,7 @@ under two roles is two tasks.
 | release-engineer | T-0005 | deploy | done | P-0153 | ae967d3c |
 | release-engineer | T-0006 | deploy | done | P-0181 | 2c32f998 |
 | release-engineer | T-0007 | - | todo | - | - |
-| release-engineer | T-0008 | - | todo | - | - |
+| release-engineer | T-0008 | - | dropped | - | - |
 | reviewer | T-0001 | lanes | dropped | - | - |
 | reviewer | T-0002 | lanes | dropped | - | - |
 | reviewer | T-0003 | lanes | dropped | - | - |
@@ -288,6 +288,7 @@ under two roles is two tasks.
 | tester | T-0023 | portability | done | P-0185 | 05eaf830 |
 | tester | T-0024 | daemon | done | P-0187 | 7edc6390 |
 | tester | T-0025 | - | done | P-0189 | 03242c46 |
+| tester | T-0026 | area-guard | done | P-0192 | 3d997ff8 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -307,7 +308,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | doing | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
-| release-engineer | T-0008 · Commit the rendered Board.md for the in-flight CI-fix tasks | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
