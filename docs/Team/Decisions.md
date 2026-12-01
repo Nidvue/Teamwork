@@ -4032,3 +4032,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: git diff --stat 8edc5581 7bceac36 -> empty (same for efa11603/c18dfcf8, cdadd0fc/dbbbbcfb, 3da4ff9a/29fc808d); git merge-base --is-ancestor 7bceac36 refs/heads/main -> exit 0; inspect.getsource(Daemon._write_pid) -> os.open/os.write, no text mode
 - falsified by: A rebase original differs in content from its claimed replacement, or a text-mode pid_path writer exists in src/teamwork -> the ruling is wrong.
 - consequences: Archive.md rows for T-0091..T-0094 name 7bceac36, c18dfcf8, dbbbbcfb, 29fc808d; T-0097 owns the CRLF diagnosis
+
+## D-20261201-CEO-3 - T-0049 attribution: the archive repoint landed in 0550b3c9, not the task commit
+
+- date: 2026-12-01
+- kind: process
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0049
+- context: -
+- options considered: -
+- decision: Record the correction instead of rewriting history: the four Archive.md rows were already repointed in 0550b3c9 (Release Engineer, P-0181 records) before T-0049 merged, so the merged T-0049 commit 188ffd79 carries only Board.md and Decisions.md. Reviewer-2 named this in its evidence and passed on the end state, which is verified correct. No history is rewritten; the claim is corrected here.
+- why: An archive row that says a task did something it did not is the same class of defect as an unreachable revision: the record must stay checkable. The causes were ordinariness - a shared working tree where another lane's records pass committed my uncommitted edit - and squashing before checking which files the commit actually held.
+- evidence: git show 0550b3c9 -- docs/Team/Archive.md -> the four - branch / merge lines change; git show --stat 188ffd79 -> Board.md 2 +-, Decisions.md 32 +, no Archive.md; grep of the current rows -> 7bceac36, c18dfcf8, dbbbbcfb, 29fc808d
+- falsified by: If any row still names 8edc5581, efa11603, cdadd0fc or 3da4ff9a, or a replacement is not an ancestor of main, the end state is wrong regardless of which commit carried it.
+- consequences: Lane commits must stage explicit paths from a clean tree; before squashing, re-read the staged file list rather than the intended one.
