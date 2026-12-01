@@ -2915,4 +2915,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 63be178d
 - reviewer evidence: pytest tests/integration/test_area_guard_flow.py @63be178d -> 5 passed; same file @d1e4cf38~1 -> 4 failed, 1 passed (positive control test_a_real_area_is_still_accepted_and_carries_only_its_own_gap); mutation (e.g. ci-matrix -> test-plan in check_area) -> exactly 1 failed; blanket-refusal mutation (guard always fires) -> 2 failed incl. the positive control; ruff check . -> All checks passed; ruff format --check . -> 518 files already formatted; mypy src -> no issues in 81 files; check_comments.py -> 0 explanatory commentary in 397 files; privacy_scan --tree -> PASS 0 findings; pytest tests/integration -> 462 passed, 9 skipped; no test imports teamwork, all 5 drive scripts/teamwork.py via subprocess over task set --area, tests add --area, tests require --area, tests plan
 - findings history: 
-- branch / merge: tester/t-0026-integration-layer-for-area-guard-cli-lev / pending
+- branch / merge: tester/t-0026-integration-layer-for-area-guard-cli-lev / 3d997ff8
