@@ -142,7 +142,7 @@ under two roles is two tasks.
 | ceo | T-0046 | audit | done | P-0144 | f9f057cc |
 | ceo | T-0047 | records | done | P-0159 | ae8baff8 |
 | ceo | T-0048 | research | done | P-0179 | 799f99f8 |
-| ceo | T-0049 | records | doing | - | - |
+| ceo | T-0049 | records | done | P-0183 | 188ffd79 |
 | designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
@@ -239,7 +239,7 @@ under two roles is two tasks.
 | developer | T-0093 | records | done | P-0176 | cdadd0fc |
 | developer | T-0094 | makefile | done | P-0177 | 3da4ff9a |
 | developer | T-0095 | privacy | done | P-0178 | 8f1439a3 |
-| developer | T-0096 | daemon | todo | P-0180 | - |
+| developer | T-0096 | daemon | dropped | P-0180 | - |
 | developer | T-0097 | - | todo | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -279,7 +279,7 @@ under two roles is two tasks.
 | tester | T-0019 | ci | done | P-0166 | 846f790e |
 | tester | T-0020 | memory | done | P-0169 | 8e9366c9 |
 | tester | T-0021 | daemon | done | P-0171 | ca55bd9f |
-| tester | T-0022 | - | doing | - | - |
+| tester | T-0022 | clean-and-preflight-flow | review | P-0182 | - |
 | tester | T-0023 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -298,12 +298,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0049 · Repoint the archive's four abandoned T-0091..T-0094 revisions to the surviving commits | P0 | doing | - |
-| developer | T-0096 · Daemon pid fixture: write the pid file with LF so the CRLF-on-Windows test is deterministic | P0 | todo | - |
 | developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | todo | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
 | release-engineer | T-0008 · Commit the rendered Board.md for the in-flight CI-fix tasks | P0 | todo | - |
-| tester | T-0022 · Commit-gate fixture must not depend on primary-checkout dirt under parallel shards | P0 | doing | - |
+| tester | T-0022 · Commit-gate fixture must not depend on primary-checkout dirt under parallel shards | P0 | review | - |
 | tester | T-0023 · Windows portability: 0600-mode assertions and the archive-revision guard must not fail for platform reasons | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
