@@ -2582,7 +2582,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 5d27f427
 - reviewer evidence: targeted tests 18 passed 1 skipped; stale assertions refreshed
 - findings history: 
-- branch / merge: tester/t-0019-p28-w0-fix-stale-ci-assertions-and-order / 846f790e
+- branch / merge: tester/t-0019-p28-w0-fix-stale-ci-assertions-and-order / 
+23c3d964e5996d74608bbd5e7056e3d4eeceeff8
 
 ## T-0087 · P28-W1 pin reviewer archive commit identity  (developer)
 - date: 2026-12-01
@@ -2595,7 +2596,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit b8b57f51
 - reviewer evidence: pytest test_clean_and_preflight_flow + test_p22_commit_gate -> 9 passed
 - findings history: 
-- branch / merge: developer/t-0087-p28-w1-pin-reviewer-archive-commit-ident / 933a71f7
+- branch / merge: developer/t-0087-p28-w1-pin-reviewer-archive-commit-ident / 
+b08e19152969d5e4dbc389a5b2a1800366bd0750
 
 ## T-0001 · P28-W2 narrow privacy allowlist entries  (security-auditor)
 - date: 2026-12-01
@@ -2608,7 +2610,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit c67b41da
 - reviewer evidence: privacy_scan --tree -> PASS 0 findings; entries anchored
 - findings history: 
-- branch / merge: securityauditor/t-0001-p28-w2-narrow-privacy-allowlist-entries / 951eb8a2
+- branch / merge: securityauditor/t-0001-p28-w2-narrow-privacy-allowlist-entries / 
+0355ef1e64e6ff8e07e4fdc38e46588d22e3f681
 
 ## T-0020 · P28-W3 date-relative memory fixture and identity policy  (tester)
 - date: 2026-12-01
@@ -2621,7 +2624,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit ace0ed96
 - reviewer evidence: pytest memory+context integration -> 23 passed
 - findings history: 
-- branch / merge: tester/t-0020-p28-w3-date-relative-memory-fixture-and / 8e9366c9
+- branch / merge: tester/t-0020-p28-w3-date-relative-memory-fixture-and / 
+1bbd5410cb576fe6577174e8c45b4edf2c837499
 
 ## T-0088 · P28-W4 repair archive merge revisions after history rewrites  (developer)
 - date: 2026-12-01
@@ -2634,7 +2638,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 498a7c01
 - reviewer evidence: pytest test_archive_merge_revisions -> 7 passed; 61 revisions repaired
 - findings history: 
-- branch / merge: developer/t-0088-p28-w4-repair-archive-merge-revisions-af / 09e41c9b
+- branch / merge: developer/t-0088-p28-w4-repair-archive-merge-revisions-af / 
+76329c6db91758f861538cc62cc59d281eda98ae
 
 ## T-0021 · P28-W5 restore package attribute on daemon reimport  (tester)
 - date: 2026-12-01
@@ -2647,7 +2652,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 645dc681
 - reviewer evidence: pytest test_daemon + test_m49_cli -> 20 passed
 - findings history: 
-- branch / merge: tester/t-0021-p28-w5-restore-package-attribute-on-daem / ca55bd9f
+- branch / merge: tester/t-0021-p28-w5-restore-package-attribute-on-daem / 
+858a62ba901ea9ecfdfbe4c8e77e36b84f31a865
 
 ## T-0089 · P28-W6 honor local git credential including role mailbox  (developer)
 - date: 2026-12-01
@@ -2660,7 +2666,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit d673c522
 - reviewer evidence: pytest identity tests -> 87 passed; local credential wins
 - findings history: 
-- branch / merge: developer/t-0089-p28-w6-honor-local-git-credential-includ / c22161c7
+- branch / merge: developer/t-0089-p28-w6-honor-local-git-credential-includ / 
+c73bf2b79f1d61f15d7eb02462e89ed81292e78d
 
 ## T-0090 · P28-W7 replace credential-shaped test fixtures  (developer)
 - date: 2026-12-01
@@ -2673,7 +2680,8 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 9b9c339a
 - reviewer evidence: privacy tree scan PASS; privacy+backends -> 206 passed
 - findings history: 
-- branch / merge: developer/t-0090-p28-w7-replace-credential-shaped-test-fi / f6f1c4f5
+- branch / merge: developer/t-0090-p28-w7-replace-credential-shaped-test-fi / 
+ef239c6e8f06bc2e0821276da1bacd24785325f8
 
 ## T-0091 · P28-W8 identity test follows local credential policy  (developer)
 - date: 2026-12-01
