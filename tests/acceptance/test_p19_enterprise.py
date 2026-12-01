@@ -78,4 +78,5 @@ def test_deployment_gate_files_are_present_and_hardened() -> None:
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "container:" in ci and "trivy" in ci
     ghcr = (ROOT / ".github/workflows/ghcr.yml").read_text(encoding="utf-8")
-    assert "if: false" in ghcr
+    assert '- "v*"' in ghcr
+    assert "workflow_dispatch" not in ghcr

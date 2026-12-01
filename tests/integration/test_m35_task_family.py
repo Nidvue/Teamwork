@@ -58,7 +58,7 @@ TASK_FLAGS = {
         "--title",
     },
     "next": {"--capacity", "--peek", "--project", "--team"},
-    "archive": {"--project", "--team"},
+    "archive": {"--project", "--team", "--rearchive"},
     "check": {"--project", "--team"},
     "reclaim": {"--as", "--force", "--project", "--reason", "--team"},
     "rm": {"--by", "--force", "--project", "--team"},

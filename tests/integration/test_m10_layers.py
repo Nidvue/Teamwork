@@ -77,6 +77,17 @@ def project(tmp_path: Path) -> Path:
     git(path, "commit", "-qm", "init")
     done = cli(path, "init", "--agents", ROSTER)
     assert done.returncode == 0, text(done)
+    git(path, "add", "-A")
+    git(
+        path,
+        "-c",
+        "user.name=Developer",
+        "-c",
+        "user.email=developer@agents.nidvue.com",
+        "commit",
+        "-qm",
+        "workspace",
+    )
     return path
 
 

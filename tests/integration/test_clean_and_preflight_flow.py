@@ -96,6 +96,17 @@ def fixture_project(tmp_path: Path) -> Path:
 def init_workspace(project: Path) -> Path:
     proc = engine_cli(project, "init", "--agents", ROSTER)
     assert proc.returncode == 0, output(proc)
+    git(project, "add", "-A")
+    git(
+        project,
+        "-c",
+        "user.name=Developer",
+        "-c",
+        "user.email=developer@agents.nidvue.com",
+        "commit",
+        "-qm",
+        "workspace",
+    )
     return project / ".pi" / "Teamwork" / "Teams" / TEAM
 
 
