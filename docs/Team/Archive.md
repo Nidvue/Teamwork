@@ -2746,7 +2746,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2f5d6e96
 - reviewer evidence: privacy scan tree+history+stores PASS; test_privacy_scan 198 passed
 - findings history: 
-- branch / merge: developer/t-0095-p29-w0-allow-historical-fixture-blobs-na / pending
+- branch / merge: developer/t-0095-p29-w0-allow-historical-fixture-blobs-na / 8f1439a3
 
 ## T-0048 · Study Claude Code code review for review convergence  (ceo)
 - date: 2026-12-01
