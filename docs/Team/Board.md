@@ -243,7 +243,9 @@ under two roles is two tasks.
 | developer | T-0095 | privacy | done | P-0178 | 8f1439a3 |
 | developer | T-0096 | daemon | dropped | P-0180 | - |
 | developer | T-0097 | - | doing | - | - |
-| developer | T-0098 | area-guard | review | P-0188 | - |
+| developer | T-0098 | area-guard | doing | P-0188 | - |
+| developer | T-0099 | p20 | review | P-0190 | - |
+| developer | T-0100 | observability | review | P-0191 | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
 | release-engineer | T-0003 | build | done | P-0040 | 265b4f41 |
@@ -283,8 +285,9 @@ under two roles is two tasks.
 | tester | T-0020 | memory | done | P-0169 | 8e9366c9 |
 | tester | T-0021 | daemon | done | P-0171 | ca55bd9f |
 | tester | T-0022 | clean-and-preflight-flow | done | P-0182 | 6332bb5e |
-| tester | T-0023 | tests | done | P-0185 | 05eaf830 |
+| tester | T-0023 | portability | done | P-0185 | 05eaf830 |
 | tester | T-0024 | daemon | done | P-0187 | 7edc6390 |
+| tester | T-0025 | - | done | P-0189 | 03242c46 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -303,7 +306,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | doing | - |
-| developer | T-0098 · area=tests slips past the layer guard and creates a phantom coverage area | P0 | review | - |
+| developer | T-0098 · area=tests slips past the layer guard and creates a phantom coverage area | P0 | doing | - |
+| developer | T-0099 · test_image_contract_is_complete pins the unpinned apt spelling, so any hadolint fix breaks it | P0 | review | - |
+| developer | T-0100 · SLO stall computation mixes timezone-aware now with naive ledger timestamps | P0 | review | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
 | release-engineer | T-0008 · Commit the rendered Board.md for the in-flight CI-fix tasks | P0 | todo | - |
 
