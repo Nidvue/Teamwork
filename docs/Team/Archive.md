@@ -2560,4 +2560,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit ace0ed96
 - reviewer evidence: pytest memory+context integration -> 23 passed
 - findings history: 
-- branch / merge: tester/t-0020-p28-w3-date-relative-memory-fixture-and / pending
+- branch / merge: tester/t-0020-p28-w3-date-relative-memory-fixture-and / 8e9366c9
