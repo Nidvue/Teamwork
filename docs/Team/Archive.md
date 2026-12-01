@@ -2521,4 +2521,4 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - author evidence: commit 5d27f427
 - reviewer evidence: targeted tests 18 passed 1 skipped; stale assertions refreshed
 - findings history: 
-- branch / merge: tester/t-0019-p28-w0-fix-stale-ci-assertions-and-order / pending
+- branch / merge: tester/t-0019-p28-w0-fix-stale-ci-assertions-and-order / 846f790e
