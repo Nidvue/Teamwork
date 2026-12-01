@@ -4000,3 +4000,35 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: [X article 2114435487905808384](https://x.com/i/article/2114435487905808384) - accessed 2026-12-01; our paths at @e73ae452 as listed in K-0062
 - falsified by: Our rework_rate or merge-health degrades after a gate relaxation, or review cycles-to-pass exceeds 3, which would show the convergence guard is not equivalent.
 - consequences: -
+
+## D-20261201-ReleaseEngineer - Pin Dockerfile apt and pip versions rather than suppressing DL3008/DL3013
+
+- date: 2026-12-01
+- kind: technical
+- status: accepted
+- deciders: ReleaseEngineer (release-engineer)
+- decided by: ReleaseEngineer
+- task: T-0006
+- context: -
+- options considered: B inline hadolint ignore=DL3008/DL3013 with reason: rejected, it declares the dependency set unpinned and silences the linter that caught it; comments also leak past check_comments.py, whose DEFAULT_PATHS are src/scripts/tests only. C .hadolint.yaml threshold: rejected, that weakens the gate.
+- decision: Route (A): pin git=1:2.47.3-0+deb13u1 and ca-certificates=20250419+deb13u1 in the runtime apt line, and pin pip==24.0 build==1.6.1 in the builder. No hadolint config, no suppression, CI hadolint step unchanged.
+- why: The base python:3.11-slim digest is Debian 13 (trixie), so apt candidates are frozen behind the digest already: they only move when the digest is bumped, which is the same change that re-verifies them. Pinning therefore adds reproducibility without the usual apt-pin breakage, and it is hadolint s own remedy. build==1.6.1 also satisfies the pyproject test-extras range build>=1.2,<2.
+- evidence: apt-cache policy in sha256:7032...a8a34 -> git candidate 1:2.47.3-0+deb13u1, ca-certificates 20250419+deb13u1; debian PRETTY_NAME Debian GNU/Linux 13 trixie @ T-0006; hadolint v2.12.0 < Dockerfile -> exit=0; docker build -> b34a2ccbee33; container dpkg-query -> both installed at those versions
+- falsified by: A base-image digest bump changes a package candidate without updating the pin -> docker build fails at apt-get install; the pin must be re-verified against apt-cache policy in the same commit that bumps the digest.
+- consequences: Any base digest bump must re-run apt-cache policy and update the two apt pins in the same change. tests/unit/test_p20_image.py now asserts the pinned form.
+
+## D-20261201-CEO-2 - D-0003 ruling: unreachable archive revisions and the T-0096 CRLF claim
+
+- date: 2026-12-01
+- kind: tribunal
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0049
+- context: -
+- options considered: -
+- decision: The four archive revisions are abandoned rebase originals and are repointed to their surviving commits at T-0049. The CEO's claim that the T-0096 fixture write caused the Windows CRLF failure is withdrawn: the Reviewer's fail stands and T-0096 must not be merged as the CI fix. The CRLF origin is tracked as T-0097 and must be diagnosed, not replaced by a red-to-green patch.
+- why: The checkable invariant is content identity plus ancestry; a local green cannot outvote a demonstrated absence of a causal path.
+- evidence: git diff --stat 8edc5581 7bceac36 -> empty (same for efa11603/c18dfcf8, cdadd0fc/dbbbbcfb, 3da4ff9a/29fc808d); git merge-base --is-ancestor 7bceac36 refs/heads/main -> exit 0; inspect.getsource(Daemon._write_pid) -> os.open/os.write, no text mode
+- falsified by: A rebase original differs in content from its claimed replacement, or a text-mode pid_path writer exists in src/teamwork -> the ruling is wrong.
+- consequences: Archive.md rows for T-0091..T-0094 name 7bceac36, c18dfcf8, dbbbbcfb, 29fc808d; T-0097 owns the CRLF diagnosis

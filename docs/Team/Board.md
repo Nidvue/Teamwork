@@ -142,7 +142,7 @@ under two roles is two tasks.
 | ceo | T-0046 | audit | done | P-0144 | f9f057cc |
 | ceo | T-0047 | records | done | P-0159 | ae8baff8 |
 | ceo | T-0048 | research | done | P-0179 | 799f99f8 |
-| ceo | T-0049 | - | doing | - | - |
+| ceo | T-0049 | records | doing | - | - |
 | designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
