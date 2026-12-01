@@ -2660,4 +2660,4 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit d673c522
 - reviewer evidence: pytest identity tests -> 87 passed; local credential wins
 - findings history: 
-- branch / merge: developer/t-0089-p28-w6-honor-local-git-credential-includ / pending
+- branch / merge: developer/t-0089-p28-w6-honor-local-git-credential-includ / c22161c7
