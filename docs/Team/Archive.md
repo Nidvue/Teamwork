@@ -2699,4 +2699,4 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 15c37ffb
 - reviewer evidence: ruff format --check clean
 - findings history: 
-- branch / merge: developer/t-0092-p28-w9-format-identity-test / pending
+- branch / merge: developer/t-0092-p28-w9-format-identity-test / efa11603
