@@ -2634,4 +2634,4 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - author evidence: commit 498a7c01
 - reviewer evidence: pytest test_archive_merge_revisions -> 7 passed; 61 revisions repaired
 - findings history: 
-- branch / merge: developer/t-0088-p28-w4-repair-archive-merge-revisions-af / pending
+- branch / merge: developer/t-0088-p28-w4-repair-archive-merge-revisions-af / 09e41c9b
