@@ -2635,3 +2635,16 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - reviewer evidence: pytest test_archive_merge_revisions -> 7 passed; 61 revisions repaired
 - findings history: 
 - branch / merge: developer/t-0088-p28-w4-repair-archive-merge-revisions-af / 09e41c9b
+
+## T-0021 · P28-W5 restore package attribute on daemon reimport  (tester)
+- date: 2026-12-01
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer
+- task / issue: -
+- area: daemon
+- self-check: [pass] Re-read the reimport isolation test and the exact failing combination. Restoring the package attribute keeps every later lane monkeypatch bound to the same module object. | test: pytest tests/unit/test_daemon.py tests/unit/test_m49_cli.py @HEAD -> 20 passed | preflight: PF-005234b2632c @645dc681fcfa (8 checks, 0 failed)
+- author evidence: commit 645dc681
+- reviewer evidence: pytest test_daemon + test_m49_cli -> 20 passed
+- findings history: 
+- branch / merge: tester/t-0021-p28-w5-restore-package-attribute-on-daem / pending
