@@ -2700,3 +2700,16 @@ b7e3826060ccc813a9557e8d5b76c912388cf43b
 - reviewer evidence: ruff format --check clean
 - findings history: 
 - branch / merge: developer/t-0092-p28-w9-format-identity-test / efa11603
+
+## T-0093 · P28-W10 repair archive revisions from the last merges  (developer)
+- date: 2026-12-01
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read the mapping: all eight unreachable revisions matched exactly one surviving commit. | test: pytest tests/unit/test_archive_merge_revisions.py @HEAD -> 7 passed | preflight: PF-cb951eb80532 @e33836c8e1f2 (8 checks, 0 failed)
+- author evidence: commit e33836c8
+- reviewer evidence: pytest test_archive_merge_revisions -> 7 passed
+- findings history: 
+- branch / merge: developer/t-0093-p28-w10-repair-archive-revisions-from-th / pending
