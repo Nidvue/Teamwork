@@ -49,7 +49,9 @@ def _env() -> dict:
     return env
 
 
-def git(project: Path, *args: str, identity: tuple[str, str] = GIT_IDENTITY) -> str:
+def git(
+    project: Path, *args: str, identity: tuple[str, str] = GIT_IDENTITY, quiet: bool = False
+) -> str:
     name, email = identity
     proc = subprocess.run(
         ["git", "-c", f"user.name={name}", "-c", f"user.email={email}", *args],
@@ -59,7 +61,8 @@ def git(project: Path, *args: str, identity: tuple[str, str] = GIT_IDENTITY) -> 
         encoding="utf-8",
         errors="replace",
     )
-    assert proc.returncode == 0, f"git {' '.join(args)} -> {proc.returncode}: {proc.stderr}"
+    if not quiet:
+        assert proc.returncode == 0, f"git {' '.join(args)} -> {proc.returncode}: {proc.stderr}"
     return proc.stdout
 
 
@@ -94,20 +97,51 @@ def fixture_project(tmp_path: Path) -> Path:
 
 
 def init_workspace(project: Path) -> Path:
+    """``init`` on a real repository, committed, and asserted clean by git itself.
+
+    ``git add -A`` in an already-initialised repository is only a claim: it reports
+    success while a checkout can still carry the bootstrap set (``.gitattributes``,
+    ``.gitignore``, ``AGENTS.md``, ``docs/``) in an index nothing committed. The
+    Windows integration shards reached the commit gate under test in exactly that
+    state and it read the primary checkout as dirty and refused the lane commit
+    (CI run 46691064452, ``integration-a-l`` and ``integration-git-heavy``). So the
+    staging is repeated until ``--untracked-files=all`` reports nothing left, every
+    command says why when it fails, and the status must be empty after the commit:
+    a later test in the shard then never observes these paths as uncommitted.
+    """
     proc = engine_cli(project, "init", "--agents", ROSTER)
     assert proc.returncode == 0, output(proc)
-    git(project, "add", "-A")
-    git(
-        project,
-        "-c",
-        "user.name=Developer",
-        "-c",
-        "user.email=developer@agents.nidvue.com",
-        "commit",
-        "-qm",
-        "workspace",
+    _stage_everything(project)
+    _commit_workspace(project)
+    assert git(project, "status", "--porcelain", "--untracked-files=all") == "", (
+        "the workspace commit left the checkout dirty"
     )
     return project / ".pi" / "Teamwork" / "Teams" / TEAM
+
+
+def _stage_everything(project: Path) -> None:
+    """Stage the workspace and prove nothing is left untracked.
+
+    Staged-but-not-committed is the expected state here, so the proof is on the
+    untracked set alone and the commit that follows empties the index.
+    """
+    for _attempt in range(5):
+        assert git(project, "add", "-A").strip() == ""
+        pending = git(project, "status", "--porcelain", "--untracked-files=all")
+        untracked = [line for line in pending.splitlines() if line.startswith("??")]
+        if not untracked:
+            return
+    raise AssertionError(f"git add -A left paths untracked: {untracked}")
+
+
+def _commit_workspace(project: Path) -> None:
+    """Commit the staged workspace; the whole porcelain status must then be empty."""
+    identity = ("Developer", "developer@agents.nidvue.com")
+    for _attempt in range(5):
+        made = git(project, "commit", "-qm", "workspace", identity=identity, quiet=True)
+        if made.strip() == "":
+            return
+    raise AssertionError(f"git commit -qm workspace failed: {made}")
 
 
 def start_task(project: Path) -> subprocess.CompletedProcess:
@@ -426,3 +460,72 @@ def test_preflight_refuses_a_team_domain_author_with_the_wrong_display_name(
     assert red.returncode == 1, output(red)
     assert "identity" in red.stdout
     assert "does not match role 'Developer'" in red.stdout
+
+
+def test_a_staged_workspace_never_blocks_a_lane_commit(fixture_project: Path) -> None:
+    """The CI failure replayed: the bootstrap set left uncommitted, then the lane commits.
+
+    CI run 46691064452 read ``.gitattributes, .gitignore, AGENTS.md, docs/`` as
+    uncommitted in the primary checkout while a lane committed. The set reaches
+    the gate in two states, both red before this fixture was closed: untracked
+    because the workspace staging did not run, and staged into an index that
+    still holds it - the state a fix that only re-ran ``add -A`` would leave at
+    the very boundary the engine's own ``check_lfs`` and ``diff --cached`` read
+    (measured: either state -> the lane commit exits 2). ``init_workspace`` must
+    return with neither, so the status is asserted before and after
+    ``start_task`` and the lane commit is the same one CI runs.
+    """
+    init_workspace(fixture_project)
+    staged = git(fixture_project, "diff", "--cached", "--name-only")
+    assert staged == "", f"the fixture left a staged workspace: {staged}"
+    assert git(fixture_project, "ls-files") != "", "the workspace commit tracked nothing"
+
+    start_task(fixture_project)
+    assert git(fixture_project, "status", "--porcelain", "--untracked-files=all") == ""
+    committed = commit_widget(fixture_project)
+    assert committed.returncode == 0, output(committed)
+    tree = lane_tree(fixture_project, "T-0001")
+    assert git(tree, "log", "-1", "--format=%s").strip() == "feat(widget): widget.py"
+
+
+def test_a_generated_board_dirty_in_the_primary_checkout_does_not_block_a_lane_commit(
+    fixture_project: Path,
+) -> None:
+    """The realistic dirt is the team's own board render, and the gate lets it through.
+
+    ``board --write`` is what a records pass runs on the primary branch while a lane
+    is working; it rewrites ``docs/Team/Board.md`` and nothing else. The regression
+    this pins is the inverse of a narrowed gate: after the fixture has committed its
+    bootstrap set, a board render is the *only* uncommitted path, and a lane commit
+    from the task's worktree still lands.
+    """
+    team = init_workspace(fixture_project)
+    start_task(fixture_project)
+    rendered = engine_cli(fixture_project, "board", "--write")
+    assert rendered.returncode == 0, output(rendered)
+    dirty = git(fixture_project, "status", "--porcelain", "--untracked-files=all").splitlines()
+    assert [line[3:] for line in dirty] == ["docs/Team/Board.md"], dirty
+    assert (team / "Roles" / "Developer" / "TaskQueue.md").is_file()
+
+    committed = commit_widget(fixture_project)
+    assert committed.returncode == 0, output(committed)
+    tree = lane_tree(fixture_project, "T-0001")
+    assert git(tree, "log", "-1", "--format=%s").strip() == "feat(widget): widget.py"
+    assert git(fixture_project, "status", "--porcelain").splitlines() == [" M docs/Team/Board.md"]
+
+
+def test_a_lane_commit_still_refuses_a_primary_checkout_with_a_lane_edit(
+    fixture_project: Path,
+) -> None:
+    """The gate is not weakened: a non-generated primary path is still refused."""
+    init_workspace(fixture_project)
+    start_task(fixture_project)
+    (fixture_project / "widget.py").write_text("WIDGET = 0\n", encoding="utf-8")
+
+    refused = commit_widget(fixture_project)
+    assert refused.returncode == 2, output(refused)
+    assert "uncommitted path(s): widget.py" in output(refused)
+    assert git(lane_tree(fixture_project, "T-0001"), "log", "-1", "--format=%s").strip() == (
+        "workspace"
+    )
+    assert "widget.py" not in git(fixture_project, "ls-tree", "-r", "--name-only", "HEAD")
