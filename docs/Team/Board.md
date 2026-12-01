@@ -264,6 +264,7 @@ under two roles is two tasks.
 | tester | T-0018 | skill-contracts | done | P-0164 | 3a4d0e2b |
 | tester | T-0019 | ci | done | P-0166 | 846f790e |
 | tester | T-0020 | memory | done | P-0169 | 8e9366c9 |
+| tester | T-0021 | daemon | done | P-0171 | ca55bd9f |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
