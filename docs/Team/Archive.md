@@ -2773,3 +2773,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile @96e8ebf3 -> exit=0 (0 findings); same command @b654d43c -> exit=1 with DL3013 + DL3008, so the fix is load-bearing; docker build --tag teamwork-agents:review-check . @96e8ebf3 -> Successfully built f110a2e78c08 exit=0; docker run --rm teamwork-agents:review-check dpkg-query -W -f=${Version}\n git ca-certificates -> 1:2.47.3-0+deb13u1 and 20250419+deb13u1, both equal apt-cache Candidate on the pinned trixie base (pins real, not invented); runtime git --version 2.47.3, teamwork 1.7.1, py 3.11.18; .github/workflows/ci.yml:684 unchanged bare hadolint v2.12.0, no .hadolint.yaml in tree, no step deleted, no threshold arg; git show --name-status @96e8ebf3 -> only Dockerfile + tests/unit/test_p20_image.py; pytest test_p20_image.py test_p19_deploy.py test_ci_contracts.py @96e8ebf3 -> 95 passed; ruff check -> All checks passed; ruff format --check -> 517 files already formatted; mypy src -> no issues in 81 files; check_comments -> 0 explanatory commentary; privacy_scan --tree -> PASS 0 findings; git merge-tree main 96e8ebf3 -> exit=0 clean | replay: git show 96e8ebf3:Dockerfile | docker run --rm -i hadolint/hadolint:v2.12.0
 - findings history: 
 - branch / merge: releaseengineer/t-0006-make-the-dockerfile-pass-hadolint-v2-12 / 2c32f998
+
+## T-0049 · Repoint the archive's four abandoned T-0091..T-0094 revisions to the surviving commits  (ceo)
+- date: 2026-12-01
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read the four repointed rows and the two decision records. Each replacement is an ancestor of main and content-identical to the abandoned original, so the record is corrected without changing what shipped; no assertion was weakened and test_archive_merge_revisions turns red->green on exactly this diff. | test: 7 passed in 16.62s @38e892c7 | preflight: PF-d1501fb6428d @38e892c74b3f (8 checks, 0 failed)
+- author evidence: commit 38e892c7
+- reviewer evidence: content identity: for (8edc5581->7bceac36),(efa11603->c18dfcf8),(cdadd0fc->dbbbbcfb),(3da4ff9a->29fc808d) git diff --stat <old> <new> -> empty (4/4 content-identical) @38e892c7; ancestry: git merge-base --is-ancestor <new> refs/heads/main -> exit 0 for all four replacements, exit 1 for all four originals @38e892c7 -> replacements genuine, originals abandoned; pytest tests/unit/test_archive_merge_revisions.py -q @38e892c7 -> 7 passed; pytest tests/unit/test_board_matches_tool.py -q @38e892c7 -> 13 passed 4 skipped; privacy_scan.py --tree @38e892c7 -> PASS 0 finding(s); check_comments.py -> 396 files 0 explanatory; teamwork.py links -> 0 issues; D-20261201-ReleaseEngineer verified: Dockerfile:8 pip==24.0 build==1.6.1, :14 git=1:2.47.3-0+deb13u1 ca-certificates=20250419+deb13u1, test_p20_image.py:20 asserts pinned form; D-20261201-CEO-2 verified: daemon.py:140 os.open/os.write ascii no text mode; note: Archive.md repoint landed at 0550b3c9 (Release Engineer) not in 38e892c7 own diff, end state correct
+- findings history: 
+- branch / merge: ceo/t-0049-repoint-the-archive-s-four-abandoned-t-0 / pending
