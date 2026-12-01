@@ -2561,3 +2561,16 @@ Entries moved unchanged into `Archive/<YYYY-MM>-<n>.md`; each segment rolls at 5
 - reviewer evidence: pytest memory+context integration -> 23 passed
 - findings history: 
 - branch / merge: tester/t-0020-p28-w3-date-relative-memory-fixture-and / 8e9366c9
+
+## T-0088 · P28-W4 repair archive merge revisions after history rewrites  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read the repair mapping: all 61 unreachable revisions matched exactly one surviving main commit by subject and Goal line, and the guard now passes. No commit was rewritten or pushed; only archive record text changed. | test: pytest tests/unit/test_archive_merge_revisions.py @HEAD -> 7 passed | preflight: PF-42227481e899 @498a7c016374 (8 checks, 0 failed)
+- author evidence: commit 498a7c01
+- reviewer evidence: pytest test_archive_merge_revisions -> 7 passed; 61 revisions repaired
+- findings history: 
+- branch / merge: developer/t-0088-p28-w4-repair-archive-merge-revisions-af / pending
