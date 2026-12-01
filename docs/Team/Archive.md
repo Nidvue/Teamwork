@@ -2734,3 +2734,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: makefile flow under MAKEFLAGS -> 9 passed
 - findings history: 
 - branch / merge: developer/t-0094-p28-w11-clear-makeflags-in-makefile-test / 3da4ff9a
+
+## T-0095 · P29-W0 allow historical fixture blobs narrowly  (developer)
+- date: 2026-12-01
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: privacy
+- self-check: [pass] Re-read each historical exemption and the pinned exception in the narrowness test; all four are class-broken literals matching exactly one recorded value. The archive revisions were repointed after the local history rewrite. | test: privacy_scan --tree --history --stores -> PASS; pytest test_privacy_scan -> 198 passed | preflight: PF-c1a1c09439de @2f5d6e961785 (9 checks, 0 failed)
+- author evidence: commit 2f5d6e96
+- reviewer evidence: privacy scan tree+history+stores PASS; test_privacy_scan 198 passed
+- findings history: 
+- branch / merge: developer/t-0095-p29-w0-allow-historical-fixture-blobs-na / pending
