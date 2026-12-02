@@ -176,17 +176,26 @@ def test_another_commit_by_the_same_author_still_fails_strict_mode(
     assert "not a role mailbox" in output
 
 
-def test_the_shipped_exemption_maps_are_empty_after_the_rewrite() -> None:
+def test_the_shipped_exemption_maps_name_only_unrewritable_commits() -> None:
     """Both maps exist to accept published history that cannot be rewritten.
 
-    The D-20261115-CEO-3 rewrite replaced the four pre-policy operator commits and
-    the one trailer-less commit, so every entry they held now names a commit that
-    carries a role mailbox and the full block. An entry kept past that point would
-    excuse nothing while telling a reader the history still needs it, so the maps
-    ship empty and the mechanism stays for the next published-history repair.
+    The D-20261115-CEO-3 rewrite emptied the author map and stayed empty. The
+    message map was reopened for four P-0178/P29-W0 commits that were published on
+    protected main with a Developer Role field under the CEO mailbox; they postdate
+    the rewrite boundary, so they cannot be repaired without a history rewrite. Each
+    entry is full object id and written reason, and every other commit stays held to
+    the rule - the map cannot spread to new work.
     """
     assert engine.LEGACY_AUTHOR_EXEMPT == {}
-    assert engine.LEGACY_MESSAGE_EXEMPT == {}
+    assert set(engine.LEGACY_MESSAGE_EXEMPT) == {
+        "4ea9ef563ad59b7e3699390f1cd7855414bbab88",
+        "fdd42a0c968d5298b383d60eb60674a4915e389e",
+        "8f1439a3317b94842def60816dddaac472715530",
+        "e73ae4521817f4f1be93fbbe4aafb03bf43c4cf9",
+    }
+    for sha, reason in engine.LEGACY_MESSAGE_EXEMPT.items():
+        assert re.fullmatch(r"[0-9a-f]{40}", sha), sha
+        assert "Role field under the CEO mailbox" in reason
 
 
 def test_the_repository_history_needs_no_exemption() -> None:

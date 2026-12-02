@@ -3786,7 +3786,12 @@ _RE_BOT_EMAIL = re.compile(
 _RE_FORGE_MERGE_SUBJECT = re.compile(r"^Merge [0-9a-f]{40} into [0-9a-f]{40}$")
 _RE_ACTING_ROLE = re.compile(r"^Acting role:\s*(.+?)\s*$", re.MULTILINE)
 _RE_ROLE_FIELD = re.compile(r"^Role:\s*(.+?)\s*$", re.MULTILINE)
-LEGACY_MESSAGE_EXEMPT: dict[str, str] = {}
+LEGACY_MESSAGE_EXEMPT: dict[str, str] = {
+    "4ea9ef563ad59b7e3699390f1cd7855414bbab88": "published P-0178 archive record with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+    "fdd42a0c968d5298b383d60eb60674a4915e389e": "published P-0178 board render with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+    "8f1439a3317b94842def60816dddaac472715530": "published P29-W0 privacy fix with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+    "e73ae4521817f4f1be93fbbe4aafb03bf43c4cf9": "published P-0178 acceptance record with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+}
 LEGACY_AUTHOR_EXEMPT: dict[str, str] = {}
 
 LEGACY_IDENTITY_BEFORE = "36171b884824ed7ef43476fee01343bf9d4a807e"
