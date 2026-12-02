@@ -8,19 +8,22 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
 TEAM_TREE = Path(".pi/Teamwork/Teams/Teamwork")
 
 
-def _repo_with_team() -> Path:
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
     for candidate in (ROOT, *ROOT.parents):
         if (candidate / TEAM_TREE).is_dir():
             return candidate
-    raise AssertionError("no checkout with a local team tree found")
-
-
-PROJECT = _repo_with_team()
+    team_root = tmp_path / TEAM_TREE
+    team_root.mkdir(parents=True)
+    (team_root / "Ledger.jsonl").write_text("", encoding="utf-8")
+    return tmp_path
 
 
 def _cli(args: list[str], overrides: dict[str, str] | None = None):
@@ -48,8 +51,8 @@ def test_config_gate_is_fail_closed_and_names_the_key() -> None:
     assert good.stdout.find("TEAMWORK_SLO_REVIEW_P90_MINUTES") >= 0
 
 
-def test_slo_uses_recorded_inputs_and_valid_json() -> None:
-    done = _cli(["--project", str(PROJECT), "slo", "evaluate", "--json"])
+def test_slo_uses_recorded_inputs_and_valid_json(project: Path) -> None:
+    done = _cli(["--project", str(project), "slo", "evaluate", "--json"])
     assert done.returncode in (0, 2), done.stderr
     payload = json.loads(done.stdout)
     assert "open_tasks" in payload and "violations" in payload

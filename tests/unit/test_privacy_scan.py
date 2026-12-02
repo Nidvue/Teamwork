@@ -1941,18 +1941,18 @@ def test_watermark_save_is_mode_0600(tmp_path: Path) -> None:
 
 def test_scan_fingerprint_tracks_content_size_and_mtime(tmp_path: Path) -> None:
     target = tmp_path / "a.txt"
-    target.write_text("hello\n", encoding="utf-8")
+    target.write_bytes(b"hello\n")
     first = ps.scan_fingerprint(target)
     assert set(first) == {"path", "mtime_ns", "size", "digest"}
     assert len(first["digest"]) == 64
     assert first["size"] == 6
 
-    target.write_text("hello!!\n", encoding="utf-8")
+    target.write_bytes(b"hello!!\n")
     changed = ps.scan_fingerprint(target)
     assert changed["digest"] != first["digest"]
     assert changed["size"] != first["size"]
 
-    target.write_text("hello\n", encoding="utf-8")
+    target.write_bytes(b"hello\n")
     restored = ps.scan_fingerprint(target)
     assert restored["digest"] == first["digest"]
 

@@ -7,10 +7,13 @@ CI; the shutdown path is executed here against a loopback-only server.
 
 from __future__ import annotations
 
+import os
 import socket
 import threading
 import time
 from pathlib import Path
+
+import pytest
 
 from teamwork import controlplane
 
@@ -145,6 +148,9 @@ def test_sigterm_handler_is_installed_before_the_listener_binds(monkeypatch) -> 
     assert order == ["handler", "bind", "serve", "handler"]
 
 
+@pytest.mark.skipif(
+    os.name == "nt", reason="Windows SIGTERM is an uncatchable TerminateProcess (exit 1)"
+)
 def test_serve_cli_exits_cleanly_on_sigterm() -> None:
     import os
     import signal

@@ -15,19 +15,24 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
 TEAM_TREE = Path(".pi/Teamwork/Teams/Teamwork")
 
 
-def _repo_with_team() -> Path:
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
     for candidate in (ROOT, *ROOT.parents):
         if (candidate / TEAM_TREE).is_dir():
             return candidate
-    raise AssertionError("no checkout with a local team tree found")
+    team_root = tmp_path / TEAM_TREE
+    team_root.mkdir(parents=True)
+    (team_root / "Ledger.jsonl").write_text("", encoding="utf-8")
+    return tmp_path
 
 
-PROJECT = _repo_with_team()
 SECRET = b"p19-integration-secret"
 
 
@@ -57,7 +62,7 @@ def _request(
             error.close()
 
 
-def test_live_control_plane_probe_metrics_webhook_and_sigterm() -> None:
+def test_live_control_plane_probe_metrics_webhook_and_sigterm(project: Path) -> None:
     port = _free_port()
     env = dict(os.environ, TEAMWORK_WEBHOOK_KEY=SECRET.decode(), TEAMWORK_SKIP_GIT_CHECK="1")
     env["PYTHONPATH"] = str(ROOT / "src")
@@ -66,7 +71,7 @@ def test_live_control_plane_probe_metrics_webhook_and_sigterm() -> None:
             sys.executable,
             str(CLI),
             "--project",
-            str(PROJECT),
+            str(project),
             "--team",
             "Teamwork",
             "serve",
