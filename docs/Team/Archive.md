@@ -3098,3 +3098,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @53259bfe -> All checks passed; pytest -q tests/unit/test_controlplane.py tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @53259bfe -> 19 passed; mypy src/teamwork -> Success: no issues found in 81 source files; drain is bounded to MAX_BODY_BYTES+1 and the 413 contract is intact
 - findings history: 
 - branch / merge: developer-3/t-0033-drain-oversized-webhook-bodies-and-bound / be9c8536
+
+## T-0003 · bind the container server to all interfaces and log compose on failure  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: Dockerfile CMD bind, one CI diagnostic step, two pinned test assertions, and a guard repair for the just-merged oversized-body drain (self.rfile can be None in a fake-handler unit test). CEO authorization covers the workflow step; host port mapping stays loopback so external exposure is unchanged. Boundary: no secret in the tree, no gate removed; the guard only skips a drain when the handler has no real rfile. Empty/duplicate/second call: static bind and idempotent log step; repeated oversized posts drain independently. Concurrency: one branch, commits squashed, main checkout clean. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @6d416176 -> exit 0; pytest -q tests/unit/test_p19_resilience.py tests/unit/test_p20_image.py tests/unit/test_m50_operability.py -> 18 passed; yaml.safe_load(ci.yml) -> ok | preflight: PF-139094a01065 @6d4161764605 (9 checks, 0 failed)
+- author evidence: commit c03a6224; commit 6c7ec96c; commit 0d1eccf9; commit 6d416176
+- reviewer evidence: ruff check @6d416176 -> All checks passed; make ci-fast @6d416176 -> exit 0; pytest -q tests/unit/test_p19_resilience.py tests/unit/test_p20_image.py tests/unit/test_m50_operability.py @6d416176 -> 18 passed; Dockerfile CMD binds 0.0.0.0 while the compose host mapping stays 127.0.0.1:8765:8765; CEO authorization recorded
+- findings history: 
+- branch / merge: releaseengineer/t-0003-bind-the-container-server-to-all-interfa / pending
