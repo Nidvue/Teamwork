@@ -3215,3 +3215,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @804cb880 -> All checks passed; pytest -q 'tests/integration/test_integration_probes.py::test_probe_passes[social-preview]' @804cb880 -> 1 skipped naming the missing DejaVu font; the skip is gated on the exact font message and every other non-zero still asserts
 - findings history: 
 - branch / merge: tester/t-0006-skip-the-preview-probe-when-dejavu-fonts / 6edc2117
+
+## T-0007 · rebase the two open dependabot PRs  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: dependency pins in three living homes, two action SHA pins in release.yml, and two archive merge-revision references changed by the local identity rewrite. The floor bump is safe because requires-python is >=3.11 and mkdocs-material 9.8.2 builds locally. Boundary: the release workflow change is CEO-authorized; no gate removed, no version made unpinned. Empty/duplicate/second call: the parity test compares both homes, so a second pin cannot drift. Concurrency: one branch, one commit, no peer files. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @6f13d7c6 -> exit 0; pytest -q tests/unit/test_makefile_contracts.py tests/unit/test_archive_merge_revisions.py -> 31 passed; check_release_consistency --offline -> 0 problem(s); mkdocs build --strict -> exit 0 | preflight: PF-3090207515a8 @6f13d7c6bfc5 (9 checks, 0 failed)
+- author evidence: commit 2ae269fb; commit 6f13d7c6
+- reviewer evidence: ruff check @6f13d7c6 -> All checks passed; make ci-fast @6f13d7c6 -> exit 0; pytest -q tests/unit/test_makefile_contracts.py tests/unit/test_archive_merge_revisions.py @6f13d7c6 -> 31 passed; check_release_consistency --offline -> 0 problems; mkdocs build --strict -> exit 0; the two dependency bumps match PR #39 and #38 exactly
+- findings history: 
+- branch / merge: releaseengineer/t-0007-rebase-the-two-open-dependabot-prs / pending
