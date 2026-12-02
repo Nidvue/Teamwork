@@ -224,6 +224,8 @@ def test_probe_passes(
     extra: tuple[str, ...] = ("--python", interpreter) if modules else ()
     run = run_probe(script, *team_argv, *extra)
     output = run.stdout + run.stderr
+    if run.returncode != 0 and "install the DejaVu fonts" in output:
+        pytest.skip(skip_message("DejaVu fonts", f"{reason}; the generator could not find them"))
     assert run.returncode == 0, f"{area} probe exited {run.returncode}:\n{output}"
     assert "RESULT PASS" in output, f"{area} probe exited 0 with no PASS line:\n{output}"
     if needs_team:
