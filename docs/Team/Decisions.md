@@ -4048,3 +4048,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: git show 0550b3c9 -- docs/Team/Archive.md -> the four - branch / merge lines change; git show --stat 188ffd79 -> Board.md 2 +-, Decisions.md 32 +, no Archive.md; grep of the current rows -> 7bceac36, c18dfcf8, dbbbbcfb, 29fc808d
 - falsified by: If any row still names 8edc5581, efa11603, cdadd0fc or 3da4ff9a, or a replacement is not an ancestor of main, the end state is wrong regardless of which commit carried it.
 - consequences: Lane commits must stage explicit paths from a clean tree; before squashing, re-read the staged file list rather than the intended one.
+
+## D-20261202-Developer - T-0101 acceptance #5: no window test can fail on base bd9d8da0
+
+- date: 2026-12-02
+- kind: technical
+- status: accepted
+- deciders: Developer (developer)
+- decided by: Developer
+- task: T-0101
+- context: -
+- options considered: -
+- decision: STOP and escalate rather than ship a half-fix. Base ledger_verify already takes the ledger lock whenever the trail or the cache exists, so an empty/short-trail window test blocks identically on base and on this fix and cannot fail on base.
+- why: The fix does close the T-0102 concurrency defect (40/40 vs base 17/20 on -k verify_stays) and keeps every detector armed (deleted, truncated, digest, prev, crash artefact all still reported), but acceptance #5 asks for a test that fails on bd9d8da0 and that is not achievable for the window shape.
+- evidence: cd /tmp/opencode/basetree && .venv/bin/python -m pytest -q tests/unit/test_ledger.py (reworked) -> 38 passed in 1.35s; base locks on (ledger_path(root).exists() or ledger_head_path(root).exists())
+- falsified by: a test that fails on bd9d8da0 naming the window; none found across paused-writer, first-append race (1515-2008 reads, 0 problems on base) and CEO repro probes
+- consequences: -
