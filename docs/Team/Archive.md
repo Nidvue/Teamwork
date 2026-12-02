@@ -2967,4 +2967,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit a668c156
 - reviewer evidence: dispute list @a668c156 -> D-0004 [resolved], ruling text matches the record line-for-line; grep -c 'ledger_verify_sampled|_try_ledger_lock' src/teamwork/engine.py @a668c156 -> 7; PYTHONPATH=src Artifacts/T-0053_remeasure.py @a668c156 -> reads=2528 alarms=0 settled=2514 errors=0; PYTHONPATH=src pytest -q tests/unit/test_ledger.py @a668c156 -> 44 passed; task list Tester -> T-0027 P1 READY with the mutations acceptance; check_comments/ruff/links/privacy_scan @a668c156 -> 0 findings each; test_board_matches_tool at base -> fails naming only ceo T-0053 in-flight, board --check agrees (transient, cleared by merge)
 - findings history: 
-- branch / merge: ceo/t-0053-record-the-d-0004-ruling-on-a-task-branc / pending
+- branch / merge: ceo/t-0053-record-the-d-0004-ruling-on-a-task-branc / 42f19e20
