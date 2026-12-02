@@ -665,6 +665,8 @@ jobs:
     name: container (build, lint, scan, compose smoke)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TEAMWORK_WEBHOOK_KEY: ci-smoke-key
     needs: scope
     if: github.event_name != 'push' || needs.scope.outputs.code == 'true'
     steps:

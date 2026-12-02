@@ -35,6 +35,7 @@ def test_ci_builds_two_architectures_and_scans() -> None:
 def test_scan_gate_ignores_only_findings_with_no_upstream_fix() -> None:
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "--exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed" in ci
+    assert "TEAMWORK_WEBHOOK_KEY: ci-smoke-key" in ci
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "libzstd1=1.5.7+dfsg-1+deb13u1" in dockerfile
     assert "pip uninstall --yes setuptools wheel jaraco.context" in dockerfile
