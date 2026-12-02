@@ -3007,3 +3007,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @77bfb696 -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/unit/test_daemon.py @77bfb696 -> 19 passed; mypy src/teamwork @77bfb696 -> Success: no issues found in 81 source files; order test fails on pre-fix HEAD (bind before handler) and passes here, O_BINARY is a no-op on POSIX
 - findings history: 
 - branch / merge: developer-3/t-0030-cross-platform-daemon-pid-and-serve-sigt / d25c3b1f
+
+## T-0002 · make CI-only tests platform and checkout independent  (tester)
+- date: 2026-12-02
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: tests
+- self-check: [pass] Scope: four test files only, no production code. The two modules now build a minimal team tree from tmp_path with an empty Ledger.jsonl so /readyz is healthy in a clean checkout; the fingerprint test writes bytes so Windows CRLF cannot change the size; the serve SIGTERM test skips on Windows where Popen SIGTERM is an uncatchable TerminateProcess. Boundary: local-tree behaviour is unchanged (fixture returns ROOT when .pi exists); the skip is platform-scoped and the POSIX assertion stays. Empty/duplicate/second call: each fixture is per-test via tmp_path, so no shared state or duplicate team roots. Concurrency: one branch, one commit, no board or ledger writes by this lane. | test: pytest -q -n 4 in a worktree without .pi @34dcb6e6 -> 3979 passed, 21 skipped; ruff check -> All checks passed; check_comments -> 0 explanatory commentary | preflight: PF-691f2d3494f5 @34dcb6e6e36f (8 checks, 0 failed)
+- author evidence: commit 34dcb6e6
+- reviewer evidence: ruff check @34dcb6e6 -> All checks passed; pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py tests/integration/test_ci_release_flow.py::test_the_ci_test_invocation_is_a_real_pytest_invocation tests/unit/test_privacy_scan.py::test_scan_fingerprint_tracks_content_size_and_mtime tests/unit/test_p19_deploy.py @34dcb6e6 -> 15 passed; full suite in a no-.pi worktree -> 3979 passed, 21 skipped; fixtures use tmp_path, Windows skip is platform-scoped
+- findings history: 
+- branch / merge: tester/t-0002-make-ci-only-tests-platform-and-checkout / pending
