@@ -3175,4 +3175,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 9724c1fc
 - reviewer evidence: ruff check @9724c1fc -> All checks passed; make ci-fast @9724c1fc -> exit 0; pytest -q tests/unit/test_p20_image.py @9724c1fc -> 5 passed; the seed chowns the CI volume to tw so the non-root server can lock the ledger, and /readyz body plus health report are printed for diagnosis; CEO authorization recorded
 - findings history: 
-- branch / merge: releaseengineer/t-0006-diagnose-and-repair-the-container-readin / pending
+- branch / merge: releaseengineer/t-0006-diagnose-and-repair-the-container-readin / 798473be
