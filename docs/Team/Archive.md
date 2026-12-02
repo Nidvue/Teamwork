@@ -3189,3 +3189,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: CI 46880267248 @804cfc5b -> completed success, 26 jobs green including container and all OS test cells; Docs 46880267220 @804cfc5b -> completed success; AC-CI-1..6 all verified with observed evidence; main pushed to the exact reviewed SHA with no force-push or tag
 - findings history: 
 - branch / merge: - / pending
+
+## T-0034 · rewrite the eight stale milestone criteria tests  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: records
+- self-check: [pass] Scope: one new shared helper and eight guards; no production code. The helper verifies the criteria-list header pair, record count, allowed statuses and exit code agree; it passes mid-work with open criteria and at close. The skip when the local .pi tree is absent is unchanged, and the eight module import surfaces still collect. Boundary: no criterion IDs are hardcoded, so a future history rewrite cannot stale the guard. Empty/duplicate/second call: the helper is a pure reader of one CLI run. Concurrency: one branch, one commit, no board or ledger writes. | test: PYTHONPATH=src .venv/bin/python -m pytest -q <eight criteria_list_contract_holds tests> @c9ec449d -> 8 passed; pytest --collect-only -q on the eight modules -> 40 tests collected; ruff check -> All checks passed | preflight: PF-63a1beaab5a2 @c9ec449da3fc (8 checks, 0 failed)
+- author evidence: commit b0d950b6; commit 0ac20f57; commit c9ec449d
+- reviewer evidence: ruff check @c9ec449d -> All checks passed; the eight rewritten guards @c9ec449d -> 8 passed against the live tree; 40 tests collect across the eight modules; the helper checks header/records/exit-code consistency and passes with open criteria, so it is durable after the rewrite
+- findings history: 
+- branch / merge: developer/t-0034-rewrite-the-eight-stale-milestone-criter / pending
