@@ -386,28 +386,22 @@ def cmd_serve(args: argparse.Namespace) -> int:
         db_path=Path(args.db) if getattr(args, "db", None) else None,
         signing_key=secret.encode("utf-8"),
     )
-    server: controlplane.ThreadingHTTPServer | None = None
-    stop_requested = False
 
     def on_sigterm(_signum: int, _frame: object) -> None:
-        nonlocal stop_requested
-        stop_requested = True
-        if server is not None:
-            controlplane.begin_shutdown(server, state)
+        state.request_stop()
 
     previous = signal.signal(signal.SIGTERM, on_sigterm)
+    server = controlplane.create_server(state, host, port)
     try:
-        server = controlplane.create_server(state, host, port)
-        if stop_requested:
-            controlplane.begin_shutdown(server, state)
+        server.timeout = controlplane.SERVE_POLL_INTERVAL
         bound_host, bound_port = server.server_address[:2]
         print(f"serving=http://{str(bound_host)}:{bound_port}")
-        server.serve_forever(poll_interval=controlplane.SERVE_POLL_INTERVAL)
+        while not state.stopped.is_set():
+            server.handle_request()
     except KeyboardInterrupt:
         state.request_stop()
     finally:
-        if server is not None:
-            controlplane.finish_shutdown(server, state)
+        controlplane.finish_shutdown(server, state)
         signal.signal(signal.SIGTERM, previous)
     return 0
 

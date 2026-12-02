@@ -120,12 +120,15 @@ def test_sigterm_handler_is_installed_before_the_listener_binds(monkeypatch) -> 
     from teamwork.commands import enterprise
 
     order: list[str] = []
+    handlers: list = []
 
     class FakeServer:
         server_address = ("127.0.0.1", 8765)
+        timeout = 0.1
 
-        def serve_forever(self, poll_interval=None) -> None:
+        def handle_request(self) -> None:
             order.append("serve")
+            handlers[0](signal_module.SIGTERM, None)
 
     def fake_create_server(state, host, port):
         order.append("bind")
@@ -133,6 +136,7 @@ def test_sigterm_handler_is_installed_before_the_listener_binds(monkeypatch) -> 
 
     def fake_signal(sig, handler):
         order.append("handler")
+        handlers.append(handler)
         return signal_module.SIG_DFL
 
     monkeypatch.setattr(controlplane, "create_server", fake_create_server)

@@ -79,8 +79,9 @@ def test_serve_builds_state_prints_url_and_handles_sigint(
             self.server_address = ("127.0.0.1", 8765)
             self.interrupt = interrupt
             self.closed = False
+            self.timeout = 0.1
 
-        def serve_forever(self, poll_interval: float = 0.5) -> None:
+        def handle_request(self) -> None:
             if self.interrupt:
                 raise KeyboardInterrupt
 
