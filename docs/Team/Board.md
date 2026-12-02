@@ -137,7 +137,7 @@ under two roles is two tasks.
 | release-engineer | T-0004 | release-gates | done | P-0046 | 6b82eeca |
 | release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
 | release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
-| release-engineer | T-0007 | - | todo | - | - |
+| release-engineer | T-0007 | release-gates | done | P-0052 | f22fb326 |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -162,7 +162,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0012 · re-render the board and certify the residual round | P0 | todo | - |
-| release-engineer | T-0007 · rebase the two open dependabot PRs | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
