@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -699,26 +700,45 @@ def _under(path: str, parent: Path) -> bool:
     return Path(path).resolve().is_relative_to(parent.resolve())
 
 
-def test_children_reach_this_checkout_through_the_path_this_file_hands_them() -> None:
-    """A child fed ``TREE_SRC`` loads this checkout's engine, not one a venv pins.
+CHILD_WORKERS = (
+    "APPEND_WORKER",
+    "LOCK_PROBE",
+    "LOOP_WORKER",
+    "SINGLE_APPEND_WORKER",
+    "PAUSED_SECOND_APPEND_WORKER",
+    "NON_VERDICT_JUDGE",
+)
 
-    ``TREE_SRC`` is ``<this file's checkout>/src``; the child resolves the package
-    from it, so the assertion ties the child's engine to the test file's own tree
-    and to nothing the interpreter had already imported.
+
+def test_every_child_worker_is_fed_the_tree_under_test() -> None:
+    """Each spawned worker resolves ``teamwork`` from ``TREE_SRC``, not from a pin.
+
+    The defect this guards is one call site drifting back to ``engine.__file__``: an
+    editable install pins that to the primary checkout, so a lane's child would
+    import code that is not under test and the suite would certify it. The source of
+    truth is the call sites, not the definition of ``TREE_SRC``, so the guard reads
+    the format calls in this file and every worker template's own path insert.
     """
-    seen = _child_engine(TREE_SRC)["engine"]
-    assert _under(seen, TREE_SRC / "teamwork"), seen
+    text = Path(__file__).read_text(encoding="utf-8")
+    calls = re.findall(r"\.format\(\s*src=([^,\n)]+(?:\))?)", text)
+    assert calls, "no child format call found"
+    for value in calls:
+        assert value.strip() in {"str(TREE_SRC)", "src", "str(src)"}, value
+    for local in re.findall(r"^\s+src = (.+)$", text, re.MULTILINE):
+        assert local == "str(TREE_SRC)", local
+    for name in CHILD_WORKERS:
+        assert f"{name}.format(" in text, name
+    for name in CHILD_WORKERS:
+        template = globals()[name]
+        assert "sys.path.insert(0, {src!r})" in template, name
 
 
-def test_the_tree_under_test_is_the_one_that_holds_this_file() -> None:
-    """``TREE_SRC`` is derived from the file, not from an imported package.
-
-    The defect this guards against was deriving the child's source directory from
-    ``engine.__file__``, which an editable install pins to the primary checkout, so
-    a lane's children imported code that was not under test.
-    """
+def test_a_child_fed_the_tree_under_test_reports_an_engine_beneath_it() -> None:
+    """``TREE_SRC`` really is this file's checkout, and a child loads it from there."""
     assert TREE_SRC == Path(__file__).resolve().parents[2] / "src"
     assert TREE_SRC.is_dir()
+    seen = _child_engine(TREE_SRC)["engine"]
+    assert _under(seen, TREE_SRC / "teamwork"), seen
 
 
 def test_ledger_verify_locks_before_reading_an_uncreated_trail(
