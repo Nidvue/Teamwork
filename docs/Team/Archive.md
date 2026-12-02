@@ -3137,3 +3137,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @4e91aa3f -> All checks passed; make ci-fast @4e91aa3f -> exit 0; pytest -q tests/unit/test_p20_image.py @4e91aa3f -> 5 passed; the seed step creates teamwork_teamwork-pi with an empty Ledger.jsonl before compose up; CEO authorization recorded
 - findings history: 
 - branch / merge: releaseengineer/t-0004-seed-a-ledger-in-the-container-smoke-vol / 6b82eeca
+
+## T-0005 · scope the unit SIGTERM test to Linux  (tester)
+- date: 2026-12-02
+- priority: P0
+- owner: tester role (work by: Tester-2)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: tests
+- self-check: [pass] Scope: one skipif decorator and one import in a unit test file. Windows stays skipped as before; Darwin is added because the same subprocess hangs past 30s there while the integration control-plane test proves returncode 0 on the same runner; Linux coverage is unchanged. Boundary: no production code changed, no assertion removed from any platform that ran it. Empty/duplicate/second call: the marker is static and idempotent. Concurrency: one branch, one commit. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @48911ce7 -> 9 passed; ruff check -> All checks passed | preflight: PF-d335f4f32e5b @48911ce7c9d5 (8 checks, 0 failed)
+- author evidence: commit 48911ce7
+- reviewer evidence: ruff check @48911ce7 -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @48911ce7 -> 9 passed; the skip is platform-scoped with evidence that the integration test proves the same SIGTERM contract on Darwin; Linux still runs the unit assertion
+- findings history: 
+- branch / merge: tester-2/t-0005-scope-the-unit-sigterm-test-to-linux / pending
