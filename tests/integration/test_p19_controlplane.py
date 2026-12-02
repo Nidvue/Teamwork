@@ -24,9 +24,6 @@ TEAM_TREE = Path(".pi/Teamwork/Teams/Teamwork")
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
-    for candidate in (ROOT, *ROOT.parents):
-        if (candidate / TEAM_TREE).is_dir():
-            return candidate
     team_root = tmp_path / TEAM_TREE
     team_root.mkdir(parents=True)
     (team_root / "Ledger.jsonl").write_text("", encoding="utf-8")
