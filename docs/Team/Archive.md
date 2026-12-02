@@ -2993,4 +2993,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 813761ae
 - reviewer evidence: ruff check @813761ae -> All checks passed; pytest -q tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @813761ae with COLUMNS=200 -> 30 passed; frozen digests equal the reproducible COLUMNS=80 hashes, leaf digest and 188 leaves unchanged, COLUMNS pinned in both paths
 - findings history: 
-- branch / merge: developer-2/t-0029-re-freeze-the-two-stale-cli-help-digests / pending
+- branch / merge: developer-2/t-0029-re-freeze-the-two-stale-cli-help-digests / f0ac7408
