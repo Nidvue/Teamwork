@@ -95,7 +95,7 @@ under two roles is two tasks.
 | ceo | T-0008 | - | done | - | - |
 | ceo | T-0009 | - | done | - | - |
 | ceo | T-0010 | - | done | - | - |
-| ceo | T-0011 | - | todo | - | - |
+| ceo | T-0011 | - | doing | - | - |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -126,9 +126,13 @@ under two roles is two tasks.
 | developer | T-0028 | identity | done | P-0034 | 67100c03 |
 | developer | T-0029 | tests | done | P-0035 | f0ac7408 |
 | developer | T-0030 | deploy | done | P-0036 | d25c3b1f |
+| developer | T-0031 | tests | done | P-0039 | 88dd3ff1 |
+| developer | T-0032 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
+| release-engineer | T-0002 | - | todo | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
+| tester | T-0003 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -146,7 +150,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0011 · push main and certify CI and Docs green on the exact SHA | P0 | todo | - |
+| ceo | T-0011 · push main and certify CI and Docs green on the exact SHA | P0 | doing | - |
+| developer | T-0032 · stop request threads from blocking serve shutdown | P0 | todo | - |
+| release-engineer | T-0002 · set the webhook key for the container smoke job | P0 | todo | - |
+| tester | T-0003 · always build a fresh project in the control-plane test | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
