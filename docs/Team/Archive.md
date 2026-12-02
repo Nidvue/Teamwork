@@ -3032,4 +3032,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 24a08553
 - reviewer evidence: ruff check @24a08553 -> All checks passed; pytest -q tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py @24a08553 -> 13 passed; make ci-fast @24a08553 -> exit 0; ci.yml:690 keeps --exit-code 1 --severity HIGH,CRITICAL and adds only --ignore-unfixed; Dockerfile:14 pins libzstd1 fix, Dockerfile:19 removes build-only Python tooling; D-20261202-CEO-2 present once with evidence, options and falsifier; CEO authorization recorded on the closed workflow path
 - findings history: 
-- branch / merge: releaseengineer/t-0001-resolve-container-high-cve-gate-with-a-r / pending
+- branch / merge: releaseengineer/t-0001-resolve-container-high-cve-gate-with-a-r / 9b998b26
