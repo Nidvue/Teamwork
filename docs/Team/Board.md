@@ -143,7 +143,7 @@ under two roles is two tasks.
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
 | tester | T-0004 | tests | done | P-0045 | 59e9a806 |
 | tester | T-0005 | tests | done | P-0047 | da37b526 |
-| tester | T-0006 | - | todo | - | - |
+| tester | T-0006 | probes | done | P-0051 | 6edc2117 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -163,7 +163,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | ceo | T-0012 · re-render the board and certify the residual round | P0 | todo | - |
 | release-engineer | T-0007 · rebase the two open dependabot PRs | P0 | todo | - |
-| tester | T-0006 · skip the preview probe when DejaVu fonts are absent | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
