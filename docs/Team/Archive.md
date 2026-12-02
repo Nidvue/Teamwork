@@ -3111,3 +3111,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @6d416176 -> All checks passed; make ci-fast @6d416176 -> exit 0; pytest -q tests/unit/test_p19_resilience.py tests/unit/test_p20_image.py tests/unit/test_m50_operability.py @6d416176 -> 18 passed; Dockerfile CMD binds 0.0.0.0 while the compose host mapping stays 127.0.0.1:8765:8765; CEO authorization recorded
 - findings history: 
 - branch / merge: releaseengineer/t-0003-bind-the-container-server-to-all-interfa / 0d3c8c2a
+
+## T-0004 · scope the integration SIGTERM assertion to POSIX  (tester)
+- date: 2026-12-02
+- priority: P0
+- owner: tester role (work by: Tester-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: tests
+- self-check: [pass] Scope: the final SIGTERM block of one integration test. On Windows the process is killed directly; every HTTP, webhook, 413 and metrics assertion still runs on all platforms, and the POSIX clean-exit assertion is unchanged. Boundary: this matches the existing platform skip in the unit SIGTERM test; no production behavior changes. Empty/duplicate/second call: process cleanup runs in either branch. Concurrency: one branch, one commit. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/integration/test_p19_controlplane.py @a2438ece -> 1 passed; ruff check -> All checks passed | preflight: PF-5a5dfcbd469b @a2438ece985f (8 checks, 0 failed)
+- author evidence: commit a2438ece
+- reviewer evidence: ruff check @a2438ece -> All checks passed; pytest -q tests/integration/test_p19_controlplane.py @a2438ece -> 1 passed; HTTP/webhook/413/metrics assertions remain on Windows and the clean-SIGTERM assertion stays on POSIX, matching the unit test
+- findings history: 
+- branch / merge: tester-2/t-0004-scope-the-integration-sigterm-assertion / pending
