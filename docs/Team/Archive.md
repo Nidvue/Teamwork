@@ -3084,4 +3084,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit d524e1bf
 - reviewer evidence: ruff check @d524e1bf -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/unit/test_enterprise_cli.py tests/unit/test_controlplane.py tests/integration/test_p19_controlplane.py @d524e1bf -> 30 passed; mypy src/teamwork -> Success: no issues found in 81 source files; order test still proves handler installed before bind
 - findings history: 
-- branch / merge: developer-3/t-0032-stop-request-threads-from-blocking-serve / pending
+- branch / merge: developer-3/t-0032-stop-request-threads-from-blocking-serve / 2739b719
