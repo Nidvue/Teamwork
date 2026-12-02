@@ -3085,3 +3085,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @d524e1bf -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/unit/test_enterprise_cli.py tests/unit/test_controlplane.py tests/integration/test_p19_controlplane.py @d524e1bf -> 30 passed; mypy src/teamwork -> Success: no issues found in 81 source files; order test still proves handler installed before bind
 - findings history: 
 - branch / merge: developer-3/t-0032-stop-request-threads-from-blocking-serve / 2739b719
+
+## T-0033 · drain oversized webhook bodies and bound the SIGTERM test  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: deploy
+- self-check: [pass] Scope: do_POST oversized branch and one test timeout. The server now consumes at most MAX_BODY_BYTES+1 bytes before responding 413 so Windows does not reset the socket with unread data; normal body reads are unchanged. Boundary: the read is bounded, so a hostile huge Content-Length cannot block forever; the SIGTERM contract still asserts returncode 0, only the wait bound rises to 30s. Empty/duplicate/second call: a second oversized post is drained independently. Concurrency: one branch, one commit. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_controlplane.py tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @53259bfe -> 19 passed; mypy src/teamwork -> no issues in 81 files | preflight: PF-e2e52433fa4d @53259bfe924e (8 checks, 0 failed)
+- author evidence: commit 53259bfe
+- reviewer evidence: ruff check @53259bfe -> All checks passed; pytest -q tests/unit/test_controlplane.py tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @53259bfe -> 19 passed; mypy src/teamwork -> Success: no issues found in 81 source files; drain is bounded to MAX_BODY_BYTES+1 and the 413 contract is intact
+- findings history: 
+- branch / merge: developer-3/t-0033-drain-oversized-webhook-bodies-and-bound / pending
