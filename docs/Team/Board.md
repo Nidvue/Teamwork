@@ -247,7 +247,7 @@ under two roles is two tasks.
 | developer | T-0098 | area-guard | done | P-0188 | d1e4cf38 |
 | developer | T-0099 | p20 | done | P-0190 | 79bfe404 |
 | developer | T-0100 | observability | done | P-0191 | 5d030f19 |
-| developer | T-0101 | ledger | todo | P-0193 | ca73e1a8 |
+| developer | T-0101 | ledger | done | P-0193 | a903bd4f |
 | developer | T-0102 | - | dropped | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -292,6 +292,7 @@ under two roles is two tasks.
 | tester | T-0024 | daemon | done | P-0187 | 7edc6390 |
 | tester | T-0025 | - | done | P-0189 | 03242c46 |
 | tester | T-0026 | area-guard | done | P-0192 | 3d997ff8 |
+| tester | T-0027 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -310,8 +311,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | doing | - |
-| developer | T-0101 · ledger_verify reports a false truncation when it reads between an append and the head-cache write | P1 | todo | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
+| tester | T-0027 · Behavioural guard: a spawned worker must load the branch's code, not the editable-install pin | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
