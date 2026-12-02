@@ -3162,4 +3162,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 50476c10
 - reviewer evidence: ruff check @50476c10 -> All checks passed; make ci-fast @50476c10 -> exit 0; pytest -q tests/unit/test_p20_image.py @50476c10 -> 5 passed; the seed uses --user root only for the CI named volume while the image still runs as USER tw; CEO authorization recorded
 - findings history: 
-- branch / merge: releaseengineer/t-0005-seed-the-smoke-volume-as-root / pending
+- branch / merge: releaseengineer/t-0005-seed-the-smoke-volume-as-root / df378738
