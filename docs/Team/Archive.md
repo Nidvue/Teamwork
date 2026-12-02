@@ -3110,4 +3110,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit c03a6224; commit 6c7ec96c; commit 0d1eccf9; commit 6d416176
 - reviewer evidence: ruff check @6d416176 -> All checks passed; make ci-fast @6d416176 -> exit 0; pytest -q tests/unit/test_p19_resilience.py tests/unit/test_p20_image.py tests/unit/test_m50_operability.py @6d416176 -> 18 passed; Dockerfile CMD binds 0.0.0.0 while the compose host mapping stays 127.0.0.1:8765:8765; CEO authorization recorded
 - findings history: 
-- branch / merge: releaseengineer/t-0003-bind-the-container-server-to-all-interfa / pending
+- branch / merge: releaseengineer/t-0003-bind-the-container-server-to-all-interfa / 0d3c8c2a
