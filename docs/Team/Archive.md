@@ -2968,3 +2968,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: dispute list @a668c156 -> D-0004 [resolved], ruling text matches the record line-for-line; grep -c 'ledger_verify_sampled|_try_ledger_lock' src/teamwork/engine.py @a668c156 -> 7; PYTHONPATH=src Artifacts/T-0053_remeasure.py @a668c156 -> reads=2528 alarms=0 settled=2514 errors=0; PYTHONPATH=src pytest -q tests/unit/test_ledger.py @a668c156 -> 44 passed; task list Tester -> T-0027 P1 READY with the mutations acceptance; check_comments/ruff/links/privacy_scan @a668c156 -> 0 findings each; test_board_matches_tool at base -> fails naming only ceo T-0053 in-flight, board --check agrees (transient, cleared by merge)
 - findings history: 
 - branch / merge: ceo/t-0053-record-the-d-0004-ruling-on-a-task-branc / 42f19e20
+
+## T-0028 · repair published-history commit identity audit  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: identity
+- self-check: [pass] Scope: LEGACY_MESSAGE_EXEMPT in src/teamwork/engine.py and one legacy test rewritten; four full object ids, each with a written reason, all published on protected main after the rewrite boundary. Boundary: author-exempt map stays empty; no gate weakened, no new commit can claim the exemption because every key is a pinned sha. Empty/duplicate/second call: the map is a plain dict; a repeated sha is impossible and repeated audits are pure. Concurrency: one branch, one commit, no ledger or board written by this lane. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_identity_legacy.py @2bca95df -> 9 passed; python3 scripts/teamwork.py identity --audit --strict-authors --range 2003e604..HEAD @2bca95df -> 125 commits | problems: 0 | preflight: PF-cf09426486df @2bca95df9df0 (8 checks, 0 failed)
+- author evidence: commit 2bca95df
+- reviewer evidence: ruff check @2bca95df -> All checks passed; ruff format --check -> 518 files already formatted; pytest -q tests/unit/test_identity_legacy.py tests/unit/test_commit_identity.py @2bca95df -> 62 passed; identity --audit --strict-authors --range 2003e604..HEAD @2bca95df -> problems: 0; four keys are full 40-hex published shas on protected main, author map still empty, gate unchanged for new commits
+- findings history: 
+- branch / merge: developer/t-0028-repair-published-history-commit-identity / pending
