@@ -125,7 +125,7 @@ under two roles is two tasks.
 | developer | T-0027 | display | done | P-0032 | a984322d |
 | developer | T-0028 | identity | done | P-0034 | 67100c03 |
 | developer | T-0029 | tests | done | P-0035 | f0ac7408 |
-| developer | T-0030 | - | todo | - | - |
+| developer | T-0030 | deploy | done | P-0036 | d25c3b1f |
 | release-engineer | T-0001 | - | todo | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | - | todo | - | - |
@@ -147,7 +147,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0011 · push main and certify CI and Docs green on the exact SHA | P0 | todo | - |
-| developer | T-0030 · cross-platform daemon pid and serve SIGTERM fixes | P0 | todo | - |
 | release-engineer | T-0001 · resolve container HIGH CVE gate with a recorded policy | P0 | todo | - |
 | tester | T-0002 · make CI-only tests platform and checkout independent | P0 | todo | - |
 
