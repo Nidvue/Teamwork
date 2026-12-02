@@ -3124,3 +3124,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @a2438ece -> All checks passed; pytest -q tests/integration/test_p19_controlplane.py @a2438ece -> 1 passed; HTTP/webhook/413/metrics assertions remain on Windows and the clean-SIGTERM assertion stays on POSIX, matching the unit test
 - findings history: 
 - branch / merge: tester-2/t-0004-scope-the-integration-sigterm-assertion / 59e9a806
+
+## T-0004 · seed a ledger in the container smoke volume  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: one CI-only workflow step that creates the named volume, a minimal team tree and an empty Ledger.jsonl, plus one pinned assertion. No production image or compose contract changed, and no secret is in the tree. CEO authorization is recorded for the workflow path. Boundary: the seed runs on the CI volume name only; an existing volume keeps its contents because mkdir/touch are idempotent. Concurrency: one branch, one commit, no peer writes. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @4e91aa3f -> exit 0; pytest -q tests/unit/test_p20_image.py -> 5 passed; yaml.safe_load(ci.yml) -> ok | preflight: PF-e37fac5e90d0 @4e91aa3f6695 (9 checks, 0 failed)
+- author evidence: commit 4e91aa3f
+- reviewer evidence: ruff check @4e91aa3f -> All checks passed; make ci-fast @4e91aa3f -> exit 0; pytest -q tests/unit/test_p20_image.py @4e91aa3f -> 5 passed; the seed step creates teamwork_teamwork-pi with an empty Ledger.jsonl before compose up; CEO authorization recorded
+- findings history: 
+- branch / merge: releaseengineer/t-0004-seed-a-ledger-in-the-container-smoke-vol / pending
