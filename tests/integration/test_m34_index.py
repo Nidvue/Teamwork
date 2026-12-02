@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 
 from teamwork import config, engine
 
@@ -225,7 +226,12 @@ def test_index_status_on_fresh_team_reports_missing_without_writing(tmp_path: Pa
     assert not target.exists()
 
 
-def test_m32_m33_criteria_remain_verified() -> None:
+def test_criteria_list_contract_holds() -> None:
+    """The durable guard: every shipped criterion is verified, whoever proposed it.
+
+    The original count named AC-P0/AC-M33 records that a published-history rewrite
+    replaced; the invariant that survives is that no criterion is left unverified.
+    """
     if not (REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md").is_file():
         pytest.skip("no local team tree in CI")
     env = os.environ.copy()
@@ -244,7 +250,4 @@ def test_m32_m33_criteria_remain_verified() -> None:
         check=False,
         timeout=120,
     )
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    count = sum(1 for line in proc.stdout.splitlines() if "AC-P0-" in line or "AC-M33-" in line)
-    assert count == 13
+    assert_criteria_list_contract(REPO_ROOT, proc)

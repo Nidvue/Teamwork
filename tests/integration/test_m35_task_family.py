@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 
 from teamwork import engine
 from teamwork.commands.task import cmd_task_add as extracted_add
@@ -158,16 +159,10 @@ def test_task_next_peek_and_check_keep_their_cli_shape(tmp_path: Path) -> None:
     assert re.match(r"^# task graph: 0 problems in \d+ role queue\(s\)$", check.stdout.strip())
 
 
-def test_earlier_criteria_remain_verified() -> None:
+def test_criteria_list_contract_holds() -> None:
+    """No criterion shipped by this checkout may be left unverified."""
     criteria = REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(REPO_ROOT, "criteria", "list")
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    count = sum(
-        1
-        for line in proc.stdout.splitlines()
-        if "AC-P0-" in line or "AC-M33-" in line or "AC-M34-" in line
-    )
-    assert count == 17
+    assert_criteria_list_contract(REPO_ROOT, proc)

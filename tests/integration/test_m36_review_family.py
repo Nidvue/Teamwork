@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 
 from teamwork import engine
 from teamwork.commands.review import _review_queue as extracted_queue
@@ -122,16 +123,10 @@ def test_review_queue_and_packet_cli_are_unchanged(review_project: Path) -> None
     assert handle in packet.stderr
 
 
-def test_earlier_criteria_remain_verified() -> None:
+def test_criteria_list_contract_holds() -> None:
+    """No criterion shipped by this checkout may be left unverified."""
     criteria = REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(REPO_ROOT, "criteria", "list")
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    count = sum(
-        1
-        for line in proc.stdout.splitlines()
-        if "AC-P0-" in line or "AC-M33-" in line or "AC-M34-" in line or "AC-M35-" in line
-    )
-    assert count == 21
+    assert_criteria_list_contract(REPO_ROOT, proc)

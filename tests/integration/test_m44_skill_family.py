@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import argparse
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 from tests.gitenv import child_env
 
 from teamwork import engine
@@ -39,18 +39,6 @@ LIST_FLAGS = {"--project", "--team"}
 SKILL_SUBCOMMANDS = {"candidates", "create", "list", "rm", "share"}
 NO_SKILLS = "- none yet. Create one when a flow is repetitive"
 NO_CANDIDATES = "- none yet: repetition shows up after a few tasks"
-CRITERION_RE = re.compile(r"AC-[A-Za-z0-9]+-\d+")
-EARLIER_PREFIXES = (
-    "AC-P0-",
-    "AC-M33-",
-    "AC-M34-",
-    "AC-M35-",
-    "AC-M36-",
-    "AC-M37-",
-    "AC-M38-",
-    "AC-M39-",
-    "AC-M40-",
-)
 
 
 def skill_subparser() -> argparse.ArgumentParser:
@@ -79,15 +67,6 @@ def positions_of(parser: argparse.ArgumentParser) -> tuple[str, ...]:
         for action in parser._actions
         if not action.option_strings and action.dest != "help"
     )
-
-
-def earlier_ids(text: str) -> set[str]:
-    found = set()
-    for line in text.splitlines():
-        match = CRITERION_RE.search(line)
-        if match and match.group(0).startswith(EARLIER_PREFIXES):
-            found.add(match.group(0))
-    return found
 
 
 def run_cli(project: Path, *argv: str) -> subprocess.CompletedProcess[str]:
@@ -177,20 +156,10 @@ def test_skill_family_cli_is_unchanged(tmp_path: Path) -> None:
     assert "Traceback" not in help_run.stderr
 
 
-def test_earlier_criteria_remain_verified(repo_root: Path) -> None:
+def test_criteria_list_contract_holds(repo_root: Path) -> None:
+    """No criterion shipped by this checkout may be left unverified."""
     criteria = repo_root / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(repo_root, "criteria", "list")
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    expected = earlier_ids(criteria.read_text(encoding="utf-8"))
-    assert expected, "no earlier criteria found in the current criteria list"
-    listed = earlier_ids(proc.stdout)
-    assert expected <= listed, expected - listed
-    count = sum(
-        1
-        for line in proc.stdout.splitlines()
-        if (match := CRITERION_RE.search(line)) and match.group(0) in expected
-    )
-    assert count == len(expected)
+    assert_criteria_list_contract(repo_root, proc)

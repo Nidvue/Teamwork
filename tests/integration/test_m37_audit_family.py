@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 
 from teamwork import engine
 from teamwork.commands.audit import cmd_audit as extracted_audit
@@ -105,20 +106,10 @@ def test_audit_command_family_cli_is_unchanged(tmp_path: Path) -> None:
     assert structural_markers(nogates.stdout) == structural_markers(plain.stdout)
 
 
-def test_earlier_criteria_remain_verified() -> None:
+def test_criteria_list_contract_holds() -> None:
+    """No criterion shipped by this checkout may be left unverified."""
     criteria = REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(REPO_ROOT, "criteria", "list")
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    count = sum(
-        1
-        for line in proc.stdout.splitlines()
-        if "AC-P0-" in line
-        or "AC-M33-" in line
-        or "AC-M34-" in line
-        or "AC-M35-" in line
-        or "AC-M36-" in line
-    )
-    assert count == 25
+    assert_criteria_list_contract(REPO_ROOT, proc)

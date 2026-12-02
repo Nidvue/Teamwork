@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 
 from teamwork import engine
 from teamwork.commands import memory as extracted
@@ -190,21 +191,10 @@ def test_memory_family_cli_is_unchanged(tmp_path: Path) -> None:
     assert "Traceback" not in forgot.stderr
 
 
-def test_earlier_criteria_remain_verified(repo_root: Path) -> None:
+def test_criteria_list_contract_holds(repo_root: Path) -> None:
+    """No criterion shipped by this checkout may be left unverified."""
     criteria = repo_root / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(repo_root, "criteria", "list")
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    count = sum(
-        1
-        for line in proc.stdout.splitlines()
-        if "AC-P0-" in line
-        or "AC-M33-" in line
-        or "AC-M34-" in line
-        or "AC-M35-" in line
-        or "AC-M36-" in line
-        or "AC-M37-" in line
-    )
-    assert count == 29
+    assert_criteria_list_contract(repo_root, proc)

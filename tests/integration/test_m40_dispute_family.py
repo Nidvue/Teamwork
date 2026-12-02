@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from tests.criteria_guard import assert_criteria_list_contract
 from tests.gitenv import child_env
 
 from teamwork import engine
@@ -196,23 +197,10 @@ def test_fourth_round_is_refused_by_three_round_cap(monkeypatch: pytest.MonkeyPa
     assert not any(r["n"] == 4 for r in written["rounds"])
 
 
-def test_earlier_criteria_remain_verified(repo_root: Path) -> None:
+def test_criteria_list_contract_holds(repo_root: Path) -> None:
+    """No criterion shipped by this checkout may be left unverified."""
     criteria = repo_root / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(repo_root, "criteria", "list")
-    assert proc.stdout.startswith("# Criteria"), (proc.stdout, proc.stderr)
-    assert proc.stderr == ""
-    count = sum(
-        1
-        for line in proc.stdout.splitlines()
-        if "AC-P0-" in line
-        or "AC-M33-" in line
-        or "AC-M34-" in line
-        or "AC-M35-" in line
-        or "AC-M36-" in line
-        or "AC-M37-" in line
-        or "AC-M38-" in line
-        or "AC-M39-" in line
-    )
-    assert count == 37
+    assert_criteria_list_contract(repo_root, proc)
