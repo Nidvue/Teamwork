@@ -99,24 +99,41 @@ def _check_ledger(team_root: Path | None) -> CheckResult:
     ledger = team_root / "Ledger.jsonl"
     if not ledger.is_file():
         return CheckResult("ledger", STATUS_DEGRADED, "Ledger.jsonl missing")
-    count = 0
-    records: list[dict] = []
-    for line in ledger.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            records.append(json.loads(line))
-        except ValueError as exc:
-            return CheckResult("ledger", STATUS_FAIL, f"corrupt json at line {count + 1}: {exc}")
-        count += 1
-    chained = any("hash" in rec or "sig" in rec or "prev" in rec for rec in records)
-    if chained:
-        from . import engine
+    from . import engine
 
-        problems = engine.ledger_verify(team_root, reconcile=False, report_cache_lag=False)
-        if problems:
-            return CheckResult("ledger", STATUS_FAIL, f"{len(problems)} chain problem(s)")
-        return CheckResult("ledger", STATUS_OK, f"{count} valid record(s), chain intact")
+    with engine._try_ledger_lock(team_root) as acquired:
+        if not acquired:
+            return CheckResult(
+                "ledger",
+                STATUS_DEGRADED,
+                "not judged while a writer is appending",
+            )
+        if not ledger.is_file():
+            return CheckResult("ledger", STATUS_DEGRADED, "Ledger.jsonl missing")
+        count = 0
+        records: list[dict] = []
+        for line in ledger.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                records.append(json.loads(line))
+            except ValueError as exc:
+                return CheckResult(
+                    "ledger", STATUS_FAIL, f"corrupt json at line {count + 1}: {exc}"
+                )
+            count += 1
+        chained = any("hash" in rec or "sig" in rec or "prev" in rec for rec in records)
+        if chained:
+            problems = engine.ledger_verify(
+                team_root,
+                reconcile=False,
+                _locked=True,
+                records=records,
+                report_cache_lag=False,
+            )
+            if problems:
+                return CheckResult("ledger", STATUS_FAIL, f"{len(problems)} chain problem(s)")
+            return CheckResult("ledger", STATUS_OK, f"{count} valid record(s), chain intact")
     return CheckResult("ledger", STATUS_OK, f"{count} valid record(s), unsigned")
 
 

@@ -1240,6 +1240,7 @@ def cmd_ledger(args) -> int:
         ledger_verify,
         pascal,
         project_root,
+        team_root_or_die,
     )
 
     root = project_root(args)
@@ -1249,7 +1250,9 @@ def cmd_ledger(args) -> int:
         return cmd_ledger_repair(args)
 
     if args.ledger_cmd == "verify":
-        problems = ledger_verify(root, reconcile=getattr(args, "reconcile", False))
+        problems = ledger_verify(
+            team_root_or_die(root), reconcile=getattr(args, "reconcile", False)
+        )
         records = ledger_read(root)
         valid = _ledger_valid(records)
         print(f"# Ledger verify ({ledger_path(root)})")

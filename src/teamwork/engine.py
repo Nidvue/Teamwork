@@ -50,7 +50,7 @@ import tempfile
 import textwrap
 import time
 import tomllib
-from collections.abc import Callable
+from collections.abc import Iterator
 from fnmatch import fnmatch  # noqa: F401
 from pathlib import Path  # noqa: F401
 
@@ -236,7 +236,9 @@ from .imaging import (
 from .io import (
     LOCK_STALE_SECONDS,
     LOCK_TIMEOUT,
+    RELEASE_ATTEMPTS,
     _lock_owner_stale,
+    _steal_stale,
     atomic_write,
     die,
     lock,
@@ -277,6 +279,7 @@ from .layout import (
     task_file,
     team_root_from,
     team_root_from_cwd,
+    team_root_or_die,
     testplan_path,
     tests_path,
     work_docs_dir,
@@ -560,6 +563,7 @@ __all__ = [
     "work_docs_dir",
     "team_root_from_cwd",
     "project_root",
+    "team_root_or_die",
     "agents_dir",
     "agent_dir",
     "roles_dir",
@@ -2476,28 +2480,18 @@ def ledger_read(root: Path) -> list:
 
 
 def _whole_head_cache(head: Path, attempts: int = 5) -> tuple[dict, tuple[int, str]]:
-    """The cache and its ``(n, hash)``, re-read while the value is a torn prefix.
-
-    ``ledger_append`` replaces the cache with ``atomic_write`` - a temp file and a
-    rename - so the cache a reader opens is always a whole one. This checkout's
-    workspace is on a mount where the ``os.replace`` is not atomic with respect to
-    an open read: measured under 40 copies of the two-lane test at ``T-0101``, one
-    verify read ``{"n": 1, "hash": "…"}\\x00\\x00\\x00…`` and reported "head cache
-    is unreadable" on an intact trail. A value followed by NUL padding is that
-    tear, never content anyone wrote: it is re-read until a whole value lands,
-    and only a cache that never parses is reported as unreadable.
-    """
-    import json
-
+    """The cache and its ``(n, hash)``, re-read while the value is a torn prefix."""
     for _attempt in range(attempts):
         try:
             text = head.read_text(encoding="utf-8")
         except OSError:
             text = None
-        try:
-            data = json.loads(text) if text is not None else None
-        except ValueError:
-            pass
+        data = None
+        if text is not None:
+            try:
+                data = json.loads(text)
+            except ValueError:
+                data = None
         if isinstance(data, dict):
             try:
                 return data, (int(data.get("n", 0)), str(data.get("hash") or ""))
@@ -2507,28 +2501,72 @@ def _whole_head_cache(head: Path, attempts: int = 5) -> tuple[dict, tuple[int, s
     raise ValueError(f"{head} is not readable JSON")
 
 
-def _whole_head_and_ledger(
-    head: Path, records: list, read: Callable[[Path], list]
-) -> tuple[dict, list]:
-    """The whole cache and a ledger read after it, after one bounded re-read.
+LEDGER_SAMPLE_TIMEOUT = 0.2
 
-    ``ledger_append`` writes the record and then the cache in one critical
-    section, so a verifier that is not holding the lock can open the file before
-    the write and the cache after it. Both halves of that window are one case -
-    the file holds fewer valid records than the cache names, including *no* file
-    at all between the append's ``open`` and its first ``write`` - and both
-    settle on a second read. A deletion is permanent, so a second read that still
-    disagrees keeps the first ledger as the evidence and the caller reports the
-    problem. The read is always *after* the cache here: the reverse interleaving
-    is the one a ``--reconcile`` writer heals, not this function's to hide.
-    """
-    data, (cached_n, _cached_hash) = _whole_head_cache(head)
-    if cached_n <= len(_ledger_valid(records)):
-        return data, records
-    again = read(head.parent.parent)
-    if len(_ledger_valid(again)) > len(_ledger_valid(records)):
-        return data, again
-    return data, records
+
+def _ledger_lock_path(root: Path) -> Path:
+    return root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"
+
+
+@contextlib.contextmanager
+def _try_ledger_lock(root: Path, timeout: float = LEDGER_SAMPLE_TIMEOUT) -> Iterator[bool]:
+    """Acquire ``ledger.lock`` within ``timeout``, or yield ``False`` without exiting."""
+    path = _ledger_lock_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    token = f"{os.getpid()}.{time.time():.6f}"
+    deadline = time.monotonic() + max(timeout, 0.0)
+    acquired = False
+    while True:
+        try:
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if _steal_stale(path):
+                continue
+        except PermissionError:
+            pass
+        else:
+            os.write(fd, token.encode())
+            os.close(fd)
+            acquired = True
+            break
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(0.005)
+    try:
+        yield acquired
+    finally:
+        if acquired:
+            for _ in range(RELEASE_ATTEMPTS):
+                try:
+                    if path.read_text(encoding="utf-8").strip() != token:
+                        break
+                    path.unlink()
+                    break
+                except PermissionError:
+                    time.sleep(0.01)
+                except OSError:
+                    break
+
+
+def ledger_verify_sampled(
+    root: Path,
+    report_cache_lag: bool = True,
+    reconcile: bool = False,
+    timeout: float = LEDGER_SAMPLE_TIMEOUT,
+) -> tuple[list[str], bool]:
+    """Verify under ``ledger.lock`` once when available; return ``([], False)`` when busy."""
+    with _try_ledger_lock(root, timeout=timeout) as acquired:
+        if not acquired:
+            return [], False
+        return (
+            ledger_verify(
+                root,
+                reconcile=reconcile,
+                _locked=True,
+                report_cache_lag=report_cache_lag,
+            ),
+            True,
+        )
 
 
 def _ledger_valid(records: list) -> list:
@@ -2541,27 +2579,33 @@ def _ledger_valid(records: list) -> list:
     return [r for r in records if r.get("action") != "corrupt"]
 
 
-def ledger_cache_behind(root: Path, records: list | None = None) -> bool:
-    """True when the head cache lags the last *valid* record (a crash artefact).
-
-    The cache numbers the trail by parseable records (``_ledger_tail`` skips
-    unreadable lines), so it is compared with that same count: comparing it with
-    ``len(ledger_read)`` includes the corrupt placeholders and makes "the cache is
-    behind" permanent after one corrupt middle line (T-0020/A8).
-
-    ``records`` lets a caller that already read the ledger avoid a second parse.
-    """
-    import json
-
+def _cache_behind_locked(root: Path, records: list | None = None) -> bool:
     head = ledger_head_path(root)
     if not head.exists():
         return False
     try:
-        cached = int(json.loads(head.read_text(encoding="utf-8")).get("n", 0))
+        _data, (cached, _hash) = _whole_head_cache(head)
     except (ValueError, OSError, TypeError):
         return False
-    valid = _ledger_valid(records if records is not None else ledger_read(root))
+    valid = _ledger_valid(ledger_read(root) if records is None else records)
     return cached < len(valid)
+
+
+def ledger_cache_behind(root: Path, records: list | None = None, *, _locked: bool = False) -> bool:
+    """True when the head cache lags the last *valid* record (a crash artefact).
+
+    An unlocked call samples both the cache and the ledger under ``ledger.lock``
+    and returns ``False`` while a live writer holds the lock, so an in-flight
+    append is never mistaken for a crash artefact.
+    """
+    if not ledger_head_path(root).exists():
+        return False
+    if _locked:
+        return _cache_behind_locked(root, records)
+    with _try_ledger_lock(root) as acquired:
+        if not acquired:
+            return False
+        return _cache_behind_locked(root)
 
 
 def ledger_verify(
@@ -2577,37 +2621,16 @@ def ledger_verify(
     tampering: it is reconciled (optionally rewritten). A cache that is *ahead*
     of the file means records were removed: that is reported.
 
-    The file and the cache are read inside the ledger lock, the same critical
-    section ``ledger_append`` writes them in: reading them outside it let a
-    concurrent append land between the two reads and produced a false
-    "records were removed (truncated)" alarm on an intact trail (T-0122). A
-    caller that already holds the lock passes ``_locked=True`` and keeps its own
-    ``records``; otherwise the ledger is re-read here, because a list read before
-    the lock was taken is exactly the stale half of that pair.
-
-    A read-only status command passes ``report_cache_lag=False`` so a benign lag
-    is reported as a note plus a repair command instead of a blocker, and nothing
-    is rewritten (T-0020/A14).
-
-    A cache *ahead* of the file is reported only after one bounded re-read: a
-    writer appends the record and then replaces the head cache, and a reader that
-    catches the file between two appends must not read the pair as tampering. A
-    genuine truncation is permanent, so the second read still reports it. The
-    same re-read covers the other half of that window, which T-0101 closed: the
-    writer creates the file with its first record and replaces the cache after
-    it, so a reader could take an *empty* trail beside a cache naming one to 21
-    records. Both halves are one case here - the file holds fewer valid records
-    than the cache names - and it is reported only when the second read agrees.
-
-    The measured trail: CI run 43344749792 (ubuntu 3.12) measured "head cache
-    knows 2 records but the ledger has 1", and the full parallel suite at
-    ``bd9d8da0`` measured "the ledger is empty but the head cache knows 1
-    record(s): the trail was deleted" at tests/unit/test_ledger.py:451; both
-    were intact trails, and both are fixed by the bounded re-read recorded as
-    T-0101 rather than left as unreproducible.
+    Every unlocked call acquires ``ledger.lock`` before reading either file,
+    even when neither ``Ledger.jsonl`` nor ``LedgerHead.json`` exists yet, and
+    discards any caller-supplied ``records`` read outside the lock. Callers
+    already holding ``ledger.lock`` pass ``_locked=True`` so the lock is never
+    re-entered; non-queuing probes call ``ledger_verify_sampled`` or
+    ``_try_ledger_lock`` instead.
     """
-    if not _locked and (ledger_path(root).exists() or ledger_head_path(root).exists()):
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
+    if not _locked:
+        team_root_or_die(root)
+        with lock(_ledger_lock_path(root)):
             return ledger_verify(
                 root,
                 reconcile=reconcile,
@@ -2634,22 +2657,22 @@ def ledger_verify(
     head = ledger_head_path(root)
     if head.exists():
         try:
-            import json
-
-            data, records = _whole_head_and_ledger(head, records, ledger_read)
-            valid = _ledger_valid(records)
-            cached_n, cached_hash = int(data.get("n", 0)), str(data.get("hash") or "")
+            data, (cached_n, _cached_hash) = _whole_head_cache(head)
             if cached_n and not valid:
                 problems.append(
                     f"the ledger is empty but the head cache knows "
                     f"{cached_n} record(s): the trail was deleted"
                 )
             if valid and cached_n > len(valid):
+                again = _ledger_valid(ledger_read(root))
+                if again:
+                    valid = again
+            if valid and cached_n > len(valid):
                 problems.append(
                     f"head cache knows {cached_n} records but the ledger has "
                     f"{len(valid)}: records were removed (truncated)"
                 )
-            elif valid and (cached_hash != valid[-1].get("hash") or cached_n != len(valid)):
+            elif valid and (data.get("hash") != valid[-1].get("hash") or cached_n != len(valid)):
                 if reconcile:
                     atomic_write(
                         head, json.dumps({"n": len(valid), "hash": valid[-1]["hash"]}) + "\n"
@@ -2664,8 +2687,6 @@ def ledger_verify(
     manifest = work_docs_dir(root) / F_MANIFEST
     if manifest.exists():
         try:
-            import json
-
             m = json.loads(manifest.read_text(encoding="utf-8"))
             recorded = int(m.get("ledger", {}).get("records", 0))
             manifest_team = str(m.get("team_id") or "")
@@ -10506,21 +10527,32 @@ def gate_report(root: Path, stale_days: int = 2, full: bool = False) -> dict:
     sections.append(s)
 
     s = _section("ledger", "audit trail")
-    records = ledger_read(root)
-    if ledger_cache_behind(root, records):
-        s["lines"].append(
-            "NOTE the head cache lags the ledger (a crash artefact, not tampering); "
-            "repair it with `teamwork.py ledger verify --reconcile` - mention it in "
-            "the risk register if it recurs"
-        )
-    problems = ledger_verify(root, records=records, report_cache_lag=False)
-    records_n = len(_ledger_valid(records))
-    if problems or not records_n:
-        for pb in problems or ["ledger is empty"]:
-            s["lines"].append(f"PROBLEM {pb}")
-        s["blockers"].append("the audit trail is missing or altered")
+    with _try_ledger_lock(root) as acquired:
+        if acquired:
+            records = ledger_read(root)
+            behind = _cache_behind_locked(root, records)
+            problems = ledger_verify(root, _locked=True, records=records, report_cache_lag=False)
+        else:
+            records = []
+            behind = False
+            problems = []
+    if not acquired:
+        s["lines"].append("NOTE not judged while a writer is appending")
+        s["blockers"].append("audit trail not judged while a writer is appending")
     else:
-        s["lines"].append(f"{records_n} records, chain intact")
+        if behind:
+            s["lines"].append(
+                "NOTE the head cache lags the ledger (a crash artefact, not tampering); "
+                "repair it with `teamwork.py ledger verify --reconcile` - mention it in "
+                "the risk register if it recurs"
+            )
+        records_n = len(_ledger_valid(records))
+        if problems or not records_n:
+            for pb in problems or ["ledger is empty"]:
+                s["lines"].append(f"PROBLEM {pb}")
+            s["blockers"].append("the audit trail is missing or altered")
+        else:
+            s["lines"].append(f"{records_n} records, chain intact")
     sections.append(s)
 
     return {
