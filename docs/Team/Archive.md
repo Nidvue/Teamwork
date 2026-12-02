@@ -3020,3 +3020,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @34dcb6e6 -> All checks passed; pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py tests/integration/test_ci_release_flow.py::test_the_ci_test_invocation_is_a_real_pytest_invocation tests/unit/test_privacy_scan.py::test_scan_fingerprint_tracks_content_size_and_mtime tests/unit/test_p19_deploy.py @34dcb6e6 -> 15 passed; full suite in a no-.pi worktree -> 3979 passed, 21 skipped; fixtures use tmp_path, Windows skip is platform-scoped
 - findings history: 
 - branch / merge: tester/t-0002-make-ci-only-tests-platform-and-checkout / ac9bd3e1
+
+## T-0001 · resolve container HIGH CVE gate with a recorded policy  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: ci.yml trivy flag, Dockerfile package pin and build-tool removal, one pinned unit test, decision D-20261202-CEO-2 carried on the branch (main checkout restored clean). Overridden path is a workflow that fires on merge; CEO authorization is recorded on the task with the decision evidence. Boundary: --severity and --exit-code stay, only unfixable advisories are filtered; fixable ones are repaired, not ignored; base digest untouched. Empty/duplicate/second call: pip uninstall is idempotent on absent packages; the YAML flag is static. Concurrency: one branch, one commit, no peer writes; the stale remote ref that blocked the gate was pruned before preflight. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @24a08553 -> exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py -> 13 passed; yaml.safe_load(ci.yml) -> ok | preflight: PF-0636db6bc8a9 @24a0855307ff (9 checks, 0 failed)
+- author evidence: commit 24a08553
+- reviewer evidence: ruff check @24a08553 -> All checks passed; pytest -q tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py @24a08553 -> 13 passed; make ci-fast @24a08553 -> exit 0; ci.yml:690 keeps --exit-code 1 --severity HIGH,CRITICAL and adds only --ignore-unfixed; Dockerfile:14 pins libzstd1 fix, Dockerfile:19 removes build-only Python tooling; D-20261202-CEO-2 present once with evidence, options and falsifier; CEO authorization recorded on the closed workflow path
+- findings history: 
+- branch / merge: releaseengineer/t-0001-resolve-container-high-cve-gate-with-a-r / pending
