@@ -15,6 +15,8 @@ import pytest
 
 from teamwork import engine
 
+TREE_SRC = Path(__file__).resolve().parents[2] / "src"
+
 ZERO = "0" * 64
 FROZEN_DIGEST = "fc6cee09194dd2578bd7664604fcb72a539066fd34544cea0009c43eb6cdc289"
 
@@ -327,7 +329,7 @@ def test_concurrent_appends_from_separate_processes_leave_a_verifiable_chain(
     root.mkdir()
     start = tmp_path / "start"
     script = APPEND_WORKER.format(
-        src=str(Path(engine.__file__).resolve().parents[1]),
+        src=str(TREE_SRC),
         root=str(root),
         start=str(start),
     )
@@ -382,9 +384,7 @@ def test_ledger_verify_reads_the_file_and_the_head_inside_one_lock(
     """
     root = _seed(tmp_path / "team")
     lock_path = root / engine.DIR_RUNTIME / engine.DIR_LOCKS / "ledger.lock"
-    probe = LOCK_PROBE.format(
-        src=str(Path(engine.__file__).resolve().parents[1]), lock=str(lock_path)
-    )
+    probe = LOCK_PROBE.format(src=str(TREE_SRC), lock=str(lock_path))
     real_read = engine.ledger_read
     seen: list[str] = []
 
@@ -427,7 +427,7 @@ def test_verify_stays_clean_while_two_lanes_append(tmp_path: Path) -> None:
     root.mkdir()
     start = tmp_path / "start"
     script = LOOP_WORKER.format(
-        src=str(Path(engine.__file__).resolve().parents[1]),
+        src=str(TREE_SRC),
         root=str(root),
         start=str(start),
         count=20,
@@ -679,12 +679,45 @@ def _team_root(tmp_path: Path) -> Path:
     return root
 
 
+IMPORT_PROBE = """
+import json, sys
+sys.path.insert(0, {src!r})
+from teamwork import engine
+print(json.dumps({{"engine": engine.__file__}}))
+"""
+
+
+def _child_engine(src: Path) -> dict:
+    probe = IMPORT_PROBE.format(src=str(src))
+    argv = [sys.executable, "-c", probe]
+    run = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout.strip())
+
+
+def _under(path: str, parent: Path) -> bool:
+    return Path(path).resolve().is_relative_to(parent.resolve())
+
+
+def test_the_tree_under_test_is_the_checkout_that_holds_this_file() -> None:
+    """The children must import this checkout, not a tree a venv ``.pth`` pins."""
+    assert TREE_SRC == Path(__file__).resolve().parents[2] / "src"
+    assert TREE_SRC.is_dir()
+    assert _under(engine.__file__, TREE_SRC / "teamwork")
+
+
+def test_children_import_the_tree_under_test_rather_than_an_installed_copy() -> None:
+    """A child fed ``TREE_SRC`` imports this checkout, whatever ``sys.path`` holds."""
+    seen = _child_engine(TREE_SRC)["engine"]
+    assert _under(seen, TREE_SRC / "teamwork"), seen
+
+
 def test_ledger_verify_locks_before_reading_an_uncreated_trail(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``ledger_verify`` acquires ``ledger.lock`` even before either file exists."""
     root = _team_root(tmp_path)
-    src = str(Path(engine.__file__).resolve().parents[1])
+    src = str(TREE_SRC)
     real_read = engine.ledger_read
     writers: list[subprocess.Popen[str]] = []
 
@@ -721,7 +754,7 @@ def test_ledger_verify_closes_the_cache_behind_window_on_an_uncreated_trail(
     root = _team_root(tmp_path)
     paused = tmp_path / "paused"
     resume = tmp_path / "resume"
-    src = str(Path(engine.__file__).resolve().parents[1])
+    src = str(TREE_SRC)
     real_read = engine.ledger_read
     writers: list[subprocess.Popen[str]] = []
 
@@ -770,7 +803,7 @@ def test_status_does_not_blame_a_live_writer_for_a_cache_behind_pair(
     paused = tmp_path / "paused"
     resume = tmp_path / "resume"
     script = PAUSED_SECOND_APPEND_WORKER.format(
-        src=str(Path(engine.__file__).resolve().parents[1]),
+        src=str(TREE_SRC),
         root=str(root),
         paused=str(paused),
         resume=str(resume),
@@ -810,7 +843,7 @@ def test_status_and_health_report_non_verdict_without_deadlock_while_writer_hold
     root = _seed(_team_root(tmp_path))
     paused = tmp_path / "paused"
     resume = tmp_path / "resume"
-    src = str(Path(engine.__file__).resolve().parents[1])
+    src = str(TREE_SRC)
     script = PAUSED_SECOND_APPEND_WORKER.format(
         src=src,
         root=str(root),
