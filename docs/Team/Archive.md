@@ -3033,3 +3033,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @24a08553 -> All checks passed; pytest -q tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py @24a08553 -> 13 passed; make ci-fast @24a08553 -> exit 0; ci.yml:690 keeps --exit-code 1 --severity HIGH,CRITICAL and adds only --ignore-unfixed; Dockerfile:14 pins libzstd1 fix, Dockerfile:19 removes build-only Python tooling; D-20261202-CEO-2 present once with evidence, options and falsifier; CEO authorization recorded on the closed workflow path
 - findings history: 
 - branch / merge: releaseengineer/t-0001-resolve-container-high-cve-gate-with-a-r / 9b998b26
+
+## T-0031 · normalize CLI help digest across Python versions  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: tests
+- self-check: [pass] Scope: one shared helper in test_cli_contract.py and two frozen digests. canonical_help drops argparse 3.13's trailing ' ...' and blank lines only; every other help character still changes the hash. Boundary: leaf digest and 188 leaves untouched; COLUMNS remains pinned. Empty/duplicate/second call: the helper is a pure function and idempotent. Concurrency: one branch, one commit; no peer file overlap. | test: COLUMNS=80 PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @52309194 -> 16 passed under Python 3.12 and under Python 3.13; ruff check -> All checks passed | preflight: PF-8bc69ffb7393 @523091948aa0 (8 checks, 0 failed)
+- author evidence: commit 52309194
+- reviewer evidence: ruff check @52309194 -> All checks passed; pytest -q tests/unit/test_cli_contract.py tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @52309194 -> 65 passed; the two digest tests pass under Python 3.12 and 3.13 with identical canonical values; leaf digest and 188 leaves unchanged
+- findings history: 
+- branch / merge: developer-2/t-0031-normalize-cli-help-digest-across-python / pending
