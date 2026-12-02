@@ -3071,4 +3071,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 5fe71868
 - reviewer evidence: ruff check @5fe71868 -> All checks passed; pytest -q tests/unit/test_p20_image.py @5fe71868 -> 5 passed; yaml.safe_load(ci.yml) -> ok; ci.yml container job sets TEAMWORK_WEBHOOK_KEY: ci-smoke-key, matching the compose declaration; make ci-fast -> exit 0; CEO authorization recorded
 - findings history: 
-- branch / merge: releaseengineer/t-0002-set-the-webhook-key-for-the-container-sm / pending
+- branch / merge: releaseengineer/t-0002-set-the-webhook-key-for-the-container-sm / e6d61bf2
