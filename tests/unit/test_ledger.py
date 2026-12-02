@@ -699,17 +699,26 @@ def _under(path: str, parent: Path) -> bool:
     return Path(path).resolve().is_relative_to(parent.resolve())
 
 
-def test_the_tree_under_test_is_the_checkout_that_holds_this_file() -> None:
-    """The children must import this checkout, not a tree a venv ``.pth`` pins."""
-    assert TREE_SRC == Path(__file__).resolve().parents[2] / "src"
-    assert TREE_SRC.is_dir()
-    assert _under(engine.__file__, TREE_SRC / "teamwork")
+def test_children_reach_this_checkout_through_the_path_this_file_hands_them() -> None:
+    """A child fed ``TREE_SRC`` loads this checkout's engine, not one a venv pins.
 
-
-def test_children_import_the_tree_under_test_rather_than_an_installed_copy() -> None:
-    """A child fed ``TREE_SRC`` imports this checkout, whatever ``sys.path`` holds."""
+    ``TREE_SRC`` is ``<this file's checkout>/src``; the child resolves the package
+    from it, so the assertion ties the child's engine to the test file's own tree
+    and to nothing the interpreter had already imported.
+    """
     seen = _child_engine(TREE_SRC)["engine"]
     assert _under(seen, TREE_SRC / "teamwork"), seen
+
+
+def test_the_tree_under_test_is_the_one_that_holds_this_file() -> None:
+    """``TREE_SRC`` is derived from the file, not from an imported package.
+
+    The defect this guards against was deriving the child's source directory from
+    ``engine.__file__``, which an editable install pins to the primary checkout, so
+    a lane's children imported code that was not under test.
+    """
+    assert TREE_SRC == Path(__file__).resolve().parents[2] / "src"
+    assert TREE_SRC.is_dir()
 
 
 def test_ledger_verify_locks_before_reading_an_uncreated_trail(
