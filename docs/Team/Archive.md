@@ -2994,3 +2994,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @813761ae -> All checks passed; pytest -q tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @813761ae with COLUMNS=200 -> 30 passed; frozen digests equal the reproducible COLUMNS=80 hashes, leaf digest and 188 leaves unchanged, COLUMNS pinned in both paths
 - findings history: 
 - branch / merge: developer-2/t-0029-re-freeze-the-two-stale-cli-help-digests / f0ac7408
+
+## T-0030 · cross-platform daemon pid and serve SIGTERM fixes  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: deploy
+- self-check: [pass] Scope: two production files and one unit test. daemon pid writes now include O_BINARY on Windows; cmd_serve installs the SIGTERM handler before create_server binds and records a deferred stop so a signal in the gap still shuts down. Boundary: the Windows uncatchable-TerminateProcess case belongs to the tester lane's platform skip, not here; the handler is restored in finally and no listener is left open. Empty/duplicate/second call: deferred stop is a boolean, repeated signals are harmless; cmd_serve with no server on early signal still returns cleanly. Concurrency: one branch, one commit, no board or ledger writes. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_p19_deploy.py tests/unit/test_daemon.py @77bfb696 -> 19 passed; mypy @77bfb696 -> no issues in 2 source files | preflight: PF-f858448aa185 @77bfb69637ac (8 checks, 0 failed)
+- author evidence: commit 77bfb696
+- reviewer evidence: ruff check @77bfb696 -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/unit/test_daemon.py @77bfb696 -> 19 passed; mypy src/teamwork @77bfb696 -> Success: no issues found in 81 source files; order test fails on pre-fix HEAD (bind before handler) and passes here, O_BINARY is a no-op on POSIX
+- findings history: 
+- branch / merge: developer-3/t-0030-cross-platform-daemon-pid-and-serve-sigt / pending
