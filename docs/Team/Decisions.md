@@ -4080,3 +4080,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: base bd9d8da0: 696 of 2005 lock-free reads report a false lag alarm; merged ca73e1a8 with PYTHONPATH=src: 7511 reads, 0 alarms, five detectors fire; tests/unit/test_ledger.py @c7701f6f -> 44 passed worktree and 44 passed root checkout
 - falsified by: A test in tests/unit/test_ledger.py that still passes when one child call site is reverted to engine.__file__ AND its adjacent assertion is deleted -> the guard is still hollow.
 - consequences: T-0027 owns the behavioural guard; docstring T-0103->T-0027 correction folds into it; reviewers must mutation-test guards, not just run them.
+
+## D-20261202-CEO-2 - Container HIGH-CVE gate: ignore unfixable, fix the fixable
+
+- date: 2026-12-02
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0001
+- context: -
+- options considered: 1) refresh base-image digest (cannot be verified locally: no docker on the authoring host; no guarantee Debian has patched all 69); 2) lower severity threshold to CRITICAL (silently weakens the gate); 3) explicit .trivyignore for 71 CVEs (unmaintainable and inside a container where the repo is not mounted); 4) chosen: --ignore-unfixed plus real fixes for the three fixable findings.
+- decision: Keep --exit-code 1 --severity HIGH,CRITICAL; add --ignore-unfixed so CVEs with no upstream fix do not block a build. Pin the one fixable OS package (libzstd1=1.5.7+dfsg-1+deb13u1) and remove build-only Python tooling (setuptools, wheel, jaraco.context) from the runtime image instead of ignoring their CVEs.
+- why: CI run 46797448175 reported 69 HIGH OS findings and 2 HIGH python-pkg findings against the base image pinned 2026-11-30. Trivy status is fix_deferred/affected for 68 OS findings (no upstream patch), one OS finding (libzstd1 CVE-2026-124851) has a fixed version, and jaraco.context/wheel have fixed versions. Failing a protected build on unfixable advisories creates pressure to delete the gate entirely; filtering only unfixable findings keeps the gate sharp for anything a rebuild can resolve.
+- evidence: gh run view 46797448175 --log-failed -> container: Total 69 (HIGH: 69) OS + Total 2 (HIGH: 2) python-pkg; libzstd1 fixed 1.5.7+dfsg-1+deb13u1; jaraco.context 5.3.0 fixed in 6.1.0, wheel 0.45.1 fixed in 0.46.2. websearch trivy docs 2026-12-02: --ignore-unfixed hides only advisories with no vendor fix.
+- falsified by: If a later CI run on this revision still reports a fixable HIGH/CRITICAL finding, or if a fixable CVE was silently filtered by --ignore-unfixed, this decision is wrong and must be superseded.
+- consequences: Unfixed OS CVEs remain in the image but are no longer a build gate; they must be revisited when the base image is refreshed. The runtime image loses build-only Python tooling (the package has zero runtime dependencies)

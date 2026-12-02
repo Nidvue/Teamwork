@@ -687,7 +687,7 @@ jobs:
           docker run --rm \
             --volume /var/run/docker.sock:/var/run/docker.sock \
             aquasec/trivy:0.58.1 image \
-            --exit-code 1 --severity HIGH,CRITICAL --no-progress \
+            --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
             teamwork-agents:ci
       - name: Bring compose up
         run: docker compose up --detach --build
