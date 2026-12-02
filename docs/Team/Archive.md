@@ -3150,3 +3150,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @48911ce7 -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @48911ce7 -> 9 passed; the skip is platform-scoped with evidence that the integration test proves the same SIGTERM contract on Darwin; Linux still runs the unit assertion
 - findings history: 
 - branch / merge: tester-2/t-0005-scope-the-unit-sigterm-test-to-linux / da37b526
+
+## T-0005 · seed the smoke volume as root  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: --user root on one CI-only seed docker run plus a pinned assertion. The container image still runs as USER tw at runtime; only the seeding command is elevated, on a CI named volume. CEO authorization is recorded. Boundary: no production image or shipped compose change, no secret in the tree. Empty/duplicate/second call: seeding an existing volume is idempotent and root is used only for that one short command. Concurrency: one branch, one commit. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @50476c10 -> exit 0; pytest -q tests/unit/test_p20_image.py -> 5 passed; yaml.safe_load(ci.yml) -> ok | preflight: PF-f1d3136ceb1b @50476c1004d0 (9 checks, 0 failed)
+- author evidence: commit 50476c10
+- reviewer evidence: ruff check @50476c10 -> All checks passed; make ci-fast @50476c10 -> exit 0; pytest -q tests/unit/test_p20_image.py @50476c10 -> 5 passed; the seed uses --user root only for the CI named volume while the image still runs as USER tw; CEO authorization recorded
+- findings history: 
+- branch / merge: releaseengineer/t-0005-seed-the-smoke-volume-as-root / pending
