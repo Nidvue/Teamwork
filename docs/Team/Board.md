@@ -133,7 +133,7 @@ under two roles is two tasks.
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
 | release-engineer | T-0004 | release-gates | done | P-0046 | 6b82eeca |
-| release-engineer | T-0005 | - | doing | - | - |
+| release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -157,7 +157,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0011 · push main and certify CI and Docs green on the exact SHA | P0 | doing | - |
-| release-engineer | T-0005 · seed the smoke volume as root | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
