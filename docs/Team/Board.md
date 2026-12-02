@@ -146,6 +146,7 @@ under two roles is two tasks.
 | ceo | T-0050 | records | done | P-0184 | cb0b76b2 |
 | ceo | T-0051 | records | done | P-0186 | ec0b3b7d |
 | ceo | T-0052 | records | done | P-0194 | 1be6d37c |
+| ceo | T-0053 | records | done | P-0195 | 42f19e20 |
 | designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
