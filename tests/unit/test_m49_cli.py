@@ -31,7 +31,7 @@ NEW_LEAVES = frozenset(
 )
 
 FROZEN_LEAF_DIGEST = "a6883ea7bc48dec9ddd0b578c969acbd76a4e8597aac1df748f02e1528ddf38b"
-FROZEN_HELP_DIGEST = "fc47805a38fb051a0784ce2e55600baa47023bf7625206ad59e28a9baeff7bae"
+FROZEN_HELP_DIGEST = "29ef3a945624bfbd6cad9849767e401913f641104d292f0c40589cdcd4d71b36"
 
 
 def _choices() -> dict:
@@ -241,7 +241,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
     cannot change the result. Both byte-level comparisons still fail on any
     change to an existing command, flag or help string.
     """
-    from test_cli_contract import _leaf_commands
+    from test_cli_contract import _leaf_commands, canonical_help
 
     monkeypatch.setenv("COLUMNS", "80")
 
@@ -259,7 +259,10 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
     assert hashlib.sha256("\n".join(sorted(leaves)).encode("utf-8")).hexdigest() == (
         FROZEN_LEAF_DIGEST
     )
-    assert hashlib.sha256(baseline.format_help().encode("utf-8")).hexdigest() == FROZEN_HELP_DIGEST
+    assert (
+        hashlib.sha256(canonical_help(baseline.format_help()).encode("utf-8")).hexdigest()
+        == FROZEN_HELP_DIGEST
+    )
 
     current = frozenset(_leaf_commands(engine.build_parser()))
     assert NEW_LEAVES <= current

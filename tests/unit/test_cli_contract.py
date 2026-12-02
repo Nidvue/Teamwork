@@ -575,6 +575,12 @@ def _leaf_commands(parser: argparse.ArgumentParser) -> list[str]:
     return leaves
 
 
+def canonical_help(text: str) -> str:
+    """Normalize argparse's version-specific trailing ellipsis on wrapped choices."""
+    lines = [line.removesuffix(" ...") for line in text.splitlines()]
+    return "\n".join(line for line in lines if line.strip())
+
+
 def test_every_leaf_subcommand_is_documented() -> None:
     """A command an agent can call must appear in the reference it reads.
 

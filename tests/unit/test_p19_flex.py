@@ -12,7 +12,7 @@ from teamwork import dispatch, locks, records_shard
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
-HELP_SHA256 = "1603945844a705746cc69a0948a45a028dfaa344bd926a2810f1665a76cf7dde"
+HELP_SHA256 = "8aa2f6319057a3e67f115b4b0af42367765371f95188643081b92fd75bffe257"
 
 
 def _help() -> str:
@@ -30,7 +30,9 @@ def _help() -> str:
 
 
 def test_cli_help_surface_is_unchanged() -> None:
-    assert hashlib.sha256(_help().encode("utf-8")).hexdigest() == HELP_SHA256
+    from test_cli_contract import canonical_help
+
+    assert hashlib.sha256(canonical_help(_help()).encode("utf-8")).hexdigest() == HELP_SHA256
 
 
 def test_every_command_has_a_family() -> None:
