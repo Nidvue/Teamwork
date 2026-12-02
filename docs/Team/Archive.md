@@ -3046,3 +3046,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @52309194 -> All checks passed; pytest -q tests/unit/test_cli_contract.py tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @52309194 -> 65 passed; the two digest tests pass under Python 3.12 and 3.13 with identical canonical values; leaf digest and 188 leaves unchanged
 - findings history: 
 - branch / merge: developer-2/t-0031-normalize-cli-help-digest-across-python / 88dd3ff1
+
+## T-0003 · always build a fresh project in the control-plane test  (tester)
+- date: 2026-12-02
+- priority: P0
+- owner: tester role (work by: Tester-2)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: tests
+- self-check: [pass] Scope: only the two project fixtures. They now always create a fresh tmp_path team tree with an empty Ledger.jsonl and never reuse ROOT or a parent tree. Boundary: no production code touched; the fixture is per-test via tmp_path so no shared writes or duplicate roots. Empty/duplicate/second call: creating the same tree twice under different tmp_path roots is harmless and independent. Concurrency: one branch, one commit, no other lane writes these files. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py @24d3a326 -> 5 passed in the local worktree and in a clean no-.pi worktree; ruff check -> All checks passed | preflight: PF-54705923ecb2 @24d3a326b09a (8 checks, 0 failed)
+- author evidence: commit 24d3a326
+- reviewer evidence: ruff check @24d3a326 -> All checks passed; pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py @24d3a326 -> 5 passed with and without a local .pi tree; fixture no longer depends on ambient team root
+- findings history: 
+- branch / merge: tester-2/t-0003-always-build-a-fresh-project-in-the-cont / pending
