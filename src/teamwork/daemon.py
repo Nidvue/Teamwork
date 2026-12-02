@@ -139,7 +139,8 @@ class Daemon:
 
     def _write_pid(self, pid: int) -> None:
         self.pid_path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(self.pid_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, PID_MODE)
+        binary = getattr(os, "O_BINARY", 0)
+        fd = os.open(self.pid_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | binary, PID_MODE)
         try:
             os.write(fd, f"{pid}\n".encode("ascii"))
         finally:

@@ -110,6 +110,41 @@ def test_drain_respects_the_bound_when_a_request_is_in_flight(tmp_path: Path) ->
     assert state.drain(0.05) is True
 
 
+def test_sigterm_handler_is_installed_before_the_listener_binds(monkeypatch) -> None:
+    import argparse
+    import signal as signal_module
+
+    from teamwork.commands import enterprise
+
+    order: list[str] = []
+
+    class FakeServer:
+        server_address = ("127.0.0.1", 8765)
+
+        def serve_forever(self, poll_interval=None) -> None:
+            order.append("serve")
+
+    def fake_create_server(state, host, port):
+        order.append("bind")
+        return FakeServer()
+
+    def fake_signal(sig, handler):
+        order.append("handler")
+        return signal_module.SIG_DFL
+
+    monkeypatch.setattr(controlplane, "create_server", fake_create_server)
+    monkeypatch.setattr(signal_module, "signal", fake_signal)
+    monkeypatch.setattr(controlplane, "begin_shutdown", lambda *a, **k: None)
+    monkeypatch.setattr(controlplane, "finish_shutdown", lambda *a, **k: None)
+    monkeypatch.setenv("TEAMWORK_WEBHOOK_KEY", "p19-order-key")
+    args = argparse.Namespace(
+        signing_key_env="TEAMWORK_WEBHOOK_KEY", host="127.0.0.1", port=8765, db=None
+    )
+
+    assert enterprise.cmd_serve(args) == 0
+    assert order == ["handler", "bind", "serve", "handler"]
+
+
 def test_serve_cli_exits_cleanly_on_sigterm() -> None:
     import os
     import signal
