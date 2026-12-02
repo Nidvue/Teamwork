@@ -2980,4 +2980,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2bca95df
 - reviewer evidence: ruff check @2bca95df -> All checks passed; ruff format --check -> 518 files already formatted; pytest -q tests/unit/test_identity_legacy.py tests/unit/test_commit_identity.py @2bca95df -> 62 passed; identity --audit --strict-authors --range 2003e604..HEAD @2bca95df -> problems: 0; four keys are full 40-hex published shas on protected main, author map still empty, gate unchanged for new commits
 - findings history: 
-- branch / merge: developer/t-0028-repair-published-history-commit-identity / pending
+- branch / merge: developer/t-0028-repair-published-history-commit-identity / 67100c03
