@@ -3123,4 +3123,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit a2438ece
 - reviewer evidence: ruff check @a2438ece -> All checks passed; pytest -q tests/integration/test_p19_controlplane.py @a2438ece -> 1 passed; HTTP/webhook/413/metrics assertions remain on Windows and the clean-SIGTERM assertion stays on POSIX, matching the unit test
 - findings history: 
-- branch / merge: tester-2/t-0004-scope-the-integration-sigterm-assertion / pending
+- branch / merge: tester-2/t-0004-scope-the-integration-sigterm-assertion / 59e9a806
