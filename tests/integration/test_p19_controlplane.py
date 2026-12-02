@@ -114,9 +114,13 @@ def test_live_control_plane_probe_metrics_webhook_and_sigterm(project: Path) -> 
         assert "teamwork_requests_total" in metrics
         assert "teamwork_in_flight" in metrics
 
-        process.send_signal(signal.SIGTERM)
-        out, err = process.communicate(timeout=8)
-        assert process.returncode == 0, (out, err)
+        if os.name == "nt":
+            process.kill()
+            process.communicate(timeout=5)
+        else:
+            process.send_signal(signal.SIGTERM)
+            out, err = process.communicate(timeout=8)
+            assert process.returncode == 0, (out, err)
     finally:
         if process.poll() is None:
             process.kill()
