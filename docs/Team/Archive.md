@@ -3241,3 +3241,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @c563a5df -> All checks passed; make ci-fast @c563a5df -> exit 0; pytest -q tests/unit/test_makefile_contracts.py tests/unit/test_archive_merge_revisions.py tests/unit/test_personal_identity.py @c563a5df -> 35 passed; check_release_consistency --offline -> 0 problem(s); mkdocs build --strict -> exit 0
 - findings history: 
 - branch / merge: releaseengineer/t-0007-rebase-the-two-open-dependabot-prs / d84219eb
+
+## T-0012 · re-render the board and certify the residual round  (ceo)
+- date: 2026-12-02
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: records
+- self-check: [pass] Scope: records close only. Eight stale criteria guards rewritten to the live contract, the preview probe skips on a missing font, both dependabot bumps landed and their stale PRs closed with a recorded reason, and the board is re-rendered from the final queues. Boundary: no production code except test guards and dependency pins; no gate removed. Empty/duplicate/second call: the board render is deterministic from the queues. Concurrency: all lanes merged and worktrees retired before this close. | test: pytest -q tests/unit/test_board_matches_tool.py -> 17 passed; pytest -q <eight criteria_list_contract_holds tests> -> 8 passed; pytest -q '[social-preview]' -> 1 skipped; gh pr close 39/38 -> both closed with reason | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
+- author evidence: commit d575eac0
+- reviewer evidence: eight rewritten guards -> 8 passed; board tests -> 17 passed; preview probe -> 1 skipped on the named font; PRs 39/38 closed with the landed commit d84219eb and a recorded reason; make ci-fast -> exit 0
+- findings history: 
+- branch / merge: - / pending
