@@ -4064,3 +4064,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: cd /tmp/opencode/basetree && .venv/bin/python -m pytest -q tests/unit/test_ledger.py (reworked) -> 38 passed in 1.35s; base locks on (ledger_path(root).exists() or ledger_head_path(root).exists())
 - falsified by: a test that fails on bd9d8da0 naming the window; none found across paused-writer, first-append race (1515-2008 reads, 0 problems on base) and CEO repro probes
 - consequences: -
+
+## D-20261202-CEO - D-0004 ruling: ledger_verify fix stands; the call-site guard is a tracked limit, not a fake
+
+- date: 2026-12-02
+- kind: tribunal
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0101
+- context: -
+- options considered: -
+- decision: The production fix (ledger pair sampled under the ledger lock, lock-free callers take the lock once) is accepted and merged. The seven child call sites in tests/unit/test_ledger.py have no behavioural guard; five designs were each defeated by the same edit that reintroduces the bug, because guard and defect share one file. The limit is recorded in the tests' own docstrings and tracked as T-0027 (P1), with the rule that a guard is judged by whether the same edit can defeat it.
+- why: A guard live in the same file as its defect is only a first rung; claiming otherwise is the defect class this task exists to fix. The user chose to ship the verified fix with the limit recorded rather than block on an undeliverable guarantee.
+- evidence: base bd9d8da0: 696 of 2005 lock-free reads report a false lag alarm; merged ca73e1a8 with PYTHONPATH=src: 7511 reads, 0 alarms, five detectors fire; tests/unit/test_ledger.py @c7701f6f -> 44 passed worktree and 44 passed root checkout
+- falsified by: A test in tests/unit/test_ledger.py that still passes when one child call site is reverted to engine.__file__ AND its adjacent assertion is deleted -> the guard is still hollow.
+- consequences: T-0027 owns the behavioural guard; docstring T-0103->T-0027 correction folds into it; reviewers must mutation-test guards, not just run them.
