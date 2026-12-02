@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -710,14 +711,13 @@ CHILD_WORKERS = (
 )
 
 
-def test_every_child_worker_is_fed_the_tree_under_test() -> None:
-    """Each spawned worker resolves ``teamwork`` from ``TREE_SRC``, not from a pin.
+def test_every_child_worker_passes_the_tree_under_test_to_its_script() -> None:
+    """The call sites that render a worker name ``TREE_SRC`` and nothing else.
 
-    The defect this guards is one call site drifting back to ``engine.__file__``: an
-    editable install pins that to the primary checkout, so a lane's child would
-    import code that is not under test and the suite would certify it. The source of
-    truth is the call sites, not the definition of ``TREE_SRC``, so the guard reads
-    the format calls in this file and every worker template's own path insert.
+    This is a text check on this file and a first rung only: an edit that reverts a
+    call site can delete the assertion in the same change. It catches the ordinary
+    regression; it is not proof that a spawned worker loads the branch's code, and
+    T-0103 carries that work. A green suite means the call sites say what they said.
     """
     text = Path(__file__).read_text(encoding="utf-8")
     calls = re.findall(r"\.format\(\s*src=([^,\n)]+(?:\))?)", text)
@@ -733,12 +733,22 @@ def test_every_child_worker_is_fed_the_tree_under_test() -> None:
         assert "sys.path.insert(0, {src!r})" in template, name
 
 
-def test_a_child_fed_the_tree_under_test_reports_an_engine_beneath_it() -> None:
-    """``TREE_SRC`` really is this file's checkout, and a child loads it from there."""
+def test_a_child_fed_the_tree_under_test_reports_an_engine_beneath_it(tmp_path: Path) -> None:
+    """A child loads the package from the directory it is handed, and only from it.
+
+    ``TREE_SRC`` sits under the primary checkout, so an editable install that pins
+    that checkout satisfies any assertion about it. The copy below sits outside every
+    ``sys.path`` entry, so the child reaches it only through the ``src`` argument.
+    This proves the helper's plumbing, not the seven call sites; those are covered by
+    the text rung above until T-0103 lands a behavioural guard for them.
+    """
     assert TREE_SRC == Path(__file__).resolve().parents[2] / "src"
     assert TREE_SRC.is_dir()
-    seen = _child_engine(TREE_SRC)["engine"]
-    assert _under(seen, TREE_SRC / "teamwork"), seen
+    relocated = tmp_path / "src"
+    shutil.copytree(TREE_SRC / "teamwork", relocated / "teamwork")
+    seen = _child_engine(relocated)["engine"]
+    assert _under(seen, relocated / "teamwork"), seen
+    assert not _under(seen, TREE_SRC / "teamwork"), seen
 
 
 def test_ledger_verify_locks_before_reading_an_uncreated_trail(
