@@ -246,6 +246,11 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     )
                     return
                 if length < 0 or length > MAX_BODY_BYTES:
+                    if length > 0:
+                        try:
+                            self.rfile.read(min(length, MAX_BODY_BYTES + 1))
+                        except OSError:
+                            pass
                     self._send(
                         int(HTTPStatus.REQUEST_ENTITY_TOO_LARGE),
                         "application/json",

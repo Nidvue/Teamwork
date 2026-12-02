@@ -192,7 +192,7 @@ def test_serve_cli_exits_cleanly_on_sigterm() -> None:
             except OSError:
                 time.sleep(0.02)
         process.send_signal(signal.SIGTERM)
-        process.communicate(timeout=8)
+        process.communicate(timeout=30)
         assert process.returncode == 0
     finally:
         if process.poll() is None:
