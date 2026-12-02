@@ -3201,7 +3201,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit b0d950b6; commit 0ac20f57; commit c9ec449d
 - reviewer evidence: ruff check @c9ec449d -> All checks passed; the eight rewritten guards @c9ec449d -> 8 passed against the live tree; 40 tests collect across the eight modules; the helper checks header/records/exit-code consistency and passes with open criteria, so it is durable after the rewrite
 - findings history: 
-- branch / merge: developer/t-0034-rewrite-the-eight-stale-milestone-criter / 45d153db
+- branch / merge: developer/t-0034-rewrite-the-eight-stale-milestone-criter / e1d5d720
 
 ## T-0006 · skip the preview probe when DejaVu fonts are absent  (tester)
 - date: 2026-12-02
@@ -3214,7 +3214,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 804cb880
 - reviewer evidence: ruff check @804cb880 -> All checks passed; pytest -q 'tests/integration/test_integration_probes.py::test_probe_passes[social-preview]' @804cb880 -> 1 skipped naming the missing DejaVu font; the skip is gated on the exact font message and every other non-zero still asserts
 - findings history: 
-- branch / merge: tester/t-0006-skip-the-preview-probe-when-dejavu-fonts / 6edc2117
+- branch / merge: tester/t-0006-skip-the-preview-probe-when-dejavu-fonts / e83e99f6
 
 ## T-0007 · rebase the two open dependabot PRs  (release-engineer)
 - date: 2026-12-02
