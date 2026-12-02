@@ -39,6 +39,7 @@ def test_scan_gate_ignores_only_findings_with_no_upstream_fix() -> None:
     assert "Seed the smoke team ledger" in ci
     assert "teamwork_teamwork-pi" in ci
     assert "--user root --volume teamwork_teamwork-pi" in ci
+    assert "chown -R tw:tw /srv/teamwork/.pi" in ci
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "libzstd1=1.5.7+dfsg-1+deb13u1" in dockerfile
     assert "pip uninstall --yes setuptools wheel jaraco.context" in dockerfile

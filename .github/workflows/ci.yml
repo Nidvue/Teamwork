@@ -696,7 +696,7 @@ jobs:
           docker volume create teamwork_teamwork-pi
           docker run --rm --user root --volume teamwork_teamwork-pi:/srv/teamwork/.pi \
             teamwork-agents:ci sh -c \
-            'mkdir -p /srv/teamwork/.pi/Teamwork/Teams/Teamwork && : > /srv/teamwork/.pi/Teamwork/Teams/Teamwork/Ledger.jsonl'
+            'mkdir -p /srv/teamwork/.pi/Teamwork/Teams/Teamwork && : > /srv/teamwork/.pi/Teamwork/Teams/Teamwork/Ledger.jsonl && chown -R tw:tw /srv/teamwork/.pi'
       - name: Bring compose up
         run: docker compose up --detach --build
       - name: Report compose state
@@ -704,6 +704,8 @@ jobs:
         run: |
           docker compose ps
           docker compose logs teamwork --no-color || true
+          curl --silent --show-error http://127.0.0.1:8765/readyz || true
+          docker compose exec -T teamwork teamwork health --skip-git-check --json || true
       - name: Probe /healthz and /readyz
         run: |
           for endpoint in healthz readyz; do
