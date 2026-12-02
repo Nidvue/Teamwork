@@ -3006,4 +3006,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 77bfb696
 - reviewer evidence: ruff check @77bfb696 -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/unit/test_daemon.py @77bfb696 -> 19 passed; mypy src/teamwork @77bfb696 -> Success: no issues found in 81 source files; order test fails on pre-fix HEAD (bind before handler) and passes here, O_BINARY is a no-op on POSIX
 - findings history: 
-- branch / merge: developer-3/t-0030-cross-platform-daemon-pid-and-serve-sigt / pending
+- branch / merge: developer-3/t-0030-cross-platform-daemon-pid-and-serve-sigt / d25c3b1f
