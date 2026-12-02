@@ -3072,3 +3072,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @5fe71868 -> All checks passed; pytest -q tests/unit/test_p20_image.py @5fe71868 -> 5 passed; yaml.safe_load(ci.yml) -> ok; ci.yml container job sets TEAMWORK_WEBHOOK_KEY: ci-smoke-key, matching the compose declaration; make ci-fast -> exit 0; CEO authorization recorded
 - findings history: 
 - branch / merge: releaseengineer/t-0002-set-the-webhook-key-for-the-container-sm / e6d61bf2
+
+## T-0032 · stop request threads from blocking serve shutdown  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer-3)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: deploy
+- self-check: [pass] Scope: cmd_serve plus two fake servers in unit tests. SIGTERM now only sets state.stopped; the serve loop polls with a bound of SERVE_POLL_INTERVAL and finish_shutdown still drains and closes. Boundary: the handler is installed before the socket binds; no thread-based shutdown remains; POSIX clean-exit assertion unchanged; Windows skip unchanged. Empty/duplicate/second call: repeated SIGTERM just re-sets an event and is harmless; an early signal before bind stops the loop immediately. Concurrency: one branch, one commit, no other lane writes these files. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_p19_deploy.py tests/unit/test_enterprise_cli.py tests/unit/test_controlplane.py tests/integration/test_p19_controlplane.py @d524e1bf -> 30 passed; mypy src/teamwork -> no issues in 81 files | preflight: PF-89475b17b0d2 @d524e1bf954e (8 checks, 0 failed)
+- author evidence: commit d524e1bf
+- reviewer evidence: ruff check @d524e1bf -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/unit/test_enterprise_cli.py tests/unit/test_controlplane.py tests/integration/test_p19_controlplane.py @d524e1bf -> 30 passed; mypy src/teamwork -> Success: no issues found in 81 source files; order test still proves handler installed before bind
+- findings history: 
+- branch / merge: developer-3/t-0032-stop-request-threads-from-blocking-serve / pending
