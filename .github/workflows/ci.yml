@@ -691,6 +691,12 @@ jobs:
             aquasec/trivy:0.58.1 image \
             --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
             teamwork-agents:ci
+      - name: Seed the smoke team ledger
+        run: |
+          docker volume create teamwork_teamwork-pi
+          docker run --rm --volume teamwork_teamwork-pi:/srv/teamwork/.pi \
+            teamwork-agents:ci sh -c \
+            'mkdir -p /srv/teamwork/.pi/Teamwork/Teams/Teamwork && : > /srv/teamwork/.pi/Teamwork/Teams/Teamwork/Ledger.jsonl'
       - name: Bring compose up
         run: docker compose up --detach --build
       - name: Report compose state
