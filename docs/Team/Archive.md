@@ -3176,3 +3176,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @9724c1fc -> All checks passed; make ci-fast @9724c1fc -> exit 0; pytest -q tests/unit/test_p20_image.py @9724c1fc -> 5 passed; the seed chowns the CI volume to tw so the non-root server can lock the ledger, and /readyz body plus health report are printed for diagnosis; CEO authorization recorded
 - findings history: 
 - branch / merge: releaseengineer/t-0006-diagnose-and-repair-the-container-readin / 798473be
+
+## T-0011 · push main and certify CI and Docs green on the exact SHA  (ceo)
+- date: 2026-12-02
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: -
+- self-check: [pass] Scope: certification only, no code. Six acceptance criteria now carry observed evidence; main is pushed at the exact reviewed revision. Boundary: no force-push, no tag and no published release were made; the stale dependabot PR failure is a separate bot branch, not main. Empty/duplicate/second call: re-reading a run id does not change its conclusion. Concurrency: all five fix lanes merged and their worktrees retired before this certification. | test: CI 46880267248 @804cfc5b -> completed success (26 jobs green); Docs 46880267220 @804cfc5b -> completed success (2 jobs green); make ci-fast -> exit 0; identity --audit --strict-authors -> problems: 0 | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: CI 46880267248 @804cfc5b -> completed success, 26 jobs green including container and all OS test cells; Docs 46880267220 @804cfc5b -> completed success; AC-CI-1..6 all verified with observed evidence; main pushed to the exact reviewed SHA with no force-push or tag
+- findings history: 
+- branch / merge: - / pending
