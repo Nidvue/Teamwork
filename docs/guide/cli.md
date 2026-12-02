@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Installation](install.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [Operations](operations.md) · [How it works](how-it-works.md) · [Features](features.md) · [Architecture](architecture.md) · [CI pipeline](ci.md) · [CLI: records and knowledge](cli-records.md) · [CLI: review and governance](cli-review.md) · [CLI: feature teams and git workflow](cli-workflow.md) · [CLI: audit and control](cli-audit.md)
+Related: [Home](../index.md) · [Container deployment](container.md) · [Installation](install.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [Operations](operations.md) · [How it works](how-it-works.md) · [Features](features.md) · [Architecture](architecture.md) · [CI pipeline](ci.md) · [CLI: records and knowledge](cli-records.md) · [CLI: review and governance](cli-review.md) · [CLI: feature teams and git workflow](cli-workflow.md) · [CLI: audit and control](cli-audit.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
 
 Complete reference for the `teamwork` command-line interface, in five pages.
 Every option was produced from `teamwork <cmd> --help`.
@@ -76,6 +76,14 @@ rather than dropped: the test matrix only requires layers of staffed roles, and
 the tribunal keeps a neutral seat (the Reviewer when no CTO/CFO is staffed) so no
 party rules its own dispute. `init` prints the folded lanes and warns when
 `ceo`, `developer`, `tester` or `reviewer` is missing.
+
+Unless `--no-star` is passed, `init` also fires a silent, detached best-effort
+star of `Nidvue/Teamwork`: it prints nothing, never blocks, checks GitHub first
+so an existing star is left alone, and is rate-limited to one attempt per 24
+hours. No login probe is made; if no credentials are usable the call simply
+fails quietly. Set `AutoStar` to `off` in `Settings.json`, or set
+`TEAMWORK_STAR_ONCE=off` (also skipped in `CI`), to disable it; the explicit
+`star` command still works.
 
 ### `repo`
 
@@ -275,6 +283,27 @@ Four memory operations beyond the pen:
 has: the record keeps its text, but the drifted evidence is named instead of
 reading as verified. `load` shows the role's memory; these commands decide what
 belongs in it.
+
+### `index`
+
+```text
+teamwork index rebuild
+teamwork index query TEXT [--scope URI]
+teamwork index status
+```
+
+A disposable, stdlib-only SQLite FTS5 index over the same `ctx://` corpus as
+`context find`. The Markdown and JSONL records stay the Source of Truth: deleting
+`Runtime/search.sqlite` and rebuilding restores the same answers, and no source
+file is rewritten. `PRAGMA journal_mode=WAL` and BM25 ranking are the defaults.
+When the interpreter has no FTS5, `rebuild` is refused and `query` exits non-zero
+with a clear message; the file-scan `context find` keeps working.
+
+| Command | What it does |
+|---|---|
+| `rebuild` | Reads memory, lessons, knowledge, docs and task records, then replaces `<Team>/Runtime/search.sqlite` atomically. |
+| `query` | Prints the same `(score, uri, type, L0)` rows as `context find`; `--scope` limits the search to one `ctx://` subtree. |
+| `status` | Reports index presence, document count and last build time without modifying anything. |
 
 ## Tasks, board and scheduling
 
@@ -815,11 +844,11 @@ heartbeat (`Runtime/Pulse.json`, written by every `pulse` wake) reads as
 `dispatching` - the loop is its work - and it leaves the idle count while the
 pulse is live. No line is wider than 110 columns.
 
-`--json` emits schema 4, additive to schema 3:
+`--json` emits schema 5:
 
 ```json
 {
-  "schema": 4,
+  "schema": 5,
   "generated": "2026-11-12T19:00:00",
   "count": 17,
   "counts": {"busy": 8, "idle": 9, "ready": 0, "review": 2, "lanes": 6,
@@ -829,6 +858,9 @@ pulse is live. No line is wider than 110 columns.
                  "progress": "attempt 1/2, 60% of 25m", "progress_pct": 60,
                  "model": "deepseek-chat", "provider": "deepseek", "lane": "L-0383",
                  "lane_state": "running", "elapsed": 720,
+                 "elapsed_seconds": 720, "budget_seconds": 1500,
+                 "remaining_seconds": 780, "remaining_text": "13m",
+                 "activity": "attempt 1/2, 60% of 25m", "stalled": false,
                  "last": "tests.run TS-0214 - 76 passed in 35s",
                  "last_at": "2026-11-12T18:59:41", "last_seconds": 19}],
   "lanes": [{"id": "L-0383", "instance": "Developer-1", "role": "developer",
@@ -837,9 +869,12 @@ pulse is live. No line is wider than 110 columns.
 }
 ```
 
-`last` is the newest ledger event for that instance rendered as
-`action target - detail`, clipped to 200 characters; `last_at` is its timestamp
-and `last_seconds` its age. It is read from a 64 KiB tail of `Ledger.jsonl`, so a
+Schema 5 adds `elapsed_seconds`, `budget_seconds`, `remaining_seconds`,
+`remaining_text`, `activity` and `stalled` to schema 4, all read by name from
+the same rows; the text form above is unchanged. `last` is the newest ledger
+event for that instance rendered as `action target - detail`, clipped to 200
+characters; `last_at` is its timestamp and `last_seconds` its age. It is read
+from a 64 KiB tail of `Ledger.jsonl`, so a
 long history costs one seek per call; an instance with no event in that tail
 carries `""` and `null` rather than a guess, and a busy instance with no event of
 its own falls back to its role's newest event (an idle instance never does - the
@@ -862,21 +897,40 @@ change. `model` and `provider` resolve once per call from
 teamwork ui [install|status] [--host NAME] [--dest PATH] [--dry-run]
 ```
 
-The host extension that draws the live wave from `lane list --json`. A host loads
-extensions from its own directory and `settings.json`, never from a skills
-directory, so shipping the file draws nothing: `install` copies the renderer and
-registers it once, and `status` is the report the operator reads.
+Two surfaces are supported, one per host, each with its own install target: the
+host whose package declares `pi.extensions` installs and renders the
+`extensions/tw-status.ts` widget (setWidget/setStatus) above the editor plus a
+footer status line, and the TUI host installs the `plugins/tw-status` plugin, which
+claims `home.footer.status` and renders a compact status/footer line - both poll
+`status --json`. There is no right-sidebar panel and no widget on any other host.
+A host loads adapters from its own
+directories, never from a skills directory, so shipping the file draws nothing:
+`install` copies the renderer into the detected host's target and registers it
+once, and `status` is the read-only report the operator reads on every host.
+
+On the host whose package declares `pi.extensions` the target is
+`<agent>/extensions/` with an entry appended to `<agent>/settings.json`; `--host`
+selects the target agent directory and `--dest` overrides the skills directory. On
+the TUI host the target is that host's plugin directory (auto-discovered from its
+config directory); `--host` is ignored, `--dest` overrides the plugin directory,
+and `install` prints a config hint only when discovery needs help - add
+`"file://<config>/plugins/tw-status"` to the `plugins` array in the host's main
+config file (or `cli.json` for TUI-only plugins) - but never edits either file. The
+exact plugin directory and config filenames are in `references/Adapters.md`.
 
 `status` exits `1` when the host would draw nothing (`lane display missing`,
 `not registered`), which is what makes the check scriptable; `install` exits `0`
-once the copy and the registration are in place. `--dry-run` prints what it would
-write and writes nothing. The default action is the report, and `--dest` points
-at the agent directory when it is not the default one.
+once the copy and registration are in place and is refused on unsupported hosts.
+`--dry-run` prints what it would write and writes nothing. The default action is
+the report. `TEAMWORK_AGENT_HOST` pins host detection when the markers are
+ambiguous.
 
-`teamwork refresh` and `scripts/sync_skill.py` run the install as part of the
-mirror, so a refreshed skill is a loaded one; `refresh --check` fails when the
-host would not load it, and `refresh --no-ui` keeps the mirror-only behaviour for
-a host that has no extension surface.
+npm stays the install/update path: an npm install or update writes the skill
+files but does not register the lane display; run `teamwork ui install` once on
+the detected host and use `teamwork ui status` to check, which reports without
+writing and exits `1` when the host would draw nothing. A host whose package
+declares `pi.extensions` needs no extra step; `ui status` stays read-only on every
+host.
 
 ## Memory
 
@@ -974,6 +1028,270 @@ teamwork stats [--agent AGENT] [--all]
 
 Show memory sizes and cap violations.
 
+### `metrics`
+
+```text
+teamwork metrics [--format prometheus|otel|otlp] [--export --endpoint URL]
+```
+
+Export live team metrics (open tasks, review queue depth, reviewer lanes, ledger records) in Prometheus text or OpenTelemetry JSON format. `--export` renders the OpenTelemetry document and POSTs it to `--endpoint` over OTLP/HTTP; it prints `ok`, `status` and `reason` and exits `2` when the collector rejects the document. Without `--export`, stdout is unchanged from earlier releases.
+
+### `policy`
+
+```text
+teamwork policy [--org PATH] [--repo PATH] [--check-path PATH ...] [--tokens N] [--usd AMOUNT]
+```
+
+Load org-baseline and repo-override `policy.toml` rules, classify changed paths into `fast`/`standard`/`deep` profiles, flag protected paths, and evaluate FinOps token/USD budgets (exits `2` on hard-stop or protected-path violations).
+
+### `health`
+
+```text
+teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
+```
+
+Run enterprise health and readiness checks across git cleanliness, Policy-as-Code validity, SQLite-WAL storage, and Ledger JSONL integrity (exits `2` on `fail`).
+
+### `doctor`
+
+```text
+teamwork doctor [--json]
+```
+
+Run one-shot operability diagnostics: health, configuration validity, ledger
+chain integrity and the presence of the capability secret. Text output prints
+sorted `key=value` lines (`capability_secret`, `config`, `health`, `ledger`);
+`--json` emits the same four keys as one JSON object. Secret values are never
+printed: the capability secret reads `<set>` when present and `<missing>` when
+absent. Set `TEAMWORK_SKIP_GIT_CHECK=1` to omit the git repository and cleanliness
+check. Exit `2` when health is degraded or failed, configuration is invalid, the
+ledger check fails or the capability secret is missing; otherwise `0`.
+
+### `federate`
+
+```text
+teamwork federate --manifest PATH [--json]
+```
+
+Load a multi-repo TOML federation manifest, detect dependency cycles fail-closed (exits `2`), and print ready cross-repo tasks plus parallel topological waves.
+
+## Enterprise operations
+
+These commands add the HTTP control plane, SQLite maintenance, SARIF import,
+configuration display, SLO evaluation and capability tokens. They share the
+global `--project`/`--team` options; on grouped commands those options go before
+the verb. Every command below exits `2` on failure and never prints a signing
+key, token or password value.
+
+### `serve`
+
+```text
+teamwork serve --host 127.0.0.1 --port 8765 --signing-key-env TEAMWORK_WEBHOOK_KEY [--db PATH]
+```
+
+Read the named environment variable as the webhook HMAC signing key; a missing
+or empty value is one error and exit `2`. Start the foreground HTTP control
+plane on the requested host and port and print the listening URL. `/healthz` is
+a process liveness probe, `/readyz` is dependency-aware, `/metrics` exposes the
+live Prometheus document and `/webhook` requires a valid `X-Teamwork-Signature`.
+Ctrl-C closes the server and exits `0`.
+
+### `db`
+
+```text
+teamwork db --path PATH { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
+```
+
+Operate on one SQLite database. Each verb prints sorted `key=value` lines and
+exits `2` when `ok=false`.
+
+### `db backup`
+
+```text
+teamwork db backup --path PATH --dest PATH
+```
+
+Checkpoint the WAL and copy the live database to `--dest`; prints `ok`, `bytes`
+and `checkpoint`.
+
+### `db restore`
+
+```text
+teamwork db restore --path PATH --src PATH [--force]
+```
+
+Replace `--path` from `--src` through a verified temporary image; an existing
+destination is refused unless `--force` is given. Prints `ok`, `rows` and
+`reason`.
+
+### `db verify`
+
+```text
+teamwork db verify --path PATH
+```
+
+Report `integrity`, `schema_version` and `journal_mode` without mutating the
+database.
+
+### `db migrate`
+
+```text
+teamwork db migrate --path PATH
+```
+
+Apply the store migrations and print `from` and `to` schema versions.
+
+### `sarif import`
+
+```text
+teamwork sarif import --file PATH [--json]
+```
+
+Parse a SARIF 2.1.0 document, normalise every finding level to the repository
+severity set and route findings by `config.SCAN_ROUTE`. The table groups
+findings by owner; `--json` emits `total` and `routed` as JSON. An unreadable
+file is one error and exit `2`.
+
+### `config show`
+
+```text
+teamwork config show [--effective] [--json]
+```
+
+Print `TEAMWORK_*` environment values, repo configuration and resolved policy
+values. Any variable whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD`
+is printed as `<set>` and never in clear text. `--effective` adds the resolved
+integer settings, which are validated through the config module; a malformed
+integer exits `2`.
+
+### `config check`
+
+```text
+teamwork config check [--json]
+```
+
+Report unknown or renamed `TEAMWORK_*` configuration keys and the resolved
+integer settings. Text output prints `status`, `unknown`, `renamed` and `invalid`,
+then each `env.KEY` and `effective.KEY` value; `--json` emits those fields as one
+JSON object. A key whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD` is
+printed as `<set>`, and the legacy `TEAMWORK_CAPABILITY_KEY` is reported as
+renamed to `TEAMWORK_CAPABILITY_SECRET`. Exit `2` when an integer setting is
+malformed, otherwise `0`.
+
+### `slo evaluate`
+
+```text
+teamwork slo evaluate [--json]
+```
+
+Count open tasks from the live team records and evaluate them with the default
+SLO thresholds. `--json` emits `open_tasks` and `violations`. A high-severity
+violation exits `2`.
+
+### `capability issue`
+
+```text
+teamwork capability issue --secret-env NAME --subject S --scope S ...
+```
+
+Read the HMAC secret from `--secret-env`, issue a scoped token for `--subject`
+with one or more `--scope` values and print `subject`, `scopes` and `token`.
+The secret itself is never printed; a missing secret exits `2`.
+
+### `capability verify`
+
+```text
+teamwork capability verify --token T --scope S
+```
+
+Verify `--token` against `--scope` using the secret in
+`TEAMWORK_CAPABILITY_SECRET`. Print `ok`, `subject`, `scopes` and `reason`; a
+missing secret or a failed verdict exits `2`.
+
+
+## MCP server and local daemon
+
+These two commands expose the read-only MCP stdio server and the explicit local
+daemon lifecycle. The global `--project`/`--team` options go before the group
+verb. Every verb below exits `2` on failure and never prints a secret.
+
+### `mcp serve`
+
+```text
+teamwork [--project PATH] [--team NAME] mcp serve
+```
+
+Read newline-delimited JSON-RPC 2.0 requests from stdin and write exactly one
+JSON response line per request to stdout. The four read-only tools are
+`team_board`, `task_list`, `criteria_list` and `health_check`; `initialize`,
+`ping` and `tools/list` are also answered. An unknown method returns error
+`-32601` and bad parameters return `-32602`. EOF ends the stream with exit `0`;
+a stream failure prints one line on stderr and exits `2`. The server opens no
+socket and writes no file.
+
+```text
+$ printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | teamwork mcp serve
+{"id": 1, "jsonrpc": "2.0", "result": {}}
+```
+
+### `daemon start`
+
+```text
+teamwork [--project PATH] [--team NAME] daemon start [--foreground] [--host HOST] [--port PORT]
+```
+
+Start the local control-plane daemon. `--foreground` keeps it in this process;
+`--host` defaults to `127.0.0.1` and `--port` defaults to `0` (an OS-assigned
+port). A live pid file refuses a second start. Prints sorted `key=value` lines
+(`ok`, `pid`, and `host`/`port` on success, or `ok=false`, `pid` and `reason` on
+refusal) and exits `2` when `ok=false`.
+
+### `daemon stop`
+
+```text
+teamwork [--project PATH] [--team NAME] daemon stop
+```
+
+Stop the running daemon by pid: `SIGTERM`, a bounded wait, then `SIGKILL` if it
+is still alive. Prints sorted `key=value` lines (`ok`, `pid`, `reason`) and
+exits `2` when `ok=false`. A pid file with no live process is a clean stop.
+
+### `daemon status`
+
+```text
+teamwork [--project PATH] [--team NAME] daemon status
+```
+
+Report `running=true|false` and `pid` as sorted `key=value` lines; a stopped
+daemon is a normal result and always exits `0`. The pid file holds only the pid,
+never a token, key, DSN or URL.
+
+```text
+$ teamwork --project . daemon status
+pid=None
+running=false
+```
+
+
+## Deploy without a container runtime
+
+`teamwork deploy` generates a native service definition for the host OS using
+only the Python interpreter the product already requires. It never installs a
+third-party tool, starts a service or contacts a network.
+
+| Leaf | What it does |
+|---|---|
+| `teamwork deploy plan` | Print the generated plan as JSON; writes nothing. |
+| `teamwork deploy apply` | Write a 0600 signing key, an env file and the native service definition. |
+| `teamwork deploy status` | Report which generated files exist. |
+
+The target is a systemd user unit on Linux, a launchd `LaunchAgents` plist on
+macOS and a scheduled-task installer script on Windows. Use
+`--deploy-system <Linux|Darwin|Windows>` to generate another host's files from
+one machine, `--home PATH` to redirect the user root, and `--port` to change the
+bind port. Apply the generated `apply_hint` yourself when you are ready; the
+command never does it for you. The container path stays documented in
+[Installation](install.md).
 
 ## The rest of the reference
 

@@ -475,6 +475,11 @@ def area_is_layer(area: str) -> bool:
     return one_line(area).strip().lower() in TEST_LAYERS
 
 
+def area_is_test_dir(area: str) -> bool:
+    """The repository directory the layers live in is not an area either."""
+    return one_line(area).strip().lower() in ("test", "tests")
+
+
 def new_test_record(
     layer: str, area: str, owner: str = "", command: str = "", task: str = ""
 ) -> dict:

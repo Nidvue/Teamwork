@@ -57,7 +57,7 @@ Five more ship inside the skill - engine commands, no plugin, no daemon:
 | Live agent state | Every instance's state, task, time and progress, plus recent lanes; a stable `--json` feed the bundled widget renders. | `teamwork status` |
 | Real parallel lanes | `swarm run` sizes the wave from the work, dispatches it and returns; each lane is detached. | `teamwork swarm run` |
 | Agents that talk | A prioritised mailbox in the next packet; `urgent` preempts it and pauses its task. | `teamwork message send` |
-| Token economy | A measured startup read against a 120 KiB cap, a memory index and read-by-id commands. | `teamwork harness budget` |
+| Token economy | A measured startup read against a 104 KiB cap, a memory index and read-by-id commands. | `teamwork harness budget` |
 
 ## Install the skill
 
@@ -107,8 +107,10 @@ appears at `.pi/Teamwork/Teams/<Team>/`; project output is committed. Read the f
 - **Layered tests** - one owner per layer, gaps shown by `tests plan`.
 - **Token-true budget** - `harness budget` measures the startup read; trim it,
   never raise the cap.
-- **Automatic model routing** - `teamwork model auto` puts the strong model on
-the decision lanes and the economy one on the mechanical lanes.
+- **Automatic model routing, off by default** - `teamwork model auto` detects the
+agent host and plans the strong model for the decision lanes and the economy one for
+the mechanical lanes. The model the user configured is kept until an explicit demand
+switches it: `model auto --apply --allow-switch --reason '<who asked>'`.
 - **File ownership** - `task add --files 'src/a.py,docs/Team/'` declares paths a lane owns; `preflight` warns on any other path.
 - **Portable** - CPython 3.11-3.13 on Linux, macOS and Windows; stdlib only.
 
@@ -116,15 +118,18 @@ the decision lanes and the economy one on the mechanical lanes.
 
 | Page | Read it for |
 |---|---|
-| [Documentation home](docs/index.md) | The docs site index. |
-| [Installation](docs/guide/install.md) | Install channels, requirements, uninstall. |
-| [Quickstart](docs/guide/quickstart.md) | Bootstrap a team and run the CEO loop. |
-| [For agents](docs/guide/for-agents.md) | The install-and-drive routine. |
-| [Usage patterns](docs/guide/usage.md) | The recurring jobs, as transcripts. |
-| [Operations](docs/guide/operations.md) | Slots, memory, live state, the mailbox, the ledger. |
-| [How it works](docs/guide/how-it-works.md) | The loop, the gate, the workspace tree. |
-| [Features](docs/guide/features.md) | Every capability, and what the gate refuses. |
-| [Architecture](docs/guide/architecture.md) | Package layout, resource resolution, workspace format. |
+| [Documentation home](docs/index.md) | Docs index. |
+| [Installation](docs/guide/install.md) | Channels, requirements. |
+| [Quickstart](docs/guide/quickstart.md) | Bootstrap a team; run the loop. |
+| [For agents](docs/guide/for-agents.md) | Install-and-drive routine. |
+| [Usage patterns](docs/guide/usage.md) | Recurring jobs as transcripts. |
+| [Operations](docs/guide/operations.md) | Slots, memory, state, mailbox, ledger. |
+| [Configuration](docs/guide/configuration.md) | Layers, knobs, defaults. |
+| [Enterprise](docs/guide/enterprise.md) | M47 ops runbook. |
+| [Container deployment](docs/guide/container.md) | OCI or zero-install on 3 hosts. |
+| [How it works](docs/guide/how-it-works.md) | The loop, the gate, the tree. |
+| [Features](docs/guide/features.md) | Capabilities and refusals. |
+| [Architecture](docs/guide/architecture.md) | Package layout, resolution, format. |
 | [CLI reference](docs/guide/cli.md) | Every command and flag, in [records](docs/guide/cli-records.md), [review](docs/guide/cli-review.md), [workflow](docs/guide/cli-workflow.md) and [audit](docs/guide/cli-audit.md). |
 | [Alternatives](docs/guide/alternatives.md) | How this compares with others. |
 | [Roadmap](docs/guide/roadmap.md) | What is shipped, current, and not planned. |

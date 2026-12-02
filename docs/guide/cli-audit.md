@@ -5,7 +5,7 @@ Owner: Technical Writer.
 Related: [Home](../index.md) · [CLI reference](cli.md)
 
 The audit trail and the controls that read it: ledger, trace, coordination,
-throughput, graph, hunt, loop, refresh, model routing and the auxiliary scripts.
+throughput, graph, hunt, loop, model routing and the auxiliary scripts.
 
 This page is one part of the [CLI reference](cli.md) set; the overview lists every group.
 
@@ -221,42 +221,6 @@ $ teamwork hunt 'flaky tests' --run './scripts/flaky.sh' --by ceo
 > STOP - converged after 3 round(s): 2 dry round(s) in a row
 ```
 
-### `refresh`
-
-```text
-teamwork refresh [--dest DIR] [--host HOST] [--source DIR] [--repo URL]
-                 [--remote origin] [--branch main] [--mirror]
-                 [--no-fetch] [--check] [--dry-run] [--quiet]
-```
-
-Keep the **installed** skill equal to the remote. The host loads the copy in its
-skills directory, not the checkout, so updating one without the other leaves the
-agent reading stale text - measured once on this machine as an old `SKILL.md`
-plus 8 engine modules that were simply missing.
-
-1. Resolve the source: `--source`, else `$TEAMWORK_SOURCE`, else the bundle in
-   use when it is a git checkout, else the tool-managed mirror checkout
-   `.teamwork-source` (`--mirror` forces that case). The mirror sits beside the
-   skills directory, one level higher when that directory is literally named
-   `skills`. The destination is resolved from the host's skills directory -
-   `--dest` names one directly, `--host` selects a host's default - so
-   `~/.pi/agent/skills/tw` mirrors through
-   `~/.pi/agent/.teamwork-source`, and `--host agents` uses
-   `~/.agents/.teamwork-source`.
-2. In a checkout: fetch `--remote/--branch` and fast-forward. A dirty tree is
-   never clobbered - the checkout is mirrored as it stands and the command says
-   "fast-forward skipped".
-3. Mirror into `--dest` (default the host's skills directory). Files the source
-   no longer ships are deleted, files outside the bundle trees are never touched,
-   and a stale `__pycache__` is removed.
-4. Print the reminder to reload the host when anything was written.
-
-`--check` reports drift and exits `1` without writing; `--dry-run` prints the
-file plan; `--no-fetch` mirrors the local checkout only (`--repo` is required
-just once, to create the mirror). `scripts/sync_skill.py` and `make sync-skill` /
-`make sync-check` are the same mirror for a checkout that has no `teamwork` on
-`PATH`.
-
 ### `version`
 
 ```text
@@ -279,7 +243,7 @@ Offline smoke test of the install; no network, no workspace required.
 teamwork model set <role|instance> --provider P --model M
 teamwork model get <role|instance>
 teamwork model list
-teamwork model auto [--apply] [--json]
+teamwork model auto [--apply] [--allow-switch --reason '<who asked>'] [--json]
 ```
 
 The skill ships no model and calls no LLM API: every agent runs through the host's
@@ -290,14 +254,21 @@ own API, so the model is a property of the **agent**, not of the project.
 - `get` prints the effective model and where it came from (`agent`, `role` or
   `unset`); `list` prints the whole roster.
 - `auto` reads the **runtime environment** - the running agent host and the model
-  it exposes - and routes the strongest available model to the decision lanes
-  (Reviewer, Architect,
-  Security Auditor, CEO, CTO) and the economy model to the mechanical lanes
-  (developers, testers, writers, formatting, link checks). It is a dry run by
-  default; `--apply` writes it and records `model.auto` in the ledger. It never
-  invents a model id: a lane with nothing available is reported `unset` together
-  with the variable to set (`TEAMWORK_MODEL_STRONG`, `TEAMWORK_MODEL_ECONOMY`).
-  `TEAMWORK_AGENT_HOST` pins host detection when the markers are ambiguous.
+  it exposes - and plans the strongest available model for the decision lanes
+  (Reviewer, Architect, Security Auditor, CEO, CTO) and the economy model for the
+  mechanical lanes (developers, testers, writers, formatting, link checks).
+  Automatic routing is off by default: it is a dry run, and `--apply` alone refuses
+  to change the configured model. Only an explicit demand switches lanes:
+  `--apply --allow-switch --reason '<who asked>'` writes the plan and records the
+  reason in the ledger as `model.auto`. It never invents a model id: a lane with
+  nothing available is reported `unset` together with the variable to set
+  (`TEAMWORK_MODEL_STRONG`, `TEAMWORK_MODEL_ECONOMY`).
+  `TEAMWORK_AGENT_HOST` pins host detection when the markers are ambiguous. It
+  also pins the display gate: the host whose package declares `pi.extensions`
+  draws the `extensions/tw-status.ts` widget (setWidget/setStatus) and the TUI
+  host draws the `plugins/tw-status` status/footer line via `home.footer.status`.
+  There is no right-sidebar panel and no widget on any other host, where
+  `ui status` stays a read-only diagnostic; npm remains the install/update path.
 
 Automatic routing policy: [references/Concurrency.md](https://github.com/Nidvue/Teamwork/blob/main/references/Concurrency.md).
 

@@ -72,6 +72,22 @@ export function sessionId(env: NodeJS.ProcessEnv = process.env): string {
   return (env.PI_SESSION_ID || "").trim();
 }
 
+function safeComponent(name: string): string {
+  const text = String(name || "")
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^[.-]+/, "")
+    .replace(/[.-]+$/, "")
+    .slice(0, 80);
+  return text || "Team";
+}
+
+export function busKey(address: string): string {
+  const clean = (address || "").trim();
+  if (clean === "*") return safeComponent("all-*");
+  const match = /^(role|team|session):\s*(.+)$/.exec(clean);
+  return match ? safeComponent(`${match[1]}-${match[2].trim()}`) : safeComponent(clean);
+}
+
 export function parseAddress(value: string): string | null {
   const clean = (value || "").trim();
   if (clean === "*") return "*";
@@ -82,11 +98,9 @@ export function parseAddress(value: string): string | null {
 }
 
 export function addresses(env: NodeJS.ProcessEnv = process.env): string[] {
-  const out = ["*"];
-  const role = (env.TEAMWORK_ROLE || "").trim();
+  const out: string[] = [];
   const team = (env.TEAMWORK_TEAM || "").trim();
   const session = sessionId(env);
-  if (role) out.push(`role:${role}`);
   if (team) out.push(`team:${team}`);
   if (session) out.push(`session:${session}`);
   return out;
@@ -131,13 +145,15 @@ export function pendingMail(
   const bus = busRoot(root);
   const seen = new Map<string, Mail & { key?: string }>();
   for (const key of keys) {
-    for (const row of records(join(bus, key))) {
+    for (const row of records(join(bus, busKey(key)))) {
       const mail = row as Mail;
       if ((mail.state || "pending").trim().toLowerCase() !== "pending") continue;
       if (!live(mail, now)) continue;
       const id = String(mail.id || "");
-      if (!id || seen.has(id)) continue;
-      seen.set(id, { ...mail, key });
+      if (!id) continue;
+      const ref = `${key}/${id}`;
+      if (seen.has(ref)) continue;
+      seen.set(ref, { ...mail, key });
     }
   }
   return [...seen.values()].sort(
@@ -182,21 +198,52 @@ export function writeTarget(tool: string, input: Record<string, unknown> | undef
 }
 
 const DELIVERED = new Map<string, Set<string>>();
+const WATERMARKS = "watermarks";
 
-function delivered(session: string): Set<string> {
+function watermarkFile(bus: string, session: string): string | null {
+  if (!bus || !session) return null;
+  const safe = session.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "session";
+  return join(bus, WATERMARKS, `${safe}.json`);
+}
+
+function delivered(session: string, bus = ""): Set<string> {
   let seen = DELIVERED.get(session);
   if (!seen) {
     seen = new Set<string>();
+    const path = watermarkFile(bus, session);
+    if (path && existsSync(path)) {
+      const saved = readJson(path);
+      if (Array.isArray(saved?.seen)) {
+        for (const item of saved.seen) {
+          if (typeof item === "string" && item) seen.add(item);
+        }
+      }
+    }
     DELIVERED.set(session, seen);
   }
   return seen;
+}
+
+function saveDelivered(bus: string, session: string, seen: Set<string>): void {
+  const path = watermarkFile(bus, session);
+  if (!path) return;
+  try {
+    mkdirSync(join(bus, WATERMARKS), { recursive: true });
+    writeFileSync(path, JSON.stringify({ session, seen: [...seen].sort() }, null, 2) + "\n", "utf-8");
+  } catch {
+    // Best-effort persistence; in-memory DELIVERED still guards the active process.
+  }
+}
+
+function ref(row: Mail & { key?: string }): string {
+  return `${row.key || ""}/${row.id || ""}`;
 }
 
 function take(bus: string, rows: (Mail & { key?: string })[], session: string): void {
   for (const row of rows) {
     const key = row.key || "";
     if (!key.startsWith("session:")) continue;
-    const path = join(bus, key, `${row.id}.json`);
+    const path = join(bus, busKey(key), `${row.id}.json`);
     const row_ = readJson(path);
     if (!row_) continue;
     writeFileSync(
@@ -207,23 +254,32 @@ function take(bus: string, rows: (Mail & { key?: string })[], session: string): 
   }
 }
 
+function isPiHost(): boolean {
+  const override = (process.env.TEAMWORK_AGENT_HOST || "").trim().toLowerCase();
+  if (override) return override === "pi";
+  return Boolean((process.env.PI_SESSION_ID || "").trim());
+}
+
 export default function teamworkBus(pi: ExtensionAPI): void {
+  if (!isPiHost()) return;
   pi.on("session_start", async (_event, ctx) => {
     const session = sessionId();
     if (!session) return;
     const bus = busRoot(projectRoot(cwdOf(ctx)));
-    mkdirSync(join(bus, `session:${session}`), { recursive: true });
+    mkdirSync(join(bus, busKey(`session:${session}`)), { recursive: true });
   });
 
   pi.on("before_agent_start", async (_event, ctx) => {
     const root = projectRoot(cwdOf(ctx));
+    const bus = busRoot(root);
     const session = sessionId();
-    const seen = delivered(session);
-    const rows = pendingMail(root, addresses()).filter((row) => !seen.has(String(row.id || "")));
+    const seen = delivered(session, bus);
+    const rows = pendingMail(root, addresses()).filter((row) => !seen.has(ref(row)));
     if (!rows.length) return;
     pi.sendMessage({ customType: KEY, content: mailText(rows) }, { deliverAs: "nextTurn" });
-    for (const row of rows) seen.add(String(row.id || ""));
-    take(busRoot(root), rows, session);
+    for (const row of rows) seen.add(ref(row));
+    saveDelivered(bus, session, seen);
+    take(bus, rows, session);
   });
 
   pi.on("tool_call", async (event, ctx) => {

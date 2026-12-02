@@ -9,7 +9,8 @@ legitimate reason.
 The rules, their exit codes and the exception record are frozen by
 [Architecture](../../../docs/Team/Architecture.md) section 11. No test opens a
 socket: the offline switch is ``fetch=None`` and the online half is exercised
-with a fake callable.
+with a fake callable. The archive-shard regressions additionally read the real
+tree, because the defect they pin is that the historical evidence moved there.
 
 Owner: developer. Task: T-0006.
 """
@@ -637,6 +638,20 @@ def test_r3_compares_the_tarball_payload_with_the_tagged_payload(tmp_path):
     assert fetch.asked == [crc.NPM_REGISTRY, crc.NPM_REGISTRY]
 
 
+def test_r3_still_verifies_tarballs_published_before_the_skill_rename(tmp_path):
+    """Pre-rename npm tarballs ship ``skills/teamwork``; R3 must still map it."""
+    root = make_repo(tmp_path / "repo", files=PAYLOAD)
+    git(root, "tag", "v1.1.0")
+    fetch = fake_http({crc.NPM_REGISTRY: npm_registry({"1.1.0": "x"})})
+
+    result = crc.rule_r3_npm_payloads(
+        root, [], fetch, lambda url: tarball(PAYLOAD, prefix="package/skills/teamwork")
+    )
+
+    assert result.status == "ok"
+    assert "1 npm version(s) match" in result.detail
+
+
 def test_r3_an_unadmitted_non_semver_published_version_is_drift(tmp_path):
     """A published version must not escape R3 by its version shape.
 
@@ -872,13 +887,13 @@ def test_r6_release_asset_url_naming_no_tag_is_drift(tmp_path):
 
 
 def _install_guide(pin: str) -> str:
-    """A console block that pins a revision and never spells the project name.
+    """An npm console block that pins a revision and never spells the project name.
 
     That is the measured shape of ``docs/guide/install.md:87``: the fence holds
-    only ``$ teamwork refresh --branch v1.1.2`` in surrounding prose that names no
-    project, so the project-context gate never read the line at all.
+    only a ``--tag`` pin, with the package name left to a variable, so R6 reads
+    the pin baseline and the project-context gate never reads the line at all.
     """
-    return f"# Install\n\n```console\n$ refresh --branch {pin}\n```\n"
+    return f'# Install\n\n```console\n$ npm install "$PKG" --tag {pin}\n```\n'
 
 
 def test_r6_pin_naming_an_older_tag_is_drift(tmp_path):
@@ -982,7 +997,7 @@ def test_r6_illustrative_marker_still_exempts_a_pin(tmp_path):
         "1.1.4",
         {
             "docs/guide/install.md": (
-                f"# Install\n\n{ILLUSTRATIVE}\n```console\n$ refresh --branch v1.0.0\n```\n"
+                f'# Install\n\n{ILLUSTRATIVE}\n```console\n$ npm install "$PKG" --tag v1.0.0\n```\n'
             ),
             "CHANGELOG.md": ("# Changelog\n\n## [1.1.4]\n\n- next\n\n## [1.1.0]\n\n- initial\n"),
         },
@@ -1261,6 +1276,98 @@ def test_r9_archive_is_out_of_scope_for_every_scanner(tmp_path):
     assert crc.rule_r9_markdown_tags(root).status == "ok"
     assert crc.rule_r8_install_channels(root).status == "SKIP"
     assert crc.rule_r6_markdown_versions(root).status == "ok"
+
+
+def test_real_repository_r8_and_r9_have_no_drift():
+    """The M32 archive sharding moved quoted evidence into path-keyed shards.
+
+    Before the move the same text lived in ``docs/Team/Archive.md`` and was
+    masked. Measured at a92c72da: R8 reported 2 DRIFT findings and R9 65, all
+    inside ``docs/Team/Archive/<YYYY-MM>-<n>.md``. R8 is a network rule and can
+    only SKIP offline, so "no drift" means no findings and no DRIFT status; R9
+    must be ``ok``. The whole gate must end at 0 problems.
+    """
+    if _CHECKER_MODULE is None:
+        pytest.skip(CHECKER_MISSING_REASON)
+
+    r8 = crc.rule_r8_install_channels(REPO_ROOT)
+    r9 = crc.rule_r9_markdown_tags(REPO_ROOT)
+
+    assert r8.findings == ()
+    assert r8.status != "DRIFT"
+    assert r9.status == "ok"
+    assert r9.findings == ()
+
+    assert not [
+        rel for rel in crc.markdown_paths(REPO_ROOT) if rel.startswith(crc.SCAN_EXCLUDED_DIR)
+    ]
+    code, stdout, stderr = run_main(["--offline", "--repo-root", str(REPO_ROOT)])
+    assert (code, stderr) == (0, "")
+    assert "R8 SKIP" in stdout
+    assert "R8 DRIFT" not in stdout
+    assert "R9 ok" in stdout
+    assert stdout.splitlines()[-1] == "# release consistency: 0 problem(s)"
+
+
+def test_authored_version_and_channel_drift_still_fails(tmp_path):
+    """Masking the shards must not mask an authored doc or the whole directory."""
+    drift = (
+        "# Process\n\nInstall:\n\n```\npip install teamwork\n```\n\nPin the checkout to v9.9.9.\n"
+    )
+    root = make_repo(tmp_path / "repo", version="1.1.0")
+    git(root, "tag", "v1.1.0")
+    commit(
+        root,
+        {
+            "docs/Team/Process.md": drift,
+            "docs/Team/Archive/2026-10-1.md": f"# Archive\n\n{drift}",
+        },
+        message="authored drift beside a quoted shard",
+    )
+
+    r8 = crc.rule_r8_install_channels(root)
+    r9 = crc.rule_r9_markdown_tags(root)
+
+    assert r8.status == "DRIFT"
+    assert r9.status == "DRIFT"
+    assert any("docs/Team/Process.md" in finding for finding in r8.findings)
+    assert any("docs/Team/Process.md" in finding for finding in r9.findings)
+    assert not any("docs/Team/Archive/" in finding for finding in r8.findings + r9.findings)
+
+
+@pytest.mark.parametrize(
+    ("rel", "is_record"),
+    [
+        ("docs/Team/Archive.md", True),
+        ("docs/Team/Archive/2026-10-1.md", True),
+        ("docs/Team/Archive/2026-11-12.md", True),
+        ("docs/Team/Archive/notes.md", False),
+        ("docs/Team/Archive/2026-10-1.extra.md", False),
+        ("docs/Team/Archive/nested/2026-10-1.md", False),
+        ("docs/Team/Process.md", False),
+    ],
+)
+def test_archive_exclusion_covers_only_shard_shaped_records(tmp_path, rel, is_record):
+    """A path inside the archive directory is not automatically historical."""
+    root = make_repo(tmp_path / "repo", version="1.1.0")
+    git(root, "tag", "v1.1.0")
+    commit(
+        root,
+        {rel: "# Doc\n\n```\npip install teamwork\n```\n\nPin the checkout to v9.9.9.\n"},
+        message="one candidate path",
+    )
+
+    scanned = crc.markdown_paths(root)
+    r8 = crc.rule_r8_install_channels(root)
+    r9 = crc.rule_r9_markdown_tags(root)
+
+    assert (rel in scanned) is not is_record
+    if is_record:
+        assert r8.findings == ()
+        assert r9.status == "ok"
+    else:
+        assert r8.status == "DRIFT"
+        assert r9.status == "DRIFT"
 
 
 def clean_root(tmp_path: Path) -> Path:
@@ -2231,7 +2338,7 @@ def test_r10_this_repository_states_one_licence_grant():
 
     assert result.status == "ok", result
     assert "AGPL-3.0-or-later" in result.detail, result.detail
-    assert "5 licence surface(s)" in result.detail, result.detail
+    assert "6 licence surface(s)" in result.detail, result.detail
 
 
 def test_r10_the_pyproject_classifier_is_read_not_only_its_licence_key(tmp_path):
@@ -2387,6 +2494,74 @@ def test_a_forge_pull_request_merge_ref_is_skipped_not_evaluated(tmp_path: Path)
     assert "pull-request merge ref" in result.detail, result.detail
 
 
+def _redaction_record(version, file, published: bytes, tagged: bytes) -> dict[str, str]:
+    return {
+        "version": version,
+        "file": file,
+        "published_sha256": hashlib.sha256(published).hexdigest(),
+        "tag_sha256": hashlib.sha256(tagged).hexdigest(),
+        "reason": "published before a recorded source redaction",
+        "evidence": "unit fixture pinning both sides",
+        "recorded": "2026-11-24",
+    }
+
+
+def test_r3_a_recorded_redaction_matches_both_hashes(tmp_path: Path) -> None:
+    root = make_repo(tmp_path / "repo", files=PAYLOAD)
+    git(root, "tag", "v1.1.0")
+    published = {**PAYLOAD, "SKILL.md": "# published before redaction\n"}
+    record = _redaction_record(
+        "1.1.0", "SKILL.md", published["SKILL.md"].encode(), PAYLOAD["SKILL.md"].encode()
+    )
+    fetch = fake_http({crc.NPM_REGISTRY: npm_registry({"1.1.0": "x"})})
+
+    result = crc.rule_r3_npm_payloads(
+        root, [], fetch, lambda url: tarball(published), redactions=[record]
+    )
+
+    assert result.status == "ok", result
+    assert "1 npm version(s) match" in result.detail
+    assert "redacted after publication" in result.detail
+
+
+def test_r3_a_redaction_with_a_wrong_hash_is_drift(tmp_path: Path) -> None:
+    root = make_repo(tmp_path / "repo", files=PAYLOAD)
+    git(root, "tag", "v1.1.0")
+    published = {**PAYLOAD, "SKILL.md": "# published before redaction\n"}
+    record = _redaction_record(
+        "1.1.0", "SKILL.md", published["SKILL.md"].encode(), PAYLOAD["SKILL.md"].encode()
+    )
+    record["published_sha256"] = "0" * 64
+    fetch = fake_http({crc.NPM_REGISTRY: npm_registry({"1.1.0": "x"})})
+
+    result = crc.rule_r3_npm_payloads(
+        root, [], fetch, lambda url: tarball(published), redactions=[record]
+    )
+
+    assert result.status == "DRIFT", result
+    assert any(
+        "recorded redaction does not match the published SKILL.md" in f for f in result.findings
+    )
+
+
+def test_load_redactions_validates_the_record(tmp_path: Path) -> None:
+    path = tmp_path / "release-redactions.json"
+    path.write_text("[]", encoding="utf-8")
+    assert crc.load_redactions(path) == []
+    record = _redaction_record("1.1.0", "SKILL.md", b"a", b"b")
+
+    record["published_sha256"] = "not-a-digest"
+    path.write_text(json.dumps([record]), encoding="utf-8")
+    with pytest.raises(crc.InputError, match="published_sha256"):
+        crc.load_redactions(path)
+
+    record["published_sha256"] = "a" * 64
+    record["file"] = "../outside.py"
+    path.write_text(json.dumps([record]), encoding="utf-8")
+    with pytest.raises(crc.InputError, match="relative payload path"):
+        crc.load_redactions(path)
+
+
 def test_a_detached_single_parent_checkout_is_still_evaluated(tmp_path: Path) -> None:
     """The scope is the host's merge ref, not detachment: a tag checkout still counts."""
     root = make_repo(tmp_path / "tagged", version="1.0.0")
@@ -2399,3 +2574,40 @@ def test_a_detached_single_parent_checkout_is_still_evaluated(tmp_path: Path) ->
 
     assert result.status == "DRIFT", result
     assert "is not greater than tag v1.0.0" in " ".join(result.findings), result.findings
+
+
+def test_r10_this_repository_reports_six_agreeing_surfaces_including_licence():
+    """AC-P0-2: the LICENSE text is the sixth surface, not a file the gate ignores."""
+    result = crc.rule_r10_licence_grant(REPO_ROOT)
+
+    assert result.status == "ok", result
+    assert "6 licence surface(s) agree on AGPL-3.0-or-later" in result.detail, result.detail
+    claims = [
+        claim
+        for rel, reader in crc.LICENCE_READERS
+        for claim in reader(rel, (REPO_ROOT / rel).read_text(encoding="utf-8").splitlines())
+    ]
+    licence_claims = [claim for claim in claims if claim.file == "LICENSE"]
+    assert len(licence_claims) == 1, claims
+    assert licence_claims[0].value == GRANT, licence_claims
+
+
+def test_r10_a_drifted_licence_file_is_drift_naming_the_file_and_both_values(tmp_path):
+    """A LICENSE granting -only disagrees with the other five surfaces."""
+    root = licence_tree(tmp_path / "repo")
+    clause = re.compile(
+        r"either version 3 of the License, or\s*\(at your option\) any later version\."
+    )
+    text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+    drifted, count = clause.subn("version 3 of the License only.", text)
+    assert count == 1
+    write(root, {"LICENSE": drifted})
+
+    result = crc.rule_r10_licence_grant(root)
+
+    assert result.status == "DRIFT", result
+    assert len(result.findings) == 1, result.findings
+    finding = result.findings[0]
+    assert finding.startswith("LICENSE:"), finding
+    assert ONLY in finding, finding
+    assert GRANT in finding, finding

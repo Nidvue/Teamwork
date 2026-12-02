@@ -15,6 +15,7 @@ import io
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import textwrap
@@ -646,3 +647,65 @@ def test_architecture_ownership_table_assigns_every_shipped_file():
     ):
         assert required in owned, f"no ownership row covers {required}"
     assert owned.count("docs/Team/Architecture.md") == 1
+
+
+def test_kill_tree_kills_and_reaps_a_child():
+    """The timeout path kills the child and reaps it: killpg on POSIX, taskkill
+    on Windows.
+
+    The child sleeps far longer than the five-second reap budget, so a live
+    child after ``_kill_tree`` means the kill did not take effect rather than a
+    race with a natural exit. The kill is immediate, so the test stays fast.
+    """
+    from teamwork import gitutil
+
+    process = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        gitutil._kill_tree(process)
+        assert process.poll() is not None, "child was not reaped"
+        if os.name != "nt":
+            assert process.returncode == -getattr(signal, "SIGKILL", 9), (
+                "the POSIX path must kill by SIGKILL"
+            )
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def test_gitutil_posix_only_names_are_guarded_lookups():
+    """Direct references to the three POSIX-only names break win32 mypy.
+
+    CI run 46270856406 failed the Windows typecheck cell with three
+    ``[attr-defined]`` errors at one ``_kill_tree`` call. No direct
+    ``os.killpg`` / ``os.getpgid`` / ``signal.SIGKILL`` reference may return;
+    each must come from a ``getattr`` that supplies a default.
+    """
+    tree = _parse(SRC_TEAMWORK / "gitutil.py")
+    owners = {"killpg": "os", "getpgid": "os", "SIGKILL": "signal"}
+    direct = [
+        f"{node.lineno}:{node.value.id}.{node.attr}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute)
+        and node.attr in owners
+        and isinstance(node.value, ast.Name)
+        and node.value.id == owners[node.attr]
+    ]
+    assert direct == [], "unguarded POSIX-only attribute: " + "; ".join(direct)
+
+    guarded = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+            continue
+        if node.func.id != "getattr" or len(node.args) != 3:
+            continue
+        name = node.args[1]
+        if isinstance(name, ast.Constant) and isinstance(name.value, str) and name.value in owners:
+            guarded.add(name.value)
+    missing = set(owners) - guarded
+    assert not missing, f"missing guarded lookups: {sorted(missing)}"

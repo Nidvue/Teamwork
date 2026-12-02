@@ -51,7 +51,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import bundle, config, engine, gitutil, lanerun, messages
+from . import config, engine, gitutil, lanerun, messages, policy
 from .attention import new_attention, parse_attention, write_attention
 from .config import (
     DEFAULT_BASE,
@@ -77,6 +77,7 @@ from .layout import (
 )
 from .names import one_line, pascal, resolve_role, safe_component
 from .portable import IS_WINDOWS, pid_alive
+from .protocols import LauncherAdapter
 from .records import (
     claim_allows,
     executable,
@@ -90,6 +91,7 @@ from .records import (
     write_memory,
     write_tasks,
 )
+from .sandbox import launcher_for_mode
 
 STARTING = "starting"
 RUNNING = "running"
@@ -233,6 +235,11 @@ def _children(pid: int) -> list[int]:
     return found
 
 
+def cpu_observable() -> bool:
+    """Whether this host exposes per-process CPU time at all."""
+    return Path("/proc/self/stat").exists()
+
+
 def child_cpu(pid: int) -> float | None:
     """CPU seconds the lane's whole process tree has burned; ``None`` without /proc.
 
@@ -242,7 +249,7 @@ def child_cpu(pid: int) -> float | None:
     supervisor can actually observe - a streaming launcher and the tool calls it
     spawns burn ticks, a hung one burns none.
     """
-    if pid <= 0 or not Path("/proc/self/stat").exists():
+    if pid <= 0 or not cpu_observable():
         return None
     ticks = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
     total = 0.0
@@ -313,43 +320,6 @@ def lane_command(root: Path) -> str:
 def lane_host(root: Path, override: str = "") -> str:
     host = (override or str(_setting(root, "LaneHost", "", "TEAMWORK_LANE_HOST"))).strip().lower()
     return host or engine.detect_agent_host()
-
-
-def _short_head(path: Path) -> str:
-    """The short revision a checkout is at, or ``""`` when it is not a checkout."""
-    if not bundle.is_checkout(path):
-        return ""
-    got = gitutil.run_git(path, "rev-parse", "--short", "HEAD")
-    return got.stdout.strip() if got.returncode == 0 else ""
-
-
-def stale_bundle_line(root: Path, host: str = "", dest: str = "") -> str:
-    """One line naming a stale installed skill, or ``""`` when the lane is current.
-
-    A lane is launched by the **installed copy** in the skills directory, not by
-    the checkout (K-0005): when the copy lags, every lane silently runs the old
-    protocol and a merged behaviour cannot fire. Comparing the bundle instead of
-    a timestamp is the only check that survives a rewritten history, and naming
-    both revisions makes the gap a measurement rather than an impression.
-    """
-    if len(root.parents) < 4:
-        return ""
-    project = project_of(root)
-    if not bundle.is_checkout(project):
-        return ""
-    target = bundle.resolve_dest(host or lane_host(root), dest)
-    if not target.is_dir():
-        return ""
-    added, updated, removed = bundle.plan(project, target)
-    if not (added or updated or removed):
-        return ""
-    installed = _short_head(bundle.default_mirror_path(target)) or "unknown"
-    return (
-        f"# installed skill {target} is behind the checkout {project} "
-        f"({installed} vs {_short_head(project)}): {len(added)} missing, "
-        f"{len(updated)} stale, {len(removed)} extra - run `teamwork.py refresh` "
-        "so this lane does not run stale code"
-    )
 
 
 def _stamp() -> str:
@@ -618,6 +588,21 @@ def launcher_argv(
     return _builtin_argv(host, found, prompt, model, provider, session)
 
 
+def sandbox_adapter(
+    root: Path,
+    *,
+    mode: str | None = None,
+    launcher: LauncherAdapter | None = None,
+) -> LauncherAdapter | None:
+    """The launcher for a configured sandbox mode, or None for the direct path."""
+    if mode is None:
+        override = str(_setting(root, "SandboxMode", "", "TEAMWORK_SANDBOX_MODE")).strip().lower()
+        mode = override or policy.load_policy().sandbox_mode
+    if mode == "local" and launcher is None:
+        return None
+    return launcher_for_mode(mode, launcher=launcher)
+
+
 @dataclass(frozen=True)
 class Assignment:
     """One unit of work handed to one lane: a task, or a review of a deliverable."""
@@ -804,6 +789,66 @@ def _branch_engine_cli(root: Path, first) -> tuple:
     return quoted, note
 
 
+RETRY_LOG_LINES = 12
+RETRY_LOG_CHARS = 800
+
+
+def retry_delta_lines(root: Path, item: Assignment) -> list:
+    """Bounded digest of the prior attempt when a lane retries after timeout/failure."""
+    if item.attempt <= 1 or not item.source_run:
+        return []
+    prior_file = run_path(root, item.source_run)
+    prior_run: dict = {}
+    if prior_file.is_file():
+        try:
+            loaded = json.loads(prior_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                prior_run = loaded
+        except (OSError, ValueError):
+            prior_run = {}
+    outcome_file = lanerun.outcome_path(prior_file)
+    outcome: dict = {}
+    if outcome_file.is_file():
+        try:
+            loaded_out = json.loads(outcome_file.read_text(encoding="utf-8"))
+            if isinstance(loaded_out, dict):
+                outcome = loaded_out
+        except (OSError, ValueError):
+            outcome = {}
+    state = str(outcome.get("state") or prior_run.get("state") or "unknown")
+    exit_code = outcome.get("exit", prior_run.get("exit", "?"))
+    seconds = outcome.get("seconds", prior_run.get("seconds", "?"))
+    error = str(outcome.get("error") or prior_run.get("error") or "").strip()
+    prior_agent = str(prior_run.get("agent") or item.instance)
+    prior_log = log_path(root, prior_agent, item.source_run)
+    tail: list[str] = []
+    if prior_log.is_file():
+        try:
+            raw_lines = [
+                line.rstrip()
+                for line in prior_log.read_text(encoding="utf-8", errors="replace").splitlines()
+                if line.strip()
+            ]
+            tail = raw_lines[-RETRY_LOG_LINES:]
+        except OSError:
+            tail = []
+    out = [
+        f"## Retry delta (from {item.source_run}, attempt {item.attempt - 1})",
+        f"- prior outcome: state={state} exit={exit_code} seconds={seconds}"
+        + (f" error={error}" if error else ""),
+    ]
+    if tail:
+        snippet = "\n".join(tail)
+        if len(snippet) > RETRY_LOG_CHARS:
+            snippet = "..." + snippet[-RETRY_LOG_CHARS:]
+        out += ["```text", snippet, "```"]
+    out += [
+        "- Do not repeat the same failing step unchanged; inspect the failure above first.",
+        "",
+    ]
+    return out
+
+
 def build_packet(
     root: Path,
     assignments: list,
@@ -838,6 +883,7 @@ def build_packet(
         *_assignment_lines(assignments),
         "",
         *(returned_lines(root, first)),
+        *(retry_delta_lines(root, first)),
         *(
             [*messages.packet_lines(root, instance), ""]
             if messages.packet_lines(root, instance)
@@ -1057,9 +1103,6 @@ def spawn(
             )
             return {}
     run_id = next_run_id(root)
-    stale = stale_bundle_line(root, host)
-    if stale:
-        print(stale)
     packet = packet_path(root, agent, run_id)
     log = log_path(root, agent, run_id)
     host = lane_host(root, host)
@@ -1134,9 +1177,16 @@ def spawn(
     }
     write_run(root, run)
     log.parent.mkdir(parents=True, exist_ok=True)
+    adapter = sandbox_adapter(root)
+    env = child_env(root, agent, run_id)
+    cwd = project_of(root)
     handle = io.FileIO(log, "a")
     try:
-        pid = lanerun.detach(wrapper, handle, child_env(root, agent, run_id), str(project_of(root)))
+        if adapter is None:
+            pid = lanerun.detach(wrapper, handle, env, str(cwd))
+        else:
+            info = adapter.start(run_id, wrapper, cwd, env, float(minutes * 60))
+            pid = int(info["pid"])
     except OSError as exc:
         release_slot(root, provider, agent, time.time())
         run["state"] = FAILED
@@ -1227,6 +1277,31 @@ def capture_short_layer(root: Path, run: dict) -> dict:
         return parse_memory(path)[-1]
 
 
+ABORTED_REQUEST = ("request was aborted", "this operation was aborted")
+
+
+def transcript_aborted(log: object) -> str:
+    """The whole transcript is one of the host's aborted-request lines: no call ran."""
+    try:
+        text = Path(str(log or "")).read_text(errors="ignore").strip().lower()
+    except OSError:
+        return ""
+    return text if text in ABORTED_REQUEST else ""
+
+
+ABORT_NOTE = (
+    "the whole transcript is an aborted request: no tool call ran, so the packet "
+    "goes back smaller, not longer"
+)
+
+
+def name_the_abort(run: dict) -> None:
+    """Say what ended the lane: a request that never ran, not a clock."""
+    run["state"] = FAILED
+    run["cause"] = "request aborted"
+    run["error"] = ABORT_NOTE
+
+
 def refresh(root: Path, run: dict) -> dict:
     """Reconcile one record with its process, its outcome file and its budget."""
     if run.get("state") not in LIVE:
@@ -1244,6 +1319,8 @@ def refresh(root: Path, run: dict) -> dict:
         run["seconds"] = outcome.get("seconds")
         if outcome.get("error"):
             run["error"] = outcome["error"]
+        if transcript_aborted(run.get("log")):
+            name_the_abort(run)
     elif not int(run.get("pid") or 0) and run.get("state") == STARTING:
         created = float(run.get("created") or 0)
         if not created or time.time() - created < STARTING_GRACE_SECONDS:
@@ -1254,23 +1331,35 @@ def refresh(root: Path, run: dict) -> dict:
         run["finished"] = _stamp()
         run["error"] = "never produced a pid inside the start grace window"
     elif not pid_alive(int(run.get("pid") or 0)):
-        run["state"] = LOST
         run["finished"] = _stamp()
-        run["error"] = "the process ended without writing an outcome file (crash or kill -9)"
+        if transcript_aborted(run.get("log")):
+            name_the_abort(run)
+        else:
+            run["state"] = LOST
+            run["error"] = "the process ended without writing an outcome file (crash or kill -9)"
     else:
-        deadline = float(run.get("deadline") or 0)
         minutes = int(run.get("minutes") or 0) or lane_minutes(root)
+        deadline = float(run.get("deadline") or 0)
+        if not deadline:
+            created = float(run.get("created") or 0)
+            if created:
+                deadline = created + minutes * 60
         when, cpu = activity(run, finished)
+        aborted = transcript_aborted(run.get("log"))
         if cpu is not None:
             run["activity_cpu"] = cpu
         silent_for = finished - when
-        if deadline and finished > deadline:
+        if aborted:
+            terminate(int(run.get("pid") or 0))
+            run["finished"] = _stamp()
+            name_the_abort(run)
+        elif deadline and finished > deadline:
             terminate(int(run.get("pid") or 0))
             run["state"] = TIMEOUT
             run["cause"] = "budget"
             run["finished"] = _stamp()
             run["error"] = "the supervisor killed it at the minute budget"
-        elif silent_for >= silence_seconds(minutes):
+        elif cpu is not None and silent_for >= silence_seconds(minutes):
             terminate(int(run.get("pid") or 0))
             run["state"] = TIMEOUT
             run["cause"] = "silent"
@@ -1281,6 +1370,8 @@ def refresh(root: Path, run: dict) -> dict:
             )
         else:
             run["heartbeat"] = _stamp()
+            if cpu is None:
+                run["silence"] = "not judgeable: this host has no per-process CPU time"
             write_run(root, run)
             return run
     run["result"] = read_result(Path(str(run.get("log") or "")))
@@ -1299,7 +1390,9 @@ def refresh(root: Path, run: dict) -> dict:
         str(run.get("role") or ""),
     )
     write_run(root, run)
-    if run.get("state") == TIMEOUT and not run.get("cause_opened"):
+    if not run.get("cause_opened") and (
+        run.get("state") == TIMEOUT or run.get("cause") == "request aborted"
+    ):
         run["cause_opened"] = True
         write_run(root, run)
         open_timeout_cause(root, run)
@@ -1319,7 +1412,8 @@ def open_timeout_cause(root: Path, run: dict) -> dict:
     cause = str(run.get("cause") or "budget")
     minutes = int(run.get("minutes") or 0)
     reason = str(run.get("error") or "no cause recorded")
-    title = f"Root cause: {task or run.get('id')} timed out ({cause}) on {agent}"
+    what = "timed out" if run.get("state") == TIMEOUT else "ended"
+    title = f"Root cause: {task or run.get('id')} {what} ({cause}) on {agent}"
     body = (
         f"Lane {run.get('id')} ({agent}, {role}, {minutes}m budget) ended {cause}: {reason}. "
         f"Task: {task or '-'}. Name why the unit did not fit its profile budget and fix "
@@ -1347,7 +1441,7 @@ def open_timeout_cause(root: Path, run: dict) -> dict:
             role,
         )
     text = (
-        f"{agent} lane {run.get('id')} timed out ({cause}) on {task or 'no task'} "
+        f"{agent} lane {run.get('id')} {what} ({cause}) on {task or 'no task'} "
         f"after {minutes}m: {reason}. Root cause dug out in {record.get('id') or 'the queue'}."
     )
     named = task.upper() if re.fullmatch(r"T-\d+", task.upper()) else ""

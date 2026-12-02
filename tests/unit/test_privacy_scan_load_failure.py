@@ -1,15 +1,13 @@
-"""A privacy scanner that fails to load must be loud, not silent (T-0007).
+"""A privacy scanner that fails to load must fail closed (T-0007, P19-W2).
 
 ``engine._privacy_scan`` loads the shipped ``scripts/privacy_scan.py`` by path.
 It used to catch ``Exception`` and fall through to ``None``, and
 ``mask_secret_shapes`` returns the text byte-identical when the scanner is
 ``None`` - so a scanner that raised on import switched credential masking off in
-every record the team writes, with no warning and no non-zero status.
-
-The fix keeps the stated intent (a broken scanner must not break records) but
-makes the failure visible: one ``teamwork: WARNING`` on stderr naming the
-scanner path and the exception, and the reader is told masking is disabled. The
-warning is latched, so it is emitted once per process, not once per record.
+every record the team wrote. P19-W2 closes that gate: when the scanner file is
+present but cannot load, the caller gets a RuntimeError naming the path and the
+exception instead of an unmasked record. An installation that does not ship the
+scanner at all keeps the documented reduced-function warning path.
 """
 
 from __future__ import annotations
@@ -57,40 +55,27 @@ def _reset(scanner_state) -> None:  # noqa: ANN001
     engine._PRIVACY_WARNED = False
 
 
-def test_a_broken_scanner_warns_naming_the_path_and_the_exception(
+def test_a_broken_scanner_fails_closed_naming_path_and_exception(
     broken_scanner: Path, scanner_state, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """(a) The failure is reported, and the record is still written."""
+    """(a) A load failure is an error, never an unmasked record."""
     _reset(scanner_state)
     capsys.readouterr()
-
-    assert engine.mask_secret_shapes(JSON_SECRET_LINE) == JSON_SECRET_LINE
-
-    err = capsys.readouterr().err
-    assert "teamwork: WARNING" in err, f"the load failure was silent: {err!r}"
-    assert str(broken_scanner) in err, f"the scanner path is not named: {err!r}"
-    assert "RuntimeError" in err and "synthetic loader failure" in err, (
-        f"the exception is not named: {err!r}"
-    )
-    assert "DISABLED" in err, f"the masking consequence is not stated: {err!r}"
+    with pytest.raises(RuntimeError) as exc:
+        engine.mask_secret_shapes(JSON_SECRET_LINE)
+    message = str(exc.value)
+    assert str(broken_scanner) in message, f"the scanner path is not named: {message!r}"
+    assert "RuntimeError" in message and "synthetic loader failure" in message
+    assert "masking DISABLED" in message
+    assert capsys.readouterr().err == ""
 
 
-def test_the_warning_is_emitted_once_not_per_record(
-    broken_scanner: Path, scanner_state, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """(c) The state is kept, so every later record does not re-warn."""
+def test_failure_stays_fail_closed_on_every_call(broken_scanner: Path, scanner_state) -> None:
+    """(c) The gate stays closed on every call; no record is written unmasked."""
     _reset(scanner_state)
-    capsys.readouterr()
-
-    engine.mask_secret_shapes(JSON_SECRET_LINE)
-    assert "teamwork: WARNING" in capsys.readouterr().err
-
-    engine.mask_secret_shapes(JSON_SECRET_LINE)
-    assert capsys.readouterr().err == ""
-
-    engine._PRIVACY_SCAN = engine._UNLOADED
-    engine.mask_secret_shapes(JSON_SECRET_LINE)
-    assert capsys.readouterr().err == ""
+    for _ in range(3):
+        with pytest.raises(RuntimeError):
+            engine.mask_secret_shapes(JSON_SECRET_LINE)
 
 
 def test_the_working_scanner_still_masks_and_stays_quiet(

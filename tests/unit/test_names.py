@@ -141,21 +141,30 @@ def test_the_declared_preset_wins_over_the_role_mailbox(tmp_path: Path) -> None:
     ]
 
 
-def test_the_machine_pair_never_authors_the_commit(tmp_path: Path) -> None:
-    """The ambient ``user.name``/``user.email`` is not a declaration.
+def test_the_machine_pair_never_authors_the_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Resolution order: local project -> global git config -> role mailbox."""
+    global_cfg = tmp_path / "global.gitconfig"
+    global_cfg.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
 
-    Decision 2026-11-18 supersedes 2026-11-11: the acting role's mailbox authors a
-    commit, and only a declared ``teamwork.identity`` pair overrides it. The ambient
-    pair made the tool produce the commits the CI strict audit refuses, so it is
-    never read.
-    """
     project = tmp_path / "ambient"
     project.mkdir()
     engine.run_git(project, "init", "-q")
+    assert engine.declared_identity(project) is None
+    assert engine.commit_identity("ceo", project) == ("CEO", f"ceo@{engine.IDENTITY_DOMAIN}")
+    assert engine.commit_identity("developer", project) == engine.role_identity("developer")
+
+    engine.run_git(project, "config", "--global", "user.name", "Global User")
+    engine.run_git(project, "config", "--global", "user.email", "global@example.com")
+    assert engine.commit_identity("ceo", project) == ("Global User", "global@example.com")
+
     engine.run_git(project, "config", "--local", "user.name", "Ops Person")
     engine.run_git(project, "config", "--local", "user.email", "ops@example.com")
-    assert engine.declared_identity(project) is None
-    assert engine.commit_identity("developer", project) == engine.role_identity("developer")
+    assert engine.commit_identity("developer", project) == ("Ops Person", "ops@example.com")
 
 
 def test_the_role_mailbox_is_an_opt_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

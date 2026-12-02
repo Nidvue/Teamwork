@@ -257,7 +257,15 @@ def test_agent_filter_keeps_the_lane_count_equal_to_the_rows() -> None:
         import pytest
 
         pytest.skip("no live lane row in this tree, so no filter to measure")
-    wanted = payload["lanes"][0]["instance"]
+    staffed = {row["instance"] for row in payload["instances"]}
+    wanted = next(
+        (lane["instance"] for lane in payload["lanes"] if lane["instance"] in staffed),
+        None,
+    )
+    if wanted is None:
+        import pytest
+
+        pytest.skip("no lane row belongs to a staffed instance, so no filter can be measured")
     laned = {lane["instance"] for lane in payload["lanes"]}
     idle = [row["instance"] for row in payload["instances"] if row["instance"] not in laned]
     if not idle:

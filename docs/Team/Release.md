@@ -74,10 +74,11 @@ section` and exits 0, while the unscoped gate exits 1 on `R2 DRIFT: HEAD version
 1.5.17 is not greater than tag v1.5.17` - the version-bump area, owned by a
 different task, reported rather than silenced.
 
-The consistency gate runs twice on purpose. In `ci.yml` it runs **offline**: R1,
-R2, R6, R7 and R9 evaluate from the tree and the tags, and R3/R4/R5/R8 print
-`SKIP` with the reason, because the npm registry, the GitHub API and PyPI need
-credentials and rate-limit headroom that do not belong in every pull request.
+The consistency gate checks ten rules, R1-R10, and runs twice on purpose. In
+`ci.yml` it runs **offline**: R1, R2, R6, R7, R9 and R10 evaluate from the tree
+and the tags, and R3/R4/R5/R8 print `SKIP` with the reason, because the npm
+registry, the GitHub API and PyPI need credentials and rate-limit headroom that
+do not belong in every pull request.
 The **online** half - the same checker with `--online` - runs in
 `.github/workflows/release.yml`, in the `consistency` job named `release
 consistency gate (online, before anything is published)`, before anything is
@@ -413,12 +414,15 @@ Rollback needs no index: install the wheel asset of the tag you want.
 
 ### Open drift
 
-| # | drift | owner / task |
-|---|---|---|
-| 1 | the R8 marker is missing at `docs/Team/Decisions.md:1284` - blocks every release | `ceo` T-0004 |
-| 2 | `required_linear_history=false`, rationale not in `Decisions.md` | `ceo` T-0005 |
-| 3 | the lint job installs an unpinned ruff | `release-engineer` T-0002 |
-| 4 | `required_approving_review_count=0` on `main` (measured 2026-11-17 with `gh api repos/Nidvue/Teamwork/branches/main/protection --jq '.required_pull_request_reviews.required_approving_review_count'` -> `0`); the policy asks for one non-author approval and a host PR is now mergeable with none. Setting it back is a forge governance event, not a release-lane edit | `ceo` (attention filed by `release-engineer` T-0004) |
+Closed rows stay in the table with the command that closed them; row 4 is the
+only open drift.
+
+| # | drift | status / evidence | owner / task |
+|---|---|---|---|
+| 1 | ~~the R8 marker is missing at `docs/Team/Decisions.md:1284` - blocks every release~~ | **closed** - `grep -n 'release-consistency: channel-unavailable' docs/Team/Decisions.md` prints `125` and `1132`; the marker is present in both decision records | `ceo` T-0004 |
+| 2 | ~~`required_linear_history=false`, rationale not in `Decisions.md`~~ | **closed** - `grep -n 'required_linear_history' docs/Team/Decisions.md` prints `312`, `314` and `316` inside `D-20261019-CEO-4` (record at `:304`): options, decision and measured forge state | `ceo` T-0005 |
+| 3 | ~~the lint job installs an unpinned ruff~~ | **closed** - `grep -n '"ruff' pyproject.toml` prints `51:  "ruff>=0.9,<0.18",`; `grep -n "pip install -e '\.\[dev\]'" .github/workflows/ci.yml` prints `151`, `239`, `398`, `621` and `653`, so the lint job resolves ruff from the pinned dev extra | `release-engineer` T-0002 |
+| 4 | `required_approving_review_count=0` on `main` (measured 2026-11-17 with `gh api repos/Nidvue/Teamwork/branches/main/protection --jq '.required_pull_request_reviews.required_approving_review_count'` -> `0`); the policy asks for one non-author approval and a host PR is now mergeable with none. Setting it back is a forge governance event, not a release-lane edit | **open** - needs a forge governance event, not a code edit | `ceo` (attention filed by `release-engineer` T-0004) |
 
 ### Closed: R2 was red off the release tag
 

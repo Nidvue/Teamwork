@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Quickstart](quickstart.md) · [Usage patterns](usage.md) · [How it works](how-it-works.md) · [Features](features.md) · [CLI reference](cli.md)
+Related: [Home](../index.md) · [Quickstart](quickstart.md) · [Usage patterns](usage.md) · [How it works](how-it-works.md) · [Features](features.md) · [CLI reference](cli.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
 
 How to run a team that is already staffed: keep it inside provider caps, keep its
 memory coherent, resume it after a crash, prove its audit trail, route its models,
@@ -111,15 +111,18 @@ changing it would invalidate every existing workspace.
 ## 5. Model routing
 
 The engine ships no model and calls no LLM API. It reads what the host exposes.
-`teamwork model auto` detects the agent host where the environment identifies it,
-assigns the strongest available model to the decision lanes (CEO, Architect,
-Reviewer, Security Auditor) and the economy model to the mechanical lanes, and
-prints the plan as a dry run:
+The model the user configured in `Settings.json` is the default for every lane.
+`teamwork model auto` detects the agent host where the environment identifies it
+and *plans* the strongest available model for the decision lanes (CEO, Architect,
+Reviewer, Security Auditor) and the economy model for the mechanical lanes.
+Automatic routing is off by default: the plan prints as a dry run and `--apply`
+alone refuses to write anything.
 
 ```console
-$ teamwork model auto            # dry run: show the assignments
-$ teamwork model auto --apply    # write them into Settings.json
+$ teamwork model auto            # dry run: show the plan
+$ teamwork model auto --apply    # refused: no explicit demand
 $ teamwork model auto --json     # the same plan, machine readable
+$ teamwork model auto --apply --allow-switch --reason 'the user asked for it'
 $ teamwork model set reviewer --provider anthropic --model strong
 $ teamwork model get reviewer
 ```
@@ -127,8 +130,10 @@ $ teamwork model get reviewer
 The precedence is: an instance's own setting wins over the role default, and an
 explicit `model set` wins over what detection proposed. `auto` never invents a
 model id it did not read from the environment - when the host is unknown it says
-so and writes nothing. That is the whole routing model: quality where output
-compounds, the cheapest capable model where it does not.
+so and writes nothing. `--allow-switch` needs a `--reason`, which is recorded in
+the ledger with the change. That is the whole routing model: quality where output
+compounds, the cheapest capable model where it does not, and only when the user
+explicitly demands the switch.
 
 ## 6. Watch the team: live state and the widget
 
@@ -167,7 +172,7 @@ idle.
 ```console
 $ teamwork status                      # every instance, plus the recent lanes
 $ teamwork status --agent Reviewer-1   # one instance
-$ teamwork status --json               # the stable feed (schema 3)
+$ teamwork status --json               # the stable feed (schema 5)
 ```
 
 The panel prints each instance's state (`busy`/`idle`), its current task, the
@@ -175,15 +180,25 @@ task title, elapsed time and progress, plus a `# Lanes` block for the recent lan
 (live first, then newest). The JSON feed carries `schema`, `generated`, `count`,
 `counts` (`busy`, `idle`, `ready`, `review`, `lanes`), an `instances` array and a
 `lanes` array; every row names the `model` and `provider` it runs with, so a
-routing mistake is visible in the feed rather than inferred from a log.
+routing mistake is visible in the feed rather than inferred from a log. Schema 5
+also carries `busy`/`stalled`/`idle` counts, `activated`, `retired`,
+`lanes_live`, `lanes_ended`, the used/left clocks (`elapsed_seconds`,
+`budget_seconds`, `remaining_seconds`, `remaining_text`), `activity`, `stalled`
+and the newest ledger event (`last`, `last_at`, `last_seconds`) on each row.
 
-The packaged status extension (`extensions/tw-status.ts`) renders that feed as a
+Two surfaces are supported, one per host. The host whose package declares
+`pi.extensions` uses the packaged status extension (`extensions/tw-status.ts`,
+setWidget/setStatus) to render that feed as a
 bounded widget - at most 12 lines and 100 columns, one line per lane, busy rows
-before idle, every idle instance collapsed into one counted line - and a footer
-status line with the busy/total count. It refreshes every 5 s, is silent when no
-engine is found, and `/tw-status` toggles it. It imports only `node:`
-built-ins and the host's own packages, so installing it adds no dependency, and
-removing it changes nothing in the protocol.
+before idle, every idle instance collapsed into one counted line - plus a footer
+status line with the busy/total count; it refreshes every 2 s, is silent when no
+engine is found, and `/tw-status` toggles it. The TUI host uses the
+`plugins/tw-status` plugin, which claims `home.footer.status` and renders a compact
+status/footer line from the same `status --json` feed. Both import only `node:`
+built-ins and the host's own packages, so installing them adds no dependency, and
+removing them changes nothing in the protocol. There is no right-sidebar panel and
+no widget on any other host; `ui status` stays a read-only diagnostic on every
+host. `TEAMWORK_AGENT_HOST` pins detection when the markers are ambiguous.
 
 ## 7. The agent mailbox
 

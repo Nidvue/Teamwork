@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import re
+import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from teamwork import engine
+
+TREE_SRC = Path(__file__).resolve().parents[2] / "src"
 
 ZERO = "0" * 64
 FROZEN_DIGEST = "fc6cee09194dd2578bd7664604fcb72a539066fd34544cea0009c43eb6cdc289"
@@ -324,7 +331,7 @@ def test_concurrent_appends_from_separate_processes_leave_a_verifiable_chain(
     root.mkdir()
     start = tmp_path / "start"
     script = APPEND_WORKER.format(
-        src=str(Path(engine.__file__).resolve().parents[1]),
+        src=str(TREE_SRC),
         root=str(root),
         start=str(start),
     )
@@ -379,9 +386,7 @@ def test_ledger_verify_reads_the_file_and_the_head_inside_one_lock(
     """
     root = _seed(tmp_path / "team")
     lock_path = root / engine.DIR_RUNTIME / engine.DIR_LOCKS / "ledger.lock"
-    probe = LOCK_PROBE.format(
-        src=str(Path(engine.__file__).resolve().parents[1]), lock=str(lock_path)
-    )
+    probe = LOCK_PROBE.format(src=str(TREE_SRC), lock=str(lock_path))
     real_read = engine.ledger_read
     seen: list[str] = []
 
@@ -424,7 +429,7 @@ def test_verify_stays_clean_while_two_lanes_append(tmp_path: Path) -> None:
     root.mkdir()
     start = tmp_path / "start"
     script = LOOP_WORKER.format(
-        src=str(Path(engine.__file__).resolve().parents[1]),
+        src=str(TREE_SRC),
         root=str(root),
         start=str(start),
         count=20,
@@ -606,3 +611,387 @@ def test_an_empty_reread_does_not_hide_a_truncation(
     monkeypatch.setattr(engine, "ledger_read", short_then_empty)
     problems = engine.ledger_verify(root)
     assert any("truncated" in problem for problem in problems), problems
+
+
+SINGLE_APPEND_WORKER = """
+import pathlib, sys
+sys.path.insert(0, {src!r})
+from teamwork import engine
+
+engine.ledger_append(pathlib.Path({root!r}), "task.add", "developer", "T-0001", "first")
+"""
+
+PAUSED_SECOND_APPEND_WORKER = """
+import pathlib, sys, time
+sys.path.insert(0, {src!r})
+from teamwork import engine
+
+root = pathlib.Path({root!r})
+paused = pathlib.Path({paused!r})
+resume = pathlib.Path({resume!r})
+hold = float({hold!r})
+if {seed_first!r}:
+    engine.ledger_append(root, "task.add", "developer", "T-0001", "first")
+real_write = engine.atomic_write
+
+
+def write_then_pause(path, text):
+    if path.name != "LedgerHead.json":
+        real_write(path, text)
+        return
+    paused.touch()
+    deadline = time.monotonic() + hold
+    while not resume.exists() and time.monotonic() < deadline:
+        time.sleep(0.002)
+    real_write(path, text)
+
+
+engine.atomic_write = write_then_pause
+engine.ledger_append(root, "task.add", "developer", "T-0002", "in-flight")
+"""
+
+NON_VERDICT_JUDGE = """
+import json, pathlib, sys
+sys.path.insert(0, {src!r})
+from teamwork import engine, health
+
+root = pathlib.Path({root!r})
+check = health._check_ledger(root)
+report = engine.gate_report(root)
+section = [s for s in report["sections"] if s["key"] == "ledger"][0]
+sampled_problems, settled = engine.ledger_verify_sampled(root, timeout=0.05)
+print(
+    json.dumps(
+        {{
+            "health_status": check.status,
+            "health_detail": check.detail,
+            "gate_lines": section["lines"],
+            "gate_blockers": section["blockers"],
+            "sampled_problems": sampled_problems,
+            "settled": settled,
+        }}
+    )
+)
+"""
+
+
+def _team_root(tmp_path: Path) -> Path:
+    root = tmp_path / "p" / ".pi" / "Teamwork" / "Teams" / "T"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+IMPORT_PROBE = """
+import json, sys
+sys.path.insert(0, {src!r})
+from teamwork import engine
+print(json.dumps({{"engine": engine.__file__}}))
+"""
+
+
+def _child_engine(src: Path) -> dict:
+    probe = IMPORT_PROBE.format(src=str(src))
+    argv = [sys.executable, "-c", probe]
+    run = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout.strip())
+
+
+def _under(path: str, parent: Path) -> bool:
+    return Path(path).resolve().is_relative_to(parent.resolve())
+
+
+CHILD_WORKERS = (
+    "APPEND_WORKER",
+    "LOCK_PROBE",
+    "LOOP_WORKER",
+    "SINGLE_APPEND_WORKER",
+    "PAUSED_SECOND_APPEND_WORKER",
+    "NON_VERDICT_JUDGE",
+)
+
+
+def test_every_child_worker_passes_the_tree_under_test_to_its_script() -> None:
+    """The call sites that render a worker name ``TREE_SRC`` and nothing else.
+
+    This is a text check on this file and a first rung only: an edit that reverts a
+    call site can delete the assertion in the same change. It catches the ordinary
+    regression; it is not proof that a spawned worker loads the branch's code, and
+    T-0103 carries that work. A green suite means the call sites say what they said.
+    """
+    text = Path(__file__).read_text(encoding="utf-8")
+    calls = re.findall(r"\.format\(\s*src=([^,\n)]+(?:\))?)", text)
+    assert calls, "no child format call found"
+    for value in calls:
+        assert value.strip() in {"str(TREE_SRC)", "src", "str(src)"}, value
+    for local in re.findall(r"^\s+src = (.+)$", text, re.MULTILINE):
+        assert local == "str(TREE_SRC)", local
+    for name in CHILD_WORKERS:
+        assert f"{name}.format(" in text, name
+    for name in CHILD_WORKERS:
+        template = globals()[name]
+        assert "sys.path.insert(0, {src!r})" in template, name
+
+
+def test_a_child_fed_the_tree_under_test_reports_an_engine_beneath_it(tmp_path: Path) -> None:
+    """A child loads the package from the directory it is handed, and only from it.
+
+    ``TREE_SRC`` sits under the primary checkout, so an editable install that pins
+    that checkout satisfies any assertion about it. The copy below sits outside every
+    ``sys.path`` entry, so the child reaches it only through the ``src`` argument.
+    This proves the helper's plumbing, not the seven call sites; those are covered by
+    the text rung above until T-0103 lands a behavioural guard for them.
+    """
+    assert TREE_SRC == Path(__file__).resolve().parents[2] / "src"
+    assert TREE_SRC.is_dir()
+    relocated = tmp_path / "src"
+    shutil.copytree(TREE_SRC / "teamwork", relocated / "teamwork")
+    seen = _child_engine(relocated)["engine"]
+    assert _under(seen, relocated / "teamwork"), seen
+    assert not _under(seen, TREE_SRC / "teamwork"), seen
+
+
+def test_ledger_verify_locks_before_reading_an_uncreated_trail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``ledger_verify`` acquires ``ledger.lock`` even before either file exists."""
+    root = _team_root(tmp_path)
+    src = str(TREE_SRC)
+    real_read = engine.ledger_read
+    writers: list[subprocess.Popen[str]] = []
+
+    def read_while_writer_starts(path: Path) -> list:
+        records = real_read(path)
+        if path == root and not writers:
+            proc = subprocess.Popen(
+                [sys.executable, "-c", SINGLE_APPEND_WORKER.format(src=src, root=str(root))],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            writers.append(proc)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                proc.wait(timeout=0.15)
+        return records
+
+    monkeypatch.setattr(engine, "ledger_read", read_while_writer_starts)
+    problems = engine.ledger_verify(root)
+    assert writers, "ledger_verify never read the team root"
+    _out, err = writers[0].communicate(timeout=15)
+    assert writers[0].returncode == 0, err
+    monkeypatch.setattr(engine, "ledger_read", real_read)
+
+    assert problems == [], problems
+    assert [r["n"] for r in engine.ledger_read(root)] == [1]
+    assert engine.ledger_verify(root) == []
+
+
+def test_ledger_verify_closes_the_cache_behind_window_on_an_uncreated_trail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``ledger_verify`` never observes a record N+1 beside head cache N on an empty start."""
+    root = _team_root(tmp_path)
+    paused = tmp_path / "paused"
+    resume = tmp_path / "resume"
+    src = str(TREE_SRC)
+    real_read = engine.ledger_read
+    writers: list[subprocess.Popen[str]] = []
+
+    def read_during_second_append(path: Path) -> list:
+        if path == root and not writers:
+            script = PAUSED_SECOND_APPEND_WORKER.format(
+                src=src,
+                root=str(root),
+                paused=str(paused),
+                resume=str(resume),
+                hold=2.0,
+                seed_first=True,
+            )
+            proc = subprocess.Popen(
+                [sys.executable, "-c", script],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            writers.append(proc)
+            deadline = time.monotonic() + 0.15
+            while not paused.exists() and time.monotonic() < deadline:
+                time.sleep(0.002)
+        return real_read(path)
+
+    try:
+        monkeypatch.setattr(engine, "ledger_read", read_during_second_append)
+        problems = engine.ledger_verify(root)
+    finally:
+        resume.touch()
+        monkeypatch.setattr(engine, "ledger_read", real_read)
+        for proc in writers:
+            _out, err = proc.communicate(timeout=15)
+            assert proc.returncode == 0, err
+
+    assert problems == [], problems
+    assert [r["n"] for r in engine.ledger_read(root)] == [1, 2]
+    assert engine.ledger_verify(root) == []
+
+
+def test_status_does_not_blame_a_live_writer_for_a_cache_behind_pair(
+    tmp_path: Path,
+) -> None:
+    """``gate_report`` waits out a brief append under one lock instead of crying lag."""
+    root = _seed(_team_root(tmp_path))
+    paused = tmp_path / "paused"
+    resume = tmp_path / "resume"
+    script = PAUSED_SECOND_APPEND_WORKER.format(
+        src=str(TREE_SRC),
+        root=str(root),
+        paused=str(paused),
+        resume=str(resume),
+        hold=0.06,
+        seed_first=False,
+    )
+    writer = subprocess.Popen(
+        [sys.executable, "-c", script],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while not paused.exists():
+            assert writer.poll() is None, writer.stderr.read() if writer.stderr else ""
+            assert time.monotonic() < deadline, "writer never paused"
+            time.sleep(0.002)
+        report = engine.gate_report(root)
+    finally:
+        resume.touch()
+        _out, err = writer.communicate(timeout=15)
+    assert writer.returncode == 0, err
+
+    section = next(s for s in report["sections"] if s["key"] == "ledger")
+    assert section["blockers"] == [], section
+    assert not any("lags the ledger" in line for line in section["lines"]), section["lines"]
+    assert "4 records, chain intact" in section["lines"], section["lines"]
+
+
+def test_status_and_health_report_non_verdict_without_deadlock_while_writer_holds_lock(
+    tmp_path: Path,
+) -> None:
+    """While a writer holds ``ledger.lock``, probes return a non-verdict without deadlocking."""
+    from teamwork import health
+
+    root = _seed(_team_root(tmp_path))
+    paused = tmp_path / "paused"
+    resume = tmp_path / "resume"
+    src = str(TREE_SRC)
+    script = PAUSED_SECOND_APPEND_WORKER.format(
+        src=src,
+        root=str(root),
+        paused=str(paused),
+        resume=str(resume),
+        hold=10.0,
+        seed_first=False,
+    )
+    writer = subprocess.Popen(
+        [sys.executable, "-c", script],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while not paused.exists():
+            assert writer.poll() is None, writer.stderr.read() if writer.stderr else ""
+            assert time.monotonic() < deadline, "writer never paused"
+            time.sleep(0.002)
+        env = dict(os.environ, TEAMWORK_LOCK_TIMEOUT="0.5")
+        judge = subprocess.run(
+            [sys.executable, "-c", NON_VERDICT_JUDGE.format(src=src, root=str(root))],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=10,
+        )
+    finally:
+        resume.touch()
+        _out, err = writer.communicate(timeout=15)
+    assert writer.returncode == 0, err
+    assert judge.returncode == 0, judge.stderr
+
+    payload = json.loads(judge.stdout.strip())
+    assert payload["health_status"] == health.STATUS_DEGRADED, payload
+    assert "not judged while a writer is appending" in payload["health_detail"], payload
+    assert payload["sampled_problems"] == [] and payload["settled"] is False, payload
+    assert not any("lags the ledger" in line for line in payload["gate_lines"]), payload
+    assert "the audit trail is missing or altered" not in payload["gate_blockers"], payload
+    assert any("not judged while a writer is appending" in b for b in payload["gate_blockers"])
+
+    after = health._check_ledger(root)
+    assert after.status == health.STATUS_OK
+    assert engine.ledger_verify_sampled(root) == ([], True)
+
+
+def test_genuine_crash_artefact_with_lock_free_is_reported_and_reconciled(
+    tmp_path: Path,
+) -> None:
+    """A lagging head cache with no writer holding the lock is reported and healed."""
+    root = _seed(_team_root(tmp_path))
+    records = engine._ledger_valid(engine.ledger_read(root))
+    engine.ledger_head_path(root).write_text(
+        json.dumps({"n": len(records) - 1, "hash": records[-2]["hash"]}) + "\n",
+        encoding="utf-8",
+    )
+
+    assert engine.ledger_cache_behind(root) is True
+    problems = engine.ledger_verify(root)
+    assert any("head cache is behind" in p for p in problems), problems
+    section = next(s for s in engine.gate_report(root)["sections"] if s["key"] == "ledger")
+    assert any("lags the ledger" in line for line in section["lines"]), section["lines"]
+
+    assert engine.ledger_verify(root, reconcile=True) == []
+    assert engine.ledger_cache_behind(root) is False
+    assert engine.ledger_verify(root) == []
+
+
+def test_ledger_verify_sampled_reports_crash_artefact_and_tampering(
+    tmp_path: Path,
+) -> None:
+    """``ledger_verify_sampled`` catches lag and tampering in one lock acquisition."""
+    root = _seed(_team_root(tmp_path))
+    records = engine._ledger_valid(engine.ledger_read(root))
+    engine.ledger_head_path(root).write_text(
+        json.dumps({"n": len(records) - 1, "hash": records[-2]["hash"]}) + "\n",
+        encoding="utf-8",
+    )
+    lag_problems, settled = engine.ledger_verify_sampled(root)
+    assert settled is True
+    assert any("head cache is behind" in p for p in lag_problems), lag_problems
+    assert engine.ledger_verify_sampled(root, reconcile=True) == ([], True)
+
+    lines = engine.ledger_path(root).read_text(encoding="utf-8").splitlines()
+    altered = json.loads(lines[1])
+    altered["detail"] = "tampered"
+    lines[1] = json.dumps(altered, sort_keys=True)
+    engine.ledger_path(root).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tamper_problems, settled = engine.ledger_verify_sampled(root)
+    assert settled is True
+    assert any("digest mismatch" in p for p in tamper_problems), tamper_problems
+
+
+def test_a_deleted_ledger_with_a_head_cache_is_still_reported(tmp_path: Path) -> None:
+    """An emptied ``Ledger.jsonl`` beside a non-empty head cache is reported as deleted."""
+    root = _seed(_team_root(tmp_path))
+    engine.ledger_path(root).write_text("", encoding="utf-8")
+
+    problems = engine.ledger_verify(root)
+    assert any("the trail was deleted" in problem for problem in problems), problems
+
+
+def test_a_deleted_ledger_file_is_reported_while_the_head_cache_remains(
+    tmp_path: Path,
+) -> None:
+    """An unlinked ``Ledger.jsonl`` beside a non-empty head cache is reported as deleted."""
+    root = _seed(_team_root(tmp_path))
+    engine.ledger_path(root).unlink()
+
+    problems = engine.ledger_verify(root)
+    assert any("the trail was deleted" in problem for problem in problems), problems

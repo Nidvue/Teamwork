@@ -5,6 +5,377 @@ mapping to an acceptance criterion here.
 
 Related: [Plan](Plan.md) · [Board](Board.md) · [Architecture](Architecture.md) · [Decisions](Decisions.md) · [Research](Research.md) · [Design](Design.md) · [Risks](Risks.md) · [Costs](Costs.md) · [Release](Release.md) · [Archive](Archive.md) · [AuditReport](AuditReport.md) · [M9Acceptance](M9Acceptance.md) | [Throughput](Throughput.md) · [Evolution](Evolution.md) · [Memory](Memory.md)
 
+## Brief (M26 - systematic review)
+
+Intake record P-0002 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree; the ten parts below are its human view. This milestone is
+history: the `refresh`/`sync_skill` commands it mentions were retired in M27
+(decision D-20261124-CEO-5).
+
+### Original prompt (verbatim)
+
+- 2026-11-24 — `@tw run a comprehensive and systematic review of the project and fix issues`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Find and fix every evidence-backed defect in the project at HEAD, with no gate weakened. |
+| 2 | User and job | The owner asks for an independent systematic pass; the team's own gates already report STOP, so value is in what they do not cover. Good = a finding list with evidence and merged fixes. |
+| 3 | Deliverables | Findings table; one fix branch per confirmed issue with a fail-to-pass repro and Reviewer verdict; re-verified AC-5..AC-8; this brief and its decision record; synced installed skills. |
+| 4 | Acceptance criteria | AC-5 full gate battery at final HEAD; AC-6 installed skill in sync; AC-7 every finding fixed+merged or closed by a recorded decision; AC-8 loop STOP with audit at zero problems. |
+| 5 | Non-goals | No new features, no engine redesign, no gate weakening, no external or network actions, no history rewrite. |
+| 6 | Constraints and invariants | stdlib-only runtime; Python >= 3.11; two-stage gate; Reviewer-only merge; no secrets; lane work on its own branch. |
+| 7 | Interfaces to freeze | The CLI surface and record schemas are already frozen in `Architecture.md`; this brief adds no new interface. |
+| 8 | Lanes | Four read-only review lanes (Architect, Developer, Tester, Security Auditor) fan out in parallel; fix lanes are created per confirmed finding; Reviewer lanes own the verdict. |
+| 9 | Unknowns and assumptions | "The project" = this checkout plus its installed skill copies (owner: ceo; settled by `refresh --check`). "Issues" = defects with executed evidence, not style preferences. |
+| 10 | Evidence plan | Tester runs the gates (AC-5); Release Engineer syncs the installed skill (AC-6); Reviewer verifies each fix (AC-7); CEO reads `loop` and `audit` (AC-8). |
+
+## Brief (M27 - npm-only install/update)
+
+Intake record P-0004 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree; the ten parts below are its human view.
+
+### Original prompt (verbatim)
+
+- 2026-11-24 — `@tw completely remove the repo sync function from teamwork since that we install and update them mainly through npm`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | No git-checkout-to-installed-skill sync function remains in the shipped product at HEAD. |
+| 2 | User and job | The owner installs and updates the skill mainly through npm; a second mirror-from-checkout path is stale surface. Good = one update path, documented, with all gates green. |
+| 3 | Deliverables | Deleted `scripts/sync_skill.py`, `refresh` command and `bundle.py` mirroring; rewritten tests, docs, Makefile and team records; npm package ships the companion skill; re-exported manifest and final report. |
+| 4 | Acceptance criteria | AC-9 no sync implementation or reference remains; AC-10 npm install/update is the documented path and packaging proves it; AC-2/AC-5 reworded around the remaining gates; AC-8 loop STOP with audit at zero. |
+| 5 | Non-goals | No new features, no history rewrite, no weakening or deletion of a gate (the lane-display check is replaced by `ui status`, not dropped), no external publish. |
+| 6 | Constraints and invariants | stdlib-only runtime; Python >= 3.11; two-stage gate; Reviewer-only merge; deletion requires a recorded CEO authorization; no secrets. |
+| 7 | Interfaces to freeze | The CLI surface minus `refresh` is frozen in `Architecture.md` by the Architect lane before doc/tests land; no new command added. |
+| 8 | Lanes | Lane A removes implementation; Lane B refactors shared packaging and `ui`; Lane C rewrites tests; Lane D rewrites docs; CEO updates criteria; Reviewer lanes own verdicts. |
+| 9 | Unknowns and assumptions | "Repo sync" = every checkout-to-skills-dir mirror, including `refresh` and `bundle.py` helpers (owner: ceo; settled by the file:line inventory). npm stays the update path; `ui status` stays as the separate host-extension gate. |
+| 10 | Evidence plan | Developer runs focused suites; Tester runs the full gate battery and release consistency; Reviewer verdicts each deliverable; CEO reads `loop` and `audit`. |
+
+## Brief (M28 - pi-only agent-state display)
+
+Intake record P-0006 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree; the ten parts below are its human view.
+
+### Original prompt (verbatim)
+
+- 2026-11-24 — `@tw display only the pi agent state rendering for pi agent when then skill is running in the pi agent no other agents like opencode for example`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The live agent-state widget is installed, registered and rendered only when the running host is pi. |
+| 2 | User and job | The owner runs this skill in several agent hosts but wants the status display only in pi; good = no widget or registration in opencode/claude/unknown, unchanged pi behaviour. |
+| 3 | Deliverables | Host gate in `init`/`ensure` and `cmd_ui install`; defensive guards in `extensions/tw-status.ts` and `teamwork-bus.ts`; rewritten tests for pi/opencode/unknown and the `TEAMWORK_AGENT_HOST` override; corrected docs. |
+| 4 | Acceptance criteria | AC-11 the display auto-install/registration is pi-only and proven by tests; AC-12 docs state pi-only and the corrected status payload; AC-2/AC-5 remain green; AC-8 loop STOP. |
+| 5 | Non-goals | No change to CLI status text output, no new command, no history rewrite, no external publish. |
+| 6 | Constraints and invariants | stdlib-only runtime; Python >= 3.11; `ui status` stays read-only everywhere; two-stage gate; Reviewer-only merge. |
+| 7 | Interfaces to freeze | `detect_agent_host()` values (`pi`/`opencode`/`unknown`) and the `TEAMWORK_AGENT_HOST` override are the frozen contract; no new CLI flag. |
+| 8 | Lanes | Developer gates engine/ensure and rewrites tests; Developer-2 guards the two pi extensions; Architect corrects docs; Reviewer lanes own verdicts. |
+| 9 | Unknowns and assumptions | "Display" = widget and its auto-registration, not CLI command output (owner: ceo; settled by the explore inventory). Outside pi, auto-install is skipped with a clear line and explicit `ui install` is refused; `ui status` stays available. |
+| 10 | Evidence plan | Developer runs focused tests; Tester runs the full gate battery; Reviewer verdicts each deliverable; CEO verifies criteria and closes. |
+
+## Brief (M29 - release 1.7.0)
+
+Intake record P-0008 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree. The user chose version **1.7.0** and channels **GitHub + npm**.
+
+### Original prompt (verbatim)
+
+- 2026-11-24 — `@tw release a new version`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Version 1.7.0 is published to GitHub and npm from the verified HEAD with CI green on the tagged SHA. |
+| 2 | User and job | The owner wants the accumulated changes shipped; good = a published tag, Release assets and npm package with reproducible evidence. |
+| 3 | Deliverables | Version/changelog/citation bump commit, release gate evidence, pushed `main`, pushed `v1.7.0`, GitHub Release, npm package, post-tag `1.7.1` follow-up task. <!-- release-consistency: illustrative --> |
+| 4 | Acceptance criteria | AC-13 bump and offline consistency; AC-14 all release gates green; AC-15 push + CI + tag + Release; AC-16 npm published or blocker recorded. |
+| 5 | Non-goals | No PyPI publish, no history rewrite, no force-push, no tag move/delete. |
+| 6 | Constraints and invariants | CEO tags; only Release Engineer pushes; npm auth via CI OIDC (no local login); protected `v*` tags; no credential read or storage. |
+| 7 | Interfaces to freeze | `version.py:9` is the single version source; `v1.7.0` names exactly the CI-green SHA; the published npm name is `@nidvue/teamwork`. <!-- release-consistency: illustrative --> |
+| 8 | Lanes | Developer bumps version/citation/changelog in one commit; Tester runs release gates; Reviewer verdicts; Release Engineer pushes; CEO tags. |
+| 9 | Unknowns and assumptions | npm Trusted Publisher is assumed configured on npmjs.com (owner: ceo); if the npm job fails on auth, GitHub still ships and npm is reported blocked. R2 needs a `1.7.1` bump immediately after the tag. |
+| 10 | Evidence plan | `check_release_consistency`, `make release-check`, `gh run list`, `gh release view`, `npm view` provide the publish evidence. |
+
+## Brief (M30 - OpenCode display)
+
+Intake record P-0010 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree. The user chose to implement an OpenCode agent-state display.
+**Superseded by M31 / P-0011:** the chosen surface is a pi-style status/footer
+line, not the right sidebar (decision D-20261125-CEO-2). AC-17 was reworded
+accordingly; T-0023's plugin was redirected before merge.
+
+### Original prompt (verbatim)
+
+- 2026-11-25 — `@tw if we detect that the running agent harness is opencode, can we render the agent state in the side bar panel on the right hand side of opencode`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | OpenCode renders the Teamwork agent state in its right-hand sidebar when it is the detected host. |
+| 2 | User and job | The owner runs the skill in OpenCode and wants the live wave there, as in pi; good = a visible, correct panel with no change to other hosts. |
+| 3 | Deliverables | New OpenCode TUI plugin, host-aware install gate, tests including a real v2.3.0 load check, docs and a decision superseding pi-only. <!-- release-consistency: illustrative --> |
+| 4 | Acceptance criteria | AC-17 plugin renders `status --json` into `sidebar.content`; AC-18 host gate and per-host targets; AC-19 docs/tests/gates green. |
+| 5 | Non-goals | No `session.panel`, no change to the feed schema, no widget on unsupported hosts, no new version release. |
+| 6 | Constraints and invariants | stdlib-only engine; pinned plugin dependencies; two-stage gate; Reviewer-only merge; no credential read. |
+| 7 | Interfaces to freeze | `status --json` schema 5 and the OpenCode `sidebar.content` slot are the two frozen contracts; `TEAMWORK_AGENT_HOST` remains the override. |
+| 8 | Lanes | Developer builds and validates the plugin; Developer-2 widens the host gate; Architect updates docs; Reviewer verdicts each. |
+| 9 | Unknowns and assumptions | Local plugin types are v1.18.28 while the CLI is v2.3.0 (owner: ceo); the exact v2 authoring signature must be proved by a minimal plugin before it is shipped. <!-- release-consistency: illustrative --> |
+| 10 | Evidence plan | Plugin load/render probe, focused and full pytest, `ui status` host matrix, links/lint and release consistency provide the evidence. |
+
+## Brief (M32 - P0 enterprise compliance)
+
+Intake records P-0008 (verbatim prompt, two research rounds) and P-0009 (final
+scoped prompt) are in the team tree. Q-0001 was answered with option 1: P0 only.
+The full verbatim prompt is kept in `.pi/Teamwork/Teams/Teamwork/Prompt.md`
+(P-0008); the one-line original below is the same text the brief decomposes.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw 按照以下的计划和方案对当前项目进行修改：… P0（立即可做 / 扫清企业红线）…` (full text: P-0008; exact scope: P-0009)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The four P0 deliverables ship with blocking gates and all existing verified criteria still green at the merged revision. |
+| 2 | User and job | The owner wants enterprise red lines cleared without breaking the shipped tool; good = mypy and SPDX actually block, the generic engine carries no self-repo hardcoding, and the two growing records are sharded without losing evidence. |
+| 3 | Deliverables | `.github/workflows/ci.yml` blocking typecheck; SPDX consistency rule in `scripts/check_release_consistency.py`; repo-level config for identity domain and `SCAN_ROUTE`; `docs/Team/Archive/<YYYY-MM>-<n>.md` shards + keyed index in `docs/Team/Archive.md`; role `TaskArchive.md` shards; `TEAMWORK_OFFLINE` opt-out additive to `TEAMWORK_STAR_ONCE`; tests and docs for each. |
+| 4 | Acceptance criteria | AC-P0-1 mypy blocks; AC-P0-2 one SPDX id across six surfaces; AC-P0-3 generic engine has no self-repo domain/route; AC-P0-4 archive sharded with every entry resolvable by (id, month, segment); AC-P0-5 task evidence sharded with all ids preserved; AC-P0-6 offline switch suppresses external calls without changing default; AC-P0-7 all layers + full battery + CI green; AC-P0-8 loop STOP, audit/links/ledger clean, main synced. |
+| 5 | Non-goals | P1 excluded: engine.py four-layer split; sqlite3 WAL/FTS5; privacy_scan in-sourcing; HMAC capability tokens and signed ledger. P2 excluded: native MCP server and daemon; declarative roles/policy-as-code; ForgeProvider and SARIF import; container sandbox; OpenTelemetry and token-cost circuit breaker; PostgreSQL/Redis coordination backends. Also excluded: AGPL dual licensing, autostar deletion, AC-STAR rewrite, fail-closed config (D-20261129-CEO), history rewrite, external publish. |
+| 6 | Constraints and invariants | stdlib-only runtime; Python >= 3.11; two-stage gate; Reviewer-only merge; one task one worktree; no gate weakened or deleted; no secret; the archive remains Git-auditable Source of Truth. |
+| 7 | Interfaces to freeze | ADR D-20261102-Architect-ADR: shards at `docs/Team/Archive/<YYYY-MM>-<n>.md`, rolled at 512 KiB or 200 entries, index keyed by (id, month, segment), `merge_record_paths` resolves the segment, and the three path-keyed readers (`strip_quoted_evidence`, `privacy_scan` path list, `HISTORICAL_RECORDS`) move with it. Frozen by Architect before any lane starts. |
+| 8 | Lanes | A: CI typecheck (`ci.yml`, workflow test); B: SPDX gate (`check_release_consistency.py`, gate test); C: config externalisation (`config.py`, repo config, config test); D: archive sharding engine + migration + path-keyed readers; E: TaskQueue/TaskArchive sharding; F: offline switch. Tester owns integration; two Reviewers own verdicts. Interfaces from lane D are frozen by Architect first. |
+| 9 | Unknowns and assumptions | Month attribution for entries without a date is assumed derivable from the enclosing merge record (owner: architect; settled by the ADR probe); `TaskArchive.md` follows the same 512 KiB roll as the archive (owner: architect); `TEAMWORK_OFFLINE` also gates code-scanning API calls, not only star (owner: ceo; settled by an additive-env test). |
+| 10 | Evidence plan | Developer runs focused unit layers; Tester runs integration + full battery and certifies CI on the pushed SHA; Reviewer verdicts each deliverable with `--credit`; CEO reads `criteria`, `tests plan`, `coordination --strict`, `audit`, `links`, `ledger verify`, `loop` at the merged head. |
+
+## Brief (M33 - fast local test runtime)
+
+Intake records P-0011 (verbatim prompt, two research rounds, enhanced prompt) is
+in the team tree. The user asked for four permanent speed fixes and one drop-in
+command shape. M32 is closed before this milestone starts.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw 1. Immediate Drop-In Optimization (~8+ min → 29.8s, or < 2s targeted) ... 2. Permanent Repo Fixes ...` (full text: P-0011)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The local fast-suite wall clock drops with measured before/after numbers and no test, gate or CI coverage removed. |
+| 2 | User and job | The owner runs preflight on every lane and wants the 24-core host used; good = a fast inner loop, the same green suite, and an honest measurement. |
+| 3 | Deliverables | `Makefile` `test-fast`/`test-scope` use `-n auto --dist worksteal`; `tests/conftest.py` sets `TEAMWORK_STAR_ONCE=0` with explicit override in `tests/unit/test_autostar.py`; `tests/unit/test_traceability_matrix.py` slow marker; a recorded decision on the archive optimization. |
+| 4 | Acceptance criteria | AC-M33-1 xdist fast suite green with measured before/after; AC-M33-2 offline default in fixtures, explicit override keeps AC-STAR-3/4/5; AC-M33-3 archive test optimization measured and accepted or rejected with evidence; AC-M33-4 slow marker keeps CI and preflight coverage; AC-M33-5 all M32 criteria stay green, gates and loop clean. |
+| 5 | Non-goals | No gate weakened or deleted, no test deleted, no engine redesign, no external publish, no history rewrite, no AGPL/license change. |
+| 6 | Constraints and invariants | stdlib-only runtime; pytest-xdist is dev-only; two-stage gate; Reviewer-only merge; one task one worktree; AC-STAR-* remain verified. |
+| 7 | Interfaces to freeze | `Makefile` `test-fast`/`test-scope` pytest argument shape; `TEAMWORK_STAR_ONCE` fixture default; `@pytest.mark.slow` semantics (preflight excludes, CI full matrix includes). Frozen by Architect in Architecture.md section 20. |
+| 8 | Lanes | A: Makefile xdist (ReleaseEngineer); B: conftest offline default (Developer); C: traceability slow marker + measurement ruling (Developer-2); Tester certifies full suite and CI; Reviewers own verdicts. |
+| 9 | Unknowns and assumptions | The 16.5s archive-test measurement is assumed obsolete after M32 sharding; owner Architect, settled by the measured 3.96s module run in P-0011 round 2. The 12.0s traceability test measured 10.31s here; the marker is justified by cost, not by failure. |
+| 10 | Evidence plan | Wall-clock before/after with the same command, focused and full suite runs by their owning layers, CI on the pushed revision, Reviewer verdicts, CEO reads loop/audit/links/ledger. |
+
+## Brief (M34 - SQLite FTS5 retrieval index)
+
+Intake record P-0013 ("finish the rest") activates the P1/P2 roadmap queued in
+K-0033. This milestone delivers the first P1 foundation: a rebuildable local
+full-text index using only the Python standard library.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` (scope resolution: P1+P2 from K-0032/0033)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | recall/knowledge/context searches use a rebuildable SQLite FTS5 index over the existing Git-auditable records. |
+| 2 | User and job | The owner wants enterprise-scale retrieval without a third-party runtime dependency; good = faster search and byte-identical answers to the file-scan path. |
+| 3 | Deliverables | `src/teamwork/searchindex.py`, `teamwork index rebuild|query|status`, `Runtime/search.sqlite`, tests and docs. |
+| 4 | Acceptance criteria | AC-M34-1 stdlib-only sqlite3 + FTS5; AC-M34-2 index rebuildable from Markdown/JSONL with no data loss; AC-M34-3 FTS5 results equal the current scan results on a fixture; AC-M34-4 source files remain the source of truth and all gates stay green. |
+| 5 | Non-goals | No runtime state migration into SQLite yet, no capability tokens, no MCP, no engine split, no license change, no autostar removal. |
+| 6 | Constraints and invariants | stdlib-only; Python >= 3.11; Markdown/JSONL is Source of Truth; SQLite is a disposable materialized index; two-stage gate; Reviewer-only merge. |
+| 7 | Interfaces to freeze | Architecture.md section 21: index location, schema, `rebuild`/`query`/`status` command surface and the equivalence rule. |
+| 8 | Lanes | Developer builds the module and unit tests; Architect freezes the interface; Tester certifies integration and equivalence; Reviewers verdict. |
+| 9 | Unknowns and assumptions | FTS5 availability is assumed in the supported Python builds (owner: architect; settled by a build-time probe with a file-scan fallback). |
+| 10 | Evidence plan | Developer runs unit layer; Tester runs integration and full suite; CEO reads criteria, tests plan, loop, audit, links, ledger. |
+
+## Brief (M35 - engine split, task family)
+
+The user chose "continue milestone-by-milestone" (prompt P-0014). ADR
+D-20261102-Architect-ADR freezes one command family per PR. This milestone
+moves the first family, `task`, out of `engine.py` without changing the CLI.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `task` command family lives in `src/teamwork/commands/task.py` with byte-identical CLI behaviour. |
+| 2 | User and job | The owner wants merge conflicts bounded to one module; good = a smaller engine.py and no CLI change. |
+| 3 | Deliverables | `src/teamwork/commands/task.py`, engine re-exports, tests proving command parity. |
+| 4 | Acceptance criteria | AC-M35-1 family moved and re-exported; AC-M35-2 CLI and traceability contracts unchanged; AC-M35-3 no circular import at module import time; AC-M35-4 all prior criteria and gates green. |
+| 5 | Non-goals | No other command family moved, no interface change, no new command, no gate weakened. |
+| 6 | Constraints and invariants | stdlib-only; Python >= 3.11; `build_parser()` unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md section 22: module path, re-export rule, late-import boundary. |
+| 8 | Lanes | Developer extracts the family; Tester proves parity; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers still defined in engine.py are imported, not duplicated (owner: architect). |
+| 10 | Evidence plan | Focused command tests, full suite, CI, CEO gate battery. |
+
+## Brief (M36 - engine split, review family)
+
+The user chose milestone-by-milestone continuation (P-0015). Architecture §22
+already freezes `<family>.py` extraction, so this milestone only moves the
+`review` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `review` command family lives in `src/teamwork/commands/review.py` with byte-identical CLI behaviour. |
+| 2 | User and job | The owner wants engine.py conflicts bounded to one family per PR; good = no CLI change and a smaller engine. |
+| 3 | Deliverables | `commands/review.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M36-1 family moved and re-exported; AC-M36-2 CLI/review queue/packet parity; AC-M36-3 import has no cycle or side effect; AC-M36-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no interface or gate change, no new command. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate; Reviewer-only merge. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen): module path, re-export rule, late-import boundary. |
+| 8 | Lanes | Developer extracts; Tester certifies parity; Reviewers verdict. |
+| 9 | Unknowns and assumptions | `_review_tree_lines` stays in engine.py and is imported (owner: developer). |
+| 10 | Evidence plan | Focused review tests, full suite, CI, CEO gate battery. |
+
+## Brief (M37 - engine split, audit family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `audit` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `audit` command family lives in `src/teamwork/commands/audit.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/audit.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M37-1 moved and re-exported; AC-M37-2 audit output parity; AC-M37-3 no import cycle; AC-M37-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Audit helper sections outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused audit tests, full suite, CI, CEO gate battery. |
+
+## Brief (M38 - engine split, memory family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `memory` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `memory` command family lives in `src/teamwork/commands/memory.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/memory.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M38-1 moved and re-exported; AC-M38-2 memory CLI parity; AC-M38-3 no import cycle; AC-M38-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Memory helper sections outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused memory tests, full suite, CI, CEO gate battery. |
+
+## Brief (M39 - engine split, merge/pr family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `pr`/merge command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `pr` command family lives in `src/teamwork/commands/merge.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/merge.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M39-1 moved and re-exported; AC-M39-2 PR/merge CLI parity; AC-M39-3 no import cycle; AC-M39-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change, no merge-policy change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; Reviewer-only merge unchanged. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused PR tests, full suite, CI, CEO gate battery. |
+
+## Brief (M40 - engine split, dispute family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `dispute` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `dispute` command family lives in `src/teamwork/commands/dispute.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/dispute.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M40-1 moved and re-exported; AC-M40-2 dispute CLI parity; AC-M40-3 no import cycle; AC-M40-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change, no tribunal-rule change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; three-round cap unchanged. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused dispute tests, full suite, CI, CEO gate battery. |
+
+## Brief (M44 - engine split, skill family)
+
+Continuing milestone-by-milestone (P-0015). Architecture §22 already freezes
+the extraction pattern; this milestone moves the `skill` command family.
+
+### Original prompt (verbatim)
+
+- 2026-11-29 — `@tw finish the rest` → `1` (continue milestone-by-milestone)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | The `skill` command family lives in `src/teamwork/commands/skill.py` with byte-identical CLI behaviour. |
+| 2 | User and job | Bound engine.py merge conflicts to one family per PR. |
+| 3 | Deliverables | `commands/skill.py`, engine re-exports, parity tests. |
+| 4 | Acceptance criteria | AC-M44-1 moved and re-exported; AC-M44-2 skill CLI parity; AC-M44-3 no import cycle; AC-M44-4 prior criteria, suite and CI green. |
+| 5 | Non-goals | No other family moved, no CLI/gate change, no skill-library policy change. |
+| 6 | Constraints and invariants | stdlib-only; parser unchanged; two-stage gate. |
+| 7 | Interfaces to freeze | Architecture.md §22 (already frozen). |
+| 8 | Lanes | Developer extracts; Tester certifies; Reviewers verdict. |
+| 9 | Unknowns and assumptions | Helpers outside the moved block stay in engine.py and are imported. |
+| 10 | Evidence plan | Focused skill tests, full suite, CI, CEO gate battery. |
+
 ## Objective
 
 Turn the private `tw` skill into a self-contained, reusable,
@@ -150,10 +521,12 @@ wakes a session on arrival.
 | AC | requirement | task | artifact | evidence |
 |---|---|---|---|---|
 | AC-BUS-1 | `bus_root` is `$TEAMWORK_BUS`, else `<project>/.pi/Teamwork/Bus`; one message is one file under its address key | T-0133 | `docs/Team/Architecture.md` 17.1 | commit 17cc7aba |
-| AC-BUS-2 | `*`, `role:`, `team:` are read-only announcements, closed by the sender or by TTL; `session:` is take-able and a second taker is refused | T-0133 | `docs/Team/Architecture.md` 17.2 | commit 96ce8ea6 |
+| AC-BUS-2 | `team:` is a read-only bus announcement closed by the sender or TTL and `session:` is take-able with a second taker refused; `*` and `role:` resolve to roster instances at send time and land in the mailbox | T-0133 | `docs/Team/Architecture.md` 18.2 | commit 96ce8ea6 |
 | AC-BUS-3 | `message inbox --for <instance>` is team rows then bus rows in one `(priority rank, created)` sort | T-0133 | `references/State.md` (The bus and the claim register) | commit 96ce8ea6 |
 | AC-CLM-1 | `claim add` refuses a live, unexpired claim on the same path, task or area and names the holder; TTL defaults to 120 minutes | T-0134 | `docs/Team/Architecture.md` 17.3 | UNVERIFIED - the frozen target of D-20261117-CEO part 4, not implemented on `main`: `src/teamwork/claims.py` is absent and `teamwork.py claim list` exits 2 with an argparse error; the unmerged deliverable is commit ca6bde25 |
 | AC-BUS-4 | `teamwork-bus.ts` registers the session key, delivers pending mail at `before_agent_start`, refuses a `write` to a claimed path, and is shipped and registered by the installer | T-0135 | `docs/Team/Architecture.md` 17.4 | commit 76d970d0 |
+| AC-BUS-5 | the bus directory a reader opens is the encoded key, and `busKey` in `extensions/teamwork-bus.ts` names a directory exactly as `messages.bus_key` does in the engine | T-0010 | `tests/unit/test_lane_display.py` (`test_the_shipped_bus_extension_drives_its_handlers`) | commit 9c3acd36 |
+| AC-BUS-6 | no bus path component carries a character a Windows filesystem refuses (`*`, `:`, `?`, `"`, `<`, `>`, `|`) | T-0010 | `tests/unit/test_messages_bus.py` (`test_only_the_team_and_session_scopes_reach_the_bus`) and the parity check `no bus key carries an illegal path character` in `tests/unit/test_lane_display.py` | commit 9c3acd36 |
 | AC-DOC-1 | the three surfaces are documented once each, in the record that owns them, with the known limitation named | T-0011 | this section, section 17, `references/State.md`, `SKILL.md` | this commit |
 
 Non-goals: no daemon, no socket, no cross-machine transport, no change to the team tree.
@@ -403,6 +776,7 @@ outside its own worktree.
 | AC-M21-4 | every spawned lane's prompt carries the task-aware memory pack, bounded by the same 4,000-byte budget `memory pack` uses, so a parallel wave does not pay for the whole store per lane | Developer | Reviewer |
 | AC-M21-5 | a real wave on this host is recorded with its lanes, pids, outcomes and the board changes it produced, and the summary is re-derivable with `lane list --all` | CEO | Reviewer |
 | AC-M21-6 | a lane's own work can land unattended: the commands its packet teaches parse, and a Reviewer's pass merges with no ambient environment override while the R1 hook still refuses a lane committing on the default branch | Developer | Reviewer |
+| AC-M21-7 | silence is judged only where a per-process CPU signal is observable: on a host with no `/proc` a lane is never called silent, the record names why, and only the deadline ends it | Developer | Reviewer |
 
 Exit: AC-M21-1..AC-M21-5 verified by a role other than their owner on the merged
 revision, the wave evidence recorded in [Plan](Plan.md) M21, and the measured
@@ -472,6 +846,25 @@ Exit: AC-M24-1..AC-M24-5 verified by a role other than their owner on the merged
 revision, the integration layer recorded for `area=ui`, and the measured widget
 output written into [PI-PACKAGING](Pi-Packaging.md) 4.
 
+## M25 - A decision layer that answers in numbers (this engagement)
+
+Owner: Product Manager. The engine already decides mechanically - `pulse` and
+`swarm` assign work, gates fail on digests and exit codes - so this layer covers
+only the three judgments a lane would otherwise make in prose, where the number
+belongs in the record. The classifier runs in the pi harness, never in the engine:
+`Runtime third-party deps | 0` still holds, and no task state may leave the machine
+with a secret in it.
+
+| AC | Criterion | Task | Artifact | Evidence |
+|---|---|---|---|---|
+| AC-DEC-1 | `.agents/skills/tw-decision-first/SKILL.md` exists, names the three judgments with their question type and numeric threshold, and refuses every other question | T-0013 | `.agents/skills/tw-decision-first/SKILL.md` | this commit |
+| AC-DEC-2 | a decision made through the layer is recorded as `choice|bool|score p=... confidence=... threshold=... model=... @<rev>`, quoted and never paraphrased | T-0013 | `docs/Team/Decisions.md` D-20261122-CEO, `Knowledge.md` K-0004 | this commit |
+| AC-DEC-3 | the layer never closes a task, never replaces a gate or a red line, and state sent to it carries no secret, credential or personal data | T-0013 | the skill's Pitfalls table; `SKILL.md` red lines | this commit |
+
+Exit: AC-DEC-1..AC-DEC-3 verified by a role other than their owner on the merged
+revision, the `skill` area records re-run at that revision, and D-20261122-CEO
+kept with its falsifier so a future agent can retire the layer on measurement.
+
 ## Scope
 
 - In: packaging (`pyproject.toml`, `src/teamwork/`), a thin `scripts/teamwork.py`
@@ -523,6 +916,8 @@ output written into [PI-PACKAGING](Pi-Packaging.md) 4.
 - [The /tw skill](https://github.com/Nidvue/Teamwork/blob/main/SKILL.md) - accessed 2026-10-17
 - [GitHub Actions matrix builds](https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs) - accessed 2026-10-17
 - [PyPA: packaging a Python project](https://packaging.python.org/en/latest/tutorials/packaging-projects/) - accessed 2026-10-17
+- [TypeSafe Models: Jev pricing and context limits](https://docs.typesafe.ai/models) - accessed 2026-11-22
+- [pi: Use classifier models](https://github.com/earendil-works/pi/blob/main/docs/models.md#use-classifier-models) - accessed 2026-11-22
 
 ## Traceability - AC to task to test
 
@@ -725,3 +1120,90 @@ moment this section was committed the record did not exist - the tree is empty
 --owner product-manager` and binds it to a run with `tests run`, which is what
 turns the claim into evidence. It is re-run and re-bound on every records pass,
 and this section is its deliverable.
+
+## Brief (M47 - enterprise flexibility and hardening, P-0016)
+
+Intake P-0016 (verbatim owner prompt, one recon round plus the owner's two
+answers) and decision D-20261130-CEO-3 are the ground truth. This section is the
+ten-part human view of what the machine records gate.
+
+### Original prompt (verbatim)
+
+- 2026-11-30 — `@tw 当前项目有哪些可以重构、改进、调整和优化的地方让整个项目更灵活更硬核从而适合企业级的开发和部署，实现他们`
+
+### Owner answers (one consolidated round)
+
+- Q-0016 choice 5 — implement all four improvement groups, batched by value/risk.
+- Q-0017 choice 2 — internal `engine.py` refactoring is allowed; CLI behavior
+  and record formats stay unchanged.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Turn the already-tested but unwired enterprise libraries into a usable, operable product and remove low-risk structural drift, without changing any CLI contract or record schema. |
+| 2 | User and job | The owner wants a project that is more flexible and more hardened for enterprise development and deployment. Good = existing capabilities reachable from the CLI, persistent state recoverable, ops documented, gates still green. |
+| 3 | Deliverables | `teamwork serve`, `db`, `sarif`, `config show`, `slo`, `capability` commands; an OTLP HTTP exporter; frozen interfaces in `Architecture.md`; operator runbook; structural guard and doc-drift fixes; reviewed and merged task branches. |
+| 4 | Acceptance criteria | AC-M47-1..AC-M47-8 below; all 91 prior criteria stay verified. |
+| 5 | Non-goals | No change to command names, flags, output contracts or record schemas; no gate weakened; no external publish, tag, history rewrite or force-push; autostar default unchanged; AGPL unchanged; stdlib-only core. |
+| 6 | Constraints and invariants | Python >= 3.11; stdlib-only runtime (OTLP over `urllib`, no new dependency); Reviewer-only merge; one writer per file; every deliverable self-check + independent Reviewer verdict. |
+| 7 | Interfaces to freeze | `Architecture.md` section 23 freezes the public signatures of `database.py`, `sarif.py`, `capabilities.py`, `otlp.py` and the new CLI flags before implementation lanes start. |
+| 8 | Lanes | Batch B1 (wire and operate): one lane per new module with disjoint files, one lane for CLI wiring, one docs lane, two Reviewer lanes. Batch B2 and B3 are queued in `Plan.md` and dispatched after B1 lands. |
+| 9 | Unknowns and assumptions | "Enterprise-ready" is resolved by the research inventory: the gap is wiring, recovery and operations, not another set of unreferenced libraries (owner: ceo; evidence: three research artifacts in `Agents/CEO/Artifacts/`). |
+| 10 | Evidence plan | Developer runs focused unit tests; Tester runs the full gate battery and the structural guard; Reviewer verdicts each deliverable; CEO verifies criteria, `loop` and `audit`. |
+
+## Brief (P-0019 - enterprise hardening, second pass)
+
+Owner: CEO. Intake record P-0019 and decisions D-20261130-CEO-7/8/9 are the ground
+truth. This is the same verbatim prompt as M47, but M47-M50 already shipped the
+first pass; this round closes the gaps four fresh research lanes found. The
+13 machine criteria are `AC-P19-01`..`AC-P19-13`.
+
+### Original prompt (verbatim)
+
+- 2026-11-30 — `@tw 当前项目有哪些可以重构、改进、调整和优化的地方让整个项目更灵活更硬核从而适合企业级的开发和部署，实现他们`
+
+### Owner answers (one consolidated round)
+
+- Q-0018 choice 1 — implement all four packages in phased waves.
+- Q-0019 choice 1 — fail-closed by default.
+- Q-0020 choice 1 — add workflow code only; no registry publish or external action.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Close the remaining deployment, observability, resilience and flexibility gaps so the engine is production-ready, without redoing M47-M50. |
+| 2 | User and job | The owner wants a more flexible, more hardened project for enterprise development and deployment. Good = each gap closed by merged, reviewed code with executed evidence and gates still green. |
+| 3 | Deliverables | Four packages: DEPLOY (image secrets, HEALTHCHECK, SIGTERM, volumes, resource limits, CI container job), OBS (wired structured logs, live metrics, truthful SLOs, OTLP retry), RESILIENCE (chain verification, control-plane hardening, idempotency, fail-closed masking), FLEX (config validation, engine family extraction, record sharding, lease fencing). |
+| 4 | Acceptance criteria | AC-P19-01..AC-P19-13 below; all prior criteria stay verified. |
+| 5 | Non-goals | No repeat of M47-M50; autostar default and AGPL unchanged (Q-0004); no registry publish, remote deploy, force-push, history rewrite, gate weakening or deleted test. |
+| 6 | Constraints and invariants | Python >= 3.11; stdlib-only runtime; fail-closed gates; Reviewer-only merge; one writer per file; each wave merges before the next touches a shared file. |
+| 7 | Interfaces to freeze | `Architecture.md` section `P-0019 frozen interfaces`: `TelemetrySink.observe_histogram`, `logging.emit` correlation fields, `config.validate_range` and `TEAMWORK_SLO_*`, `EventBus.replay` signature restore and `append_event(idempotency_key=)`. |
+| 8 | Lanes | W0 ARCH + W1 DEPLOY in parallel; then W2 RESILIENCE, W3 OBS, W4 FLEX, W5 TEST sequentially; Reviewer owns every verdict. |
+| 9 | Unknowns and assumptions | Docker is not installed locally, so image properties are proven by static assertions and a CI job, with the unexecuted image build recorded as a limitation (owner: ceo; evidence: `which docker` -> absent). |
+| 10 | Evidence plan | Each lane runs its own tests and `ci-fast`; Reviewer verdicts each wave; CEO verifies criteria, `loop`, `audit` and the final report. |
+
+## Brief (P-0020 - enterprise container for three hosts)
+
+Owner: CEO. Intake record P-0020, decisions D-20261130-CEO-10/11 and the six
+machine criteria `AC-P20-01`..`AC-P20-08` are the ground truth.
+
+### Original prompt (verbatim)
+
+- 2026-11-30 — `/tw 要方便部署企业级container用于各种linux,windows和macos主机且安装和维护容易且功能满足所有本项目需求`
+
+### Owner answers (one consolidated round)
+
+- Q-0021 choice 1 — publish a multi-arch image to GHCR on version tags, with source-build fallback.
+- Q-0022 choice 1 — choose the best solution: no extra software for the user; teamwork installs and configures itself.
+- Q-0023 choice 1 — full-feature image with skill bundle, scripts and git.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Make the container path the easy, complete way to deploy on Linux, macOS and Windows without repeating P-0019. |
+| 2 | User and job | The owner wants an enterprise container that is simple to install and maintain on any host and retains every engine capability. |
+| 3 | Deliverables | Full wheel payload, digest-pinned multi-arch image with git, tag-only GHCR publish, zero-install `teamwork deploy` bootstrap for systemd/launchd/schtasks, and a cross-platform operator guide. |
+| 4 | Acceptance criteria | AC-P20-01..AC-P20-08 below; all prior criteria stay verified. |
+| 5 | Non-goals | No native Windows container, no Kubernetes manifests, no autostar/dual-license change, no publish executed, no force-push. |
+| 6 | Constraints and invariants | stdlib runtime; one engine on both paths; secrets only in 0600 files; tag-only publication; Reviewer-only merge. |
+| 7 | Interfaces to freeze | `Architecture.md` section `P-0020 frozen deployment contracts`: wheel payload, compose contract and self-bootstrap contract. |
+| 8 | Lanes | W0 wheel, W1 image, W2 bootstrap, W3 guide, W4 tester; phased because several waves touch workflows and docs. |
+| 9 | Unknowns and assumptions | Docker is absent locally, so image facts are asserted statically and proven in CI; an OCI runtime cannot satisfy no-extra-software on Windows/macOS, hence the dual path (owner: ceo). |
+| 10 | Evidence plan | Unit/integration/acceptance runs by owning roles; Reviewer verdicts; CEO verifies criteria, `loop`, `audit` and the final report. |

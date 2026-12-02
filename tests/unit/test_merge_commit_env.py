@@ -49,21 +49,22 @@ def test_the_merge_environment_never_leaks_into_the_calling_process(
 
 
 def test_the_merge_environment_pins_the_identity_over_an_exported_pair(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    global_cfg = tmp_path / "empty-gitconfig"
+    global_cfg.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
     monkeypatch.setenv("GIT_AUTHOR_NAME", HOSTILE_IDENTITY[0])
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", HOSTILE_IDENTITY[1])
     monkeypatch.setenv("GIT_COMMITTER_NAME", HOSTILE_IDENTITY[0])
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", HOSTILE_IDENTITY[1])
-    env = engine._merge_commit_env()
+    env = engine._merge_commit_env(tmp_path, "reviewer")
     name, email = engine.role_identity("reviewer")
     assert (env["GIT_AUTHOR_NAME"], env["GIT_AUTHOR_EMAIL"]) == (name, email)
     assert (env["GIT_COMMITTER_NAME"], env["GIT_COMMITTER_EMAIL"]) == (name, email)
     assert env["TEAMWORK_ALLOW_MAIN"] == "1"
-    assert env["TEAMWORK_COMMIT_IDENTITY"] == "role", (
-        "the merge must resolve the role pair for any nested git call, not the "
-        "operator's configured pair the committer guard rejects on the default branch"
-    )
 
 
 def _merge_repo(tmp_path: Path) -> Path:
@@ -94,13 +95,7 @@ def _merge_repo(tmp_path: Path) -> Path:
 def test_a_merge_commit_lands_as_the_pinned_pair_despite_an_exported_pair(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The merge commit must be a role mailbox, never the operator's own pair.
-
-    The v1.5.10 tag run failed the committer guard on exactly this: the repository
-    configured the operator pair, `commit_identity` returned it, and the merge on
-    `main` landed with a personal email as committer. The guard accepts only a role
-    mailbox there, so the merge env pins `role_identity("reviewer")` directly.
-    """
+    """The merge commit uses local -> global -> role mailbox, never an exported pair."""
     repo = _merge_repo(tmp_path)
     monkeypatch.setenv("GIT_AUTHOR_NAME", HOSTILE_IDENTITY[0])
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", HOSTILE_IDENTITY[1])
@@ -121,9 +116,8 @@ def test_a_merge_commit_lands_as_the_pinned_pair_despite_an_exported_pair(
         capture_output=True,
         text=True,
     ).stdout.strip()
-    name, email = engine.role_identity("reviewer")
-    assert landed == f"{name} <{email}>|{name} <{email}>"
-    assert "operator@example.invalid" not in landed
+    assert landed == "Operator <operator@example.invalid>|Operator <operator@example.invalid>"
+    assert "hostile@example.invalid" not in landed
 
 
 class _Completed:
@@ -170,18 +164,68 @@ def test_the_accepted_results_entry_commit_keeps_the_ambient_environment(
 
 
 def test_the_merge_identity_is_the_producer_role_not_the_reviewer(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    global_cfg = tmp_path / "empty-gitconfig"
+    global_cfg.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
     monkeypatch.setenv("GIT_AUTHOR_NAME", HOSTILE_IDENTITY[0])
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", HOSTILE_IDENTITY[1])
-    env = engine._merge_commit_env(None, "developer")
+    env = engine._merge_commit_env(tmp_path, "developer")
     name, email = engine.role_identity("developer")
     assert (env["GIT_AUTHOR_NAME"], env["GIT_AUTHOR_EMAIL"]) == (name, email)
     assert (env["GIT_COMMITTER_NAME"], env["GIT_COMMITTER_EMAIL"]) == (name, email)
     assert env["GIT_AUTHOR_NAME"] != engine.role_identity("reviewer")[0]
-    assert env["TEAMWORK_COMMIT_IDENTITY"] == "role"
-    assert engine._merge_commit_env()["GIT_AUTHOR_NAME"] == "Reviewer", (
+    assert engine._merge_commit_env(tmp_path)["GIT_AUTHOR_NAME"] == "Reviewer", (
         "the default stays the reviewer so a caller with no producer is unchanged"
+    )
+
+
+def test_the_merge_environment_follows_local_then_global_then_role(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    global_cfg = tmp_path / "global.gitconfig"
+    global_cfg.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main", "."], check=True)
+
+    env_role = engine._merge_commit_env(repo, "ceo")
+    assert (env_role["GIT_AUTHOR_NAME"], env_role["GIT_AUTHOR_EMAIL"]) == (
+        "CEO",
+        f"ceo@{engine.IDENTITY_DOMAIN}",
+    )
+
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "--global", "user.name", "Global User"], check=True
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "--global", "user.email", "global@example.com"],
+        check=True,
+    )
+    env_global = engine._merge_commit_env(repo, "ceo")
+    assert (env_global["GIT_AUTHOR_NAME"], env_global["GIT_AUTHOR_EMAIL"]) == (
+        "Global User",
+        "global@example.com",
+    )
+
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "--local", "user.name", "Local User"], check=True
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "--local", "user.email", "local@example.com"],
+        check=True,
+    )
+    env_local = engine._merge_commit_env(repo, "ceo")
+    assert (env_local["GIT_AUTHOR_NAME"], env_local["GIT_AUTHOR_EMAIL"]) == (
+        "Local User",
+        "local@example.com",
     )
 
 

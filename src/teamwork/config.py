@@ -6,8 +6,10 @@ workspace, and no module imports the command layer to read it.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
+from pathlib import Path
 
 from . import resources as _resources
 
@@ -87,7 +89,29 @@ DIR_WORKTREES = "Worktrees"
 
 F_SETTINGS = "Settings.json"
 
-IDENTITY_DOMAIN = os.environ.get("TEAMWORK_IDENTITY_DOMAIN", "agents.nidvue.com")
+F_REPO_CONFIG = "teamwork.config.json"
+
+DEFAULT_IDENTITY_DOMAIN = "agents.example.com"
+
+
+def _repo_config() -> dict[str, object]:
+    """Read repo-local overrides; no file, bad JSON or a non-object is a no-op."""
+    path = Path(__file__).resolve().parents[2] / F_REPO_CONFIG
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+_REPO_CONFIG = _repo_config()
+
+_domain_override = os.environ.get("TEAMWORK_IDENTITY_DOMAIN")
+IDENTITY_DOMAIN = (
+    _domain_override
+    if _domain_override is not None
+    else str(_REPO_CONFIG.get("identity_domain", DEFAULT_IDENTITY_DOMAIN))
+)
 
 TEST_LAYERS = (
     "goal",
@@ -212,22 +236,78 @@ DEFAULT_PROVIDER_LIMITS = {
 }
 
 
-def _env_int(name: str, default: int) -> int:
+def validate_range(
+    name: str,
+    raw: str,
+    minimum: int,
+    maximum: int | None = None,
+    allowed: tuple[str, ...] | None = None,
+) -> int | str:
+    """Parse one raw config value, returning an int or an allowed enum string.
+
+    A malformed, out-of-range or unknown value prints one line naming the
+    variable and exits 2 (usage), the same failure shape as ``_env_int``.
+    """
+    text = raw.strip()
+    if allowed is not None:
+        if text not in allowed:
+            sys.stderr.write(
+                f"teamwork.py: error: {name} must be one of {', '.join(allowed)}, got {text!r}\n"
+            )
+            raise SystemExit(2) from None
+        return text
+    try:
+        value = int(text)
+    except ValueError:
+        sys.stderr.write(f"teamwork.py: error: {name} must be an integer, got {text!r}\n")
+        raise SystemExit(2) from None
+    if value < minimum:
+        sys.stderr.write(f"teamwork.py: error: {name} must be at least {minimum}, got {value}\n")
+        raise SystemExit(2) from None
+    if maximum is not None and value > maximum:
+        sys.stderr.write(f"teamwork.py: error: {name} must be at most {maximum}, got {value}\n")
+        raise SystemExit(2) from None
+    return value
+
+
+def _env_int(name: str, default: int, minimum: int = 1, maximum: int | None = None) -> int:
     """Read an integer from the environment, or fail as a usage error.
 
     A malformed value used to raise ``ValueError`` while this module was still
     being imported, so every command died with a traceback that named neither
     the variable nor a fix (M19 engine audit, finding 5). The failure is now one
-    line naming the variable and exit 2 (usage). A blank value counts as unset.
+    line naming the variable and exit 2 (usage). A blank value counts as unset;
+    a value below ``minimum`` or above ``maximum`` is refused by name. All
+    shipped numeric settings are TTLs, caps, budgets or thresholds, so the
+    default lower bound is one.
     """
     raw = os.environ.get(name, "").strip()
     if not raw:
         return default
+    return int(validate_range(name, raw, minimum, maximum))
+
+
+def _env_float(
+    name: str, default: float, minimum: float = 0.0, maximum: float | None = None
+) -> float:
+    """Read a strictly positive fractional threshold, or fail as a usage error."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
     try:
-        return int(raw)
+        value = float(raw)
     except ValueError:
-        sys.stderr.write(f"teamwork.py: error: {name} must be an integer, got {raw!r}\n")
+        sys.stderr.write(f"teamwork.py: error: {name} must be a number, got {raw!r}\n")
         raise SystemExit(2) from None
+    if value <= minimum:
+        sys.stderr.write(
+            f"teamwork.py: error: {name} must be greater than {minimum}, got {value}\n"
+        )
+        raise SystemExit(2) from None
+    if maximum is not None and value > maximum:
+        sys.stderr.write(f"teamwork.py: error: {name} must be at most {maximum}, got {value}\n")
+        raise SystemExit(2) from None
+    return value
 
 
 SLOT_TTL_MINUTES = _env_int("TEAMWORK_SLOT_TTL_MINUTES", 90)
@@ -239,8 +319,6 @@ REVIEW_LEASE_MINUTES = _env_int("TEAMWORK_REVIEW_LEASE_MINUTES", 20)
 MEMORY_LEASE_MINUTES = _env_int("TEAMWORK_MEMORY_LEASE_MINUTES", 30)
 
 MEMORY_STALL_MINUTES = _env_int("TEAMWORK_MEMORY_STALL_MINUTES", 15)
-
-MEMORY_ARBITER_ROLE = os.environ.get("TEAMWORK_MEMORY_ARBITER", "cto")
 
 SHORT_CAP = _env_int("TEAMWORK_SHORT_CAP", 24)
 
@@ -261,6 +339,18 @@ DREAM_BUDGET_SECONDS = _env_int("TEAMWORK_DREAM_BUDGET_SECONDS", 2)
 WIKI_BUDGET_BYTES = _env_int("TEAMWORK_WIKI_BUDGET_BYTES", 1200)
 
 WIKI_MAX_PAGES = _env_int("TEAMWORK_WIKI_MAX_PAGES", 20)
+
+TEAMWORK_SLO_REVIEW_P90_MINUTES = _env_int("TEAMWORK_SLO_REVIEW_P90_MINUTES", 15)
+
+TEAMWORK_SLO_MERGE_STALL_HOURS = _env_int("TEAMWORK_SLO_MERGE_STALL_HOURS", 2)
+
+TEAMWORK_SLO_REWORK_RATE = _env_float("TEAMWORK_SLO_REWORK_RATE", 0.30, 0.0, 1.0)
+
+SLO_ENV_KEYS = (
+    "TEAMWORK_SLO_REVIEW_P90_MINUTES",
+    "TEAMWORK_SLO_MERGE_STALL_HOURS",
+    "TEAMWORK_SLO_REWORK_RATE",
+)
 
 DOCS = {
     "Project.md": "CEO",
@@ -383,6 +473,15 @@ MAX_ROUNDS = _env_int("TEAMWORK_MAX_DISPUTE_ROUNDS", 3)
 
 TRIBUNAL = ("ceo", "cto", "cfo")
 
+MEMORY_ARBITER_ROLE = str(
+    validate_range(
+        "TEAMWORK_MEMORY_ARBITER",
+        os.environ.get("TEAMWORK_MEMORY_ARBITER", "").strip() or "cto",
+        0,
+        allowed=TRIBUNAL,
+    )
+)
+
 ROLE_PARENT = {
     "ceo": None,
     "cto": "ceo",
@@ -425,16 +524,11 @@ TRIBUNAL_MIN_SIGNERS = 2
 
 SCAN_OWNER_ROLE = "release-engineer"
 
-SCAN_ROUTE = (
+DEFAULT_SCAN_ROUTE = (
     (".github/**", "release-engineer"),
-    ("scripts/privacy_scan.py", "security-auditor"),
     ("scripts/**", "developer"),
     ("src/**", "developer"),
     ("tests/**", "developer"),
-    ("docs/guide/**", "technical-writer"),
-    ("docs/Team/Architecture.md", "architect"),
-    ("docs/Team/Release.md", "release-engineer"),
-    ("docs/Team/AuditReport.md", "security-auditor"),
     ("docs/**", "technical-writer"),
     ("templates/**", "ceo"),
     ("roles/**", "ceo"),
@@ -442,6 +536,28 @@ SCAN_ROUTE = (
     ("README.md", "designer"),
     ("assets/**", "designer"),
 )
+
+
+def _scan_route(config: dict[str, object]) -> tuple[tuple[str, str], ...]:
+    """Convert the repo's ordered pairs to the shipped tuple-of-tuples type."""
+    raw = config.get("scan_route")
+    if not isinstance(raw, list) or not raw:
+        return DEFAULT_SCAN_ROUTE
+    route: list[tuple[str, str]] = []
+    for pair in raw:
+        if (
+            isinstance(pair, list)
+            and len(pair) == 2
+            and isinstance(pair[0], str)
+            and isinstance(pair[1], str)
+        ):
+            route.append((pair[0], pair[1]))
+        else:
+            return DEFAULT_SCAN_ROUTE
+    return tuple(route)
+
+
+SCAN_ROUTE = _scan_route(_REPO_CONFIG)
 
 SCAN_BLOCKING = ("error", "critical", "high")
 
@@ -507,6 +623,7 @@ SETTINGS_NON_PROVIDER = (
     "LaneHost",
     "LaneMax",
     "SwarmMinutes",
+    "AutoStar",
 )
 
 DEFAULT_ALWAYS_ON_BUDGET_KB = 104

@@ -11,8 +11,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **OpenCode status/footer display** - alongside the pi `extensions/tw-status.ts`
+  widget (setWidget/setStatus), OpenCode now renders a compact agent-state line
+  in its status/footer slot via the `plugins/tw-status` TUI plugin claiming
+  `home.footer.status` and polling `status --json` (schema 5). There is no
+  right-sidebar panel and no widget on any other host; `ui install` copies the
+  plugin into the host's plugin directory (`~/.config/opencode/plugins/tw-status`)
+  and prints a config hint without editing `opencode.json`/`cli.json`, and
+  `ui status` stays a read-only diagnostic everywhere. `TEAMWORK_AGENT_HOST` pins
+  detection; npm remains the install/update path.
+
+## [1.7.0] - 2026-11-24
+
 ### Changed
 
+- **The live agent-state widget is Pi-only** - the display is installed and
+  rendered only in the Pi host; other hosts install and render no widget, and
+  `ui status` stays a read-only diagnostic there. `TEAMWORK_AGENT_HOST` pins host
+  detection. The widget polls `status --json` every 2 s and reads schema 5; CLI
+  status text is unchanged.
+- **Automatic model routing is off by default** - the model the user configured in
+  `Settings.json` is kept, and `model auto --apply` now refuses to write unless the
+  user explicitly demands the switch with
+  `--apply --allow-switch --reason '<who asked>'`; the reason is recorded in the
+  ledger, `TEAMWORK_MODEL_ALT` is inert without the same authorization, and
+  `tests/unit/test_model_switch_guard.py` pins the fail-closed behaviour. The policy,
+  charters, references and guides state the same rule.
 - **The three installed skills are now `tw`, `tw-learn` and `tw-status`** - the host
   command becomes `/tw`, and `teamwork` stays the CLI, the npm package name and the
   workspace identifier, so no engine command changes. `refresh` names an installed
@@ -20,6 +46,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retires `teamwork-status.ts` from the host's `extensions` list, and
   `tests/unit/test_skill_contracts.py` plus `tests/unit/test_pi_package.py` pin the
   new names.
+
+### Removed
+
+- **The checkout-to-skills-directory sync function** - the `refresh` CLI command,
+  its mirroring script, the Makefile mirror targets and the bundle-mirroring
+  module in `src/teamwork/` are deleted; D-20261124-CEO-5 freezes the CLI surface
+  without `refresh`. Install and update the skill through npm
+  (`npm install @nidvue/teamwork@latest`, or your host's own package command),
+  which ships the `tw` bundle and the companion `tw-learn` skill together.
+  `teamwork ui install|status` stays as the separate lane-display check.
 
 ## [1.6.0] - 2026-11-17
 

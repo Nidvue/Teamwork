@@ -98,7 +98,7 @@ deliverable naming the missing evidence or escalate capacity.
   Reviewer cites it (`--credit`).
 - **Keep the budget true.** `harness budget` = `load`'s startup plus the skill body
   and charter; `--recallable` is long memory, fixed lessons and superseded
-  knowledge. The cap is `AlwaysOnBudgetKb` (122880 B): trim the surfaces, never
+  knowledge. The cap is `AlwaysOnBudgetKb` (106496 B): trim the surfaces, never
   raise it. `preflight` warns past 6/300, 12/600, 24/1,200 files/lines.
 
 ## The intern protocol (hard)
@@ -279,10 +279,11 @@ the bottleneck; `--no-scale` opts out and an `observe`/`off` wake changes nothin
 
 ## Coordination safety (hard)
 
-- **Independence is structural.** Verification lanes do not share a model when a
-  second is available (`TEAMWORK_MODEL_ALT`, `model auto --apply`). One task owns
-  one branch; a duplicate task, branch or shared reference is a defect. The
-  Reviewer records its own run, never the author's line.
+- **Independence is structural.** Verification lanes run the model the user
+  configured unless the user explicitly demands a switch; model diversity is an
+  opt-in (`model auto --apply --allow-switch --reason '<who asked>'`), never a
+  background change. One task owns one branch; a duplicate task, branch or shared
+  reference is a defect. The Reviewer records its own run, never the author's line.
 - **No lane wars.** Never deny a peer a resource: no killing its process, deleting
   its worktree, starving its lease or overwriting its files. Resolve a conflict by
   a measurable contest or the CEO. `reclaim` refuses a live lane; `--force
@@ -413,12 +414,13 @@ real deliverables and evidence.
 
 ## Engineering policy
 
-- **COMMIT IDENTITY** - the acting role's mailbox authors and commits, e.g.
-  `Developer <developer@agents.nidvue.com>`, never instance-numbered. A repository that
-  declares `teamwork.identity.name`/`teamwork.identity.email` wins; the machine's
-  ambient `user.name`/`user.email` is never used, because the identity audit refuses
-  it on every commit after the published boundary. `TEAMWORK_COMMIT_IDENTITY=role`
-  selects the mailbox explicitly.
+- **COMMIT IDENTITY** - commits use the local project git credential
+  (`user.name`/`user.email`) if configured, otherwise the global git credential
+  (`git config --global`), and fall back to the acting role's mailbox (e.g.
+  `CEO <ceo@agents.nidvue.com>`, `Developer <developer@agents.nidvue.com>`, never
+  instance-numbered) when neither is available. A repository that declares
+  `teamwork.identity.name`/`teamwork.identity.email` overrides local/global, and
+  `TEAMWORK_COMMIT_IDENTITY=role` selects the role mailbox explicitly.
 - **COMMIT MESSAGE STYLE** - the subject is `<type>(<area>): <summary>`, at most 72
   characters, then the seven fields: `Role`, `Producers`, `Goal`, `Deliverable`,
   `Why`, `Status`, `Result`. The fields are the record the commit is; a field with

@@ -81,11 +81,65 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
+| architect | T-0001 | always-on-cap | done | P-0013 | 1747999f |
+| architect | T-0002 | install-docs | done | P-0015 | 1b3f4577 |
+| architect | T-0003 | display-docs | done | P-0019 | 00085661 |
+| architect | T-0004 | status-display | done | P-0029 | d7f06346 |
 | ceo | T-0001 | team-records | done | P-0001 | 8cc5ac7e |
+| ceo | T-0002 | records | done | P-0014 | 64ed98d9 |
+| ceo | T-0003 | records | done | P-0017 | 563ba6a9 |
+| ceo | T-0004 | records | done | P-0023 | fb70f188 |
+| ceo | T-0005 | records | done | P-0030 | ca746b97 |
+| ceo | T-0006 | context | done | P-0033 | d2941eca |
+| ceo | T-0007 | - | done | - | - |
+| ceo | T-0008 | - | done | - | - |
+| ceo | T-0009 | - | done | - | - |
+| ceo | T-0010 | - | done | - | - |
+| ceo | T-0011 | - | doing | - | - |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
+| developer | T-0004 | claims | done | P-0006 | 823dc743 |
+| developer | T-0005 | tests | done | P-0011 | 1f8d2dfd |
+| developer | T-0006 | messages | done | P-0009 | 73404e80 |
+| developer | T-0007 | records | done | P-0007 | 3c82fecd |
+| developer | T-0008 | records | done | P-0008 | dd5cfa1c |
+| developer | T-0009 | tests | done | P-0010 | 7f25caee |
+| developer | T-0010 | records | done | P-0012 | 32ea1a5f |
+| developer | T-0011 | sync | done | P-0016 | 60c1bbbd |
+| developer | T-0012 | - | dropped | - | - |
+| developer | T-0013 | - | dropped | - | - |
+| developer | T-0014 | display | done | P-0020 | e77751d2 |
+| developer | T-0015 | display | done | P-0018 | 1cce01e9 |
+| developer | T-0016 | tests | done | P-0021 | 77feee0d |
+| developer | T-0017 | tests | done | P-0022 | 236e2d7e |
+| developer | T-0018 | tests | done | - | - |
+| developer | T-0019 | release-gates | done | - | - |
+| developer | T-0020 | release-gates | done | - | - |
+| developer | T-0021 | release-gates | done | P-0024 | ba8c9b7e |
+| developer | T-0022 | release-gates | done | P-0025 | 673f2b62 |
+| developer | T-0023 | display | done | P-0027 | 857bc45c |
+| developer | T-0024 | display | done | P-0026 | 28d6787c |
+| developer | T-0025 | tests | done | P-0028 | 10bee437 |
+| developer | T-0026 | display | done | P-0031 | 9178fdb6 |
+| developer | T-0027 | display | done | P-0032 | a984322d |
+| developer | T-0028 | identity | done | P-0034 | 67100c03 |
+| developer | T-0029 | tests | done | P-0035 | f0ac7408 |
+| developer | T-0030 | deploy | done | P-0036 | d25c3b1f |
+| developer | T-0031 | tests | done | P-0039 | 88dd3ff1 |
+| developer | T-0032 | deploy | done | P-0042 | 2739b719 |
+| developer | T-0033 | deploy | done | P-0043 | be9c8536 |
+| release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
+| release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
+| release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
+| release-engineer | T-0004 | release-gates | done | P-0046 | 6b82eeca |
+| release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
+| release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
+| tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
+| tester | T-0003 | tests | done | P-0040 | 509c6b1b |
+| tester | T-0004 | tests | done | P-0045 | 59e9a806 |
+| tester | T-0005 | tests | done | P-0047 | da37b526 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -103,6 +157,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| ceo | T-0011 · push main and certify CI and Docs green on the exact SHA | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.

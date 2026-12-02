@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Architecture](architecture.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [Operations](operations.md) · [Features](features.md) · [Alternatives](alternatives.md) · [CLI reference](cli.md)
+Related: [Home](../index.md) · [Architecture](architecture.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [Operations](operations.md) · [Features](features.md) · [Alternatives](alternatives.md) · [CLI reference](cli.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
 
 One skill, one engine, one workspace format. This page follows the loop a request
 takes, then shows the tree it runs in. The frozen interfaces are in the team's
@@ -21,7 +21,7 @@ flowchart TD
     TL -.->|instance add --under| LANES
     AR --> LANES
     PJ --> LANES
-    CEO -.->|model auto: strong lanes, economy lanes| LANES
+    CEO -.->|model auto: explicit switch only| LANES
     subgraph LANES[Parallel lanes - one per staffed role]
         DEV[Developer: code + unit tests]
         TST[Tester: integration + E2E tests]

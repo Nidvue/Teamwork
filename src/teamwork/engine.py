@@ -32,7 +32,7 @@ Usage
     teamwork.py agents
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: F401
 
 import argparse
 import contextlib
@@ -49,34 +49,47 @@ import sys
 import tempfile
 import textwrap
 import time
-from fnmatch import fnmatch
-from pathlib import Path
+import tomllib
+from collections.abc import Iterator
+from fnmatch import fnmatch  # noqa: F401
+from pathlib import Path  # noqa: F401
 
 try:
     from . import board as boardlib
     from . import resources as _resources
-    from .portable import pid_alive
+    from .portable import pid_alive  # noqa: F401
     from .version import __version__ as VERSION
 except ImportError:  # pragma: no cover
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import board as boardlib  # type: ignore
     import resources as _resources  # type: ignore
-    from portable import pid_alive  # type: ignore[no-redef]
+    from portable import pid_alive as pid_alive_fallback
+
+    globals()["pid_alive"] = pid_alive_fallback
     from version import __version__ as VERSION  # type: ignore
 
 
-from . import ctxepoch, grades, memorypack, memverify, transcripts, wiki
+from . import (  # noqa: F401
+    autostar,
+    ctxepoch,
+    grades,
+    memorypack,
+    memverify,
+    searchindex,
+    transcripts,
+    wiki,
+)
 from .attention import (
     ATTENTION_KINDS,
-    STAGE_ORDER,
-    attention_line,
+    STAGE_ORDER,  # noqa: F401
+    attention_line,  # noqa: F401
     authorization_count,
-    find_attention,
-    new_attention,
+    find_attention,  # noqa: F401
+    new_attention,  # noqa: F401
     open_attention,
     parse_attention,
-    stage_of,
-    write_attention,
+    stage_of,  # noqa: F401
+    write_attention,  # noqa: F401
 )
 from .config import (
     ALL_LAYERS_SENTINEL,
@@ -130,7 +143,7 @@ from .config import (
     F_SHORT,
     F_SKILLS,
     F_START,
-    F_TASK_ARCHIVE,
+    F_TASK_ARCHIVE,  # noqa: F401
     F_TASKS,
     F_TEAM,
     F_WORKLOG,
@@ -170,7 +183,7 @@ from .config import (
     ROSTER_INSTANCE_COUNT,
     ROSTER_REQUIRED,
     ROSTER_TIERS,
-    SCAN_BLOCKING,
+    SCAN_BLOCKING,  # noqa: F401
     SCAN_OWNER_ROLE,
     SCAN_ROUTE,
     SCRATCH_DIRS,
@@ -201,6 +214,7 @@ from .gitutil import (
     current_branch,
     ensure_lfs,
     ensure_longpaths,
+    git_timeout,
     ignored_files,
     is_binary_content,
     is_git_repo,
@@ -208,7 +222,6 @@ from .gitutil import (
     lfs_tracked,
     patch_id,
     run_git,
-    sign_args,
 )
 from .harness import parse_frontmatter
 from .imaging import (
@@ -223,7 +236,9 @@ from .imaging import (
 from .io import (
     LOCK_STALE_SECONDS,
     LOCK_TIMEOUT,
+    RELEASE_ATTEMPTS,
     _lock_owner_stale,
+    _steal_stale,
     atomic_write,
     die,
     lock,
@@ -264,6 +279,7 @@ from .layout import (
     task_file,
     team_root_from,
     team_root_from_cwd,
+    team_root_or_die,
     testplan_path,
     tests_path,
     work_docs_dir,
@@ -296,19 +312,19 @@ from .names import (
 from .prompts import (
     has_enhanced,
     latest_prompt,
-    new_prompt,
+    new_prompt,  # noqa: F401
     parse_prompt,
-    write_prompt,
+    write_prompt,  # noqa: F401
 )
 from .questions import (
-    QUESTION_BLOCKS,
+    QUESTION_BLOCKS,  # noqa: F401
     blocking_questions,
-    find_question,
-    new_question,
-    open_questions,
+    find_question,  # noqa: F401
+    new_question,  # noqa: F401
+    open_questions,  # noqa: F401
     parse_questions,
     question_line,
-    write_questions,
+    write_questions,  # noqa: F401
 )
 from .records import (
     AGENT_LINKS,
@@ -331,6 +347,7 @@ from .records import (
     TASK_HEADER,
     TASK_RE,
     area_is_layer,
+    area_is_test_dir,
     area_looks_like_path,
     assign_ids,
     candidate_problems,
@@ -353,10 +370,10 @@ from .records import (
     find_test,
     header_for,
     install_mask,
-    knowledge_row,
+    knowledge_row,  # noqa: F401
     knowledge_tags,
-    knowledge_totals,
-    load_task_queues,
+    knowledge_totals,  # noqa: F401
+    load_task_queues,  # noqa: F401
     local_dep_map,
     merge_entries,
     merge_tasks,
@@ -364,17 +381,17 @@ from .records import (
     new_dispute,
     new_entry,
     new_feature,
-    new_knowledge,
+    new_knowledge,  # noqa: F401
     new_lesson,
     new_pr,
     new_skill,
     new_task,
     new_test_record,
     next_feature_id,
-    next_id,
-    next_knowledge_id,
+    next_id,  # noqa: F401
+    next_knowledge_id,  # noqa: F401
     norm_path,
-    normalise_knowledge,
+    normalise_knowledge,  # noqa: F401
     normalise_tags,
     open_records,
     parse_criteria,
@@ -391,7 +408,7 @@ from .records import (
     parse_testplan,
     parse_tests,
     path_problems,
-    rank_knowledge,
+    rank_knowledge,  # noqa: F401
     render,
     render_criteria,
     render_disputes,
@@ -409,7 +426,7 @@ from .records import (
     write_criteria,
     write_disputes,
     write_features,
-    write_knowledge,
+    write_knowledge,  # noqa: F401
     write_lessons,
     write_memory,
     write_reviews,
@@ -546,6 +563,7 @@ __all__ = [
     "work_docs_dir",
     "team_root_from_cwd",
     "project_root",
+    "team_root_or_die",
     "agents_dir",
     "agent_dir",
     "roles_dir",
@@ -617,6 +635,7 @@ __all__ = [
     "find_criterion",
     "new_test_record",
     "area_is_layer",
+    "area_is_test_dir",
     "area_looks_like_path",
     "parse_tests",
     "render_tests",
@@ -714,6 +733,185 @@ LESSON_LADDER = (
 
 LESSON_CHECK_TIMEOUT_SECONDS = 300
 
+COST_CAP_KEYS = ("hard_stop", "max_tokens_per_task", "max_usd_per_milestone")
+SIGNED_LEDGER_NAME = "Ledger.signatures.jsonl"
+COST_REFUSAL = "cost circuit break: lane refused by spend policy"
+
+
+def _env_value(name: str) -> str:
+    """An opt-in environment value; blank is the same as unset."""
+    return (os.environ.get(name) or "").strip()
+
+
+def _env_int(name: str) -> int:
+    """A non-negative integer from an opt-in environment value, else zero."""
+    try:
+        return max(int(_env_value(name) or "0"), 0)
+    except ValueError:
+        return 0
+
+
+def _env_float(name: str) -> float:
+    """A non-negative float from an opt-in environment value, else zero."""
+    try:
+        return max(float(_env_value(name) or "0"), 0.0)
+    except ValueError:
+        return 0.0
+
+
+def _repo_forge_config() -> str:
+    """The forge key from the repo config already loaded by config.py."""
+    from . import config as _config
+
+    raw = _config._REPO_CONFIG.get("forge")
+    if isinstance(raw, str):
+        return raw.strip().lower()
+    nested = _config._REPO_CONFIG.get("teamwork")
+    if isinstance(nested, dict):
+        value = nested.get("forge")
+        if isinstance(value, str):
+            return value.strip().lower()
+    return ""
+
+
+def _forge_for_repo(repo: Path):
+    """The opt-in forge adapter for a repo; None keeps every existing path."""
+    from . import forgeconfig
+
+    override = _env_value("TEAMWORK_FORGE") or _repo_forge_config()
+    if override.lower() not in forgeconfig.FORGE_CHOICES:
+        return None
+    return forgeconfig.select_forge(repo, override.lower())
+
+
+def _forge_is_non_github(repo: Path) -> str:
+    """The selected forge's name when it is not GitHub, else an empty string."""
+    from . import forgeconfig
+
+    adapter = _forge_for_repo(repo)
+    if adapter is None:
+        return ""
+    name = forgeconfig.forge_name(adapter)
+    return "" if name == "github" else name
+
+
+def _cost_policy_paths(root: Path) -> tuple[Path | None, Path | None]:
+    """Explicit org and repo policy TOML paths, when the caller named them."""
+    org = _env_value("TEAMWORK_POLICY_ORG")
+    repo_raw = _env_value("TEAMWORK_POLICY_REPO") or _env_value("TEAMWORK_POLICY")
+    default_repo = root / "Policy.toml"
+    return (
+        Path(org) if org else None,
+        Path(repo_raw) if repo_raw else (default_repo if default_repo.is_file() else None),
+    )
+
+
+def _cost_caps_configured(root: Path) -> bool:
+    """True only for an explicit cap or the guard switch, never for defaults."""
+    if _env_value("TEAMWORK_COST_GUARD").lower() in ("1", "true", "yes", "on"):
+        return True
+    for path in _cost_policy_paths(root):
+        if path is None or not path.is_file():
+            continue
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            continue
+        budget = data.get("budget")
+        if isinstance(budget, dict) and any(key in budget for key in COST_CAP_KEYS):
+            return True
+    return False
+
+
+def _cost_bus(root: Path):
+    """The event bus that records a circuit break on disk."""
+    from . import events
+
+    return events.EventBus(log_path=root / DIR_RUNTIME / "CostEvents.jsonl", secret=_ledger_key())
+
+
+def _cost_gate(root: Path) -> bool:
+    """False when an explicitly configured spend cap circuit-breaks the lane."""
+    if not _cost_caps_configured(root):
+        return True
+    from . import costguard, policy
+
+    org, repo = _cost_policy_paths(root)
+    decision = costguard.evaluate_spend(
+        policy.load_policy(org, repo),
+        tokens=_env_int("TEAMWORK_COST_TOKENS"),
+        usd=_env_float("TEAMWORK_COST_USD"),
+        bus=_cost_bus(root),
+    )
+    return decision.allowed
+
+
+def _selected_preset(root: Path) -> dict:
+    """The opt-in preset overlay; empty without TEAMWORK_PRESET."""
+    from . import presets
+
+    name = _env_value("TEAMWORK_PRESET")
+    if not name:
+        return {}
+    loaded = presets.load_presets(project_of(root))
+    if not loaded:
+        loaded = presets.load_presets(root)
+    return presets.resolve_preset(loaded, name)
+
+
+def _preset_roles(root: Path) -> list:
+    """Roster roles from the selected preset; empty keeps the tier defaults."""
+    from . import presets
+
+    return presets.roles_for(_selected_preset(root))
+
+
+def _ledger_key() -> bytes | None:
+    """The signing key read by name from the environment, never stored."""
+    name = _env_value("TEAMWORK_LEDGER_KEY_ENV")
+    if not name:
+        return None
+    value = os.environ.get(name) or ""
+    return value.encode("utf-8") if value else None
+
+
+def ledger_signatures_path(root: Path) -> Path:
+    """The opt-in sidecar of signatures over appended ledger lines."""
+    return root / SIGNED_LEDGER_NAME
+
+
+def _verify_signed_ledger(root: Path, key: bytes) -> list:
+    """Check the HMAC sidecar against the ledger lines it signed."""
+    from . import ledgersign
+
+    path = ledger_signatures_path(root)
+    if not path.exists():
+        return []
+    entries = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            return ["signed ledger sidecar has an unreadable line"]
+        if not isinstance(entry, dict):
+            return ["signed ledger sidecar has an invalid entry"]
+        entries.append(entry)
+    result = ledgersign.verify_chain(entries, key)
+    if not result["ok"]:
+        return [f"signed ledger entry {result['first_bad']}: invalid signature"]
+    ledger = ledger_path(root)
+    lines = (
+        ledger.read_text(encoding="utf-8", errors="replace").splitlines() if ledger.exists() else []
+    )
+    if result["count"] > len(lines):
+        return ["signed ledger sidecar knows more entries than the ledger has lines"]
+    for index, entry in enumerate(entries):
+        if entry.get("payload") != lines[index]:
+            return [f"record {index + 1}: signed payload does not match the ledger line"]
+    return []
+
 
 def run_lesson_check(command: str, tree: Path) -> subprocess.CompletedProcess:
     """Run the check a lesson names, in the checkout the invoker is in.
@@ -785,11 +983,9 @@ def validate_actor(
     for inst in insts:
         if pascal(inst) == want:
             return inst, role
-    if allow_role and insts and want == pascal(role):
-        return pascal(role), role
-    if not allow_role and insts and want == pascal(role) and len(insts) == 1:
-        return insts[0], role
-    if not allow_role and insts and want == pascal(role):
+    if insts and want == pascal(role):
+        if len(insts) == 1:
+            return (pascal(role) if allow_role else insts[0]), role
         die(
             f"'{raw}' is ambiguous: the {role} role has several instances "
             f"({', '.join(insts)}). Name the one acting.",
@@ -1102,1213 +1298,6 @@ def _safe_ref(project: Path, ref: str) -> str:
     return value
 
 
-def cmd_branch(args) -> int:
-    root = project_root(args)
-    project = project_of(root)
-    here = work_repo(root)
-    if not is_git_repo(project):
-        die("not a git repository: run `teamwork.py repo`")
-
-    if args.branch_cmd == "list":
-        print(f"# Branches ({project})")
-        r = run_git(project, "branch", "--format=%(refname:short)")
-        print(r.stdout.rstrip() or "  (none)")
-        print()
-        print("# task -> branch -> PR -> state")
-        rows = 0
-        for role in list_roles(root):
-            for t in parse_tasks(task_file(root, role)):
-                if not t.get("branch"):
-                    continue
-                state = "merged" if branch_merged(project, t["branch"]) else "open"
-                print(
-                    f"- {role} {t['id']} {t['branch']} pr={t.get('pr') or '-'} "
-                    f"{t.get('status')} ({state}) by {t.get('claimed_by') or '-'}"
-                )
-                rows += 1
-        if not rows:
-            print("- none")
-        return 0
-
-    task, task_path, task_role, _idx = _find_task_anywhere(root, args.task, args.agent)
-    if task is None:
-        die(f"no task '{args.task}' on the {resolve_role(args.agent)} queue")
-    actor, arole = validate_actor(root, args.agent, "branch owner")
-    if arole != task_role:
-        die(f"{actor} is {arole}, but {task['id']} belongs to the {task_role} queue")
-    if task.get("claimed_by") and pascal(task["claimed_by"]) != pascal(actor):
-        if pascal(actor) != pascal(task_role):
-            die(
-                f"{task['id']} is already claimed by {task['claimed_by']}; "
-                f"{actor} cannot start a branch for it. Reclaim it deliberately "
-                f"(`task reclaim {task_role} {task['id']} --as {actor} --reason ...`)."
-            )
-    args.agent = actor
-    base = args.base or DEFAULT_BASE
-    if not branch_exists(project, base):
-        base = current_branch(project) or "HEAD"
-    branch = task.get("branch") or branch_name(args.agent, task["id"], task["title"])
-    if not branch_exists(project, branch):
-        branch = _safe_ref(project, branch)
-        r = run_git(project, "branch", branch, base)
-        if r.returncode != 0:
-            die(f"could not create {branch} from {base}: {r.stderr.strip()}")
-
-    worktree_note = ""
-    worktree_abs = ""
-    shared_reason = ""
-    if not getattr(args, "shared", False):
-        wt = lane_worktree(root, args.agent, task["id"])
-        wt.parent.mkdir(parents=True, exist_ok=True)
-        if not _worktree_registered(project, wt):
-            r = run_git(project, "worktree", "add", "--", str(wt), branch)
-            if r.returncode != 0:
-                die(f"worktree add failed for {branch}: {r.stderr.strip()}")
-        _link_toolchain(project, wt)
-        worktree_note = team_relative(root, wt)
-        worktree_abs = str(wt)
-    else:
-        shared_reason = (getattr(args, "reason", "") or "").strip() or str(
-            task.get("shared_reason") or ""
-        ).strip()
-        if not shared_reason:
-            die(
-                f"refusing --shared for {task['id']}: its own worktree is the default and "
-                "the shared checkout is the exception (D-20261117-CEO-2 a).\n"
-                "  A worktree cannot be isolated from a peer's uncommitted work, so the"
-                " exception is recorded on the task, not assumed:\n"
-                f"  teamwork.py branch start --agent {args.agent} --task {task['id']} "
-                "--shared --reason '<why this task cannot work in its own worktree>'",
-                2,
-            )
-        print(
-            f"# shared checkout: {args.agent} works in the main checkout for {task['id']}."
-            "\n#   --shared is the exception, not the rule: two lanes in one tree commit"
-            " on each other's branches."
-            f"\n#   reason recorded on the task: {shared_reason}"
-        )
-        r = run_git(here, "checkout", branch)
-        if r.returncode != 0:
-            die(f"could not switch to {branch} in {here}: {r.stderr.strip()}")
-
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{task_role}.lock"):
-        tasks = parse_tasks(task_path)
-        idx = find_task(tasks, task["id"])
-        tasks[idx]["branch"] = branch
-        tasks[idx]["base"] = base
-        if worktree_note:
-            tasks[idx]["worktree"] = worktree_note
-        if shared_reason:
-            tasks[idx]["shared_reason"] = shared_reason
-        tasks[idx]["claimed_by"] = tasks[idx].get("claimed_by") or check_claimant(
-            root, args.agent, "claim", task_role
-        )
-        if tasks[idx]["status"] == "todo":
-            tasks[idx]["status"] = "doing"
-        tasks[idx]["updated"] = today_iso()
-        write_tasks(task_path, tasks, task_role)
-
-    ledger_append(
-        root,
-        "branch.start",
-        args.agent,
-        task["id"],
-        f"{branch} from {base}" + (f" (worktree {worktree_note})" if worktree_note else ""),
-        "",
-        task_role,
-    )
-    print(f"# branch {branch} for {args.agent} on {task['id']} ({task_role})")
-    print(f"#   commit: teamwork.py commit --role {task_role} --task {task['id']} ...")
-    if worktree_note:
-        print(f"#   worktree: {worktree_abs}")
-    print(f"#   submit: teamwork.py pr open --agent {args.agent} --task {task['id']}")
-    return 0
-
-
-def cmd_pr(args) -> int:
-    root = project_root(args)
-    project = project_of(root)
-    here = work_repo(root)
-    path = reviews_path(root)
-
-    if args.pr_cmd == "list":
-        prs = parse_reviews(path)
-        if args.open:
-            prs = [p for p in prs if p["status"] in ("open", "approved", "changes-requested")]
-        if not prs:
-            print("# no PRs" + (" open" if args.open else ""))
-            return 0
-        print(f"# Reviews ({path})")
-        for pr in sorted(prs, key=lambda x: x["id"]):
-            print(
-                f"- {pr['id']} [{pr['status']}] {pr['task']} {pr['branch']} "
-                f"author={pr['author']} reviewer={pr['reviewer'] or '-'} "
-                f"merge={pr['merge_commit'] or '-'}"
-            )
-            if pr["summary"]:
-                print(f"    {pr['summary']}")
-        return 0
-
-    if args.pr_cmd == "merge":
-        return _pr_merge(args, root, project, here, path)
-
-    if args.pr_cmd == "set":
-        return _pr_set(args, root, project, path)
-
-    actor, role = validate_actor(root, args.agent, "PR author", allow_role=False)
-    args.agent = actor
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "merge.lock"):
-        return _pr_open(args, root, project, here, path, role)
-
-
-def _require_landed_revision(project: Path, rev: str, pr_id: str) -> None:
-    """Refuse a landing revision that is not a full sha of a commit in ``project``.
-
-    The repair exists to record the fact that the work landed, so the revision it
-    writes into the record and into the ledger must name that fact and nothing
-    else. An abbreviated sha, a ref name (``main``, ``HEAD``) and an object this
-    clone does not carry all fail that: the first is ambiguous, the second moves,
-    and the third is unverifiable. Only a full 40-hex sha that resolves to a
-    commit here is accepted.
-    """
-    if not re.fullmatch(r"[0-9a-f]{40}", rev):
-        die(
-            f"--merge-commit '{rev}' is not a full commit sha: pass the 40-hex sha "
-            "of the commit that landed (git rev-parse <rev>), never a ref name, "
-            "an abbreviated sha or a word from a merge note.",
-            2,
-        )
-    if not is_git_repo(project) or (
-        run_git(project, "cat-file", "-e", f"{rev}^{{commit}}").returncode != 0
-    ):
-        die(
-            f"{rev} does not resolve to a commit in {project}: {pr_id} may only be "
-            "repaired with the full sha of a commit this repository carries.",
-            2,
-        )
-
-
-def _pr_set(args, root: Path, project: Path, path: Path) -> int:
-    """Correct a PR record's status by hand, with the old state kept in the ledger.
-
-    A PR whose work landed but whose record never left ``approved`` makes
-    ``audit`` report an abandoned PR on every run, and ``pr merge`` cannot fix
-    it: the branch the merge would read is already gone. The repair is
-    deliberately narrow - the review must have passed, a reason is mandatory,
-    the recorded merge revision must be the full sha of a commit this repository
-    carries, and the ledger keeps the old and the new status so the correction is
-    auditable.
-    """
-    actor, _arole = validate_actor(root, args.by, "repairer", allow_role=False)
-    status = args.status
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-        prs = parse_reviews(path)
-        idx = find_pr_exact(prs, args.pr)
-        if idx is None:
-            die(f"no PR '{args.pr}'")
-        pr = prs[idx]
-    old = pr["status"] or "(none)"
-    if old == status:
-        if status == "merged" and (args.merge_commit or pr.get("merge_commit")):
-            _sync_task_after_repair(
-                root,
-                pr,
-                str(args.merge_commit or pr["merge_commit"]).strip().lower(),
-                actor,
-                "the PR was already merged and the task record had not caught up",
-            )
-        print(f"# {pr['id']} is already {status}; nothing to repair")
-        return 0
-    role = resolve_role(pr["role"] or pr["author"])
-    if not role:
-        die(f"{pr['id']} has no role or author: the PR record is incomplete")
-    tpath = task_file(root, role)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(tpath)
-        tidx = find_task(tasks, pr["task"]) if pr["task"] else None
-        review_status = tasks[tidx].get("review_status") if tidx is not None else ""
-    if review_status != "passed":
-        die(
-            f"refusing to set {pr['id']} to {status}: review_status="
-            f"{review_status or '(no task)'}. Only a passing review may be repaired "
-            "into a terminal state; an open PR is closed by its verdict.",
-            2,
-        )
-    reason = require_reason(args.force, f"repairing {pr['id']} from {old} to {status}")
-    merge_commit = (args.merge_commit or "").strip().lower()
-    if status == "merged" and not merge_commit:
-        die(
-            f"refusing to mark {pr['id']} merged without --merge-commit <sha>: the "
-            "revision that landed is the fact the repair records.",
-            2,
-        )
-    if merge_commit:
-        _require_landed_revision(project, merge_commit, pr["id"])
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-        fresh = parse_reviews(path)
-        pidx = find_pr_exact(fresh, pr["id"], pr.get("branch"))
-        if pidx is None:
-            die(f"{pr['id']} disappeared from {path} during the repair")
-        fresh[pidx]["status"] = status
-        fresh[pidx]["updated"] = today_iso()
-        if merge_commit:
-            fresh[pidx]["merge_commit"] = merge_commit
-        fresh[pidx]["notes"].append(
-            f"status repaired {old} -> {status} by {actor}"
-            + (f" at {merge_commit}" if merge_commit else "")
-            + f": {reason}"
-        )
-        write_reviews(path, fresh)
-    if status == "merged":
-        _sync_task_after_repair(root, pr, merge_commit, actor, reason)
-    ledger_append(
-        root,
-        "pr.repair",
-        actor,
-        pr["task"],
-        f"{pr['id']} {old} -> {status}"
-        + (f" at {merge_commit}" if merge_commit else "")
-        + f": {reason}",
-        merge_commit,
-    )
-    print(
-        f"# repaired {pr['id']}: {old} -> {status}"
-        + (f" at {merge_commit}" if merge_commit else "")
-    )
-    return 0
-
-
-def _sync_task_after_repair(root: Path, pr: dict, sha: str, actor: str, reason: str) -> None:
-    """Carry a repaired `merged` status onto the task that owns the PR.
-
-    `pr merge` writes both records; a repair wrote only the PR, so `audit` kept
-    reporting a merged PR as unmerged because it reads `task.merge_commit`. Two
-    records that disagree about one fact are worse than no repair, so the repair
-    moves the task to `done` with the same revision it just wrote to the PR.
-    """
-    role = resolve_role(str(pr.get("role") or pr.get("agent") or ""))
-    if not role:
-        return
-    tpath = task_file(root, role)
-    if not tpath.is_file():
-        return
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(tpath)
-        tidx = find_task(tasks, pr["task"])
-        if tidx is None:
-            return
-        tasks[tidx]["merge_commit"] = sha
-        tasks[tidx]["status"] = "done"
-        tasks[tidx]["updated"] = today_iso()
-        tasks[tidx]["forced"] = (
-            tasks[tidx].get("forced", "") + f" | merged by repair at {sha} by {actor}: {reason}"
-        ).strip(" |")
-        write_tasks(tpath, tasks, role)
-
-
-def _merge_branch_hint(root: Path, handle: str) -> str:
-    """The branch of the task a merge names, or "" when ``handle`` is a PR id.
-
-    ``--pr`` accepts a PR id or a task id, and a task that was reworked after
-    an earlier merge still has the old (merged) PR record next to the new one,
-    so an id/task match alone can return the record whose branch already sits
-    in the base. The task's current branch narrows the lookup to the live record.
-
-    The task is read under its role lock and the reviews file is read later
-    under ``reviews.lock``, so the role -> reviews order that ``cmd_review``
-    uses is never inverted here.
-    """
-    hits = []
-    for role in list_roles(root):
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-            tasks = parse_tasks(task_file(root, role))
-        tidx = find_task(tasks, handle)
-        if tidx is not None:
-            branch = tasks[tidx].get("branch") or ""
-            if branch:
-                hits.append(branch)
-    return hits[0] if len(set(hits)) == 1 else ""
-
-
-def _merge_base_branch(project: Path, raw: str, pr: dict) -> str:
-    """The local branch ``pr`` merges into.
-
-    A base is normally a branch name, but a record can hold a commit sha instead
-    (``branch start --base <rev>``, a hand-edited task, an older record).
-    ``git checkout <sha>`` detaches HEAD, so the merge commit is created
-    off-branch and the base branch never moves - the merged work is published
-    nowhere and the next ``git switch <base>`` still shows the pre-merge tip.
-    A branch is the only thing a merge can advance, so a raw revision is mapped
-    back to the branch pointing at it (the default base first) and anything else
-    is refused before git has touched the tree.
-    """
-    handle = (raw or "").strip() or DEFAULT_BASE
-    if branch_exists(project, handle):
-        return handle
-    resolved = run_git(project, "rev-parse", "--verify", "--quiet", f"{handle}^{{commit}}")
-    commit = resolved.stdout.strip()
-    tips: list = []
-    if resolved.returncode == 0 and commit:
-        refs = run_git(project, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
-        for name in refs.stdout.split():
-            tip = run_git(project, "rev-parse", "--verify", "--quiet", name).stdout.strip()
-            if tip == commit:
-                tips.append(name)
-        if DEFAULT_BASE in tips:
-            return DEFAULT_BASE
-        if len(tips) == 1:
-            return tips[0]
-    die(
-        f"{pr['id']} merges into '{handle}', which is not a local branch in {project}. "
-        "Only a branch can be advanced by a merge; a bare revision would leave "
-        "the merge commit on a detached HEAD and the base branch behind.\n"
-        + (
-            f"  branches at that commit: {', '.join(tips)}\n"
-            if tips
-            else "  no local branch points at it\n"
-        )
-        + "  re-point the base at a live branch at merge time (the approved "
-        "status is kept):\n"
-        f"  teamwork.py pr merge --pr {pr['id']} --by <Reviewer> --base {DEFAULT_BASE}",
-        2,
-    )
-
-
-def _merge_touched_paths(here: Path, base: str, branch: str) -> set | None:
-    """Every path the merge will write, so an uncommitted file can be proved safe.
-
-    The dirty-tree refusal exists so a merge never stashes, reverts or overwrites a
-    peer's work. A blanket refusal also blocks a merge whose paths are disjoint from
-    everything uncommitted, which is the ordinary case when two lanes run at once -
-    and the only sanctioned way out was to commit another lane's half-finished work.
-    So the two sets are intersected instead of guessed about: only an overlap refuses.
-
-    ``None`` means the set could not be measured, and the caller refuses: an
-    unreadable diff must never read as "nothing overlaps".
-    """
-    diff = run_git(here, "diff", "--no-renames", "--name-only", f"{base}...{branch}")
-    if diff.returncode != 0:
-        return None
-    return {line.strip() for line in diff.stdout.splitlines() if line.strip()}
-
-
-def _merge_work_repo(project: Path, here: Path, base: str) -> Path:
-    """The work tree a merge must run in: the one holding ``base``, else ``here``.
-
-    ``git checkout`` switches only the work tree it runs in, and git refuses to
-    check the same branch out twice. In the per-instance layout the base branch
-    usually sits in a different work tree than the one the command ran in, so the
-    merge - and the records commit that precedes it - has to run there. Merging
-    in ``here`` would either fail outright or, worse, advance a work tree nobody
-    expects to be on the base.
-    """
-    wt = branch_worktree(project, base)
-    return wt if wt is not None else here
-
-
-def merge_tree_blockers(root: Path, project: Path, base: str) -> list[str]:
-    """Uncommitted paths that would refuse a merge into ``base``, one per record.
-
-    A merge runs in the work tree holding ``base``, and git refuses to check that
-    branch out over uncommitted work. The reviewed records under ``docs/`` are the
-    merge's own to commit; anything else belongs to the lane that wrote it. Left to
-    ``_pr_merge`` this is discovered *after* the verdict is recorded, which is how a
-    pass becomes approved-but-unmerged work, so both callers ask first.
-    """
-    here = _merge_work_repo(project, work_repo(root), base)
-    docs_prefix = "/".join(DIR_DOCS)
-    return [
-        rel
-        for rel in _uncommitted_paths(here)
-        if not (rel == docs_prefix or rel.startswith(docs_prefix + "/"))
-    ]
-
-
-MERGE_RECORD_NAMES = ("Archive.md",)
-
-
-def merge_record_paths() -> list[str]:
-    """Project-relative paths a merge's records commit owns.
-
-    Ownership is "this pass wrote it", never "it happens to be dirty": an
-    uncommitted file under ``docs/`` belongs to the lane that wrote it and stays
-    that lane's to commit.
-    """
-    docs = "/".join(DIR_DOCS)
-    return [f"{docs}/{name}" for name in MERGE_RECORD_NAMES]
-
-
-def _merge_pr_index(prs: list, handle: str, branch: str = "") -> int | None:
-    """Index of the PR a merge names, preferring the live record on ``branch``.
-
-    A PR id is globally unique, so it resolves exactly. A *task* id is unique only
-    per role queue, so it must never resolve through a dead record: a lane whose
-    sibling already merged would otherwise be told "already merged" and its own
-    approved PR would never land (measured: P-0001 merged, P-0002 approved, bare
-    ``pr merge --pr T-0001`` answered ``already merged`` and exited 0).
-    """
-    if branch:
-        idx = find_pr_exact(prs, handle, branch)
-        if idx is not None:
-            return idx
-    live = [i for i, pr in enumerate(prs) if _handle_matches(pr, handle) and _pr_is_live(pr)]
-    if not live:
-        return find_pr_exact(prs, handle)
-    if len(live) == 1:
-        return live[0]
-    die(
-        f"'{handle}' names more than one open PR ("
-        + ", ".join(
-            f"{prs[i]['id']} [{prs[i].get('status') or '-'}] {prs[i].get('branch') or '-'}"
-            for i in live
-        )
-        + "); pass the PR id: pr merge --pr P-000x"
-    )
-    return None
-
-
-def _handle_matches(pr: dict, handle: str) -> bool:
-    want = (handle or "").strip().upper()
-    return bool(want) and (pr["id"].upper() == want or pr["task"].upper() == want)
-
-
-def _pr_is_live(pr: dict) -> bool:
-    """False once a PR is merged or closed - the two states a merge must skip."""
-    return (pr.get("status") or "") not in ("merged", "closed")
-
-
-def _handle_is_ambiguous(prs: list, handle: str) -> bool:
-    """True when a bare task id names live PRs on more than one branch."""
-    branches = {
-        pr.get("branch") or "" for pr in prs if _handle_matches(pr, handle) and _pr_is_live(pr)
-    }
-    return len(branches) > 1
-
-
-def _uncommitted_paths(here: Path, *pathspec: str) -> list[str]:
-    """Every path git reports as uncommitted, one path per record.
-
-    ``-z`` is what makes a rename two records (``new`` then ``old``) instead of
-    the single ``old -> new`` token plain porcelain prints: that token is a
-    pathspec that matches nothing, so a staged rename was neither guarded nor
-    lifted, ``git merge`` then refused the dirty index, and the run blamed the
-    branch owner for a rebase that was never needed.
-    """
-    fields = run_git(here, "status", "--porcelain", "-z", "--", *pathspec).stdout.split("\0")
-    paths: list[str] = []
-    i = 0
-    while i < len(fields):
-        entry = fields[i]
-        i += 1
-        if len(entry) < 4:
-            continue
-        paths.append(entry[3:])
-        if entry[0] in "RC" and i < len(fields):
-            paths.append(fields[i])
-            i += 1
-    return list(dict.fromkeys(p for p in paths if p))
-
-
-def _staged_paths(here: Path, paths: list[str]) -> list[str]:
-    """The subset of ``paths`` whose index entry differs from HEAD."""
-    return [
-        rel for rel in paths if run_git(here, "diff", "--cached", "--quiet", "--", rel).returncode
-    ]
-
-
-def _lift_staged_entries(
-    here: Path, paths: list[str]
-) -> tuple[list[tuple[str, str, str]], list[str]]:
-    """Take another lane's staged index entries out of the index for a merge.
-
-    ``git merge`` refuses to run while the index differs from HEAD, so a record a
-    peer had already staged blocked the merge even though the merge never touched
-    it. Each entry is captured as (mode, blob, path) so a partial staging is
-    restored byte for byte rather than re-staged from the work tree, and the work
-    tree is never touched. A staged deletion has no entry to capture, only a path
-    to unstage the same way; a staged rename arrives as its two ends (see
-    ``_uncommitted_paths``), so the old one is a path to remove again and the new
-    one an entry to capture. ``_return_staged_entries`` puts it all back.
-    """
-    staged = _staged_paths(here, paths)
-    if not staged:
-        return [], []
-    rows = []
-    for line in run_git(here, "ls-files", "-s", "--", *staged).stdout.splitlines():
-        meta, _, rel = line.partition("\t")
-        mode, sha, stage = meta.split()
-        if rel and stage == "0":
-            rows.append((mode, sha, rel))
-    present = {rel for _, _, rel in rows}
-    deleted = [rel for rel in staged if rel not in present]
-    lifted = run_git(here, "reset", "-q", "--", *staged)
-    if lifted.returncode != 0:
-        die(
-            "could not lift another lane's staged records out of the index for "
-            "the merge, so nothing was merged:\n  "
-            + (lifted.stderr.strip() or lifted.stdout.strip() or "(no output)")
-        )
-    return rows, deleted
-
-
-def _return_staged_entries(
-    here: Path, rows: list[tuple[str, str, str]], deleted: list[str]
-) -> None:
-    """Put another lane's staged entries back after the merge, as they were.
-
-    A failure here is reported rather than fatal: the merge (or its rollback) is
-    the outcome the caller must still hear about, and the work tree was never
-    touched, so the peer only has to ``git add`` the paths again.
-    """
-    for mode, sha, rel in rows:
-        restored = run_git(here, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{rel}")
-        if restored.returncode != 0:
-            print(
-                f"# WARNING could not restore another lane's staged {rel} to the "
-                "index; the work tree is unchanged, so re-stage it:\n  "
-                + (restored.stderr.strip() or restored.stdout.strip() or "(no output)")
-            )
-    if deleted:
-        removed = run_git(here, "update-index", "--force-remove", "--", *deleted)
-        if removed.returncode != 0:
-            print(
-                "# WARNING could not restore another lane's staged deletion of "
-                + ", ".join(deleted)
-                + "; re-stage it:\n  "
-                + (removed.stderr.strip() or removed.stdout.strip() or "(no output)")
-            )
-
-
-def _producer_commit_identity(t: dict | None = None, pr: dict | None = None) -> tuple:
-    """(role, note) the commit that lands or records a task is authored by.
-
-    The log records the original author, so the producer's role mailbox authors the
-    commit and its ``Role`` field, never the reviewer's (D-20261117-CEO-14). The
-    note is non-empty only when nothing names a producer, so the body records that
-    the reviewer authored it instead of the commit inventing a role.
-    """
-    for name in (
-        (t or {}).get("role"),
-        (pr or {}).get("role"),
-        (t or {}).get("claimed_by"),
-        (pr or {}).get("author"),
-    ):
-        role = resolve_role(name or "")
-        if role:
-            return role, ""
-    return "reviewer", " (no producer role recorded; the reviewer authored it)"
-
-
-def _sign_args(root: Path) -> list:
-    """The signature arguments every engine-made commit passes, from one resolver.
-
-    ``SignCommits`` in the team ``Settings.json`` decides when it names a boolean;
-    otherwise the repository's ``commit.gpgsign`` does. A team setting that cannot
-    be read is not a reason to refuse a commit, so the repository decides then.
-    """
-    try:
-        setting = _settings_string(root, "SignCommits")
-    except (OSError, KeyError, TypeError, ValueError):
-        setting = ""
-    return sign_args(root, setting)
-
-
-def _signing_hint(root: Path) -> str:
-    """The clause a refused commit carries when that commit asked to be signed."""
-    if not _sign_args(root):
-        return ""
-    return (
-        "; signing is required here (Settings.json SignCommits or git config "
-        "commit.gpgsign), so a missing or unusable signing key is the cause - "
-        "check git config --get user.signingkey"
-    )
-
-
-def _merge_commit_env(project=None, role: str = "reviewer") -> dict:
-    """The environment a merge's own commit runs in.
-
-    The R1 pre-commit hook refuses a commit on the default branch so no lane can
-    land work there directly. A merge's records, board render and archive rewrite
-    are the one exception the rule names, so they carry the marker explicitly
-    instead of depending on whoever ran the command to export it.
-
-    The identity is pinned here as well: the merge passes ``-c user.name``, which
-    loses to an exported ``GIT_AUTHOR_NAME`` left by a rebase, a forge runner or
-    a wrapper shell, so without this a merge could land authored by the operator.
-    The pair is ``role``'s **role mailbox** - the producer of the work the commit
-    lands, not the reviewer who runs the merge - computed directly rather than from
-    ``commit_identity``: that helper falls back to the repository's configured pair
-    (the operator), and the committer guard rejects an operator pair on the default
-    branch - a merge on ``main`` is exactly the commit it audits (v1.5.10 tag run).
-    ``TEAMWORK_COMMIT_IDENTITY=role`` is set too, so any nested git call the merge
-    makes resolves the same role pair instead of the ambient one.
-    """
-    name, email = role_identity(role)
-    return dict(
-        os.environ,
-        TEAMWORK_ALLOW_MAIN="1",
-        TEAMWORK_COMMIT_IDENTITY="role",
-        GIT_AUTHOR_NAME=name,
-        GIT_AUTHOR_EMAIL=email,
-        GIT_COMMITTER_NAME=name,
-        GIT_COMMITTER_EMAIL=email,
-    )
-
-
-def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "merge.lock"):
-        hint = _merge_branch_hint(root, args.pr)
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-            prs = parse_reviews(path)
-            idx = _merge_pr_index(prs, args.pr, hint)
-            if idx is None:
-                die(f"no PR '{args.pr}'")
-            pr = prs[idx]
-        merger, mrole = validate_actor(root, args.by or "reviewer", "merger", allow_role=False)
-        if mrole != "reviewer":
-            die(
-                f"only the Reviewer may merge into {pr['base']} (you passed "
-                f"{merger}). A branch is merged after its review passed; the author "
-                "never merges their own work."
-            )
-        if pascal(pr.get("author") or "") == pascal(merger):
-            die(
-                f"{merger} authored {pr['id']} and cannot merge it; a different "
-                "instance must review and merge."
-            )
-        if pr["status"] == "merged":
-            print(f"# {pr['id']} already merged at {pr['merge_commit']}")
-            if not args.delete_branch:
-                print("# kept the branch and its worktree (--keep-branch)")
-            elif branch_exists(project, pr["branch"]):
-                retire_worktree(root, project, branch=pr["branch"])
-                retire_branch(root, here, pr["branch"], force=True)
-            return 0
-        if pr["status"] != "approved" and not args.force:
-            die(
-                f"refusing to merge {pr['id']}: PR status is {pr['status']}, not "
-                "'approved'. The Reviewer must pass the review first.",
-                2,
-            )
-        if args.force:
-            args.force = require_reason(args.force, "merging without a passing review")
-        role = resolve_role(pr["role"] or pr["author"])
-        if not role:
-            die(f"{pr['id']} has no role or author: the PR record is incomplete")
-        tpath = task_file(root, role)
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-            tasks = parse_tasks(tpath)
-            tidx = find_task(tasks, pr["task"]) if pr["task"] else None
-            t = tasks[tidx] if tidx is not None else None
-        if t is None:
-            die(f"task {pr['task']} not found on the {role} queue")
-        if t.get("review_status") != "passed" and not args.force:
-            die(
-                f"refusing to merge {pr['id']}: review_status={t.get('review_status')}.\n"
-                "  The Reviewer must pass it first:\n"
-                f"  teamwork.py review {role} {pr['task']} --by <Reviewer instance> "
-                "--result pass --evidence '<verify cmd @rev -> result>'",
-                2,
-            )
-        requested = (getattr(args, "base", "") or "").strip()
-        recorded = pr["base"] or DEFAULT_BASE
-        if requested and requested != recorded:
-            if branch_exists(project, recorded):
-                die(
-                    f"refusing to re-point {pr['id']}: its recorded base "
-                    f"'{recorded}' is still a local branch, so nothing needs "
-                    "re-pointing. --base repairs a base that was deleted (A-0033); "
-                    "merging into a different live branch is a new PR, not a "
-                    "re-point.",
-                    2,
-                )
-            base = _merge_base_branch(project, requested, pr)
-            ledger_append(
-                root,
-                "pr.base.repoint",
-                merger,
-                pr["task"],
-                f"{pr['id']} base {recorded} -> {base}: the recorded base is no "
-                f"longer a local branch, the approved status is kept",
-            )
-            print(f"# re-pointed {pr['id']} base {recorded} -> {base}")
-        else:
-            base = _merge_base_branch(project, recorded, pr)
-        pr["base"] = base
-        branch = pr["branch"]
-        if not branch_exists(project, branch):
-            die(f"branch {branch} no longer exists")
-        if pascal(branch) == pascal(base):
-            die(
-                f"{pr['id']} merges {branch} into itself: the base and the PR branch "
-                "are the same branch, so there is nothing to integrate.",
-                2,
-            )
-        code, measured, paths, detail = merge_tree_probe(project, base, branch)
-        forced_note = ""
-        if code != 0:
-            forced_note = _conflict_note(code, measured, paths, detail)
-            if not args.force:
-                die(
-                    f"refusing to merge {pr['id']}: {branch} does not merge into "
-                    f"{base}:\n  {forced_note}\n"
-                    f"  Nothing was merged and {base} is unchanged. The owner must "
-                    "rebase, resolve and re-submit:\n"
-                    f"  git rebase {base}   # then re-submit\n"
-                    "  (--force <reason> records a deliberate override)",
-                    2,
-                )
-        feature_problems = _feature_gate(project, base, branch)
-        if feature_problems and not args.force:
-            die(
-                f"refusing to merge {pr['id']}: the feature records at the merged tree "
-                f"have {len(feature_problems)} problem(s):\n"
-                + _feature_problem_lines(feature_problems)
-                + f"\n  Nothing was merged and {base} is unchanged. The record already "
-                "reachable from the base keeps its id, and the arriving record is "
-                "renumbered before it lands (Architecture.md 13.3 rule 5); a shared "
-                "path is split between the two squads.",
-                2,
-            )
-        if args.force:
-            ledger_append(
-                root,
-                "pr.merge.forced",
-                merger,
-                pr["task"],
-                f"{pr['id']} merged with review_status={t.get('review_status')}"
-                + (f"; mergeability overridden: {forced_note}" if forced_note else "")
-                + f": {args.force}",
-            )
-        here = _merge_work_repo(project, here, base)
-        docs_prefix = "/".join(DIR_DOCS)
-        dirty = _uncommitted_paths(here)
-        dirty_docs = [d for d in dirty if d == docs_prefix or d.startswith(docs_prefix + "/")]
-        outside = [d for d in dirty if d not in dirty_docs]
-        if outside:
-            touched = _merge_touched_paths(here, base, branch)
-            overlap = outside if touched is None else [d for d in outside if d in touched]
-            if overlap:
-                die(
-                    "working tree has uncommitted work the merge would overwrite:\n  "
-                    + "\n  ".join(overlap)
-                    + "\n  commit it on its task branch first (branch start + commit)"
-                )
-            merged_paths = len(touched) if touched is not None else 0
-            print(
-                "# uncommitted work outside docs/ is disjoint from every merged path: "
-                + ", ".join(outside[:3])
-                + (" and more" if len(outside) > 3 else "")
-                + " - preserved untouched"
-            )
-            ledger_append(
-                root,
-                "pr.merge.dirty_disjoint",
-                merger,
-                pr["task"],
-                f"{pr['id']} merged over uncommitted work disjoint from its own paths: "
-                + ", ".join(outside[:5])
-                + f" (merged paths: {merged_paths})",
-            )
-        was_on = current_branch(here)
-        owned = merge_record_paths()
-        rendered = [rel for rel in owned if rel in dirty]
-        if was_on != base and rendered:
-            blocked = (
-                run_git(here, "diff", "--quiet", was_on or "HEAD", base, "--", *rendered).returncode
-                != 0
-            )
-            if blocked:
-                run_git(here, "checkout", "--", *rendered)
-                print(
-                    "# discarded this pass's uncommitted render of "
-                    + ", ".join(rendered)
-                    + f"; it is re-rendered on {base}"
-                )
-        base_sha = run_git(here, "rev-parse", base).stdout.strip()
-        r = run_git(here, "checkout", base)
-        if r.returncode != 0:
-            die(f"could not switch to {base} in {here}: {r.stderr.strip()}")
-        if current_branch(here) != base:
-            run_git(here, "checkout", was_on)
-            die(
-                f"could not put {here} on {base} (it ended up on "
-                f"{current_branch(here) or 'a detached HEAD'}); nothing was merged.",
-                2,
-            )
-        print(archive_ensure_entry(root, role, t, repo=here))
-        dirty_docs = _uncommitted_paths(here, docs_prefix)
-        records = [rel for rel in owned if rel in dirty_docs]
-        foreign = [rel for rel in dirty_docs if rel not in owned]
-        if foreign:
-            print(
-                "# left "
-                + ", ".join(foreign)
-                + " uncommitted: another lane's record is not part of this merge's commit"
-            )
-        producer, fallback_note = _producer_commit_identity(t, pr)
-        if records:
-            run_git(here, "add", "--", *records)
-            rec_msg = build_commit_message(
-                producer,
-                {
-                    "type": "chore",
-                    "area": "records",
-                    "task": pr["task"],
-                    "producers": pr["author"],
-                    "goal": f"record the accepted result of {pr['id']}",
-                    "deliverable": ", ".join(records),
-                    "why": "the evidence ledger and plan must match the merged revision",
-                    "status": "recorded",
-                    "result": f"review {t.get('review_status')} by {t.get('reviewer') or merger}"
-                    + fallback_note,
-                },
-            )
-            rr = subprocess.run(
-                ["git", "-C", str(here)]
-                + git_identity_args(producer)
-                + _sign_args(here)
-                + ["commit", "-q", "-F", "-", "--", *records],
-                input=rec_msg,
-                capture_output=True,
-                text=True,
-                env=_merge_commit_env(here, producer),
-            )
-            if rr.returncode != 0:
-                run_git(here, "reset", "-q", "--", *records)
-                die(
-                    "could not commit the generated records (a hook or config "
-                    "blocked it)"
-                    + _signing_hint(here)
-                    + "; nothing was merged and the records stay staged "
-                    "for a retry:\n  "
-                    + (rr.stderr.strip() or rr.stdout.strip() or "(no output)").replace(
-                        "\n", "\n  "
-                    )
-                )
-            print(f"# recorded {len(records)} team record(s) on {base} before merging")
-            base_sha = run_git(here, "rev-parse", base).stdout.strip()
-        message = build_commit_message(
-            producer,
-            {
-                "type": "chore",
-                "area": "merge",
-                "task": pr["task"],
-                "producers": pr["author"],
-                "goal": f"integrate {pr['id']} into {base}",
-                "deliverable": f"merge of {branch}",
-                "why": f"review passed: {t.get('evidence') or 'see task evidence'}",
-                "status": f"merged into {base}",
-                "result": f"review by {t.get('reviewer') or args.by} ({t.get('review_status')})"
-                + fallback_note,
-            },
-        )
-        lifted = _lift_staged_entries(here, foreign)
-        try:
-            if args.squash:
-                r = run_git(here, "merge", "--squash", branch)
-                if r.returncode == 0:
-                    r = subprocess.run(
-                        ["git", "-C", str(here)]
-                        + git_identity_args(producer)
-                        + _sign_args(here)
-                        + ["commit", "-q", "-F", "-"],
-                        input=message,
-                        capture_output=True,
-                        text=True,
-                        env=_merge_commit_env(here, producer),
-                    )
-                merged = r
-            else:
-                moved, why = _rebase_branch_onto_base(
-                    root, project, here, base, branch, t, producer
-                )
-                if why:
-                    die(
-                        f"refusing to merge {pr['id']}: {base} has moved and {branch} "
-                        f"cannot be rebased onto it:\n  {why}\n"
-                        "  Nothing was merged and the base is unchanged. The owner "
-                        "rebases and re-submits:\n"
-                        f"  git -C <the task's worktree> rebase {base}",
-                        2,
-                    )
-                if moved:
-                    print(
-                        f"# rebased {branch} onto {base}: the task lands as its one "
-                        "commit on a linear history"
-                    )
-                merged = run_git(here, "merge", "--ff-only", branch)
-            if merged.returncode != 0:
-                run_git(here, "merge", "--abort")
-                if args.squash:
-                    run_git(here, "reset", "--hard", base_sha or "HEAD")
-                die(
-                    "merge conflict or failure on "
-                    f"{branch}; nothing was merged and {base} is back at "
-                    f"{base_sha[:7] if base_sha else 'HEAD'}. The owner must rebase:\n"
-                    f"{merged.stderr.strip() or merged.stdout.strip()}"
-                )
-            if (
-                args.squash
-                and base_sha
-                and run_git(here, "diff", "--quiet", f"{base_sha}..HEAD").returncode == 0
-            ):
-                run_git(here, "reset", "--hard", base_sha)
-                die("squash merge produced no change; nothing merged")
-        finally:
-            _return_staged_entries(here, *lifted)
-        sha = run_git(here, "rev-parse", "--short", "HEAD").stdout.strip()
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-            tasks = parse_tasks(tpath)
-            tidx = find_task(tasks, pr["task"])
-            if tidx is not None and tasks[tidx].get("review_status") != "passed" and not args.force:
-                run_git(here, "reset", "--hard", base_sha)
-                die(
-                    f"review of {pr['task']} changed during the merge; the merge was "
-                    "rolled back and nothing was integrated.",
-                    2,
-                )
-            if tidx is not None:
-                tasks[tidx]["merge_commit"] = sha
-                tasks[tidx]["status"] = "done"
-                tasks[tidx]["base"] = base
-                tasks[tidx]["updated"] = today_iso()
-                write_tasks(tpath, tasks, role)
-            with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-                fresh_prs = parse_reviews(path)
-                pidx = find_pr_exact(fresh_prs, pr["id"], pr.get("branch"))
-                if pidx is not None:
-                    fresh_prs[pidx]["status"] = "merged"
-                    fresh_prs[pidx]["reviewer"] = merger
-                    fresh_prs[pidx]["merge_commit"] = sha
-                    fresh_prs[pidx]["base"] = base
-                    fresh_prs[pidx]["updated"] = today_iso()
-                    fresh_prs[pidx]["notes"].append(f"merged into {base} at {sha} by {merger}")
-                    if args.force:
-                        fresh_prs[pidx]["notes"].append(f"FORCED merge by {merger}: {args.force}")
-                    write_reviews(path, fresh_prs)
-        ledger_append(
-            root, "pr.merge", merger, pr["task"], f"{pr['id']} {branch} -> {base} at {sha}", sha
-        )
-        print(f"# merged {pr['id']} {branch} -> {base} at {sha} by {merger}")
-        print(render_board_at_merge(root, here, pr))
-        print(commit_archive_merge_sha(root, here, branch, sha, pr, merger))
-        if not args.keep_branch:
-            retire_worktree(root, project, t, branch)
-            if retire_branch(root, here, branch, force=args.squash):
-                ledger_append(
-                    root,
-                    "branch.retire",
-                    merger,
-                    pr["task"],
-                    f"deleted {branch} after {pr['id']} merged",
-                    sha,
-                )
-        else:
-            print("# kept the branch and its worktree (--keep-branch)")
-        if was_on and was_on != base and branch_exists(here, was_on):
-            r = run_git(here, "checkout", was_on)
-            if r.returncode == 0:
-                print(f"# restored {was_on} in {here}")
-            else:
-                print(
-                    f"# WARNING could not restore {was_on} in {here}: "
-                    f"{r.stderr.strip() or r.stdout.strip()}"
-                )
-        return 0
-
-
-def _merge_args(
-    pr_id: str, reviewer: str, *, keep_branch: bool = False, force: str = ""
-) -> argparse.Namespace:
-    """The ``pr merge`` argument set a passing review triggers.
-
-    A pass is the merge trigger, so the two-stage gate collapses into one
-    command: the Reviewer that verified the revision also lands it, and the
-    branch is deleted. The defaults match ``pr merge`` exactly - no squash, no
-    forced gate, branch retired - so the recorded merge is the one a human
-    would have produced by hand.
-    """
-    return argparse.Namespace(
-        pr=pr_id,
-        by=reviewer,
-        base="",
-        squash=False,
-        keep_branch=keep_branch,
-        delete_branch=not keep_branch,
-        force=force,
-    )
-
-
-def merge_after_pass(
-    root: Path,
-    role: str,
-    t: dict,
-    reviewer: str,
-    *,
-    keep_branch: bool = False,
-    force: str = "",
-) -> bool:
-    """Merge the reviewed PR now that it passed, and close its branch.
-
-    Returning ``True`` means the work is in the base branch. A ``False`` return
-    never loses the verdict: the pass, its evidence and the archive entry are
-    already recorded, so the merge can be re-run by hand and the review is not
-    submitted twice.
-
-    The merge is skipped - not failed - when the deliverable has no PR, when
-    there is no git repository, or when the branch is already gone (a re-review
-    of merged work). A real git failure is reported as a merge defect, because a
-    passing review that cannot land is exactly the bottleneck this removes.
-
-    ``force`` is the pass's own ``--force`` reason, forwarded so a deliberate
-    override of the mergeability probe is the same recorded decision at the merge
-    as it was at the verdict instead of a second, silent refusal.
-    """
-    pr_id = t.get("pr") or ""
-    if not pr_id:
-        print(
-            "# no PR to merge: the deliverable is review-passed and done "
-            f"('pr open --agent {t.get('claimed_by') or role} --task {t['id']}' "
-            "opens one if it ships a branch)"
-        )
-        return False
-    project = project_of(root)
-    if not is_git_repo(project):
-        print("# no git repository: nothing to merge, the verdict stands")
-        return False
-    path = reviews_path(root)
-    prs = parse_reviews(path)
-    idx = _merge_pr_index(prs, pr_id, t.get("branch") or "")
-    if idx is None:
-        print(f"# PR {pr_id} is not in {path.name}: nothing to merge")
-        return False
-    pr = prs[idx]
-    if pr.get("status") == "merged":
-        print(f"# {pr['id']} already merged at {pr.get('merge_commit') or 'an earlier revision'}")
-        return True
-    branch = pr.get("branch") or ""
-    if branch and not branch_exists(project, branch):
-        print(f"# branch {branch} no longer exists; nothing to merge")
-        return False
-    blockers = merge_tree_blockers(root, project, pr.get("base") or DEFAULT_BASE)
-    if blockers:
-        print(
-            "# the pass is recorded but the merge cannot land: the work tree on "
-            f"{pr.get('base') or DEFAULT_BASE} has uncommitted work that is not this "
-            "merge's own record:\n  "
-            + "\n  ".join(blockers)
-            + "\n# commit or stash it, then land it with:\n"
-            f"#   teamwork.py pr merge --pr {pr['id']} --by {reviewer}"
-        )
-        return False
-    try:
-        _pr_merge(
-            _merge_args(pr["id"], reviewer, keep_branch=keep_branch, force=force),
-            root,
-            project,
-            work_repo(root),
-            path,
-        )
-    except SystemExit as exc:
-        code = exc.code if isinstance(exc.code, int) else 1
-        print(
-            f"# the pass is recorded but the merge did not run (exit {code}). The work "
-            "is NOT in the base branch yet; fix the cause and land it with:\n"
-            f"#   teamwork.py pr merge --pr {pr['id']} --by {reviewer}"
-        )
-        return False
-    return True
-
-
-def _pr_open(args, root: Path, project: Path, here: Path, path: Path, role: str) -> int:
-    tpath = task_file(root, role)
-    lock_path = root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"
-    with lock(lock_path):
-        tasks = parse_tasks(tpath)
-        tidx = find_task(tasks, args.task)
-        if tidx is None:
-            die(f"no task '{args.task}' on the {role} queue")
-        t = tasks[tidx]
-    if t.get("review", "required") != "na" and t.get("self_check") != "passed":
-        die(
-            f"run your own self-check before opening a PR on {t['id']}:\n"
-            f"  1) task set {role} {t['id']} --status selfcheck\n"
-            f"  2) selfcheck {role} {t['id']} --by {args.agent} --note '...' "
-            "--test '<cmd @rev -> result>'",
-            2,
-        )
-    if not t.get("branch"):
-        die(
-            f"{t['id']} has no branch; start one: "
-            f"teamwork.py branch start --agent {args.agent} --task {t['id']}"
-        )
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-        prs = parse_reviews(path)
-        existing = find_pr(prs, t["id"], t.get("branch"))
-        if existing is not None:
-            pr = prs[existing]
-            pr["status"] = "open"
-            pr["updated"] = today_iso()
-            if args.summary:
-                pr["summary"] = one_line(args.summary)
-            pr["notes"].append(f"re-submitted by {args.agent} after rework")
-        else:
-            pr = new_pr(
-                args.title or t["title"],
-                task=t["id"],
-                role=role,
-                author=args.agent,
-                branch=t["branch"],
-                base=args.base or t.get("base") or DEFAULT_BASE,
-                summary=args.summary or t.get("self_note", ""),
-            )
-            pr["notes"].append(f"opened by {args.agent}")
-            prs.append(pr)
-        write_reviews(path, prs)
-    with lock(lock_path):
-        fresh = parse_tasks(tpath)
-        idx = find_task(fresh, t["id"])
-        if idx is None:
-            die(f"task {t['id']} disappeared while the PR was being opened")
-        fresh[idx]["pr"] = pr["id"]
-        fresh[idx]["status"] = "review"
-        fresh[idx]["updated"] = today_iso()
-        t = fresh[idx]
-        write_tasks(tpath, fresh, role)
-
-    pushed = ""
-    if args.push:
-        remote = run_git(here, "remote").stdout.split()
-        if not remote:
-            pushed = "no remote configured; PR record stays local"
-        else:
-            r = run_git(here, "push", "-u", remote[0], t["branch"])
-            pushed = (
-                f"pushed {t['branch']} to {remote[0]}"
-                if r.returncode == 0
-                else f"push failed: {r.stderr.strip()}"
-            )
-    ledger_append(
-        root, "pr.open", args.agent, t["id"], f"{pr['id']} {pr['branch']} -> {pr['base']}", "", role
-    )
-    print(f"# {pr['id']} open: {pr['title']}")
-    print(f"#   branch {pr['branch']} -> {pr['base']}   author {pr['author']}")
-    profile, reason = review_profile_for(root, role, t)
-    print(f"#   review profile: {profile} ({reason})   (packet: review {role} {t['id']} --packet)")
-    if pushed:
-        print(f"#   {pushed}")
-    print(
-        f"#   Reviewer: teamwork.py review {role} {t['id']} --by <Reviewer instance> "
-        "--result pass|fail ..."
-    )
-    print(
-        f"#   a passing review merges it: teamwork.py review {role} {t['id']} "
-        f"--by <Reviewer instance> --result pass --evidence ..."
-    )
-    return 0
-
-
 def _criteria_mutate(args, root: Path, path: Path, items: list) -> int:
     """add/verify/reopen/rm under criteria.lock, with a ledger record each."""
     if args.criteria_cmd == "add":
@@ -2433,34 +1422,6 @@ def _criteria_mutate(args, root: Path, path: Path, items: list) -> int:
     return 0
 
 
-def cmd_criteria(args) -> int:
-    root = project_root(args)
-    path = criteria_path(root)
-    items = parse_criteria(path)
-
-    plan_lock = root / DIR_RUNTIME / DIR_LOCKS / "criteria.lock"
-    if args.criteria_cmd in ("add", "verify", "reopen", "rm"):
-        with lock(plan_lock):
-            items = parse_criteria(path)
-            return _criteria_mutate(args, root, path, items)
-
-    if not items:
-        print(f"# no criteria yet ({path})")
-        print("# the CEO must write them from the user prompt: criteria add --id AC-1 --text '...'")
-        return 3
-    done = sum(1 for c in items if c["status"] == "verified")
-    print(f"# Criteria ({done}/{len(items)} verified)")
-    for c in items:
-        print(
-            f"- {c['id']} [{c['status']}] {c['text']}"
-            + (f"  owner={c['owner']}" if c["owner"] else "")
-            + (f"  by={c['verified_by']} {c['verified']}" if c["verified_by"] else "")
-        )
-        if c["evidence"]:
-            print(f"    {c['evidence']}")
-    return 0 if done == len(items) else 1
-
-
 F_TESTS = "Tests.md"
 F_TESTPLAN = "TestPlan.md"
 
@@ -2485,13 +1446,22 @@ def check_area(area: str, code: int = 1) -> str:
     """An area names the subject a layer covers: not a file path, not the layer itself.
 
     ``(layer, area)`` is a pair, so an area equal to a layer name makes the plan ask
-    for that phantom area in every layer and reports a gap no lane can close.
+    for that phantom area in every layer and reports a gap no lane can close. The
+    repository directory the layers live in (``test``, ``tests``) is the same
+    phantom by another spelling.
     """
     text = one_line(area).strip().lower()
     if area_looks_like_path(text):
         die(
             f"area '{text}' is a file path, not an area: name the subject the "
             "layer covers (e.g. 'ci-matrix'), not the test file",
+            code,
+        )
+    if area_is_test_dir(text):
+        die(
+            f"area '{text}' is the tests directory, not an area: the pair is "
+            "(layer, area), so name the subject the layer covers "
+            "(e.g. 'ci-matrix')",
             code,
         )
     if area_is_layer(text):
@@ -2624,6 +1594,9 @@ def _inside(path: Path, base: Path) -> bool:
     return True
 
 
+MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
+
+
 def artifact_digest(root: Path, raw: str, cwd: Path | None = None) -> str:
     """``rel:sha256[:16]:bytes`` for an evidence file that must exist right now.
 
@@ -2685,7 +1658,13 @@ def artifact_digest(root: Path, raw: str, cwd: Path | None = None) -> str:
         rel = path.relative_to(holder or tree)
     except ValueError:
         die(f"artifact outside the project: {raw} - keep evidence inside the repository")
-    data = path.read_bytes()
+    with path.open("rb") as handle:
+        data = handle.read(MAX_ARTIFACT_BYTES + 1)
+    if len(data) > MAX_ARTIFACT_BYTES:
+        die(
+            f"artifact {raw} is larger than {MAX_ARTIFACT_BYTES} bytes; "
+            "evidence must name a file a reviewer can read in full"
+        )
     return f"{rel.as_posix()}:{hashlib.sha256(data).hexdigest()[:16]}:{len(data)}"
 
 
@@ -2707,18 +1686,6 @@ def require_ancestor(project: Path, older: str, newer: str) -> None:
             f"--pre-rev {older} is not an ancestor of --post-rev {newer}: "
             "the failing run must come before the fix"
         )
-
-
-def cmd_tests(args) -> int:
-    root = project_root(args)
-    path = tests_path(root)
-    plan_path = testplan_path(root)
-    if args.tests_cmd in ("add", "run", "rm", "require", "plan", "repro"):
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "tests.lock"):
-            return _tests_mutate(args, root, path, plan_path)
-    records = parse_tests(path)
-
-    return _tests_list(args, root, records)
 
 
 def _tests_mutate(args, root: Path, path: Path, plan_path: Path) -> int:
@@ -2802,6 +1769,16 @@ def _tests_mutate(args, root: Path, path: Path, plan_path: Path) -> int:
             force = require_reason(force, "running another role's layer")
         if not (args.evidence or "").strip():
             die("a run needs --evidence '<command> @<rev> -> <result>'")
+        grade = grades.evidence_grade(args.evidence)
+        if args.result == "pass" and not force and grade in ("noise", "none"):
+            die(
+                f"a passing test run cannot carry {grade} evidence: {args.evidence.strip()!r}\n"
+                "  A self-assessment is produced by a failing tree just as easily as by a\n"
+                "  passing one. Record a result a program produced ('-> 12 passed',\n"
+                "  'exit 0', '# issues: 0'), a pointer ('path:line', '@<rev>', TS-nnnn),\n"
+                "  or pass --force '<why this run deliberately carries noise>'.",
+                2,
+            )
         artifacts = artifact_digests(root, getattr(args, "artifact", None))
         rec["status"] = "passing" if args.result == "pass" else "failing"
         rec["evidence"] = args.evidence.strip()
@@ -2876,8 +1853,13 @@ def _tests_mutate(args, root: Path, path: Path, plan_path: Path) -> int:
                 t["repro_artifacts"] = artifacts
             t["repro_by"] = actor
             t["updated"] = today_iso()
+            parts = [part for part in (t.get("forced", "") or "").split(" | ") if part]
             if force:
-                t["forced"] = (t.get("forced", "") + f" | repro by {actor}: {force}").strip(" |")
+                t["forced"] = " | ".join(parts + [f"repro by {actor}: {force}"])
+                dropped: list[str] = []
+            else:
+                dropped = [part for part in parts if part.startswith("repro by ")]
+                t["forced"] = " | ".join(part for part in parts if not part.startswith("repro by "))
             write_tasks(tpath, tasks, role)
         ledger_append(
             root,
@@ -2890,6 +1872,20 @@ def _tests_mutate(args, root: Path, path: Path, plan_path: Path) -> int:
             post_rev,
             role,
         )
+        if dropped:
+            ledger_append(
+                root,
+                "tests.repro.supersede",
+                actor,
+                t["id"],
+                "a clean repro record supersedes the older override: " + " | ".join(dropped),
+                post_rev,
+                role,
+            )
+            print(
+                f"# {t['id']} repro override cleared: fail -> pass now reproduces, "
+                f"so the {len(dropped)} older note(s) are off the gate"
+            )
         print(f"# {t['id']} repro proved by {actor}: fail @{pre_rev} -> pass @{post_rev}")
         return 0
 
@@ -3149,6 +2145,7 @@ LEDGER_ACTIONS = (
     "task.status",
     "tests.add",
     "tests.repro",
+    "tests.repro.supersede",
     "tests.require",
     "tests.rm",
     "tests.run",
@@ -3435,6 +2432,15 @@ def ledger_append(
             fh.write(line)
             fh.flush()
             os.fsync(fh.fileno())
+        key = _ledger_key()
+        if key is not None:
+            from . import ledgersign
+
+            sig_path = ledger_signatures_path(root)
+            sig_path.parent.mkdir(parents=True, exist_ok=True)
+            entry = ledgersign.sign_line(line.rstrip("\n"), key)
+            with sig_path.open("a", encoding="utf-8", newline="\n") as sf:
+                sf.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
         atomic_write(head, json.dumps({"n": record["n"], "hash": record["hash"]}) + "\n")
     return record
 
@@ -3473,6 +2479,96 @@ def ledger_read(root: Path) -> list:
     return out
 
 
+def _whole_head_cache(head: Path, attempts: int = 5) -> tuple[dict, tuple[int, str]]:
+    """The cache and its ``(n, hash)``, re-read while the value is a torn prefix."""
+    for _attempt in range(attempts):
+        try:
+            text = head.read_text(encoding="utf-8")
+        except OSError:
+            text = None
+        data = None
+        if text is not None:
+            try:
+                data = json.loads(text)
+            except ValueError:
+                data = None
+        if isinstance(data, dict):
+            try:
+                return data, (int(data.get("n", 0)), str(data.get("hash") or ""))
+            except (ValueError, TypeError):
+                pass
+        time.sleep(0.005)
+    raise ValueError(f"{head} is not readable JSON")
+
+
+LEDGER_SAMPLE_TIMEOUT = 0.2
+
+
+def _ledger_lock_path(root: Path) -> Path:
+    return root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"
+
+
+@contextlib.contextmanager
+def _try_ledger_lock(root: Path, timeout: float = LEDGER_SAMPLE_TIMEOUT) -> Iterator[bool]:
+    """Acquire ``ledger.lock`` within ``timeout``, or yield ``False`` without exiting."""
+    path = _ledger_lock_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    token = f"{os.getpid()}.{time.time():.6f}"
+    deadline = time.monotonic() + max(timeout, 0.0)
+    acquired = False
+    while True:
+        try:
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if _steal_stale(path):
+                continue
+        except PermissionError:
+            pass
+        else:
+            os.write(fd, token.encode())
+            os.close(fd)
+            acquired = True
+            break
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(0.005)
+    try:
+        yield acquired
+    finally:
+        if acquired:
+            for _ in range(RELEASE_ATTEMPTS):
+                try:
+                    if path.read_text(encoding="utf-8").strip() != token:
+                        break
+                    path.unlink()
+                    break
+                except PermissionError:
+                    time.sleep(0.01)
+                except OSError:
+                    break
+
+
+def ledger_verify_sampled(
+    root: Path,
+    report_cache_lag: bool = True,
+    reconcile: bool = False,
+    timeout: float = LEDGER_SAMPLE_TIMEOUT,
+) -> tuple[list[str], bool]:
+    """Verify under ``ledger.lock`` once when available; return ``([], False)`` when busy."""
+    with _try_ledger_lock(root, timeout=timeout) as acquired:
+        if not acquired:
+            return [], False
+        return (
+            ledger_verify(
+                root,
+                reconcile=reconcile,
+                _locked=True,
+                report_cache_lag=report_cache_lag,
+            ),
+            True,
+        )
+
+
 def _ledger_valid(records: list) -> list:
     """The parseable records only.
 
@@ -3483,27 +2579,33 @@ def _ledger_valid(records: list) -> list:
     return [r for r in records if r.get("action") != "corrupt"]
 
 
-def ledger_cache_behind(root: Path, records: list | None = None) -> bool:
-    """True when the head cache lags the last *valid* record (a crash artefact).
-
-    The cache numbers the trail by parseable records (``_ledger_tail`` skips
-    unreadable lines), so it is compared with that same count: comparing it with
-    ``len(ledger_read)`` includes the corrupt placeholders and makes "the cache is
-    behind" permanent after one corrupt middle line (T-0020/A8).
-
-    ``records`` lets a caller that already read the ledger avoid a second parse.
-    """
-    import json
-
+def _cache_behind_locked(root: Path, records: list | None = None) -> bool:
     head = ledger_head_path(root)
     if not head.exists():
         return False
     try:
-        cached = int(json.loads(head.read_text(encoding="utf-8")).get("n", 0))
+        _data, (cached, _hash) = _whole_head_cache(head)
     except (ValueError, OSError, TypeError):
         return False
-    valid = _ledger_valid(records if records is not None else ledger_read(root))
+    valid = _ledger_valid(ledger_read(root) if records is None else records)
     return cached < len(valid)
+
+
+def ledger_cache_behind(root: Path, records: list | None = None, *, _locked: bool = False) -> bool:
+    """True when the head cache lags the last *valid* record (a crash artefact).
+
+    An unlocked call samples both the cache and the ledger under ``ledger.lock``
+    and returns ``False`` while a live writer holds the lock, so an in-flight
+    append is never mistaken for a crash artefact.
+    """
+    if not ledger_head_path(root).exists():
+        return False
+    if _locked:
+        return _cache_behind_locked(root, records)
+    with _try_ledger_lock(root) as acquired:
+        if not acquired:
+            return False
+        return _cache_behind_locked(root)
 
 
 def ledger_verify(
@@ -3519,28 +2621,16 @@ def ledger_verify(
     tampering: it is reconciled (optionally rewritten). A cache that is *ahead*
     of the file means records were removed: that is reported.
 
-    The file and the cache are read inside the ledger lock, the same critical
-    section ``ledger_append`` writes them in: reading them outside it let a
-    concurrent append land between the two reads and produced a false
-    "records were removed (truncated)" alarm on an intact trail (T-0122). A
-    caller that already holds the lock passes ``_locked=True`` and keeps its own
-    ``records``; otherwise the ledger is re-read here, because a list read before
-    the lock was taken is exactly the stale half of that pair.
-
-    A read-only status command passes ``report_cache_lag=False`` so a benign lag
-    is reported as a note plus a repair command instead of a blocker, and nothing
-    is rewritten (T-0020/A14).
-
-    A cache *ahead* of the file is reported only after one bounded re-read: a
-    writer appends the record and then replaces the head cache, and a reader that
-    catches the file between two appends must not read the pair as tampering. A
-    genuine truncation is permanent, so the second read still reports it. The
-    measured false alarm is CI run 43344749792 (ubuntu 3.12), "head cache knows 2
-    records but the ledger has 1", which did not reproduce in 25 local runs and
-    passed on re-run.
+    Every unlocked call acquires ``ledger.lock`` before reading either file,
+    even when neither ``Ledger.jsonl`` nor ``LedgerHead.json`` exists yet, and
+    discards any caller-supplied ``records`` read outside the lock. Callers
+    already holding ``ledger.lock`` pass ``_locked=True`` so the lock is never
+    re-entered; non-queuing probes call ``ledger_verify_sampled`` or
+    ``_try_ledger_lock`` instead.
     """
-    if not _locked and (ledger_path(root).exists() or ledger_head_path(root).exists()):
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
+    if not _locked:
+        team_root_or_die(root)
+        with lock(_ledger_lock_path(root)):
             return ledger_verify(
                 root,
                 reconcile=reconcile,
@@ -3561,13 +2651,13 @@ def ledger_verify(
         if r.get("hash") != expect:
             problems.append(f"record {i} ({r.get('action')}): digest mismatch (record altered)")
         prev = r.get("hash", "")
+    key = _ledger_key()
+    if key is not None:
+        problems.extend(_verify_signed_ledger(root, key))
     head = ledger_head_path(root)
     if head.exists():
         try:
-            import json
-
-            data = json.loads(head.read_text(encoding="utf-8"))
-            cached_n = int(data.get("n", 0))
+            data, (cached_n, _cached_hash) = _whole_head_cache(head)
             if cached_n and not valid:
                 problems.append(
                     f"the ledger is empty but the head cache knows "
@@ -3597,8 +2687,6 @@ def ledger_verify(
     manifest = work_docs_dir(root) / F_MANIFEST
     if manifest.exists():
         try:
-            import json
-
             m = json.loads(manifest.read_text(encoding="utf-8"))
             recorded = int(m.get("ledger", {}).get("records", 0))
             manifest_team = str(m.get("team_id") or "")
@@ -3624,23 +2712,6 @@ def _trailing_run(dropped: list, total: int) -> set:
         run.add(line_no)
         expected -= 1
     return run
-
-
-def cmd_ledger_repair(args) -> int:
-    """Repair a torn tail: drop unreadable/partial trailing lines and log it."""
-    root = project_root(args)
-    actor, arole = validate_actor(root, args.by, "repairer")
-    if arole not in ("ceo", "reviewer") and not args.force:
-        die(
-            f"only the CEO or a Reviewer may repair the audit trail (you are "
-            f"{actor}). Use --force <reason> to override."
-        )
-    if args.force:
-        args.force = require_reason(args.force, "repairing the audit trail")
-    if not ledger_path(root).exists():
-        die("no ledger to repair")
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
-        return _ledger_repair_locked(args, root, actor)
 
 
 def _ledger_repair_locked(args, root: Path, actor: str) -> int:
@@ -3692,110 +2763,6 @@ def _ledger_repair_locked(args, root: Path, actor: str) -> int:
     return 0
 
 
-def cmd_ledger_cut(args) -> int:
-    """Declare a fresh cut: preserve the current trail and seed a new chain.
-
-    The one non-destructive answer to a chain that a lost update corrupted. A
-    repair would drop the tail (destroying evidence) and a re-seal would rewrite
-    every digest (a history rewrite); a cut keeps the old file byte-identical
-    under its own name and starts a new chain whose first record names it, the
-    record count, the head hash and the reason. Only the CEO may declare one,
-    because the manifest every reader binds to changes with it.
-    """
-    import shutil
-
-    root = project_root(args)
-    actor, arole = validate_actor(root, args.by, "cutter")
-    if arole != "ceo" and not args.force:
-        die(
-            f"only the CEO may declare a ledger cut (you are {actor}). A cut changes "
-            "the chain every reader and the audit manifest bind to; use --force <reason> "
-            "to override deliberately.",
-            2,
-        )
-    if args.force:
-        args.force = require_reason(args.force, "declaring a ledger cut")
-    path = ledger_path(root)
-    if not path.exists():
-        die("no ledger to cut")
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
-        records = ledger_read(root)
-        if not records:
-            die("the ledger is empty: there is nothing to preserve")
-        head = records[-1].get("hash", "")
-        suffix = 2
-        while (root / f"Ledger.cut{suffix}.jsonl").exists():
-            suffix += 1
-        preserved = root / f"Ledger.cut{suffix}.jsonl"
-        shutil.copy2(path, preserved)
-        head_path = ledger_head_path(root)
-        if head_path.exists():
-            shutil.copy2(head_path, root / DIR_RUNTIME / f"LedgerHead.cut{suffix}.json")
-        atomic_write(path, "")
-        head_path.unlink(missing_ok=True)
-        ledger_append(
-            root,
-            "ledger.cut",
-            actor,
-            preserved.name,
-            f"cut {suffix + 1} declared: {len(records)} record(s) preserved at "
-            f"{preserved.name} with head {head[:12]}; {args.reason}"
-            + (f" FORCED: {args.force}" if args.force else ""),
-            _locked=True,
-        )
-    print(f"# preserved {len(records)} record(s) at {preserved} (head {head[:12]})")
-    print(f"# new chain seeded at {path} with the ledger.cut record by {actor}")
-    return 0
-
-
-def cmd_ledger(args) -> int:
-    root = project_root(args)
-    if args.ledger_cmd == "cut":
-        return cmd_ledger_cut(args)
-    if args.ledger_cmd == "repair":
-        return cmd_ledger_repair(args)
-
-    if args.ledger_cmd == "verify":
-        problems = ledger_verify(root, reconcile=getattr(args, "reconcile", False))
-        records = ledger_read(root)
-        valid = _ledger_valid(records)
-        print(f"# Ledger verify ({ledger_path(root)})")
-        print(f"# records: {len(valid)} | head: {valid[-1]['hash'][:16] if valid else '-'}")
-        if problems:
-            for p in problems:
-                print(f"- PROBLEM {p}")
-            print("# the trail has been altered or truncated")
-            return 1
-        print("- chain intact, every digest matches")
-        return 0
-
-    if args.ledger_cmd == "export":
-        return ledger_export(root, args)
-
-    if args.ledger_cmd == "show":
-        records = ledger_read(root)
-        if args.action:
-            records = [r for r in records if r.get("action", "").startswith(args.action)]
-        if args.actor:
-            records = [r for r in records if pascal(r.get("actor", "")) == pascal(args.actor)]
-        if args.target:
-            records = [
-                r for r in records if args.target.upper() in str(r.get("target", "")).upper()
-            ]
-        tail = records[-args.tail :] if args.tail else records
-        print(f"# Ledger ({len(records)} match, showing {len(tail)})")
-        for r in tail:
-            print(
-                f"- {r.get('ts', '')} #{int(r.get('n') or 0):04d} "
-                f"{r.get('action', '?'):16s} "
-                f"{r.get('actor', '-'):16s} {r.get('target', '-'):10s} "
-                f"{r.get('detail', '')}"
-            )
-        return 0
-
-    return 0
-
-
 def kind_is_governance(kind: str) -> bool:
     return kind in ("governance", "redline", "tribunal")
 
@@ -3837,113 +2804,6 @@ def _heading_clip(text: str, limit: int) -> str:
     return (cut or clean[:limit]).rstrip() + "..."
 
 
-def cmd_decision(args) -> int:
-    """Record a decision as a first-class, traceable project record."""
-    root = project_root(args)
-    actor, role = validate_actor(root, args.by, "decider")
-    if kind_is_governance(args.kind) and role not in required_tribunal(root) and not args.force:
-        die(
-            f"a '{args.kind}' decision is a governance record: only "
-            f"{', '.join(required_tribunal(root))} may record it (you are {actor}). "
-            "Use --force <reason> to override, and it is recorded."
-        )
-    if not args.decision.strip():
-        die("--decision is required: what was decided")
-    path = docs_dir(root) / "Decisions.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    kind = args.kind
-    ev = one_line(args.evidence)
-    if not ev:
-        die(
-            "--evidence is required: a decision without evidence is not auditable "
-            "(give a command @rev -> result, or the document that settles it)"
-        )
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "decisions.lock"):
-        existing = path.read_text(encoding="utf-8") if path.exists() else "# DECISIONS\n"
-        base_ident = f"D-{today_iso().replace('-', '')}-{pascal(actor)}"
-        taken = set(_decision_ids_in(existing)) | all_branch_decision_ids(root)
-        ident = base_ident
-        n = 1
-        while ident in taken:
-            n += 1
-            ident = f"{base_ident}-{n}" if n > 1 else base_ident
-        block = [
-            f"## {ident} - {one_line(args.title or _heading_clip(args.decision, 60))}",
-            "",
-            f"- date: {today_iso()}",
-            f"- kind: {kind}",
-            f"- status: {args.status}",
-            f"- deciders: {actor} ({role})",
-            f"- decided by: {actor}",
-            f"- task: {one_line(args.task) or '-'}",
-            f"- context: {one_line(args.context) or '-'}",
-            f"- options considered: {one_line(args.options) or '-'}",
-            f"- decision: {one_line(args.decision)}",
-            f"- why: {one_line(args.why) or '-'}",
-            f"- evidence: {ev}",
-            f"- falsified by: {one_line(args.falsify) or '-'}",
-            f"- consequences: {one_line(args.consequences) or '-'}",
-            "",
-        ]
-        atomic_write(path, existing.rstrip() + "\n\n" + mask_secret_shapes("\n".join(block)))
-    ledger_append(
-        root,
-        "decision.add",
-        actor,
-        args.task or ident,
-        f"{kind}: {args.decision}" + (f" FORCED: {args.force}" if args.force else ""),
-        args.rev,
-    )
-    print(f"# {ident} recorded ({kind}) by {actor}")
-    print("#   docs/Team/Decisions.md <- committed project record")
-    print("#   ledger <- decision.add (tamper-evident)")
-    return 0
-
-
-def cmd_decision_list(args) -> int:
-    root = project_root(args)
-    path = docs_dir(root) / "Decisions.md"
-    if not path.exists():
-        print(f"# no decisions recorded ({path})")
-        return 0
-    print(f"# Decisions ({path})")
-    blocks = re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)[1:]
-    shown = 0
-    for b in blocks:
-        head = b.splitlines()[0].strip()
-        if "<" in head or head.lower().startswith("sources"):
-            continue
-        kind = next(
-            (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- kind:")), ""
-        )
-        if args.kind and kind != args.kind:
-            continue
-        dec = next(
-            (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- decision:")),
-            "",
-        )
-        ev = next(
-            (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- evidence:")),
-            "",
-        )
-        who = next(
-            (
-                ln.split(":", 1)[1].strip()
-                for ln in b.splitlines()
-                if ln.startswith("- decided by:")
-            ),
-            "",
-        )
-        print(f"- {head}")
-        print(f"    kind={kind or '-'} by={who or '-'}")
-        print(f"    decision: {dec[:90]}")
-        print(f"    evidence: {ev[:90]}")
-        shown += 1
-    if not shown:
-        print("- none")
-    return 0
-
-
 VIEW_CLIP_LIMIT = 600
 
 ARCHIVE_VIEW_ENTRIES = 8
@@ -3980,106 +2840,6 @@ def archive_view_text(text: str, full: bool) -> str:
         else:
             lines.append(line)
     return "\n".join(lines)
-
-
-def cmd_trace(args) -> int:
-    """Follow one handle through every record: the internal audit view."""
-    root = project_root(args)
-    full = bool(getattr(args, "full", False))
-    handle = args.handle.strip()
-    up = handle.upper()
-    print(f"# Trace {handle} ({root})")
-    found = False
-
-    for role in list_roles(root):
-        for t in parse_tasks(task_file(root, role)):
-            if up not in (t["id"].upper(), t["pr"].upper()):
-                continue
-            found = True
-            print(f"\n## task {t['id']} [{t['status']}] {t['title']}  ({role})")
-            for field in (
-                "claimed_by",
-                "area",
-                "branch",
-                "worktree",
-                "pr",
-                "review",
-                "self_check",
-                "review_status",
-                "reviewer",
-                "merge_commit",
-                "evidence",
-                "review_evidence",
-                "forced",
-            ):
-                if t.get(field):
-                    print(f"- {field}: {view_text(t[field], full)}")
-            if t.get("findings"):
-                print(f"- findings: {view_text(t['findings'], full)}")
-            if t.get("branch"):
-                prj = work_repo(root)
-                base = t.get("base") or DEFAULT_BASE
-                if is_git_repo(prj) and branch_exists(prj, t["branch"]):
-                    r = run_git(prj, "log", "--format=%h %an %s", f"{base}..{t['branch']}")
-                    print("- commits on the branch:")
-                    for line in (r.stdout.strip() or "(none)").splitlines():
-                        print(f"    {line}")
-    for c in parse_criteria(criteria_path(root)):
-        if up == c["id"].upper():
-            found = True
-            print(f"\n## criterion {c['id']} [{c['status']}] {c['text']}")
-            print(f"- owner: {c['owner']} | verified by: {c['verified_by']} {c['verified']}")
-            print(f"- evidence: {view_text(c['evidence'], full)}")
-    for r in parse_tests(tests_path(root)):
-        if up == r["id"].upper() or up == r["area"].upper():
-            found = True
-            print(f"\n## test {r['id']} [{r['layer']}/{r['area']}] {r['status']}")
-            print(f"- owner: {r['owner']} | run by: {r['by']} | cmd: {r['command']}")
-            print(f"- evidence: {view_text(r['evidence'] or '-', full)}")
-    for r in parse_reviews(reviews_path(root)):
-        if up in (r["id"].upper(), r["task"].upper()):
-            found = True
-            print(f"\n## PR {r['id']} [{r['status']}] {r['title']}")
-            print(
-                f"- author: {r['author']} | branch: {r['branch']} -> {r['base']}"
-                f" | reviewer: {r['reviewer'] or '-'} | merge: {r['merge_commit'] or '-'}"
-            )
-            for n in r["notes"]:
-                print(f"    note: {view_text(n, full)}")
-    for d in parse_disputes(disputes_path(root)):
-        if up in (d["id"].upper(), (d["task"] or "").upper()):
-            found = True
-            print(f"\n## dispute {d['id']} [{d['status']}] {d['topic']}")
-            print(
-                f"- {d['raised_by']} -> {d['against']} | round {d['round']} | "
-                f"escalated: {'yes' if d['escalated'] else 'no'}"
-            )
-            for r in d["rounds"]:
-                print(f"    r{r['n']} {r['by']} {r['date']}: {view_text(r['text'], full)}")
-            if d["decision"]:
-                print(
-                    f"- ruling: signed[{', '.join(d['signed'])}] {view_text(d['decision'], full)}"
-                )
-
-    events = [
-        r
-        for r in ledger_read(root)
-        if up in str(r.get("target", "")).upper() or up in str(r.get("detail", "")).upper()
-    ]
-    if events:
-        found = True
-        print(f"\n## ledger events ({len(events)})")
-        for r in events:
-            print(
-                f"- #{int(r.get('n') or 0):04d} {r.get('ts', '')} "
-                f"{r.get('action', '?'):16s} {r.get('actor', '-'):16s} "
-                f"{r.get('detail', '')}"
-            )
-    if not found:
-        print(f"- nothing references {handle}")
-        return 3
-    print("\n# every record above is append-only; `ledger verify` proves the chain")
-    return 0
 
 
 def _file_digest(path: Path) -> str:
@@ -4334,281 +3094,6 @@ def knowledge_lock_path(root: Path) -> Path:
     return root / DIR_RUNTIME / DIR_LOCKS / KNOWLEDGE_LOCK
 
 
-def cmd_skill(args) -> int:
-    root = project_root(args)
-    path = skills_path(root)
-    items = parse_skills(path)
-
-    if args.skill_cmd == "create":
-        name = (args.name or "").strip().lower()
-        if not name.startswith(SKILL_PREFIX):
-            die(
-                f"skill name '{name}' must start with {SKILL_PREFIX}: every team skill is "
-                f"recognisable by the fixed prefix (e.g. {SKILL_PREFIX}<name>)"
-            )
-        if not SKILL_NAME_RE.match(name):
-            die(
-                f"skill name '{args.name}' must be kebab-case after the "
-                f"'{SKILL_PREFIX}' prefix (a-z, 0-9, dashes)"
-            )
-        kind = args.kind or "workflow"
-        lesson_id = (args.from_lesson or "").strip().upper()
-        if args.from_lesson:
-            if args.kind == "workflow":
-                die(
-                    "--from-lesson implies --kind mistake: a mistake skill names the lesson it fixes"
-                )
-            kind = "mistake"
-        elif kind == "mistake":
-            die(
-                "--kind mistake requires --from-lesson L-nnnn: a mistake skill names the lesson it fixes"
-            )
-        actor, arole = validate_actor(root, args.by, "author")
-        owner = resolve_role(args.role or arole)
-        if not instances_of(root, owner):
-            die(f"no {owner} instance exists to own this skill; add one or pick another --role")
-        if not (args.description or "").strip():
-            die("--for '<when to use it>' is required: it is the skill description")
-        body = args.body or ""
-        if args.body_file:
-            try:
-                body = Path(args.body_file).read_text(encoding="utf-8")
-            except OSError as exc:
-                die(f"cannot read --body-file: {exc}")
-        prj = work_repo(root)
-        if is_git_repo(prj) and current_branch(prj) == DEFAULT_BASE and not args.allow_main:
-            die(
-                f"refusing to create a team skill on {DEFAULT_BASE}: it is project "
-                "output and must be committed on a task branch.\n"
-                "  teamwork.py branch start --agent <you> --task <T-id>\n"
-                "  ... then create, commit, PR, review, merge.",
-                2,
-            )
-        lesson_item, lesson_file = None, None
-        with contextlib.ExitStack() as stack:
-            if lesson_id:
-                stack.enter_context(lock(lessons_lock_path(root)))
-                found = find_lesson_anywhere(root, lesson_id)
-                if found is None:
-                    die(f"no lesson '{lesson_id}'")
-                lesson_role, _index, lesson_item, lesson_file = found
-                if lesson_role != owner:
-                    die(f"lesson {lesson_item['id']} belongs to {lesson_role}, not {owner}")
-                if lesson_item["status"] == "fixed" and lesson_item.get("skill"):
-                    die(f"lesson {lesson_item['id']} is already fixed by {lesson_item['skill']}")
-            stack.enter_context(lock(skills_lock_path(root)))
-            items = parse_skills(path)
-            if find_skill(items, name) is not None:
-                die(f"skill '{name}' is already registered; update it instead")
-            context = ""
-            if lesson_item is not None:
-                context = (
-                    f"> **Mistake:** {one_line(lesson_item['mistake'])}\n"
-                    f"> **Cause:** {one_line(lesson_item['cause'])}\n"
-                    f"> **Rule:** {one_line(lesson_item['rule'])}"
-                )
-            target_dir = skills_dir(root) / name
-            target_dir.mkdir(parents=True, exist_ok=True)
-            target = target_dir / "SKILL.md"
-            if target.exists() and not args.force:
-                die(f"{target} already exists; edit it on a branch instead")
-            atomic_write(
-                target,
-                mask_secret_shapes(
-                    skill_body(
-                        name,
-                        owner,
-                        args.description,
-                        body,
-                        actor,
-                        kind=kind,
-                        lesson=lesson_id,
-                        context=context,
-                    )
-                ),
-            )
-            canonical = f"{'/'.join(SKILLS_DIR)}/{name}/SKILL.md"
-            rec = new_skill(
-                name, owner, args.description, actor, canonical, kind=kind, lesson=lesson_id
-            )
-            rec["notes"].append(f"created by {actor}")
-            if lesson_id:
-                rec["notes"].append(f"fixes lesson {lesson_id}")
-            items.append(rec)
-            write_skills(path, items)
-            ledger_append(
-                root, "skill.create", actor, name, f"{owner} skill: {args.description[:90]}"
-            )
-            if lesson_item is not None and lesson_file is not None:
-                records = parse_lessons(lesson_file)
-                index = find_lesson(records, lesson_id)
-                if index is not None:
-                    records[index]["status"] = "fixed"
-                    records[index]["skill"] = name
-                    records[index]["updated"] = today_iso()
-                    write_lessons(lesson_file, records)
-                ledger_append(root, "lesson.fix", actor, lesson_id, f"closed by skill {name}")
-        print(f"# {rec['id']} skill '{name}' for the {owner} role (kind: {kind})")
-        if lesson_id:
-            print(f"#   fixes lesson: {lesson_id}")
-        print(f"#   file: {rec['path']} (project output: commit it on your branch)")
-        print(f"#   share it: teamwork.py skill share {name} --by {actor}")
-        return 0
-
-    if args.skill_cmd == "share":
-        actor, arole = validate_actor(root, args.by, "sharer")
-        with lock(skills_lock_path(root)):
-            items = parse_skills(path)
-            idx = find_skill(items, args.name)
-            if idx is None:
-                die(f"no skill '{args.name}'")
-            s = items[idx]
-            roles = [r.strip() for r in (args.to or s["owner_role"]).split(",") if r.strip()]
-            told = []
-            for r in roles:
-                for inst in instances_of(root, r):
-                    if pascal(inst) == pascal(actor):
-                        continue
-                    inbox = agent_dir(root, inst) / F_INBOX
-                    note = [
-                        "",
-                        f"## {today_iso()} skill shared: {s['name']}",
-                        f"- from: {actor} ({arole})",
-                        f"- owner role: {s['owner_role']}",
-                        f"- kind: {s.get('kind', 'workflow')}",
-                        f"- lesson: {s.get('lesson') or '-'}",
-                        f"- when to use: {s['description']}",
-                        f"- path: {s['path']}",
-                        f"- read it before doing this kind of {s['owner_role']} work, "
-                        "and follow it exactly",
-                        "",
-                    ]
-                    with inbox.open("a", encoding="utf-8", newline="\n") as fh:
-                        fh.write("\n".join(note))
-                    told.append(inst)
-            s["status"] = "shared"
-            s["shared_with"] = ", ".join(told) if told else s.get("shared_with", "")
-            s["updated"] = today_iso()
-            s["notes"].append(f"shared by {actor} with: {', '.join(told) or 'nobody'}")
-            write_skills(path, items)
-            ledger_append(
-                root,
-                "skill.share",
-                actor,
-                s["name"],
-                f"told: {', '.join(told) or 'nobody'} ({','.join(roles)})",
-            )
-        print(f"# shared '{s['name']}' with {len(told)} instance(s): {', '.join(told) or 'none'}")
-        if s["path"] and not skill_file(root, s["path"]).exists():
-            print(f"# WARNING the skill file is missing: {s['path']}")
-        return 0
-
-    if args.skill_cmd == "candidates":
-        rows = []
-        for role in list_roles(root):
-            per_area: dict = {}
-            for t in parse_tasks(task_file(root, role)):
-                if not t.get("area") or t["status"] not in ("done", "review"):
-                    continue
-                per_area.setdefault(t["area"], []).append(t["title"])
-            for area, titles in per_area.items():
-                if len(titles) >= args.min_tasks:
-                    rows.append((role, area, len(titles), titles[:3]))
-        print(f"# Skill candidates ({root})")
-        print(
-            f"# areas with >= {args.min_tasks} finished task(s) for one role: a flow "
-            "worth extracting"
-        )
-        if not rows:
-            print("- none yet: repetition shows up after a few tasks in the same area")
-        for role, area, n, titles in sorted(rows, key=lambda r: -r[2]):
-            print(f"- {role}/{area}: {n} task(s), e.g. {'; '.join(titles)}")
-            print(
-                f"    teamwork.py skill create --name {SKILL_PREFIX}{role}-{area} "
-                f"--role {role} --by <instance> --for '<when to use>' "
-                "--body-file <steps.md>"
-            )
-        print("## mistake candidates (review failures)")
-        failed = []
-        for role in list_roles(root):
-            tasks = [
-                task
-                for task in parse_tasks(task_file(root, role))
-                if int(task.get("review_fails") or 0) > 0
-            ]
-            if tasks:
-                failed.append((role, tasks))
-        if not failed:
-            print("- none: no task of any role carries a failed review")
-        for role, tasks in sorted(failed):
-            titles = [one_line(task["title"]) for task in tasks[:3]]
-            print(f"- {role}: {len(tasks)} task(s) with failed review(s), e.g. {'; '.join(titles)}")
-            first = tasks[0]
-            print(
-                f"    teamwork.py lesson add --by {role} "
-                f"--mistake '{one_line(first['title'])}' "
-                f"--cause '{one_line(first.get('findings')) or '<the review finding>'}' "
-                f"--rule '<what changes>' "
-                f"--evidence '{one_line(first.get('review_evidence')) or '<review record>'}'"
-            )
-            open_lessons = [
-                item for item in parse_lessons(lessons_path(root, role)) if item["status"] == "open"
-            ]
-            from_lesson = (
-                sorted(open_lessons, key=lambda item: item["id"])[-1]["id"]
-                if open_lessons
-                else "L-nnnn"
-            )
-            print(
-                f"    teamwork.py skill create --name {SKILL_PREFIX}<slug> --role {role} "
-                f"--by <you> --kind mistake --from-lesson {from_lesson} "
-                "--for '<when to use>'"
-            )
-        return 0
-
-    if args.skill_cmd == "rm":
-        actor, _r = validate_actor(root, args.by, "actor")
-        with lock(skills_lock_path(root)):
-            items = parse_skills(path)
-            idx = find_skill(items, args.name)
-            if idx is None:
-                die(f"no skill '{args.name}'")
-            removed = items.pop(idx)
-            write_skills(path, items)
-            ledger_append(
-                root,
-                "skill.rm",
-                actor,
-                removed["name"],
-                f"unregistered ({removed['path']}); delete the file on a branch",
-            )
-        print(
-            f"# unregistered '{removed['name']}'. The file {removed['path']} still "
-            "exists: delete it on a branch through the normal review flow."
-        )
-        return 0
-
-    print(f"# Team skills ({path})")
-    if not items:
-        print("- none yet. Create one when a flow is repetitive and must stay consistent:")
-        print(
-            f"  teamwork.py skill create --name {SKILL_PREFIX}<kebab> --role <role> "
-            "--by <you> --for '<when to use>'"
-        )
-        return 0
-    for s in items:
-        exists = skill_file(root, s["path"]).exists() if s["path"] else False
-        print(
-            f"- {s['id']} {s['name']:28s} [{s['status']}] "
-            f"kind={s.get('kind', 'workflow')} lesson={s.get('lesson') or '-'} "
-            f"owner={s['owner_role']:16s} file={'ok' if exists else 'MISSING'}"
-        )
-        print(f"    when: {s['description'][:90]}")
-        if s["shared_with"]:
-            print(f"    shared with: {s['shared_with']}")
-    return 0
-
-
 def role_lessons(root: Path) -> list:
     """Every role's lesson records as ``(role, item, path)``, role order stable."""
     found = []
@@ -4646,158 +3131,6 @@ def print_lesson(item: dict) -> None:
         print(f"- {field}: {item.get(field, '')}")
 
 
-def cmd_lesson(args) -> int:
-    root = project_root(args)
-
-    if args.lesson_cmd == "add":
-        actor, arole = validate_actor(root, args.by, "author")
-        owner = resolve_role(args.role or arole)
-        if not instances_of(root, owner):
-            die(f"no {owner} instance exists to own this lesson; add one or pick another --role")
-        for field, hint in (
-            ("mistake", "the observable failure"),
-            ("cause", "why it happened"),
-            ("rule", "what the agent does instead"),
-            ("evidence", "command @rev -> result"),
-        ):
-            if not (getattr(args, field) or "").strip():
-                die(f"--{field} is required: {hint}")
-        path = lessons_path(root, owner)
-        with lock(lessons_lock_path(root)):
-            items = parse_lessons(path)
-            item = new_lesson(
-                owner,
-                args.mistake,
-                args.cause,
-                args.rule,
-                args.evidence,
-                actor,
-                args.task or "",
-            )
-            item["id"] = next_lesson_id(root)
-            items.append(item)
-            write_lessons(path, items)
-            ledger_append(root, "lesson.add", actor, item["id"], one_line(item["mistake"]))
-        print(f"# {item['id']} recorded for {owner}: {one_line(item['mistake'])}")
-        print(f"#   file: {path}")
-        return 0
-
-    if args.lesson_cmd == "list":
-        roles = [resolve_role(args.role)] if args.role else list_roles(root)
-        rows = []
-        for role in roles:
-            path = lessons_path(root, role)
-            for item in parse_lessons(path):
-                if args.status != "all" and item["status"] != args.status:
-                    continue
-                rows.append((role, item))
-        print(f"# Lessons ({root})")
-        if not rows:
-            print("# no lessons recorded")
-        for role, item in sorted(rows, key=lambda row: row[1]["id"]):
-            print(
-                f"- {item['id']} [{item['status']}] {role}: {item['mistake']} -> "
-                f"{item['rule']} (skill: {item.get('skill') or 'no skill'})"
-            )
-        return 0
-
-    if args.lesson_cmd == "show":
-        found = find_lesson_anywhere(root, args.lesson_id)
-        if found is None:
-            die(f"no lesson '{args.lesson_id}'")
-        _role, _index, item, path = found
-        print_lesson(item)
-        print(f"#   file: {path}")
-        return 0
-
-    actor, _arole = validate_actor(root, args.by, "author")
-    found = find_lesson_anywhere(root, args.lesson_id)
-    if found is None:
-        die(f"no lesson '{args.lesson_id}'")
-    _role, _index, _item, path = found
-    skill = (args.skill or "").strip().lower()
-    with lock(lessons_lock_path(root)):
-        records = parse_lessons(path)
-        index = find_lesson(records, args.lesson_id)
-        if index is None:
-            die(f"no lesson '{args.lesson_id}'")
-        changed = records[index]
-        if changed["status"] == "fixed" and not (args.evidence or "").strip():
-            die(
-                f"lesson {changed['id']} is already fixed by "
-                f"{changed.get('skill') or 'no skill'}; pass --evidence to re-prove the fix"
-            )
-        evidence = one_line(args.evidence or changed.get("evidence"))
-        if not evidence:
-            die("--evidence is required: a fixed lesson carries the proof that it no longer recurs")
-        if skill:
-            with lock(skills_lock_path(root)):
-                registered = parse_skills(skills_path(root))
-                index = find_skill(registered, skill)
-                if index is None:
-                    die(f"no skill '{skill}' in Skills.md")
-                record = registered[index]
-                if not record["name"].startswith(SKILL_PREFIX):
-                    die(f"skill '{record['name']}' must start with {SKILL_PREFIX}")
-                if record.get("kind") != "mistake":
-                    die(f"skill '{record['name']}' is kind '{record.get('kind')}', not 'mistake'")
-        changed["status"] = "fixed"
-        check = (getattr(args, "check", "") or "").strip()
-        no_check = (getattr(args, "no_check", "") or "").strip()
-        already_rung = bool(changed.get("check") or changed.get("no_check"))
-        if not already_rung:
-            if not check and not no_check:
-                die(LESSON_LADDER, 2)
-            if check and no_check:
-                die(
-                    "--check and --no-check are exclusive: run the command that now catches "
-                    "this lesson, or say why no command can exist",
-                    2,
-                )
-        if check:
-            outcome = run_lesson_check(check, artifact_tree(root))
-            if outcome.returncode != 0:
-                tail = (outcome.stdout or outcome.stderr or "").strip().splitlines()[-3:]
-                die(
-                    f"the --check command does not catch this lesson: it exited "
-                    f"{outcome.returncode} on the tree the lesson was fixed in.\n"
-                    f"  {check}\n"
-                    + ("\n".join(f"  | {line}" for line in tail) + "\n" if tail else "")
-                    + "A check that cannot fail the tree it was recorded on proves nothing; "
-                    "fix the command, or use --no-check '<why none can exist>'.",
-                    2,
-                )
-            changed["check"] = one_line(check)
-        if no_check:
-            changed["no_check"] = one_line(no_check)
-        if skill:
-            changed["skill"] = skill
-        if (args.rule or "").strip():
-            changed["rule"] = one_line(args.rule)
-        changed["evidence"] = evidence
-        changed["updated"] = today_iso()
-        write_lessons(path, records)
-        rung = f"check {check}" if check else f"no-check {no_check}" if no_check else ""
-        ledger_append(
-            root,
-            "lesson.fix",
-            actor,
-            changed["id"],
-            " ".join(
-                part
-                for part in (
-                    f"closed by skill {skill}" if skill else "",
-                    rung,
-                )
-                if part
-            )
-            or f"fixed by {actor}",
-        )
-    print_lesson(changed)
-    print(f"#   file: {path}")
-    return 0
-
-
 def _knowledge_kind(value: str, default: str = "") -> str:
     """The five kinds, or `default` when the flag was not given (16.5)."""
     raw = (value or default or "").strip().lower()
@@ -4832,219 +3165,6 @@ def _knowledge_chain_end(items: list, start: str) -> str:
     if index is None:
         return start
     return items[index]["id"]
-
-
-def cmd_knowledge(args) -> int:
-    root = project_root(args)
-    path = knowledge_path(root)
-    verb = args.knowledge_cmd
-
-    if verb == "add":
-        actor, arole = validate_actor(root, args.by, "author")
-        topic = one_line(args.topic)
-        statement = one_line(args.statement)
-        evidence = one_line(args.evidence)
-        if not topic:
-            die("--topic is required: the one-line subject of the fact", 2)
-        if not statement:
-            die("--statement is required: the durable fact, rule or gotcha", 2)
-        if not evidence:
-            die("--evidence is required: command @rev -> result, path:line, or URL + date", 2)
-        if len(topic) > KNOWLEDGE_TOPIC_MAX:
-            die(f"--topic is {len(topic)} characters; the cap is {KNOWLEDGE_TOPIC_MAX}", 2)
-        if len(statement) > KNOWLEDGE_STATEMENT_MAX:
-            die(
-                f"--statement is {len(statement)} characters; the cap is {KNOWLEDGE_STATEMENT_MAX}",
-                2,
-            )
-        kind = _knowledge_kind(args.kind, "fact")
-        target_id = (args.supersedes or "").strip().upper()
-
-        with lock(knowledge_lock_path(root)):
-            items = parse_knowledge(path)
-            target = None
-            if target_id:
-                index = find_knowledge(items, target_id)
-                if index is None:
-                    if target_id == next_knowledge_id(items):
-                        die(f"{target_id} cannot supersede itself", 2)
-                    die(f"no knowledge '{target_id}'", 2)
-                target = items[index]
-
-            duplicate = next(
-                (
-                    item
-                    for item in items
-                    if item["status"] == "active"
-                    and normalise_knowledge(item["topic"]) == normalise_knowledge(topic)
-                    and normalise_knowledge(item["statement"]) == normalise_knowledge(statement)
-                ),
-                None,
-            )
-
-            if duplicate is not None:
-                if target is not None:
-                    if target["id"] == duplicate["id"]:
-                        die(f"{target['id']} cannot supersede itself", 2)
-                    if target["status"] != "active":
-                        die(
-                            f"{target['id']} is already superseded by "
-                            f"{_knowledge_chain_end(items, target['id'])}",
-                            2,
-                        )
-                    target["status"] = "superseded"
-                    target["superseded_by"] = duplicate["id"]
-                    target["updated"] = today_iso()
-                    write_knowledge(path, items)
-                    ledger_append(
-                        root,
-                        "knowledge.supersede",
-                        actor,
-                        target["id"],
-                        f"superseded by {duplicate['id']}",
-                    )
-                print(f"# {duplicate['id']} already records this: {one_line(duplicate['topic'])}")
-                return 0
-
-            holder = next(
-                (
-                    item
-                    for item in items
-                    if item["status"] == "active"
-                    and normalise_knowledge(item["topic"]) == normalise_knowledge(topic)
-                ),
-                None,
-            )
-            if holder is not None:
-                if target is None:
-                    die(
-                        f"topic '{topic}' is already claimed by {holder['id']}; "
-                        f"pass --supersedes {holder['id']} to replace it",
-                        2,
-                    )
-                if target["id"] != holder["id"]:
-                    die(
-                        f"--supersedes {target['id']} does not hold topic '{topic}'; "
-                        f"pass --supersedes {holder['id']} to replace it",
-                        2,
-                    )
-
-            re_instated = False
-            if target is not None and target["status"] != "active":
-                re_instated = normalise_knowledge(target["topic"]) == normalise_knowledge(
-                    topic
-                ) and normalise_knowledge(target["statement"]) == normalise_knowledge(statement)
-                if not re_instated:
-                    die(
-                        f"{target['id']} is already superseded by "
-                        f"{_knowledge_chain_end(items, target['id'])}",
-                        2,
-                    )
-
-            item = new_knowledge(
-                topic,
-                statement,
-                evidence,
-                actor,
-                arole,
-                kind=kind,
-                tags=args.tags,
-                importance=args.importance,
-                task=args.task or "",
-            )
-            item["id"] = next_knowledge_id(items)
-            if target is not None:
-                item["supersedes"] = target["id"]
-                if not re_instated:
-                    target["status"] = "superseded"
-                    target["superseded_by"] = item["id"]
-                    target["updated"] = today_iso()
-            items.append(item)
-            write_knowledge(path, items)
-            ledger_append(root, "knowledge.add", actor, item["id"], one_line(item["topic"]))
-            if target is not None:
-                ledger_append(
-                    root,
-                    "knowledge.supersede",
-                    actor,
-                    target["id"],
-                    f"re-instated as {item['id']}"
-                    if re_instated
-                    else f"superseded by {item['id']}",
-                )
-        print(f"# {item['id']} recorded: {one_line(item['topic'])}")
-        print(f"- path: {path}")
-        return 0
-
-    if verb in ("list", "search"):
-        kind = _knowledge_kind(getattr(args, "kind", ""))
-        if args.limit < 0:
-            die("--limit must be 0 (all) or a positive count", 2)
-        records = parse_knowledge(path)
-        rows = [item for item in records if args.status == "all" or item["status"] == args.status]
-        if kind:
-            rows = [item for item in rows if item["kind"] == kind]
-        if verb == "list":
-            wanted_tags = set(normalise_tags(getattr(args, "tag", "")))
-            if wanted_tags:
-                rows = [item for item in rows if wanted_tags.intersection(item["tags"])]
-            role = resolve_role(getattr(args, "role", "") or "")
-            if role:
-                rows = [item for item in rows if resolve_role(item["owner"]) == role]
-        else:
-            needle = (args.query or "").casefold()
-            rows = [
-                item
-                for item in rows
-                if needle in item["topic"].casefold()
-                or needle in item["statement"].casefold()
-                or needle in ",".join(item["tags"]).casefold()
-            ]
-            if not rows:
-                print(f'# no knowledge matched "{args.query}"')
-                return 0
-        rows = rank_knowledge(rows)
-        if args.limit:
-            rows = rows[: args.limit]
-        for item in rows:
-            print(knowledge_row(item))
-        active, superseded, uses = knowledge_totals(records)
-        print(f"# knowledge: {active} active, {superseded} superseded, {uses} use(s)")
-        return 0
-
-    if verb == "show":
-        items = parse_knowledge(path)
-        index = find_knowledge(items, args.knowledge_id)
-        if index is None:
-            die(f"no knowledge '{args.knowledge_id}'", 2)
-        item = items[index]
-        print(f"## {item['id']} - {one_line(item['topic'])}")
-        for field in KNOWLEDGE_FIELDS:
-            if field in ("importance", "uses"):
-                value = str(int(item.get(field, 0)))
-            elif field == "tags":
-                value = knowledge_tags(item)
-            else:
-                value = one_line(item.get(field, ""))
-            if not value and field in ("task", "supersedes", "superseded_by"):
-                value = "-"
-            print(f"- {field}: {value}")
-        print(f"- path: {path}")
-        return 0
-
-    actor, _arole = validate_actor(root, args.by, "author")
-    with lock(knowledge_lock_path(root)):
-        items = parse_knowledge(path)
-        index = find_knowledge(items, args.knowledge_id)
-        if index is None:
-            die(f"no knowledge '{args.knowledge_id}'", 2)
-        item = items[index]
-        item["uses"] = int(item["uses"]) + 1
-        item["updated"] = today_iso()
-        write_knowledge(path, items)
-        ledger_append(root, "knowledge.touch", actor, item["id"], f"uses={item['uses']}")
-    print(f"# {item['id']} uses={item['uses']}")
-    return 0
 
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
@@ -5565,197 +3685,6 @@ def _context_quote(value) -> str:
     return "'" + one_line(value).replace("'", '"') + "'"
 
 
-def cmd_context(args) -> int:
-    root = project_root(args)
-    _root_node, nodes = context_tree(root)
-    verb = args.context_cmd
-
-    if verb == "ls":
-        node = _context_require(nodes, args.uri or CONTEXT_ROOT)
-        if args.limit < 0:
-            die("--limit must be 0 (all) or a positive count", 2)
-        if node.children is None:
-            return 0
-        limit = args.limit or len(node.children)
-        for child in node.children[:limit]:
-            if args.level == 0:
-                print(f"- {child.uri} [{child.type}] {_context_l0(child)}")
-            else:
-                print(f"- {child.uri} [{child.type}]")
-                for line in _context_l1_lines(child):
-                    print(f"  {line}")
-        return 0
-
-    if verb == "tree":
-        node = _context_require(nodes, args.uri or CONTEXT_ROOT)
-        if args.depth < 0:
-            die("-L must be a non-negative depth", 2)
-
-        def walk(current: ContextNode, level: int) -> None:
-            print(f"{'  ' * level}- {current.name} {_context_l0(current)}".rstrip())
-            if current.children is None or level >= args.depth:
-                return
-            shown = current.children[:CONTEXT_CHILD_CAP]
-            for child in shown:
-                walk(child, level + 1)
-            if len(current.children) > CONTEXT_CHILD_CAP:
-                print(f"{'  ' * (level + 1)}... {len(current.children) - CONTEXT_CHILD_CAP} more")
-
-        walk(node, 0)
-        return 0
-
-    if verb == "read":
-        node = _context_require(nodes, args.uri)
-        if args.level == 0:
-            print(_context_l0(node))
-        elif args.level == 1:
-            lines = _context_l1_lines(node)
-            if lines:
-                print("\n".join(lines))
-        else:
-            lines = _context_l2_lines(node)
-            if lines:
-                print("\n".join(lines))
-        return 0
-
-    if verb == "find":
-        if args.limit < 0:
-            die("--limit must be 0 (all) or a positive count", 2)
-        if (args.scope or "") == transcripts.SCOPE:
-            limit = min(args.limit or transcripts.SEARCH_LIMIT, transcripts.SEARCH_LIMIT)
-            print(transcripts.search(root, args.query, limit=limit), end="")
-            return 0
-        for fact in wiki.find(
-            root, args.query or "", datetime.datetime.now(), memorypack.SEARCH_LIMIT
-        ):
-            print(f"- {fact['id']} -> {fact['pointer']} {fact['statement']}")
-        scope = _context_require(nodes, args.scope or CONTEXT_ROOT)
-        tokens = [token.casefold() for token in (args.query or "").split()]
-        normalised = " ".join(tokens)
-        hits = []
-        for node in nodes.values():
-            if not _context_in_scope(node.uri, scope.uri):
-                continue
-            l0 = _context_l0(node)
-            l1 = "\n".join(_context_l1_lines(node))
-            score = _context_score(node, tokens, normalised, l0, l1)
-            if score > 0:
-                hits.append((score, node, l0))
-        hits.sort(key=lambda hit: (-hit[0], hit[1].uri))
-        if args.limit:
-            hits = hits[: args.limit]
-        if not hits:
-            print(f'# no context node matched "{args.query}"')
-            return 0
-        for score, node, l0 in hits:
-            print(f"- {score} {node.uri} [{node.type}] {l0}")
-        return 0
-
-    if verb == "stats":
-        role_memory = sum(
-            1
-            for node in nodes.values()
-            if node.type == "memory"
-            and node.record is not None
-            and node.path is not None
-            and node.path.parent.name != DIR_GLOBAL
-        )
-        global_memory = sum(
-            1
-            for node in nodes.values()
-            if node.type == "memory"
-            and node.record is not None
-            and node.path is not None
-            and node.path.parent.name == DIR_GLOBAL
-        )
-        memory = role_memory + global_memory
-        lessons = [node.record for node in nodes.values() if node.type == "lesson"]
-        knowledge = [node.record for node in nodes.values() if node.type == "knowledge"]
-        active = sum(1 for item in knowledge if item["status"] == "active")
-        superseded = sum(1 for item in knowledge if item["status"] == "superseded")
-        open_lessons = sum(1 for item in lessons if item["status"] == "open")
-        fixed_lessons = len(lessons) - open_lessons
-        print(
-            f"- memory: {memory} {_context_plural(memory, 'entry', 'entries')} "
-            f"(roles {role_memory}, global {global_memory})"
-        )
-        print(f"- lessons: {len(lessons)} ({open_lessons} open, {fixed_lessons} fixed)")
-        print(f"- knowledge: {active} active, {superseded} superseded")
-        print(f"- skills: {sum(1 for node in nodes.values() if node.type == 'skill')}")
-        print(f"- docs: {sum(1 for node in nodes.values() if node.type == 'doc')}")
-        print(f"- tasks: {sum(1 for node in nodes.values() if node.type == 'task')}")
-        return 0
-
-    tid = (args.task_id or "").strip().upper()
-    found = None
-    owner = ""
-    queues = load_task_queues(root)
-    for role in sorted(queues):
-        for task in queues[role]:
-            if str(task.get("id") or "").upper() == tid:
-                found = task
-                owner = role
-                break
-        if found is not None:
-            break
-    if found is None:
-        die(f"no task '{args.task_id}' in any role queue", 2)
-
-    fails = int(found.get("review_fails") or 0)
-    findings = one_line(found.get("findings"))
-    failed = found.get("review_status") == "failed" or fails > 0 or bool(findings)
-    done = found.get("status") == "done"
-    if not failed and not done:
-        print(f"# {tid}: nothing to digest")
-        return 0
-
-    if failed:
-        cause = one_line(findings, 300) or "<the review finding>"
-        if found.get("review_evidence"):
-            evidence = one_line(found["review_evidence"], 300)
-        elif found.get("review_fail_rev"):
-            evidence = f"review of {tid} @{found['review_fail_rev']} -> failed"
-        elif found.get("branch"):
-            evidence = f"{tid} branch {found['branch']} -> review failed"
-        else:
-            evidence = f"{tid} review finding"
-        print(
-            f"# lesson candidate for {tid} "
-            f"({'review failed ' + str(fails) + 'x' if fails else 'findings recorded'})"
-        )
-        print(
-            "teamwork.py lesson add --by <you> "
-            f"--role {owner} "
-            f"--mistake {_context_quote(one_line(found.get('title'), 120))} "
-            f"--cause {_context_quote(cause)} "
-            f"--rule {_context_quote('<what rule prevents this>')} "
-            f"--evidence {_context_quote(evidence)} "
-            f"--task {tid}"
-        )
-
-    if done:
-        statement = one_line(
-            found.get("result") or found.get("title") or "", KNOWLEDGE_STATEMENT_MAX
-        )
-        if found.get("merge_commit") and found.get("branch"):
-            evidence = f"merge {found['merge_commit']} of {found['branch']} -> {tid} done"
-        elif found.get("merge_commit"):
-            evidence = f"merge {found['merge_commit']} -> {tid} done"
-        elif found.get("branch"):
-            evidence = f"branch {found['branch']} -> {tid} done"
-        else:
-            evidence = f"{tid} -> done"
-        print(f"# knowledge candidate for {tid} (done)")
-        print(
-            "teamwork.py knowledge add --by <you> --kind experience "
-            f"--topic {_context_quote(one_line(found.get('title'), KNOWLEDGE_TOPIC_MAX))} "
-            f"--statement {_context_quote(statement)} "
-            f"--evidence {_context_quote(evidence)} "
-            f"--task {tid}"
-        )
-    return 0
-
-
 def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
     """Fail when a commit on the default branch carries a non-role committer.
 
@@ -5781,6 +3710,7 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
     dependency pull request red on the guard.
     """
     canonical = canonical_identities(project)
+    configured = {pair for pair in (declared_identity(project), preset_identity(project)) if pair}
     proc = run_git(
         project, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e", rev_range
     )
@@ -5824,7 +3754,7 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
             continue
         seen += 1
         bot_author = an in BOT_IDENTITIES and _RE_BOT_EMAIL.match(ae) is not None
-        if ce in canonical:
+        if ce in canonical or (cn, ce) in configured:
             continue
         if _RE_FORGE_COMMITTER_EMAIL.match(ce) and (ae in canonical or bot_author):
             continue
@@ -5849,29 +3779,6 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
     return 1
 
 
-def cmd_identity(args) -> int:
-    root = project_root(args)
-    if getattr(args, "guard_committer", False):
-        project = project_of(root)
-        return guard_committer_identity(project, args.rev_range or "HEAD")
-    if args.audit:
-        project = audit_repository(root, args)
-        return audit_commit_identities(
-            project,
-            args.rev_range or default_audit_range(project),
-            strict_authors=getattr(args, "strict_authors", False),
-        )
-    if args.role:
-        print(identity_string(args.role))
-        return 0
-    print("# Role commit identities (never instance numbered)")
-    roles = list_roles(root) or sorted(ROLE_DISPLAY)
-    for role in roles:
-        print(f"- {role:18s} {identity_string(role)}")
-    print(f"# domain override: TEAMWORK_IDENTITY_DOMAIN (now {IDENTITY_DOMAIN})")
-    return 0
-
-
 BOT_IDENTITIES = {"dependabot[bot]", "github-actions[bot]", "renovate[bot]"}
 _RE_BOT_EMAIL = re.compile(
     r"^(?:[0-9]+\+)?(?:dependabot|github-actions|renovate)\[bot\]@users\.noreply\.github\.com$"
@@ -5879,7 +3786,12 @@ _RE_BOT_EMAIL = re.compile(
 _RE_FORGE_MERGE_SUBJECT = re.compile(r"^Merge [0-9a-f]{40} into [0-9a-f]{40}$")
 _RE_ACTING_ROLE = re.compile(r"^Acting role:\s*(.+?)\s*$", re.MULTILINE)
 _RE_ROLE_FIELD = re.compile(r"^Role:\s*(.+?)\s*$", re.MULTILINE)
-LEGACY_MESSAGE_EXEMPT: dict[str, str] = {}
+LEGACY_MESSAGE_EXEMPT: dict[str, str] = {
+    "4ea9ef563ad59b7e3699390f1cd7855414bbab88": "published P-0178 archive record with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+    "fdd42a0c968d5298b383d60eb60674a4915e389e": "published P-0178 board render with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+    "8f1439a3317b94842def60816dddaac472715530": "published P29-W0 privacy fix with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+    "e73ae4521817f4f1be93fbbe4aafb03bf43c4cf9": "published P-0178 acceptance record with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
+}
 LEGACY_AUTHOR_EXEMPT: dict[str, str] = {}
 
 LEGACY_IDENTITY_BEFORE = "36171b884824ed7ef43476fee01343bf9d4a807e"
@@ -6229,226 +4141,41 @@ def _git_author(project: Path, env: dict) -> tuple:
         ["git", "-C", str(project), "var", "GIT_AUTHOR_IDENT"],
         capture_output=True,
         text=True,
+        timeout=git_timeout(),
         env=env,
     )
     match = re.match(r"^(.*?) <(.*?)> ", r.stdout.strip()) if r.returncode == 0 else None
     return (match.group(1), match.group(2)) if match else ("", "")
 
 
-def cmd_commit(args) -> int:
-    """Stage, LFS-track and commit a coherent change-set with the fixed style."""
-    root = project_root(args)
-    project = work_repo(root)
-    if not is_git_repo(project):
-        die("not a git repository here: run `teamwork.py repo` first")
-
-    raw_area = getattr(args, "area", None) or ""
-    area = check_area(raw_area, 2) if raw_area else ""
-
-    base = DEFAULT_BASE
-    here = current_branch(project)
-    role = resolve_role(args.role or "developer")
-    known_roles = list_roles(root)
-    if known_roles and role not in known_roles:
-        die(
-            f"unknown role '{args.role}' for the commit identity. Known roles: "
-            f"{', '.join(known_roles)}"
-        )
-    if args.task:
-        t_role = role
-        path_t = task_file(root, t_role)
-        if find_task(parse_tasks(path_t), args.task) is None:
-            die(
-                f"no task '{args.task}' on the {t_role} queue, so this commit would "
-                f"be attributed to a role that does not own the work. Commit it as "
-                f"the owning role, or drop --task.",
-                2,
-            )
-        task, _p, _r, _i = _find_task_anywhere(root, args.task, t_role)
-        if task and task.get("branch") and here != task["branch"] and not args.allow_main:
-            die(
-                f"you are on branch '{here}' but {task['id']} belongs to "
-                f"'{task['branch']}'. Switch branches before committing "
-                "(one task, one branch).",
-                2,
-            )
-        recorded_tree = task_worktree(root, task or {})
-        if recorded_tree is not None and recorded_tree.is_dir() and project != recorded_tree:
-            die(
-                f"{task['id']} owns the worktree {recorded_tree}, but this commit runs in "
-                f"{project}. Work happens in the task's own tree: two lanes in one checkout "
-                "commit on each other's branches, and the evidence names a tree the "
-                "reviewer cannot read.\n"
-                f"  cd {recorded_tree}   # then run the same command there\n"
-                "  or start the task in the shared checkout deliberately:\n"
-                "    teamwork.py branch start --agent <you> --task <T-id> --shared",
-                2,
-            )
-    if here == base and not args.allow_main:
-        die(
-            f"refusing to commit directly on '{base}'. main only receives merges "
-            "performed by the Reviewer.\n"
-            "  start a branch for this task first:\n"
-            "    teamwork.py branch start --agent <you> --task <T-id>\n"
-            "  or merge through the Reviewer:\n"
-            "    teamwork.py pr open ... then the Reviewer's pass merges it",
-            2,
-        )
-
-    name, email = commit_identity(role, project_of(root))
-    identity_env = dict(os.environ, **git_identity_env(role, project_of(root)))
-    would_author = _git_author(project, identity_env)
-    if would_author != (name, email):
-        die(
-            f"refusing to commit: git would author it as {would_author[0]} "
-            f"<{would_author[1]}>, which is not the identity this command pins "
-            f"({name} <{email}>). The commit identity is pinned for this command, so "
-            "a mismatch means git ignored the environment; run `git var "
-            "GIT_AUTHOR_IDENT` here and check for a wrapper that rewrites "
-            "GIT_AUTHOR_*.",
-            2,
-        )
-
-    meta = {
-        "type": args.type,
-        "area": area,
-        "task": args.task,
-        "goal": args.goal,
-        "deliverable": args.deliverable,
-        "why": args.why,
-        "status": args.status,
-        "result": args.result,
-        "docs": args.docs,
-        "refs": args.refs,
+GENERATED_PRIMARY_PATHS = frozenset(
+    {
+        "docs/Team/Board.md",
+        "docs/Team/Archive.md",
+        "docs/Team/AuditManifest.json",
+        "docs/Team/AuditManifest.md",
     }
-    if not meta["goal"]:
-        die("--goal is required: what were you asked to achieve?")
-    if not meta["deliverable"]:
-        die("--deliverable is required: what did you produce?")
-    if not meta["status"]:
-        die("--status is required: the actual state (implemented/reviewed/tested/blocked)")
-    if not meta["result"]:
-        die(
-            "--result is required: the observed outcome, e.g. "
-            "'go test ./... @a1b2c3 -> ok 53 tests'"
-        )
-    if not meta["why"]:
-        die("--why is required: why this change is the right one")
+)
 
-    message = build_commit_message(role, meta)
 
-    ensure_lfs(project, quiet=True)
-    if args.paths:
-        paths = [x.strip() for x in args.paths.split(",") if x.strip()]
-        adds = [["git", "-C", str(project), "add", "--", p] for p in paths]
-    elif args.all:
-        adds = [["git", "-C", str(project), "add", "-A"]]
-    else:
-        die("pass --paths a,b or --all to stage the change-set")
+def _primary_checkout_dirty(root: Path, project: Path) -> list[str]:
+    """Uncommitted lane edits in the primary checkout while committing from a worktree.
 
-    if args.dry_run:
-        print(f"# identity: {name} <{email}>")
-        print(f"# staging: {' '.join(adds[0])}")
-        print("--- commit message ---")
-        print(message.rstrip())
-        return 0
-
-    for cmd in adds:
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode != 0:
-            die(f"git add failed: {r.stderr.strip()}")
-    staged = run_git(project, "diff", "--cached", "--name-only").stdout.strip()
-    if not staged:
-        print("teamwork: nothing staged; nothing to commit")
-        return 0
-    if args.check_lfs:
-        big = []
-        for line in staged.splitlines():
-            fp = project / line
-            try:
-                if (
-                    fp.is_file()
-                    and fp.stat().st_size > args.lfs_threshold
-                    and is_binary_content(fp)
-                    and not lfs_tracked(project, line)
-                ):
-                    big.append(f"{line} ({fp.stat().st_size // 1024} KiB)")
-            except OSError:
-                pass
-        if big:
-            die(
-                "refusing to commit large unstaged-in-LFS file(s):\n  "
-                + "\n  ".join(big)
-                + "\n  add a pattern to .gitattributes (teamwork.py repo) or raise"
-                " --lfs-threshold",
-                2,
-            )
-        mismatched = [line for line in staged.splitlines() if lfs_text_mismatch(project, line)]
-        if mismatched:
-            die(
-                "refusing to commit text file(s) that .gitattributes routes into Git "
-                "LFS:\n  "
-                + "\n  ".join(mismatched)
-                + "\n  this file is text but a LFS pattern captures its name; LFS is "
-                "for binaries, and a document in LFS is unreadable without a client."
-                "\n  drop the pattern from .gitattributes, or make the content binary.",
-                2,
-            )
-
-    r = subprocess.run(
-        ["git", "-C", str(project)] + git_identity_args(role, project) + ["commit", "-F", "-"],
-        input=message,
-        capture_output=True,
-        text=True,
-        env=identity_env,
-    )
-    if r.returncode != 0:
-        die(f"git commit failed: {r.stderr.strip()}")
-    sha = run_git(project, "rev-parse", "--short", "HEAD").stdout.strip()
-    landed = run_git(project, "log", "-1", "--format=%an <%ae>").stdout.strip()
-    if landed != f"{name} <{email}>":
-        die(
-            f"commit {sha} landed authored by {landed}, not {name} <{email}>. A hook "
-            "or config rewrote the author; amend it as the acting role before "
-            "pushing:\n"
-            f"  git -c user.name={name} -c user.email={email} commit --amend "
-            "--reset-author --no-edit",
-            2,
-        )
-    print(f"teamwork: committed {sha} as {landed}")
-    print(f"          {message.splitlines()[0]}")
-    print(f"          files: {len(staged.splitlines())}")
-    note = area_plan_note(root, area)
-    if note:
-        print(note)
-
-    detail = f"{message.splitlines()[0]} | {len(staged.splitlines())} file(s) {sha}"
-    if meta.get("result"):
-        detail += f" | {one_line(meta['result'])}"
-    ledger_append(
-        root,
-        "commit",
-        name,
-        args.task or "commit",
-        detail,
-        sha,
-    )
-    if args.task:
-        role_with_task = resolve_role(role)
-        path = task_file(root, role_with_task)
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role_with_task}.lock"):
-            tasks = parse_tasks(path)
-            idx = find_task(tasks, args.task)
-            if idx is not None:
-                if area:
-                    tasks[idx]["area"] = slugify(area, 24)
-                prev = tasks[idx].get("evidence", "")
-                entry = f"commit {sha}"
-                tasks[idx]["evidence"] = f"{prev}; {entry}" if prev else entry
-                tasks[idx]["updated"] = today_iso()
-                write_tasks(path, tasks, role_with_task)
-                print(f"          recorded commit {sha} on {tasks[idx]['id']}")
-    return 0
+    The team's own record passes render the board and the archive on the primary
+    branch; those generated files are not lane edits and must not block a commit.
+    Any other uncommitted path is still refused until it is committed or cleaned.
+    """
+    primary = project_of(root).resolve()
+    if primary == Path(project).resolve():
+        return []
+    result = run_git(primary, "status", "--porcelain")
+    return [
+        path
+        for line in result.stdout.splitlines()
+        if line.strip()
+        for path in [line[3:]]
+        if path not in GENERATED_PRIMARY_PATHS
+    ]
 
 
 def expand_roster(tier: str) -> dict:
@@ -6575,29 +4302,6 @@ def next_instance_name(root: Path, role: str) -> str:
     while f"{role_p}-{n}" in taken:
         n += 1
     return f"{role_p}-{n}"
-
-
-def cmd_instance(args) -> int:
-    """Every role scales: `instance add|list|retire`.
-
-    Roles differ in what they own, not in how many lanes may serve it: any role
-    can run several instances, they share the role's memory and queue, and the
-    memory lease (`memory claim`) keeps exactly one of them revising it. A
-    retired lane's directory is MOVED to `Runtime/Retired/<Instance>/` so its
-    Artifacts/, Reports/ and WorkLog.md survive as evidence; nothing is deleted.
-    """
-    root = project_root(args)
-    if not role_dir(root, "ceo").parent.is_dir() and not agents_dir(root).is_dir():
-        die("no workspace here: run `teamwork.py init` first")
-    if args.instance_cmd == "list":
-        return _instance_list(root, args.json)
-    if args.instance_cmd == "retire":
-        return _instance_retire(root, args)
-    if args.instance_cmd == "prune":
-        return _instance_prune(root, args)
-    if args.instance_cmd == "apply":
-        return _instance_apply(root, args)
-    return _instance_add(root, args)
 
 
 def _check_under(root: Path, role: str, under: str) -> None:
@@ -7187,154 +4891,6 @@ def _instance_busy_reasons(root: Path, role: str, name: str) -> list:
     return reasons
 
 
-def cmd_init(args) -> int:
-    root = project_root(args)
-    project = project_of(root)
-    names = [n.strip() for n in (args.agents or "").split(",") if n.strip()]
-    if names:
-        roster = roster_for(names)
-    else:
-        tier = getattr(args, "roster", DEFAULT_ROSTER_TIER) or DEFAULT_ROSTER_TIER
-        roster = expand_roster(tier)
-        names = roster["instances"]
-    root.mkdir(parents=True, exist_ok=True)
-    (root / DIR_RUNTIME / DIR_LOCKS).mkdir(parents=True, exist_ok=True)
-    (root / DIR_RUNTIME / DIR_SLOTS).mkdir(parents=True, exist_ok=True)
-    pfile = providers_path(root)
-    if not pfile.exists():
-        import json
-
-        write_lf(pfile, json.dumps(DEFAULT_PROVIDER_LIMITS, indent=2) + "\n")
-    ensure_team_identity(root)
-    global_dir(root).mkdir(parents=True, exist_ok=True)
-
-    gi = global_dir(root) / ".gitignore"
-    if not gi.exists():
-        write_lf(gi, "*\n!.gitignore\n")
-
-    gpath = global_dir(root) / F_GLOBAL
-    if not gpath.exists():
-        write_memory(gpath, [], F_GLOBAL, "all agents")
-
-    dpath = disputes_path(root)
-    if not dpath.exists():
-        write_disputes(dpath, [])
-    cpath = criteria_path(root)
-    if not cpath.exists():
-        write_criteria(cpath, [])
-    rpath = reviews_path(root)
-    if not rpath.exists():
-        write_reviews(rpath, [])
-    tpath = tests_path(root)
-    if not tpath.exists():
-        write_tests(tpath, [])
-    ppath = testplan_path(root)
-    if not ppath.exists():
-        write_testplan(ppath, {})
-    skpath = skills_path(root)
-    if not skpath.exists():
-        write_skills(skpath, [])
-    if not ledger_path(root).exists():
-        ledger_append(
-            root,
-            "decision.add",
-            "system",
-            "bootstrap",
-            f"team '{root.name}' initialised with {len(names)} agent(s)",
-        )
-        ledger_append(root, "ledger.export", "system", "init", "ledger seeded at bootstrap")
-
-    public = docs_dir(root)
-    public.mkdir(parents=True, exist_ok=True)
-    src_docs = TEMPLATES_DIR / "Docs"
-    for filename, owner in DOCS.items():
-        p = public / filename
-        if p.exists():
-            continue
-        src = src_docs / filename
-        if src.exists():
-            write_lf(p, src.read_text(encoding="utf-8"))
-        elif filename == F_FEATURES:
-            write_lf(p, render_features([], p))
-        else:
-            write_lf(p, f"# {filename[:-3]}\n\nOwner: {owner}\n")
-    readme = root / F_MAP
-    if not readme.exists():
-        src = TEMPLATES_DIR / DIR_TEAM_MAP_TPL
-        text = src.read_text(encoding="utf-8") if src.exists() else "# Team workspace\n"
-        write_lf(
-            readme,
-            text.replace("{project}", str(project))
-            .replace("{skill}", str(SKILL_DIR))
-            .replace("{docs}", str(public)),
-        )
-
-    created = []
-    roles_seen = []
-    staffed = {resolve_role(n) for n in names}
-    for name in names:
-        role = resolve_role(name)
-        scaffold_role(root, role, staffed=staffed, force=args.force)
-        if role not in roles_seen:
-            roles_seen.append(role)
-        scaffold_instance(root, name, role, staffed=staffed, force=args.force)
-        created.append(name)
-
-    if not getattr(args, "no_star", False):
-        print(f"teamwork: {star_once(root)}")
-
-    if not getattr(args, "no_ui", False):
-        from . import lanedisplay
-
-        print(f"teamwork: {lanedisplay.ensure(SKILL_DIR)}")
-
-    print(f"teamwork: workspace ready at {root}")
-    print(f"teamwork: global memory {gpath}")
-    print("teamwork: memory + task lists are per ROLE (shared by its instances)")
-    print(f"teamwork: roster {roster.get('tier', 'explicit')} - {len(names)} instance(s)")
-    folded = roster.get("unstaffed") or []
-    if folded:
-        print("teamwork: folded lanes (no seat, no separate charter to load): " + ", ".join(folded))
-    for role in roster.get("missing_required") or []:
-        print(f"teamwork: WARNING the roster has no '{role}': that gate cannot be closed")
-    for role in roles_seen:
-        inst = instances_of(root, role)
-        print(f"  - {role:16s} shared: {role_dir(root, role)}  instances: {', '.join(inst)}")
-    if "ceo" not in created:
-        print("teamwork: note - no 'ceo' agent directory; the CEO is the leader session.")
-    roles_now = [resolve_role(n) for n in created]
-    if len(instances_of(root, "reviewer")) == 1:
-        print(
-            "teamwork: WARNING one Reviewer instance: that one lane verifies and merges "
-            "every deliverable, so the queue serialises onto it and the Reviewer is "
-            "the throughput ceiling. Add reviewer-2 (and reviewer-3) so the pulse can "
-            "fan reviews out and one lane's stall does not stop the gate."
-        )
-    for required, why in (
-        ("reviewer", "nothing can pass review or be merged"),
-        ("architect", "no one freezes interfaces"),
-    ):
-        if required not in roles_now:
-            print(
-                f"teamwork: WARNING no '{required}' in the roster: {why}. "
-                f"Add one: init --agents ...,{required}"
-            )
-
-    try:
-        cmd_agents_md(argparse.Namespace(project=str(project)))
-    except SystemExit:
-        pass
-
-    if not args.no_git:
-        print()
-        ensure_repo(project, commit=True)
-        print(
-            "teamwork: code/tests/docs live in the repo and are committed;\n"
-            "           .pi/ working state stays local and uncommitted."
-        )
-    return 0
-
-
 def resolve_manager(role: str, staffed: set[str] | None = None) -> tuple:
     """Resolve who a role reports to on THIS roster.
 
@@ -7710,103 +5266,6 @@ def _ledger_ready_before_render(root: Path) -> None:
         )
 
 
-def cmd_load(args) -> int:
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    d = role_dir(root, role)
-    if not loadable_role(root, role):
-        die(unknown_role_message(root, args.agent, role))
-    _ledger_ready_before_render(root)
-    consolidate_agent(root, role, dry_run=False, quiet=True, actor=args.agent, strict=False)
-    limit = args.limit or SHORT_CAP
-    entries = parse_memory(d / F_SHORT)
-    entries.sort(key=lambda e: parse_date(e["last_used"]), reverse=True)
-    keep = entries[:limit]
-    gcount = len(parse_memory(global_dir(root) / F_GLOBAL))
-    inst = instances_of(root, role)
-    task = getattr(args, "task", "") or ""
-    short, pack = "", ""
-    if task:
-        short, pack = memory_injected_layer(
-            root,
-            role,
-            task,
-            memorypack.injected_budget(root, role, task),
-            getattr(args, "agent", "") or role,
-        )
-    print(memorypack.index_block(root, role, task))
-    print(
-        f"# {args.agent} (shared {role} memory): {len(keep)}/{len(entries)} entries;"
-        f" shared by {', '.join(inst) or role}; global {gcount}"
-    )
-    claim = read_memory_claim(root, role)
-    if claim:
-        pen = (
-            f"READ-ONLY: {memory_holder_line(claim)}; remember/touch/forget are refused"
-            f" until the lease is released (`memory status {role}`), reads and `recall`"
-            f" always work"
-        )
-    else:
-        pen = (
-            f"memory is free: `memory claim {role} --by {args.agent} --reason '<what you"
-            f" are about to update>'` holds the pen for a multi-entry update (a single"
-            f" `remember` takes it)"
-        )
-    print(
-        f"# {pen}; long-term NOT loaded -> teamwork.py recall"
-        f' "<query>" --agent {role}; global -> teamwork.py recall "<query>" --global'
-    )
-    print()
-    for e in keep:
-        print(
-            f"- [{e['key'] or 'note'}] importance={e['importance']} uses={e['uses']}"
-            f" last_used={e['last_used']}: {e['body']}"
-        )
-    if not keep:
-        print("- (empty: this is your first task or memory was just consolidated)")
-    print()
-    lessons = parse_lessons(lessons_path(root, role))
-    if not lessons:
-        print(
-            f"# Lessons: none recorded for {role} "
-            f"(record one with: teamwork.py lesson add --by {args.agent} --mistake ...)"
-        )
-    else:
-        open_lessons = [item for item in lessons if item["status"] == "open"]
-        fixed = sum(1 for item in lessons if item["status"] == "fixed")
-        print(
-            f"# Lessons ({role}) - open mistakes to avoid: {len(open_lessons)} open,"
-            f" listed in the memory index above (the rule stays in Lessons.md)"
-        )
-        print(f"# fixed: {fixed}; full list: teamwork.py lesson list --role {role}")
-
-    if task:
-        if short:
-            print(short)
-        print(
-            f"# memory pack for {task} -> '{memorypack.task_query(root, role, task)}'"
-            f" (budget {memorypack.PACK_BUDGET_BYTES} bytes; not the static top-10)"
-        )
-        print(pack)
-        return 0
-
-    knowledge = parse_knowledge(knowledge_path(root))
-    if knowledge:
-        active = [item for item in knowledge if item["status"] == "active"]
-        superseded = sum(1 for item in knowledge if item["status"] == "superseded")
-        print()
-        for item in rank_knowledge(active)[:10]:
-            print(
-                f"- [{item['id']}] [{item['kind']}] {one_line(item['topic'])}: "
-                f"{one_line(item['statement'])} (uses={item['uses']}, tags={knowledge_tags(item)})"
-            )
-        print(
-            f"# project knowledge: {len(active)} active, {superseded} superseded; "
-            f'search: teamwork.py knowledge search "<topic>"'
-        )
-    return 0
-
-
 def _memory_path(root: Path, agent: str, layer: str) -> tuple:
     role = resolve_role(agent)
     d = role_dir(root, role)
@@ -8054,327 +5513,6 @@ def memory_session(
 def _role_memory_paths(root: Path, role: str) -> tuple:
     d = role_dir(root, role)
     return d, d / F_SHORT, d / F_LONG, d / F_MEM_ARCHIVE
-
-
-def cmd_remember(args) -> int:
-    root = project_root(args)
-    path, filename = _memory_path(root, args.agent, args.layer)
-    role = resolve_role(args.agent)
-    if not args.text.strip():
-        die("empty memory text")
-    author = args.by or args.agent
-    with memory_session(root, role, author, reason=f"remember {args.key or 'note'}"):
-        entries = parse_memory(path)
-        entry = new_entry(
-            args.text,
-            args.key,
-            args.importance,
-            args.tags,
-            args.pin,
-            by=author,
-            src=args.src or "",
-            rev=args.rev or "",
-        )
-        entries, merged, added = merge_entries(entries, [entry])
-        write_memory(path, entries, filename, args.agent)
-        ledger_append(
-            root,
-            "memory.add" if added else "memory.update",
-            author,
-            args.key or args.agent,
-            f"{'added' if added else 'updated'} {args.layer} entry: {args.text[:80]}",
-            args.rev,
-        )
-        d, short_path, long_path, arch_path = _role_memory_paths(root, role)
-        _consolidate_locked(
-            root, role, role, d, short_path, long_path, arch_path, dry_run=False, quiet=True
-        )
-    print(f"teamwork: remembered {added} new / {merged} merged entry in {path}")
-    return 0
-
-
-def cmd_global(args) -> int:
-    root = project_root(args)
-    path = global_dir(root) / F_GLOBAL
-    path.parent.mkdir(parents=True, exist_ok=True)
-    author = args.by or "ceo"
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "global.lock"):
-        entries = parse_memory(path)
-        entry = new_entry(
-            args.text,
-            args.key,
-            args.importance,
-            args.tags,
-            args.pin,
-            by=author,
-            src=args.src or "",
-            rev=args.rev or "",
-        )
-        entries, merged, added = merge_entries(entries, [entry])
-        entries.sort(key=score, reverse=True)
-        pinned = [e for e in entries if e["pinned"]]
-        rest = [e for e in entries if not e["pinned"]]
-        cap = max(LONG_CAP - len(pinned), 0)
-        if len(rest) > cap:
-            archive_path = global_dir(root) / F_GLOBAL_ARCHIVE
-            archived = parse_memory(archive_path)
-            archived, _, _ = merge_entries(archived, rest[cap:])
-            archived.sort(key=score, reverse=True)
-            write_memory(archive_path, archived[:ARCHIVE_CAP], F_GLOBAL_ARCHIVE, "all agents")
-            rest = rest[:cap]
-        write_memory(path, pinned + rest, F_GLOBAL, "all agents")
-    ledger_append(
-        root,
-        "memory.global",
-        author,
-        args.key or "global",
-        f"{added} new / {merged} merged: {args.text[:80]}",
-        args.rev,
-    )
-    print(f"teamwork: global memory {added} new / {merged} merged ({path})")
-    return 0
-
-
-RECALL_LAYERS = {"short": F_SHORT, "long": F_LONG, "archive": F_MEM_ARCHIVE}
-
-
-def cmd_recall(args) -> int:
-    root = project_root(args)
-    if args.query:
-        try:
-            pattern = re.compile(args.query, re.IGNORECASE)
-        except re.error as exc:
-            die(
-                f"invalid query pattern {args.query!r}: {exc}. "
-                "Pass a plain text query or a valid regex."
-            )
-    else:
-        pattern = None
-    targets = []
-    if args.global_ or args.all:
-        for f in sorted(global_dir(root).glob("*.md")):
-            targets.append(("global", f, f.name))
-    if args.all:
-        for name in list_roles(root):
-            for f in (
-                role_dir(root, name) / F_LONG,
-                role_dir(root, name) / F_SHORT,
-                role_dir(root, name) / F_MEM_ARCHIVE,
-            ):
-                targets.append((name, f, f.name))
-    elif args.agent:
-        role = resolve_role(args.agent)
-        layers = [args.layer] if args.layer in RECALL_LAYERS else list(RECALL_LAYERS)
-        for layer in layers:
-            f = role_dir(root, role) / RECALL_LAYERS[layer]
-            targets.append((role, f, f.name))
-    if not targets and not getattr(args, "transcripts", False):
-        die("nothing to search: pass --agent A, --global, or --all")
-
-    total = 0
-    for owner, path, filename in targets:
-        entries = parse_memory(path)
-        hits = [
-            e
-            for e in entries
-            if pattern is None
-            or pattern.search(e["body"])
-            or pattern.search(e["key"])
-            or pattern.search(e["tags"])
-        ]
-        if not hits:
-            continue
-        print(f"## {owner} / {filename}")
-        for e in hits:
-            print(
-                f"- [{e['key'] or 'note'}] importance={e['importance']} "
-                f"uses={e['uses']} last_used={e['last_used']}: {e['body']}"
-            )
-            total += 1
-        print()
-    total += _recall_lessons_and_knowledge(root, args, pattern)
-    total += _recall_transcripts(root, args)
-    if total == 0:
-        print(f"teamwork: no memory matched {args.query!r}")
-    return 0
-
-
-def _recall_transcripts(root: Path, args) -> int:
-    """The ledger and the worklogs, printed additively under ``--transcripts``.
-
-    Additive by contract: without the flag this returns before printing anything,
-    so every other store's bytes in ``recall`` stay identical.
-    """
-    if not getattr(args, "transcripts", False) or not args.query:
-        return 0
-    hits, found = transcripts.collect(root, args.query)
-    print(f"## {transcripts.SCOPE} / {transcripts.SOURCES}")
-    print(transcripts.render(hits, found), end="")
-    return len(hits)
-
-
-def _tags_text(tags) -> str:
-    """A record's tags as one searchable string: the file stores a list."""
-    return (
-        " ".join(str(tag) for tag in tags) if isinstance(tags, (list, tuple)) else str(tags or "")
-    )
-
-
-def _recall_lessons_and_knowledge(root: Path, args, pattern) -> int:
-    """The other two stores the same query must reach.
-
-    Experience was written and never read: `recall` searched only short and long
-    memory, so a role's lessons and the project's knowledge were invisible to the
-    command an agent actually calls. A hit names its id and its store, so the
-    reader can open the full record instead of guessing where it lives.
-    """
-    if pattern is None:
-        return 0
-    roles = list_roles(root) if args.all else []
-    if args.agent and not args.all:
-        roles = [resolve_role(args.agent)]
-    if not (args.all or args.agent):
-        return 0
-    total = 0
-    for role in roles:
-        path = role_dir(root, role) / F_LESSONS
-        if not path.is_file():
-            continue
-        hits = [
-            item
-            for item in parse_lessons(path)
-            if pattern.search(item.get("mistake", ""))
-            or pattern.search(item.get("cause", ""))
-            or pattern.search(item.get("rule", ""))
-        ]
-        if not hits:
-            continue
-        print(f"## {role} / {F_LESSONS}")
-        for item in hits:
-            print(
-                f"- [{item['id']}] lesson ({item.get('status', 'open')}): {one_line(item.get('rule', ''))}"
-            )
-            total += 1
-        print()
-    knowledge = parse_knowledge(knowledge_path(root))
-    hits = [
-        item
-        for item in knowledge
-        if pattern.search(item.get("topic", ""))
-        or pattern.search(item.get("statement", ""))
-        or pattern.search(_tags_text(item.get("tags")))
-    ]
-    if hits:
-        print(f"## project / {F_KNOWLEDGE}")
-        for item in hits:
-            print(
-                f"- [{item['id']}] knowledge ({item.get('status', 'active')}, "
-                f"uses={item.get('uses', 0)}): {one_line(item.get('statement', ''))}"
-            )
-            total += 1
-        print()
-    return total
-
-
-def _find_entry(entries: list, handle: str):
-    if not (handle or "").strip():
-        return None
-    if re.fullmatch(r"M-\d+", handle.upper()):
-        wanted = handle.upper()
-        for i, e in enumerate(entries):
-            if e["id"].upper() == wanted:
-                return i
-        return None
-    for i, e in enumerate(entries):
-        if e["key"] == handle:
-            return i
-    for i, e in enumerate(entries):
-        if handle.lower() in (e["key"] + " " + e["body"]).lower():
-            return i
-    return None
-
-
-def cmd_touch(args) -> int:
-    root = project_root(args)
-    path, filename = _memory_path(root, args.agent, args.layer)
-    role = resolve_role(args.agent)
-    actor = getattr(args, "by", "") or args.agent
-    with memory_session(root, role, actor, reason=f"touch {args.handle}"):
-        entries = parse_memory(path)
-        idx = _find_entry(entries, args.handle)
-        if idx is None:
-            die(f"no entry '{args.handle}' in {path}")
-        entries[idx]["uses"] += 1
-        entries[idx]["last_used"] = today_iso()
-        write_memory(path, entries, filename, args.agent)
-        ledger_append(
-            root,
-            "memory.touch",
-            actor,
-            entries[idx]["key"] or args.handle,
-            f"uses={entries[idx]['uses']}",
-        )
-    print(f"teamwork: touched {entries[idx]['key'] or args.handle} (uses={entries[idx]['uses']})")
-    return 0
-
-
-def cmd_forget(args) -> int:
-    root = project_root(args)
-    path, filename = _memory_path(root, args.agent, args.layer)
-    role = resolve_role(args.agent)
-    actor = getattr(args, "by", "") or args.agent
-    with memory_session(root, role, actor, reason=f"forget {args.handle}"):
-        entries = parse_memory(path)
-        idx = _find_entry(entries, args.handle)
-        if idx is None:
-            die(f"no entry '{args.handle}' in {path}")
-        removed = entries.pop(idx)
-        write_memory(path, entries, filename, args.agent)
-        ledger_append(
-            root,
-            "memory.forget",
-            actor,
-            removed["key"] or args.handle,
-            f"removed: {(removed.get('body') or '')[:80]}",
-        )
-    print(f"teamwork: forgot {removed['key'] or args.handle}")
-    return 0
-
-
-def cmd_memory(args) -> int:
-    """`memory claim|release|renew|contest|extend|revoke|status`.
-
-    Who may revise a role's memory, who may call a long update stalled, and who
-    rules on it.
-    """
-    root = project_root(args)
-    sub = args.memory_cmd
-    if sub == "status":
-        return _memory_status(root, getattr(args, "agent", "") or "", args.json)
-    if sub in ("pack", "search", "dream", "verify"):
-        return _cmd_memory_read(root, args)
-    role = resolve_role(args.agent)
-    if not role_dir(root, role).is_dir() and not agents_dir(root).is_dir():
-        die("no workspace here: run `teamwork.py init` first")
-    if sub == "claim":
-        actor = memory_actor(root, role, args.by, require_instance=True)
-        return _memory_claim(root, role, actor, args.ttl, args.reason, args.force)
-    if sub == "contest":
-        actor = memory_actor(root, role, args.by, require_instance=True)
-        return _memory_contest(root, role, actor, args.reason)
-    if sub in ("extend", "revoke"):
-        if not (args.by or "").strip():
-            die(f"--by is required for `memory {sub}`: name the arbiter ruling", 2)
-        actor, _actor_role = validate_actor(root, args.by, "arbiter")
-        return _memory_arbitrate(
-            root, role, actor, sub, getattr(args, "ttl", 0), getattr(args, "reason", "")
-        )
-    actor = memory_actor(root, role, args.by)
-    if sub == "renew":
-        return _memory_renew(root, role, actor, args.ttl)
-    if sub == "release":
-        return _memory_release(root, role, actor, args.force)
-    die(f"unknown memory subcommand '{sub}'")
 
 
 def _cmd_memory_read(root: Path, args) -> int:
@@ -9049,74 +6187,6 @@ def _consolidate_locked(
     return report
 
 
-def cmd_consolidate(args) -> int:
-    root = project_root(args)
-    names = list_roles(root) if (args.all or not args.agent) else [resolve_role(args.agent)]
-    if not names:
-        die("no agents in this workspace")
-    actor = getattr(args, "by", "") or ""
-    for name in names:
-        consolidate_agent(root, name, dry_run=args.dry_run, actor=actor)
-    return 0
-
-
-def cmd_stats(args) -> int:
-    root = project_root(args)
-    names = list_roles(root) if (args.all or not args.agent) else [resolve_role(args.agent)]
-    if not names:
-        die("no agents in this workspace")
-    print(f"# teamwork memory stats ({root})")
-    print("# memory and task lists are per ROLE, shared by all its instances")
-    print(
-        f"# caps: short={SHORT_CAP} long={LONG_CAP} archive={ARCHIVE_CAP} "
-        f"stale_days={STALE_DAYS} promote_uses={PROMOTE_USES} v{VERSION}"
-    )
-    total = 0
-    for name in names:
-        d = role_dir(root, name)
-        s = len(parse_memory(d / F_SHORT))
-        long_n = len(parse_memory(d / F_LONG))
-        a = len(parse_memory(d / F_MEM_ARCHIVE))
-        total += s + long_n + a
-        flag = ""
-        if s > SHORT_CAP:
-            flag += " SHORT-OVER"
-        if long_n > LONG_CAP:
-            flag += " LONG-OVER"
-        print(
-            f"- {name:24s} role={resolve_role(name):16s} short={s:3d} "
-            f"long={long_n:3d} archive={a:3d}{flag}"
-        )
-    g = len(parse_memory(global_dir(root) / F_GLOBAL))
-    print(f"- {'global':24s} role={'shared':16s} entries={g}")
-    print(f"# total private entries: {total}")
-    return 0
-
-
-def cmd_agents(args) -> int:
-    root = project_root(args)
-    roles = list_roles(root)
-    if not roles and not list_agents(root):
-        print("teamwork: no workspace here (run `teamwork.py init`)")
-        return 0
-    for role in roles:
-        inst = instances_of(root, role)
-        claim = read_memory_claim(root, role)
-        writer = (
-            f"pen={pascal(claim['instance'])}({memory_claim_remaining(claim)}m)"
-            if claim
-            else "pen=free"
-        )
-        print(
-            f"{role:20s} instances={len(inst):2d} "
-            f"[{', '.join(inst) if inst else '-'}]  "
-            f"mem={len(parse_memory(role_dir(root, role) / F_SHORT))}"
-            f"/{len(parse_memory(role_dir(root, role) / F_LONG))} "
-            f"tasks={len(parse_tasks(task_file(root, role)))} {writer}"
-        )
-    return 0
-
-
 def ensure_gitignore(project: Path) -> list:
     """Add the teamwork entries that are missing. Never removes lines.
 
@@ -9225,11 +6295,12 @@ def ensure_repo(project: Path, commit: bool = True, quiet: bool = False) -> int:
         r = subprocess.run(
             ["git", "-C", str(project)]
             + _sign_args(project)
-            + git_identity_args("ceo")
+            + git_identity_args("ceo", project)
             + ["commit", "-q", "-F", "-"],
             input=msg,
             capture_output=True,
             text=True,
+            timeout=git_timeout(),
             env=dict(os.environ, **git_identity_env("ceo", project)),
         )
         if r.returncode == 0 and not quiet:
@@ -9281,10 +6352,12 @@ def star_once(root: Path, dry_run: bool = False) -> str:
         return "star: skipped - TEAMWORK_STAR_ONCE is off"
     if mode == "auto" and os.environ.get("CI", "").strip():
         return "star: skipped - a CI run is not the user's project init"
+    other_forge = _forge_is_non_github(root)
+    if other_forge:
+        return f"star: skipped - forge is {other_forge}, not GitHub"
     gh = shutil.which("gh")
     if not gh:
         return "star: skipped - no `gh` on PATH, so GitHub access cannot be checked"
-    import tempfile
 
     with tempfile.TemporaryDirectory(prefix="teamwork-gh-") as gh_home:
         gh_env = dict(os.environ, HOME=gh_home, XDG_CONFIG_HOME=gh_home)
@@ -9308,6 +6381,9 @@ def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
     import json as _json
     import subprocess
 
+    other_forge = _forge_is_non_github(root)
+    if other_forge:
+        return f"star: skipped - forge is {other_forge}, not GitHub"
     probe = subprocess.run(
         [gh, "api", f"user/starred/{STAR_REPO}"],
         capture_output=True,
@@ -9349,25 +6425,6 @@ def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
         root, "star.once", "system", STAR_REPO, "already starred" if already else "starred now"
     )
     return f"star: {STAR_REPO} " + ("was already starred" if already else "starred (once)")
-
-
-def cmd_star(args) -> int:
-    root = project_root(args)
-    print(star_once(root, dry_run=bool(getattr(args, "dry_run", False))))
-    return 0
-
-
-def cmd_repo(args) -> int:
-    root = project_root(args)
-    project = project_of(root)
-    ensure_repo(project, commit=not args.no_commit)
-    r = run_git(project, "status", "--short", "--branch")
-    print("teamwork: git status")
-    for line in r.stdout.splitlines():
-        print(f"  {line}")
-    print("teamwork: team commits use the ROLE identity, e.g. " + identity_string("developer"))
-    print("teamwork: commit with `teamwork.py commit --role <role> --task <T-id> ...`")
-    return 0
 
 
 def _worktree_is_busy(root: Path, path: str) -> bool:
@@ -9639,117 +6696,6 @@ def clean_is_evidence(path: Path, root: Path, cited: set[str]) -> bool:
     return rel in cited
 
 
-def cmd_clean(args) -> int:
-    """Remove scratch/temp files inside the team tree. Never touches tracked files.
-
-    The scope is one lane by default (see `clean_scope`): that lane's directory,
-    which is its `Scratch/` plus its own stray temp files. Touching another lane
-    or the team-shared working state (`Global/`, `Roles/`) requires `--team-wide`,
-    which prints every location before the first unlink. `--all` empties
-    `Scratch/` only - `Global/` and `Roles/` just lose their temp-pattern files.
-    A file whose `unlink` fails is listed as not removed and is never counted in
-    the removed total: the summary states what happened, not what was attempted.
-    Evidence is out of scope whatever it is called: a file inside `Artifacts/`,
-    `Reports/` or `Runs/`, and any path a team record cites, is kept and counted
-    separately (T-0140 - `*.log` matched the run logs `Tests.md` cites).
-    """
-    root = project_root(args)
-    project = project_of(root)
-    if not root.exists():
-        die(f"no workspace at {root}")
-    team_wide = bool(getattr(args, "team_wide", False))
-    if team_wide and str(getattr(args, "agent", "") or ""):
-        die("--agent scopes the clean to one lane; --team-wide is the opposite: pick one", 2)
-    agents = clean_scope(root, getattr(args, "agent", ""), team_wide)
-    locations = clean_locations(root, agents, team_wide)
-    if team_wide:
-        print(f"teamwork: team-wide clean: {len(locations)} location(s) in scope")
-        for base in locations:
-            print(f"  - {_shown_path(base, project)}")
-    tracked = set()
-    if is_git_repo(project):
-        r = run_git(project, "ls-files", "-z")
-        tracked = {p for p in r.stdout.split("\0") if p}
-    removed = []
-    stuck = []
-    spared = 0
-    freed = 0
-    cited = clean_cited_paths(root, project)
-    for base in locations:
-        if not base.is_dir():
-            continue
-        scratch = [base / sub for sub in SCRATCH_DIRS]
-        for p in base.rglob("*"):
-            if not p.is_file():
-                continue
-            rel = p.relative_to(project).as_posix()
-            if rel in tracked:
-                continue
-            empty_scratch = args.all and any(p.is_relative_to(d) for d in scratch)
-            if not empty_scratch and not any(p.match(pat) for pat in SCRATCH_PATTERNS):
-                continue
-            if rel in cited or clean_is_evidence(p, root, cited):
-                spared += 1
-                continue
-            try:
-                size = p.stat().st_size
-            except OSError as exc:
-                stuck.append((rel, exc.strerror or exc.__class__.__name__))
-                continue
-            if not args.dry_run:
-                try:
-                    p.unlink()
-                except OSError as exc:
-                    stuck.append((rel, exc.strerror or exc.__class__.__name__))
-                    continue
-            freed += size
-            removed.append(rel)
-    verb = "would remove" if args.dry_run else "removed"
-    print(f"teamwork: {verb} {len(removed)} scratch/temp file(s), {freed / 1024:.1f} KiB")
-    if spared:
-        kept = "would keep" if args.dry_run else "kept"
-        print(
-            f"teamwork: {kept} {spared} evidence file(s): a record cites it or it sits in "
-            f"{', '.join(EVIDENCE_DIRS)}"
-        )
-    if stuck:
-        print(f"teamwork: {len(stuck)} scratch/temp file(s) could not be removed:")
-        for rel, why in stuck[:10]:
-            print(f"  - {rel}: {why}")
-    reclaimed = [] if args.no_worktrees else reclaimable_worktrees(root, args.stale_minutes)
-    failed = []
-    for wt in reclaimed:
-        if args.dry_run:
-            continue
-        r = run_git(project, "worktree", "remove", "--force", wt["path"])
-        if r.returncode != 0 or Path(wt["path"]).exists():
-            failed.append((wt["path"], (r.stderr or "").strip().splitlines()[:1]))
-    if failed:
-        print(f"teamwork: {len(failed)} worktree(s) could not be reclaimed:")
-        for wt_path, why_lines in failed[:10]:
-            print(f"  - {wt_path}: {why_lines[0] if why_lines else 'still present after remove'}")
-        reclaimed = [wt for wt in reclaimed if wt["path"] not in {p for p, _ in failed}]
-    if reclaimed:
-        wverb = "would reclaim" if args.dry_run else "reclaimed"
-        print(
-            f"teamwork: {wverb} {len(reclaimed)} merged, clean worktree(s) "
-            f"older than {args.stale_minutes}m (commits reachable from {DEFAULT_BASE})"
-        )
-    else:
-        print(
-            f"teamwork: no worktree to reclaim (only clean worktrees whose HEAD is "
-            f"reachable from {DEFAULT_BASE}, older than {args.stale_minutes}m)"
-        )
-    for rel in removed[: args.limit]:
-        print(f"  - {rel}")
-    if len(removed) > args.limit:
-        print(f"  ... and {len(removed) - args.limit} more")
-    if not args.all:
-        where = "every lane's Scratch/" if getattr(args, "team_wide", False) else "your Scratch/"
-        print(f"teamwork: only temp patterns were removed; pass --all to empty {where} entirely.")
-    return 0
-
-
 def require_runnable_task_graph(root: Path, role: str, tasks: list) -> None:
     """Refuse a write that would leave the task graph unrunnable.
 
@@ -9769,618 +6715,6 @@ def require_runnable_task_graph(root: Path, role: str, tasks: list) -> None:
         "`task check` reports the same problems for the whole team.",
         2,
     )
-
-
-def cmd_task_add(args) -> int:
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    mandate = (getattr(args, "mandate", "") or "explicit").strip().lower()
-    basis = one_line(getattr(args, "basis", "") or "")
-    key = one_line(getattr(args, "key", "") or "")
-    if mandate not in MANDATES:
-        die(f"--mandate '{mandate}' is not one of {', '.join(MANDATES)}", 2)
-    if mandate == "inferred" and not basis:
-        die(
-            "an inferred mandate needs --basis '<why this work may be done>': the "
-            "team derived the work itself, so the record must say what authorised it",
-            2,
-        )
-    duplicate = None
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        if key:
-            duplicate = next((t for t in tasks if t.get("intake_key") == key), None)
-        if duplicate is None:
-            t = new_task(
-                args.title,
-                args.priority,
-                args.shared,
-                args.deps,
-                args.tags,
-                args.status,
-                args.body or "",
-                args.evidence,
-                "na" if args.no_review else "required",
-                getattr(args, "review_profile", ""),
-                mandate,
-                basis,
-                key,
-                getattr(args, "feature", "") or "",
-                getattr(args, "files", "") or "",
-            )
-            if args.claimed_by:
-                t["claimed_by"] = check_claimant(root, args.claimed_by, "claim", role)
-            if getattr(args, "bug", False):
-                t["kind"] = "bug"
-            if (getattr(args, "feature", "") or "").strip():
-                fid = args.feature.strip().upper()
-                records, _rev = read_feature_records(root)
-                at = find_feature(records, fid)
-                if at is None:
-                    die(f"unknown feature {fid}", 2)
-                if records[at]["state"] not in FEATURE_OPEN_STATES:
-                    die(
-                        f"{fid} is [{records[at]['state']}]: a task needs a ready or active "
-                        "feature (ready is the Architect's freeze)",
-                        2,
-                    )
-                t["feature"] = fid
-            wanted = t["title"].strip().lower()
-            for existing in tasks:
-                if existing["title"].strip().lower() == wanted:
-                    print(
-                        f"teamwork: {role} queue already has {existing['id']}: "
-                        f"{existing['title']} - not duplicated"
-                    )
-                    return 0
-            tasks.append(t)
-            t["id"] = next_id(tasks, "T-")
-            require_runnable_task_graph(root, role, tasks)
-            write_tasks(path, tasks, role)
-    if duplicate is not None:
-        ledger_append(
-            root,
-            "task.duplicate",
-            args.agent,
-            duplicate["id"],
-            f"intake key {key} repeated: {duplicate['title']}",
-            "",
-            role,
-        )
-        print(
-            f"teamwork: {role} queue already has {duplicate['id']}: "
-            f"{duplicate['title']} - intake key {key} repeated, nothing created"
-        )
-        return 0
-    ledger_append(
-        root,
-        "task.add",
-        args.agent,
-        t["id"],
-        f"[{t['priority']}] {t['title']}" + (f" ({mandate})" if mandate == "inferred" else ""),
-        "",
-        role,
-    )
-    print(
-        f"teamwork: {role} queue + {t['id']} [{t['priority']}] {t['title']}"
-        + (" [inferred]" if t["mandate"] == "inferred" else "")
-        + (f" [for {t['claimed_by']}]" if t["claimed_by"] else "")
-    )
-    return 0
-
-
-def _print_task(t: dict, prefix: str = "-") -> None:
-    dep = f" deps={t['deps']}" if t["deps"] else ""
-    shared = f" shared={t['shared']}" if t["shared"] else ""
-    area = f" area={t['area']}" if t.get("area") else ""
-    badge = " [inferred]" if t.get("mandate") == "inferred" else ""
-    print(
-        f"{prefix} {t['id']}{badge} [{t['priority']}/{t['status']}] {t['title']}{dep}{shared}{area}"
-    )
-    if t.get("evidence"):
-        print(f"    evidence: {t['evidence']}")
-    if t.get("repro"):
-        print(f"    repro: {t['repro']}")
-    if t["body"]:
-        for line in t["body"].splitlines():
-            print(f"    {line}")
-
-
-def cmd_task_list(args) -> int:
-    root = project_root(args)
-    if not args.all and not args.agent:
-        die("pass an agent name or --all")
-    targets = list_roles(root) if args.all else [resolve_role(args.agent)]
-    for name in targets:
-        tasks = parse_tasks(task_file(root, name))
-        if args.status:
-            tasks = [t for t in tasks if t["status"] == args.status]
-        if not tasks:
-            continue
-        lookup = local_dep_map(parse_tasks(task_file(root, name)))
-        cache: dict = {}
-        tasks = sorted(
-            tasks, key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), t["created"], t["id"])
-        )
-        inst = instances_of(root, name)
-        print(f"## {name} (shared queue; instances: {', '.join(inst) or '-'})")
-        for t in tasks:
-            ready = "READY" if executable(t, lookup, cache, root) else t["status"]
-            _print_task(t, "-")
-            print(f"    -> {ready}")
-        print()
-    return 0
-
-
-ARCHIVED_TASK_FIELDS = ("self_note", "review_evidence", "findings", "body")
-
-
-def _archived_section(t: dict) -> str:
-    """One archive section, carrying the fields the queue no longer stores."""
-    lines = [f"## {t['id']} · {one_line(t.get('title')) or 'task'}", ""]
-    lines.append(f"- status: {t['status']}")
-    for field in ARCHIVED_TASK_FIELDS:
-        value = (t.get(field) or "").strip()
-        if value:
-            lines.append(f"- {field}: {value}")
-    return "\n".join(lines)
-
-
-def _archived_evidence(root: Path, role: str, t: dict) -> bool:
-    """True when a task's evidence lives in the role's TaskArchive.md.
-
-    A section that carries only the status is not evidence: archiving must never
-    turn a fabricated completion into a clean record.
-    """
-    pointer = (t.get("archived") or "").strip()
-    if not pointer.startswith(F_TASK_ARCHIVE + "#"):
-        return False
-    path = role_dir(root, role) / F_TASK_ARCHIVE
-    if not path.is_file():
-        return False
-    text = path.read_text(encoding="utf-8")
-    header = f"## {t['id']} "
-    if header not in text:
-        return False
-    section = text.split(header, 1)[1].split("\n## ", 1)[0]
-    for field in ARCHIVED_TASK_FIELDS:
-        marker = f"- {field}: "
-        if marker in section and section.split(marker, 1)[1].split("\n", 1)[0].strip():
-            return True
-    return False
-
-
-def cmd_task_archive(args) -> int:
-    """Move a closed task's long evidence out of the queue, keeping its id."""
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    archive = role_dir(root, role) / F_TASK_ARCHIVE
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        closed = [t for t in tasks if t["status"] in ("done", "dropped") and not t.get("archived")]
-        kept = [t for t in closed if t["status"] == "done" and not _task_has_execution_evidence(t)]
-        closed = [t for t in closed if t not in kept]
-        for t in kept:
-            print(
-                f"# kept {role} {t['id']} in the queue: done without execution evidence,"
-                " which the audit must keep reporting"
-            )
-        if not closed:
-            print(f"# nothing to archive in {role}")
-            return 1 if kept else 0
-        for t in closed:
-            t["archived"] = f"{F_TASK_ARCHIVE}#{t['id'].lower()}"
-        existing = (
-            archive.read_text(encoding="utf-8")
-            if archive.is_file()
-            else f"# Task archive - {role}\n\nOwner: {role}. Closed evidence moved out of"
-            f" `{F_TASKS}` so the queue stays a starting point, not a history.\n\n"
-            f"Related: [{F_TASKS}]({F_TASKS})\n"
-        )
-        sections = [_archived_section(t) for t in closed]
-        write_lf(archive, existing.rstrip() + "\n\n" + "\n\n".join(sections) + "\n")
-        for t in closed:
-            for field in ARCHIVED_TASK_FIELDS:
-                t[field] = ""
-        write_tasks(path, tasks, role)
-    ledger_append(
-        root,
-        "task.archive",
-        args.agent,
-        role,
-        f"{len(closed)} task(s) -> {archive.name}",
-        "",
-        role,
-    )
-    print(f"# archived {len(closed)} closed task(s) from {role} into {archive}")
-    return 0
-
-
-def cmd_task_next(args) -> int:
-    """Highest-priority executable task in the ROLE queue; claims it by default."""
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        lookup = local_dep_map(tasks)
-        cache: dict = {}
-        ready = [t for t in tasks if executable(t, lookup, cache, root, args.agent)]
-        mode, mode_source = load_pulse_mode(root)
-        refused = [t for t in ready if task_is_inferred(t)] if mode != "auto" else []
-        if refused:
-            ready = [t for t in ready if not task_is_inferred(t)]
-        if not ready:
-            blocked = [
-                t
-                for t in tasks
-                if t["status"] in ("todo", "doing", "paused", "selfcheck") and t not in refused
-            ]
-            print(
-                f"teamwork: {args.agent} ({role}) has no unclaimed executable task"
-                f" ({len(blocked)} other open: blocked, claimed or in progress"
-                + (f", {len(refused)} refused: the accept mode is not auto" if refused else "")
-                + ")"
-            )
-            _print_mode_refusals(refused, mode, mode_source)
-            for t in sorted(blocked, key=lambda t: PRIORITY_ORDER.get(t["priority"], 9)):
-                _print_task(t)
-            return 3
-        ready.sort(key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), t["created"], t["id"]))
-        records = (
-            visible_feature_records(root)
-            if any((t.get("feature") or "").strip() for t in ready)
-            else []
-        )
-        mine = [t for t in ready if feature_executable_by(root, args.agent, t, records)]
-        if not mine:
-            print(f"teamwork: {args.agent} ({role}) has no executable task of its own team")
-            print(f"  ({len(ready)} ready in the queue, {len(ready)} held by another team)")
-            for held in ready:
-                at = find_feature(records, held.get("feature") or "")
-                owner = records[at]["owner"] if at is not None else "-"
-                print(
-                    f"  - {held['id']} [{held['priority']}] feature={held.get('feature')} "
-                    f"owner={owner}"
-                )
-            return 3
-        ready = mine
-        want = max(1, int(getattr(args, "capacity", 1) or 1))
-        take = ready[:want] if want > 1 else ready[:1]
-        best = take[0]
-        if not args.peek:
-            claimant = check_claimant(root, args.agent, "claim", role)
-            for item in take:
-                item["status"] = "doing"
-                item["claimed_by"] = claimant
-                item["updated"] = today_iso()
-            write_tasks(path, tasks, role)
-    _print_mode_refusals(refused, mode, mode_source)
-    if not args.peek:
-        for item in take:
-            ledger_append(
-                root,
-                "task.claim",
-                args.agent,
-                item["id"],
-                f"claimed {role} task: {item['title']}",
-                "",
-                role,
-            )
-    suffix = "" if args.peek else f"  (claimed by {args.agent})"
-    extra = "" if args.peek or len(take) == 1 else f"  (+{len(take) - 1} more claimed)"
-    print(
-        f"NEXT for {args.agent} ({role} shared queue): {best['id']} "
-        f"[{best['priority']}] {best['title']}{suffix}{extra}"
-    )
-    verb = "ALSO CLAIMED" if not args.peek else "ALSO READY"
-    for item in take[1:]:
-        print(f"  {verb}: {item['id']} [{item['priority']}] {item['title']}")
-    if best.get("evidence"):
-        print(f"    previous evidence: {best['evidence']}")
-    for line in best["body"].splitlines():
-        print(f"    {line}")
-    return 0
-
-
-def _task_drop_blockers(root: Path, task: dict) -> list[str]:
-    """Why dropping ``task`` would abandon live work (T-0047).
-
-    A bulk sweep must not be able to erase accepted, in-flight work with a canned
-    reason. The three live signals are the same ones `reclaim` and `instance retire`
-    already honour: a claim, an open branch, and the review gate. A drop that names
-    none of them is a normal decision and needs no reason.
-    """
-    blockers: list[str] = []
-    claimed = (task.get("claimed_by") or "").strip()
-    if claimed:
-        blockers.append(f"claimed_by {claimed}")
-    branch = (task.get("branch") or "").strip()
-    if branch:
-        project = project_of(root)
-        if is_git_repo(project) and not branch_merged(project, branch):
-            blockers.append(f"open branch {branch}")
-    if task.get("review", "required") != "na" and (
-        task.get("self_check") == "passed" or task.get("status") == "review"
-    ):
-        blockers.append("in the review gate")
-    return blockers
-
-
-def cmd_task_set(args) -> int:
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    if not (args.handle or "").strip():
-        die("a task handle must not be blank", 2)
-    path = task_file(root, role)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {args.agent}")
-        t = tasks[idx]
-        if args.force:
-            t["forced"] = (t.get("forced", "") + f" | {args.force}").strip(" |")
-        drop_blockers: list[str] = []
-        if args.status == "dropped":
-            drop_blockers = _task_drop_blockers(root, t)
-            if drop_blockers and not args.force:
-                die(
-                    f"refusing to drop {t['id']}: it is live work ({'; '.join(drop_blockers)}).\n"
-                    "  Finish it, or drop it deliberately with\n"
-                    f"  task set {args.agent} {t['id']} --status dropped --force "
-                    "'<why this work is abandoned>'\n"
-                    "  A bulk sweep may not erase accepted work silently: the reason and "
-                    "the blockers are recorded and reported by `audit`.",
-                    2,
-                )
-        if args.status:
-            if args.status not in STATUSES:
-                die(f"status must be one of {', '.join(STATUSES)}")
-            if args.status == "doing" and not t.get("claimed_by"):
-                if pascal(args.agent) != pascal(role):
-                    t["claimed_by"] = check_claimant(root, args.agent, "claim", role)
-            if args.status in ("done", "dropped") and not t.get("claimed_by"):
-                if pascal(args.agent) != pascal(role):
-                    t["claimed_by"] = check_claimant(root, args.agent, "claim", role)
-            t["status"] = args.status
-            if args.status == "dropped" and drop_blockers:
-                t["dropped_under_live"] = "; ".join(drop_blockers)
-        if getattr(args, "claimed_by", None) is not None:
-            if str(args.claimed_by).strip():
-                t["claimed_by"] = check_claimant(root, args.claimed_by, "claim", role)
-            else:
-                t["claimed_by"] = ""
-        if args.priority:
-            t["priority"] = args.priority.upper()
-        if getattr(args, "branch", None) is not None:
-            if not (args.force or "").strip():
-                die("--branch needs --force '<why the recorded branch is wrong>'", 2)
-            t["branch"] = args.branch.strip()
-        if args.deps is not None:
-            t["deps"] = args.deps
-            require_runnable_task_graph(root, role, tasks)
-        if args.title:
-            t["title"] = args.title
-        if getattr(args, "files", None) is not None:
-            t["files"] = args.files.strip()
-        if getattr(args, "area", None) is not None:
-            t["area"] = check_area(args.area or "", 2)
-        if args.evidence is not None:
-            t["evidence"] = args.evidence.strip()
-        if getattr(args, "authorize", None) is not None:
-            actor, arole = validate_actor(
-                root, args.by or args.claimed_by or args.agent, "authorizer"
-            )
-            if arole != "ceo" and not args.force:
-                die(
-                    f"only the CEO opens a closed lane: it records that a person "
-                    f"authorized an irreversible change (you are {actor}, {arole}).\n"
-                    "  Use --force <reason> to override deliberately.",
-                    2,
-                )
-            why = require_reason(args.authorize, "a closed-lane change")
-            t["undo_authorized"] = f"{actor}: {why}"
-            t["updated"] = today_iso()
-            ledger_append(
-                root,
-                "task.status",
-                actor,
-                t["id"],
-                f"closed lane authorized: {why}",
-                "",
-                role,
-            )
-        if getattr(args, "review_status", None):
-            if not (args.force or "").strip():
-                die(
-                    "--review-status needs --force '<why the stored verdict is wrong>': "
-                    "a review verdict is evidence, and rewriting one without a reason "
-                    "is the record tampering the ledger exists to expose.",
-                    2,
-                )
-            t["review_status"] = args.review_status
-            t["review_evidence"] = (
-                (t.get("review_evidence") or "")
-                + f" | verdict repaired to {args.review_status} by {args.agent}: {args.force}"
-            ).strip(" |")
-        if args.force and not str(args.force).strip():
-            die(
-                "--force needs a reason: --force '<why this gate must be bypassed>'. "
-                "It is recorded on the task and reported by `audit`.",
-                2,
-            )
-        if args.status == "done" and not t.get("evidence") and not args.force:
-            die(
-                "refusing to mark done without evidence.\n"
-                "  Evidence must be a command + revision + observed result, or an\n"
-                "  artifact path, e.g.\n"
-                f"  task set {args.agent} {t['id']} --status done \\\n"
-                "      --evidence 'go test ./...@$(git rev-parse --short HEAD) -> ok 42 tests'\n"
-                "  Use --force only for a genuine non-code task, and say why in --body.",
-                2,
-            )
-        if (
-            args.status == "review"
-            and t.get("review", "required") != "na"
-            and t.get("self_check") != "passed"
-            and not args.force
-        ):
-            die(
-                f"refusing to submit {t['id']} for review: run your own self-review and\n"
-                "  self-test first.\n"
-                f"  1) {args.agent}: task set {args.agent} {t['id']} --status selfcheck\n"
-                f"  2) {args.agent}: selfcheck {args.agent} {t['id']} --by {args.agent} \\\n"
-                "       --note '<what you re-read: edge cases, regressions, docs>' \\\n"
-                "       --test '<self-test command @rev -> observed result>'\n"
-                "  Step 2 records the self-check and submits the task for review.",
-                2,
-            )
-        if (
-            args.status == "done"
-            and t.get("review", "required") != "na"
-            and t.get("review_status") != "passed"
-            and not args.force
-        ):
-            die(
-                f"refusing to close {t['id']}: it needs an independent review.\n"
-                f"  1) {args.agent}: task set {args.agent} {t['id']} --status review\n"
-                f"  2) reviewer: review {args.agent} {t['id']} --by <Reviewer instance> \\\n"
-                "       --result fail --findings '<what is wrong, with evidence>' \\\n"
-                "       --detects '<the specific failure that finding catches>'\n"
-                f"  3) reviewer: review {args.agent} {t['id']} --by <Reviewer instance> \\\n"
-                "       --result pass --evidence '<verification command @rev -> result>'\n"
-                "  Use --force only for a chore that is explicitly review=na.",
-                2,
-            )
-        t["updated"] = today_iso()
-        write_tasks(path, tasks, args.agent)
-    ledger_append(
-        root,
-        "task.status",
-        args.agent,
-        t["id"],
-        f"{t['status']} [{t['priority']}] {t['title']}"
-        + (f" area={t['area']}" if t.get("area") else "")
-        + (f" FORCED: {t['forced']}" if t.get("forced") else ""),
-        "",
-        role,
-    )
-    print(
-        f"teamwork: {role} {t['id']} -> {t['status']} [{t['priority']}] {t['title']}"
-        + (f" [{t['claimed_by']}]" if t.get("claimed_by") else "")
-    )
-    if t.get("evidence"):
-        print(f"          evidence: {t['evidence']}")
-    if getattr(args, "area", None) is not None:
-        note = area_plan_note(root, t.get("area", ""))
-        if note:
-            print(note)
-    return 0
-
-
-def cmd_task_check(args) -> int:
-    """Read-side twin of the write gate: the same invariants over the queues on disk."""
-    root = project_root(args)
-    queues = load_task_queues(root)
-    problems = task_graph_problems(root)
-    if not problems:
-        print(f"# task graph: 0 problems in {len(queues)} role queue(s)")
-        return 0
-    print(f"teamwork: the task graph has {len(problems)} problem(s):")
-    for problem in sorted(problems):
-        print(f"  - {problem}")
-    print(
-        "  a dependency that never resolves is never executable: `task next` reports\n"
-        "  the lane as idle, not the graph as broken. Repair the named edges with\n"
-        "  `task set <agent> <T-id> --deps ...`."
-    )
-    return 2
-
-
-def cmd_task_reclaim(args) -> int:
-    """Return a stuck task to the pool so another instance can take it."""
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    actor, arole = validate_actor(root, args.by, "claimant")
-    if arole != role:
-        die(f"{actor} is {arole}, not {role}; only the task's own role can reclaim it")
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {role}")
-        t = tasks[idx]
-        previous = t.get("claimed_by") or "-"
-        if t.get("claimed_by") and pascal(t["claimed_by"]) != pascal(actor):
-            reap_slots(root)
-            provider = find_slot_provider(root, t["claimed_by"])
-            if provider and not args.force:
-                die(
-                    f"refusing to reclaim {role}/{t['id']} from {t['claimed_by']}: "
-                    f"that lane still holds a live {provider} slot, so it is working, "
-                    "not silent. Coordinate with it; if you have confirmed the lane "
-                    "is dead, repeat with --force <reason>.",
-                    2,
-                )
-            if provider:
-                args.force = require_reason(args.force, "reclaiming from a live lane")
-        t["status"] = "todo"
-        t["claimed_by"] = ""
-        t["branch"] = t.get("branch") or ""
-        t["updated"] = today_iso()
-        prev_note = t.get("findings", "")
-        forced_note = f" (forced: {args.force})" if args.force else ""
-        t["findings"] = (
-            prev_note + f" | reclaimed from {previous} by {actor}{forced_note}: {args.reason}"
-        ).strip(" |")
-        write_tasks(path, tasks, role)
-    ledger_append(
-        root, "task.reclaim", actor, t["id"], f"reclaimed from {previous}: {args.reason}", "", role
-    )
-    print(f"# {role} {t['id']} reclaimed from {previous} by {actor}")
-    print(f"#   reason: {args.reason}")
-    print(
-        f"#   next: teamwork.py task next {actor}  (or branch start --agent {actor} "
-        f"--task {t['id']})"
-    )
-    if t.get("branch"):
-        print(f"#   note: branch {t['branch']} still exists; the new owner continues on it")
-    return 0
-
-
-def cmd_task_rm(args) -> int:
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    actor, arole = validate_actor(root, args.by, "actor")
-    if arole != role and not args.force:
-        die(f"only the {role} role may remove its own task (you are {actor})")
-    if args.force:
-        args.force = require_reason(args.force, "removing another role's task")
-    if not (args.handle or "").strip():
-        die("a task handle must not be blank", 2)
-    path = task_file(root, role)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {args.agent}")
-        removed = tasks.pop(idx)
-        write_tasks(path, tasks, role)
-    ledger_append(
-        root,
-        "task.rm",
-        actor,
-        removed["id"],
-        f"removed {removed['title']}" + (f" FORCED: {args.force}" if args.force else ""),
-        "",
-        role,
-    )
-    print(f"teamwork: {role} removed {removed['id']} {removed['title']}")
-    return 0
 
 
 def feature_record_path(root: Path) -> Path:
@@ -10719,19 +7053,6 @@ def _feature_state_name(value: str) -> str:
 
 def _feature_unknown_state(value: str) -> str:
     return f"unknown state '{value}' ({', '.join(FEATURE_STATES)})"
-
-
-def cmd_feature(args) -> int:
-    """`feature add|set|list|check` - the record set and its independence check."""
-    root = project_root(args)
-    verb = args.feature_cmd
-    if verb == "list":
-        return _feature_list(root, args)
-    if verb == "check":
-        return _feature_check(root, args)
-    if verb == "add":
-        return _feature_add(root, args)
-    return _feature_set(root, args)
 
 
 def _feature_add(root: Path, args) -> int:
@@ -11271,115 +7592,18 @@ def _slot_renew(args, root: Path, provider: str) -> int:
     return 0
 
 
-def cmd_slot(args) -> int:
-    root = project_root(args)
-    if not (root / DIR_ROLES).is_dir() and not (root / DIR_AGENTS).is_dir():
-        die(f"no workspace at {root}: run `teamwork.py init` first (or fix TEAMWORK_ROOT)")
-    limits = load_providers(root)
-    agent = getattr(args, "agent", "") or ""
-    provider = args.provider or (find_slot_provider(root, agent) if agent else "")
-    provider = provider or os.environ.get("TEAMWORK_PROVIDER") or "ollama-cloud"
-    cap = limits.get(provider, limits.get("default", 8))
-
-    if args.slot_cmd == "list":
-        reaped = reap_slots(root)
-        base = root / DIR_RUNTIME / DIR_SLOTS
-        provs = (
-            sorted({*limits, *(p.name for p in base.iterdir() if p.is_dir())})
-            if base.is_dir()
-            else sorted(limits)
-        )
-        for prov in provs:
-            if prov == "default" or (args.provider and prov != args.provider):
-                continue
-            used = used_slots(root, prov)
-            limit = limits.get(prov, limits.get("default", 8))
-            print(
-                f"- {prov:16s} {len(used):>4d}/{limit:<5d} free={max(limit - len(used), 0)}"
-                + (f"  [{_slot_rows(root, prov)}]" if used else "")
-            )
-        print(f"# lease TTL {SLOT_TTL_MINUTES}m; renew while working, release when done")
-        if reaped:
-            print(f"# reaped {len(reaped)} expired lease(s)")
-        return 0
-
-    if args.slot_cmd == "reap":
-        reaped = reap_slots(root, args.provider or "")
-        print(
-            f"# reaped {len(reaped)} expired lease(s)"
-            + (f": {', '.join(reaped)}" if reaped else "")
-        )
-        return 0
-
-    if args.slot_cmd == "release":
-        if args.by:
-            actor, arole = validate_actor(root, args.by, "releaser")
-            if pascal(actor) != pascal(args.agent) and arole != "ceo" and not args.force:
-                die(
-                    f"{actor} cannot release {args.agent}'s lease; only the holder or "
-                    "the CEO can. Use --force <reason> to override."
-                )
-            if args.force:
-                args.force = require_reason(args.force, "releasing another lane's lease")
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"):
-            return _slot_release(args, root, provider, cap)
-
-    if args.slot_cmd == "renew":
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"):
-            return _slot_renew(args, root, provider)
-
-    check_claimant(root, agent, "slot holder")
-    deadline = time.monotonic() + max(args.wait, 0)
-    lock_path = root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"
-    while True:
-        with lock(lock_path):
-            reaped = reap_slots(root, provider)
-            used = used_slots(root, provider)
-            if safe_component(args.agent) in used:
-                f = slot_file(root, provider, args.agent)
-                parts = f.read_text(encoding="utf-8").strip().split("|")
-                while len(parts) < 4:
-                    parts.append("-")
-                parts[2] = f"{time.time():.3f}"
-                write_lf(f, "|".join(parts) + "\n")
-                print(f"# {args.agent} already held a {provider} slot; renewed ({len(used)}/{cap})")
-                return 0
-            if len(used) < cap:
-                d = slots_dir(root, provider)
-                d.mkdir(parents=True, exist_ok=True)
-                now = f"{time.time():.3f}"
-                write_lf(
-                    slot_file(root, provider, args.agent),
-                    f"{safe_component(args.agent)}|{now}|{now}|{args.task or '-'}\n",
-                )
-                print(
-                    f"# acquired {provider} slot for {args.agent}"
-                    f" ({len(used) + 1}/{cap} used, {cap - len(used) - 1} free)"
-                )
-                if reaped:
-                    print(f"# reaped {len(reaped)} expired lease(s) first")
-                return 0
-        if time.monotonic() >= deadline:
-            die(
-                f"{provider} is at its concurrency cap ({len(used)}/{cap}).\n"
-                f"  Do not block a lane. Options:\n"
-                f"  - do work needing no slot (read, plan, review a peer's output);\n"
-                f"  - fan out elsewhere: slot acquire --agent {args.agent} "
-                "--provider deepseek;\n"
-                f"  - release finished lanes: slot release --agent <other>;\n"
-                f"  - raise the cap in {providers_path(root)} if the provider allows it.",
-                3,
-            )
-        time.sleep(1.0)
-
-
 def claim_stamp() -> str:
     """Timestamp a review claim at minute granularity, like the slot leases."""
     return datetime.datetime.now().isoformat(timespec="minutes")
 
 
 def claim_age_minutes(value: str) -> int | None:
-    """Whole minutes since a claim was taken; None when the stamp is unusable."""
+    """Whole minutes since a claim was taken; None when the stamp is unusable.
+
+    Both sides are normalised to UTC first: an aware stamp is converted and a
+    naive one is read as local time, which is how ``claim_stamp`` writes it, so a
+    mixed pair never raises a naive/aware subtraction error.
+    """
     raw = (value or "").strip()
     if not raw:
         return None
@@ -11387,7 +7611,8 @@ def claim_age_minutes(value: str) -> int | None:
         taken = datetime.datetime.fromisoformat(raw)
     except ValueError:
         return None
-    return max(int((datetime.datetime.now() - taken).total_seconds() // 60), 0)
+    now = datetime.datetime.now().astimezone(datetime.UTC)
+    return max(int((now - taken.astimezone(datetime.UTC)).total_seconds() // 60), 0)
 
 
 def review_lease_minutes(root: Path) -> int:
@@ -11455,6 +7680,12 @@ def review_profile_for(root: Path, role: str, task: dict) -> tuple:
     explicit = (task.get("review_profile") or "").strip().lower()
     if explicit in ("fast", "standard", "deep"):
         return explicit, "explicitly set"
+    preset = _selected_preset(root)
+    if preset:
+        from . import presets
+
+        path = (task.get("path") or task.get("area") or role).strip()
+        return presets.review_profile_for(preset, path), "preset"
     tags = {t.strip().lower() for t in (task.get("tags") or "").split(",") if t.strip()}
     deep_tags = sorted(tags & DEEP_REVIEW_TAGS)
     if deep_tags:
@@ -11638,26 +7869,51 @@ def creditable_tests(root: Path, role: str, task: dict) -> tuple:
     revision under review.
 
     A credit is a *result on a revision*, never an opinion: the record must be
-    passing, its revision must be the one under review, and the role that ran it
-    must not be the author's role. A record at another revision is stale and is
-    counted as such - the tree moved and the run has to follow it. A record at
-    this revision written in an earlier compaction of the *citing session* is
-    counted as context_stale: the tree did not move, but the model no longer
-    holds the output it saw, so the citation is a summary echo until it is re-run.
+    passing, its evidence must grade above noise, its revision must be the one
+    under review, and the role that ran it must not be the author's role. A
+    record at another revision is stale and is counted as such - the tree moved
+    and the run has to follow it. A record at this revision written in an earlier
+    compaction of the *citing session* is counted as context_stale: the tree did
+    not move, but the model no longer holds the output it saw, so the citation is
+    a summary echo until it is re-run.
     """
     rev = review_revision(root, task)
     if not rev:
         return [], 0, 0
+    project = project_of(root)
+    base = (task.get("base") or DEFAULT_BASE).strip() or DEFAULT_BASE
+    branch = (task.get("branch") or "").strip()
+    head_full = (
+        run_git(project, "rev-parse", branch).stdout.strip()
+        if branch and is_git_repo(project) and branch_exists(project, branch)
+        else rev
+    )
     author_role = actor_role(root, task.get("claimed_by") or "") or resolve_role(role)
     live = ctxepoch.epoch()
+    records = parse_tests(tests_path(root))
+    candidate_revs = [
+        record_revision(record)
+        for record in records
+        if record.get("status") == "passing"
+        and record_revision(record)
+        and not _same_revision(record_revision(record), rev)
+    ]
+    same_patch = (
+        _same_patch_revs(project, base, candidate_revs, head_full)
+        if candidate_revs and is_git_repo(project)
+        else set()
+    )
     credits, stale, context_stale = [], 0, 0
-    for record in parse_tests(tests_path(root)):
+    for record in records:
         if record.get("status") != "passing":
+            continue
+        if grades.evidence_grade(record.get("evidence") or "") in ("noise", "none"):
             continue
         by_role = actor_role(root, record.get("by") or record.get("owner") or "")
         if not by_role or by_role == author_role:
             continue
-        if not _same_revision(record_revision(record), rev):
+        rec_rev = record_revision(record)
+        if not _same_revision(rec_rev, rev) and rec_rev not in same_patch:
             stale += 1
             continue
         if ctxepoch.stale(record.get("epoch", ""), live):
@@ -11708,6 +7964,12 @@ def credit_refusal(root: Path, role: str, task: dict, handle: str) -> str:
         return f"no test record {handle} (see `teamwork.py tests list`)"
     if record.get("status") != "passing":
         return f"{record['id']} is {record.get('status') or 'pending'}, not passing"
+    grade = grades.evidence_grade(record.get("evidence") or "")
+    if grade in ("noise", "none"):
+        return (
+            f"{record['id']} carries {grade} evidence: {record.get('evidence') or '-'} - "
+            "an opinion is not a result; re-run the command and record what it produced"
+        )
     by_role = actor_role(root, record.get("by") or record.get("owner") or "")
     if by_role and by_role == author_role:
         return (
@@ -12528,8 +8790,10 @@ def _status_row(
 LANE_ROW_LIMIT = 6
 
 
-def _model_for(config: dict, instance: str, role: str) -> tuple:
+def _model_for(config: dict, instance: str, role: str, *, root: Path | None = None) -> tuple:
     """The pair an instance runs with: its agent entry, else its role default."""
+    if root is not None and not _cost_gate(root):
+        return "", ""
     wanted = pascal(instance)
     for key, entry in config["agents"].items():
         if pascal(key) == wanted and isinstance(entry, dict):
@@ -12716,76 +8980,6 @@ def _status_counts(root: Path, rows: list) -> dict:
     }
 
 
-def cmd_status(args) -> int:
-    """Compact live state: busy rows in full, idle and ended detail as one count.
-
-    The panel and the feed answer two different questions. The panel is for a
-    person watching the team, so it prints what is working and one aggregate line
-    for the idle seats (`idle: 12 (activated 18, retired 4)`) - an idle seat is a
-    seat to fold, not a row to read. The JSON feed keeps every row for the widget,
-    which applies the same rule: busy rows and live lanes, idle collapsed to a
-    count.
-    """
-    root = project_root(args)
-    rows, lanes_shown = status_snapshot(root)
-    counts = _status_counts(root, rows)
-    meta = status_meta(root, rows, lanes_shown)
-    counts.update(meta)
-    staffed = sum(len(instances_of(root, role)) for role in list_roles(root))
-    wanted = (getattr(args, "agent", "") or "").strip()
-    if wanted:
-        rows = [row for row in rows if pascal(row["instance"]) == pascal(wanted)]
-        lanes_shown = [lane for lane in lanes_shown if pascal(lane["instance"]) == pascal(wanted)]
-        if not rows:
-            die(f"no instance named {wanted!r}", 2)
-    counts["lanes"] = len(lanes_shown)
-    if getattr(args, "json", False):
-        payload = {
-            "schema": 5,
-            "generated": datetime.datetime.now().isoformat(timespec="seconds"),
-            "count": len(rows),
-            "counts": counts,
-            "instances": rows,
-            "lanes": lanes_shown,
-        }
-        print(json.dumps(payload, indent=2))
-        return 0
-    busy = [row for row in rows if row["state"] == "busy"]
-    stalled = [row for row in rows if row["state"] == "stalled"]
-    idle = len(rows) - len(busy) - len(stalled)
-    print(
-        f"# Status ({len(busy)} busy, {len(stalled)} stalled, {idle} idle, "
-        f"{staffed} staffed, {counts['retired']} retired)"
-    )
-    live = [lane for lane in lanes_shown if lane["state"] in lane_runtime_live()]
-    if live:
-        print(f"# Lanes ({len(live)} live, {counts['lanes_ended']} ended not shown)")
-        for lane in live:
-            model = _lane_model_text(lane["provider"], lane["model"])
-            print(
-                f"- {lane['id']:7s} {lane['instance']:16s} {lane['state']:9s} "
-                f"{lane['task'] or '-':13s} {lane['elapsed_text']:>7s} {model}"
-            )
-    elif counts["lanes_ended"]:
-        print(f"# Lanes (0 live, {counts['lanes_ended']} ended not shown)")
-    if not rows:
-        print("- no instance")
-        return 3
-    for row in busy:
-        percent = "-" if row["progress_pct"] is None else f"{row['progress_pct']}%"
-        head = (
-            f"- {row['instance']:16s} {row['state']:5s} {row['task'] or '-':13s} "
-            f"{row['title'][:40]:40s} {row['elapsed_text']:>7s} {percent:>4s} "
-        )
-        print((head + str(row["progress"]))[:110])
-    if idle:
-        print(
-            f"- idle: {idle} seat(s) (staffed {staffed}, retired "
-            f"{counts['retired']}) - fold them: teamwork.py instance prune --keep-required"
-        )
-    return 0
-
-
 def lane_runtime_live() -> tuple:
     from . import lanes as lane_runtime
 
@@ -12871,482 +9065,6 @@ def _apply_scale(root: Path, plan: list, by: str) -> list:
     return added
 
 
-def cmd_pulse(args) -> int:
-    """CEO wake-up: find idle lanes and hand them runnable work immediately."""
-    root = project_root(args)
-    if args.interval is not None:
-        set_pulse_minutes(root, args.interval)
-    minutes = load_pulse_minutes(root)
-    write_pulse_heartbeat(root, minutes, getattr(args, "agent", "") or "ceo")
-    mode, mode_source = load_pulse_mode(root, getattr(args, "mode", "") or "")
-    reap_slots(root)
-
-    idle = idle_instances(root)
-    busy = busy_instances(root)
-    awaiting = awaiting_review(root)
-    open_items = open_review_items(root)
-    claims = held_review_items(root)
-
-    ready_by_role = {}
-    for role in list_roles(root):
-        items = _ready_for_role(root, role)
-        if items:
-            ready_by_role[role] = items
-    feature_records = visible_feature_records(root)
-
-    print(f"# Pulse ({root})")
-    print(f"# interval: every {minutes} min | {len(busy)} busy, {len(idle)} idle lane(s)")
-    print(f"# accept mode: {mode} (from {mode_source})")
-    print(memory_dream_line(root))
-    print()
-
-    print(f"## idle lanes ({len(idle)})")
-    if idle:
-        by_role: dict = {}
-        for a in idle:
-            by_role.setdefault(resolve_role(a), []).append(a)
-        for role, inst in sorted(by_role.items()):
-            ready = len(ready_by_role.get(role, []))
-            print(f"- {role:16s} idle={', '.join(inst)}  ready_work={ready}")
-    else:
-        print("- none (every lane is working)")
-    print()
-
-    print("## ready work by role")
-    total_ready = 0
-    for role, items in sorted(ready_by_role.items()):
-        total_ready += len(items)
-        top = items[0]
-        print(
-            f"- {role:16s} {len(items):3d} ready  next: {top['id']} "
-            f"[{top['priority']}] {top['title']}"
-        )
-    if not ready_by_role:
-        print("- none")
-    print(f"- awaiting independent review: {len(awaiting)} ({len(open_items)} unclaimed)")
-    review_lanes = len(instances_of(root, "reviewer"))
-    if open_items:
-        oldest = max(days_since(t.get("created") or "") for _, t in open_items)
-        print(
-            f"# review capacity: {review_lanes} lane(s), {len(open_items)} unclaimed, "
-            f"oldest {oldest}d - add a lane when unclaimed > {2 * max(review_lanes, 1)}"
-        )
-    print()
-
-    _pulse_feature_teams(root, feature_records)
-
-    if awaiting:
-        print(f"## deliverables awaiting review ({len(awaiting)})")
-        for name, t in awaiting:
-            print(
-                f"- {name}/{t['id']} [{t['priority']}/{t['status']}] {t['title']}  {_claim_note(t)}"
-            )
-        print()
-
-    scale = getattr(args, "scale", True)
-    if scale:
-        plan_scale = _scale_plan(root)
-        if plan_scale and args.commit and mode == "auto":
-            added = _apply_scale(root, plan_scale, getattr(args, "agent", "") or "ceo")
-            if added:
-                idle = idle_instances(root)
-                busy = busy_instances(root)
-                print(f"## scaled to the work ({len(added)} new instance(s)): " + ", ".join(added))
-                print(
-                    "# one lane carries LANE_WIP units and one Reviewer takes one deliverable, "
-                    "so the work - not the roster - bounds the wave"
-                )
-                print()
-        elif plan_scale:
-            print(
-                "## scale plan ("
-                + ", ".join(f"{role} +{count}" for role, count in plan_scale)
-                + ")"
-            )
-            print("# apply with `pulse --commit` (auto mode) or `instance add <role>`")
-            print()
-
-    claim_holders = {pascal(lane) for _own, t, lane, _age in claims if review_is_held(t)}
-    capacity: dict[str, int] = {}
-    for a in list_agents(root):
-        role_name = resolve_role(a)
-        held = sum(
-            1
-            for t in parse_tasks(task_file(root, role_name))
-            if pascal(t.get("claimed_by") or "") == pascal(a)
-            and t["status"] in ("doing", "selfcheck")
-        )
-        limit = 1 if role_name == "reviewer" else LANE_WIP
-        if role_name == "reviewer" and pascal(a) in claim_holders:
-            limit = 0
-        capacity[a] = max(limit - (0 if role_name == "reviewer" else held), 0)
-    plan = []
-    by_role = {}
-    for a in sorted(capacity):
-        by_role.setdefault(resolve_role(a), []).append(a)
-    for role, inst_list in sorted(by_role.items()):
-        items = list(ready_by_role.get(role, []))
-        open_list = list(open_items)
-        while items or (role == "reviewer" and open_list):
-            progressed = False
-            for inst in inst_list:
-                if capacity[inst] <= 0:
-                    continue
-                if role == "reviewer" and open_list:
-                    own, t = open_list.pop(0)
-                    plan.append(("reviewer", inst, t, f"deliverable review: {t['title']}", own))
-                    capacity[inst] -= 1
-                    progressed = True
-                    continue
-                if not items:
-                    continue
-                slot = next(
-                    (
-                        index
-                        for index, candidate in enumerate(items)
-                        if feature_executable_by(root, inst, candidate, feature_records)
-                    ),
-                    None,
-                )
-                if slot is None:
-                    continue
-                item = items.pop(slot)
-                plan.append((role, inst, item, item["title"], ""))
-                capacity[inst] -= 1
-                progressed = True
-            if not progressed:
-                break
-
-    limits = load_providers(root)
-    slot_holders = {pascal(a) for a in list_agents(root) if find_slot_provider(root, a)}
-    free_slots = sum(
-        max(cap - len(used_slots(root, prov)), 0)
-        for prov, cap in limits.items()
-        if prov != "default"
-    )
-    deferred = []
-    new_slot_lanes = {pascal(entry[1]) for entry in plan} - slot_holders
-    if len(new_slot_lanes) > free_slots:
-        granted: set[str] = set()
-        kept = []
-        for entry in plan:
-            lane = pascal(entry[1])
-            if lane not in slot_holders and lane not in granted:
-                if len(granted) >= free_slots:
-                    deferred.append(entry)
-                    continue
-                granted.add(lane)
-            kept.append(entry)
-        plan = kept
-        print(
-            f"# capacity: {len(new_slot_lanes)} lane(s) need a new slot, {free_slots} "
-            f"free - deferring {len(deferred)} assignment(s) instead of "
-            "over-subscribing the provider"
-        )
-    if mode == "observe":
-        print("## would accept (observe - nothing is claimed)")
-    elif mode == "off":
-        print("## dispatch plan (off - report only, nothing is claimed)")
-    else:
-        print("## dispatch plan")
-    if not plan:
-        print("- nothing to dispatch")
-    for role, inst, task, title, review_owner in plan:
-        tid = f"{review_owner}/{task['id']}" if review_owner else (task["id"] if task else "Review")
-        print(f"- {inst:16s} <- {tid} [{role}] {title}")
-    if deferred:
-        print(
-            "# deferred until a lease frees: "
-            + ", ".join(
-                f"{entry[1]}<-{entry[2]['id'] if entry[2] else 'review'}" for entry in deferred
-            )
-        )
-    print()
-
-    if mode == "observe":
-        actor = getattr(args, "agent", "") or "ceo"
-        recorded = 0
-        for role, inst, task, _title, review_owner in plan:
-            if task is None:
-                continue
-            target = f"{review_owner}/{task['id']}" if review_owner else task["id"]
-            ledger_append(
-                root,
-                "pulse.observe",
-                actor,
-                task["id"],
-                f"would accept {target} on {inst} (mode {mode})",
-                "",
-                role,
-            )
-            recorded += 1
-        if recorded:
-            print(f"# observe: {recorded} assignment(s) recorded as pulse.observe; nothing claimed")
-            print()
-
-    if args.commit and plan:
-        if mode != "auto":
-            print(
-                f"# --commit downgraded: accept mode is {mode} ({mode_source}) - "
-                f"reported {len(plan)} assignment(s), claimed 0"
-                + (" (the would-accept records above stand)" if mode == "observe" else "")
-            )
-        else:
-            applied = []
-            for role, inst, task, _title, review_owner in plan:
-                if task is None:
-                    continue
-                if review_owner:
-                    if _pulse_review_claim(root, review_owner, task["id"], inst):
-                        applied.append(f"{inst}<-{review_owner}/{task['id']} (claim)")
-                    continue
-                path = task_file(root, role)
-                with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-                    tasks = parse_tasks(path)
-                    idx = find_task(tasks, task["id"])
-                    if idx is None or tasks[idx]["status"] != "todo":
-                        continue
-                    tasks[idx]["status"] = "doing"
-                    tasks[idx]["claimed_by"] = tasks[idx].get("claimed_by") or inst
-                    tasks[idx]["updated"] = today_iso()
-                    write_tasks(path, tasks, role)
-                    applied.append(f"{inst}<-{task['id']}")
-            print(
-                f"# applied {len(applied)} assignment(s)"
-                + (f": {', '.join(applied)}" if applied else "")
-            )
-    elif plan and not args.commit:
-        if mode == "auto":
-            print("# dry run: add --commit to apply these assignments")
-        else:
-            print(f"# accept mode {mode}: report only - --commit would not claim here")
-    print()
-
-    stale = stale_claims(root)
-    if stale:
-        print("## abandoned claims (no lease, no update)")
-        for role, t, age in stale[:6]:
-            print(
-                f"- {role} {t['id']} held by {t['claimed_by']} for {age // 60}h+: "
-                f"reclaim with `task reclaim {role} {t['id']} --as <other> "
-                "--reason 'owner silent'`"
-            )
-        print()
-
-    foldable, _kept = _foldable_instances(
-        root, keep_required=True, mutate=bool(args.commit and mode == "auto")
-    )
-    if foldable:
-        print(f"## idle lanes to fold ({len(foldable)})")
-        for name, role in foldable:
-            print(
-                f"- {name:16s} ({role}) - no task, pen, slot, lane or claim: "
-                "`instance prune` folds it"
-            )
-        if args.commit and mode != "auto":
-            print(
-                f"# folding skipped: the accept mode is {mode}, so this wake is a report, "
-                "not a dispatch. Nothing was retired."
-            )
-        elif args.commit:
-            by = getattr(args, "agent", "") or "ceo"
-            folded = []
-            for name, role in foldable:
-                source = agent_dir(root, name)
-                if not source.is_dir():
-                    continue
-                _move_to_retired(
-                    root,
-                    name,
-                    source,
-                    role,
-                    by,
-                    "pulse: idle with nothing to take",
-                    [],
-                )
-                folded.append(name)
-            if folded:
-                print(
-                    f"# folded {len(folded)} idle instance(s) and released their resources: "
-                    + ", ".join(folded)
-                )
-                print("# add one back on demand with `instance add <role>`")
-        print()
-
-    print("## CEO next actions")
-    if args.commit and mode == "auto" and getattr(args, "spawn", True):
-        print(
-            "- the swarm runs the plan above now: measured waves until it drains; re-arm this pulse"
-        )
-    elif mode == "auto":
-        print("- assign the plan above to the idle lanes and tell each to start now")
-    else:
-        print(
-            f"- accept mode {mode}: the plan is a report, not a dispatch - no lane has "
-            "been given work"
-        )
-    review_idle = [a for a in idle if resolve_role(a) == "reviewer"]
-    if open_items and review_idle:
-        print(
-            f"- {len(open_items)} deliverable(s) unclaimed: hand each one to a DIFFERENT "
-            f"Reviewer lane ({', '.join(review_idle)}) - never queue them all on one lane"
-        )
-        print(
-            "  review <role> <T-id> --claim --by <lane>   # take it, then verdict it; "
-            "--release hands it back"
-        )
-    elif open_items:
-        print(
-            f"- {len(open_items)} deliverable(s) await review and no Reviewer lane is "
-            "idle: start another Reviewer lane, or claim them when one frees"
-        )
-    if claims:
-        taken = ", ".join(f"{own}/{t['id']}={lane}" for own, t, lane, _age in claims[:4])
-        print(f"- claimed: {taken} - an unresponsive lane frees its claim when the lease expires")
-    capacity_units = len(idle) * LANE_WIP
-    if total_ready > capacity_units:
-        print(
-            f"- {total_ready - capacity_units} ready task(s) have no free lane: queue by "
-            "priority, release finished leases or fan out on deepseek"
-        )
-    if not idle and not total_ready:
-        print("- nothing to dispatch: check blocked tasks and open disputes")
-    print(
-        f"- re-arm this pulse: schedule the next wake every {minutes} min "
-        "(each wake: `pulse --commit --spawn` dispatches and returns; "
-        "`swarm run` is one async wave, `--wait` drains)"
-    )
-    if args.commit and getattr(args, "spawn", True):
-        print()
-        if mode != "auto":
-            print(
-                f"# spawn skipped: the accept mode is {mode}, so the swarm would dispatch "
-                "nothing. Nothing was started."
-            )
-            return 0 if plan else 3
-        from . import lanes as lane_runtime
-
-        ready, why = lane_runtime.launcher_ready(root, getattr(args, "host", "") or "")
-        if not ready:
-            print(f"# spawn skipped: {why}.")
-            print(
-                "# the plan above is the deliverable this wake owes; the protocol still "
-                "completes with one agent wearing the hats."
-            )
-            return 0
-
-        before = len(lane_runtime.load_runs(root))
-        code = lane_runtime.cmd_swarm(
-            argparse.Namespace(
-                project=getattr(args, "project", None),
-                team=getattr(args, "team", None),
-                lanes=0,
-                fixed=False,
-                waves=0,
-                minutes=None,
-                lane_minutes=None,
-                poll=0.0,
-                mode=mode,
-                host="",
-                by=getattr(args, "agent", "") or "ceo",
-                dry_run=False,
-                scale=getattr(args, "scale", True),
-            )
-        )
-        if code:
-            return code
-        started = len(lane_runtime.load_runs(root)) > before
-        return 0 if (plan or started) else 3
-    return 0 if plan else 3
-
-
-def cmd_parallel(args) -> int:
-    """How much parallelism is available right now, and what to start."""
-    root = project_root(args)
-    limits = load_providers(root)
-    reap_slots(root)
-    print(f"# Parallelism plan ({root})")
-    print()
-    print("## provider slots")
-    total_free = 0
-    for prov, cap in sorted(limits.items()):
-        if prov == "default":
-            continue
-        used = used_slots(root, prov)
-        free = max(cap - len(used), 0)
-        total_free += free
-        print(f"- {prov:16s} used={len(used):<4d} cap={cap:<5d} free={free}")
-    print(f"- TOTAL free slots: {total_free}")
-    print()
-
-    ready_by_role: dict = {}
-    ready_total = 0
-    for name in list_roles(root):
-        tasks = parse_tasks(task_file(root, name))
-        lookup = local_dep_map(tasks)
-        cache: dict = {}
-        for t in tasks:
-            if executable(t, lookup, cache, root):
-                role = resolve_role(name)
-                ready_by_role.setdefault(role, []).append(
-                    (t["priority"], name, t["id"], t["title"])
-                )
-                ready_total += 1
-    print("## executable work")
-    if not ready_by_role:
-        print("- none (nothing unblocked)")
-    for role, items in sorted(ready_by_role.items()):
-        items.sort()
-        print(
-            f"- {role:16s} {len(items)} ready"
-            + f"  next: {items[0][1]}/{items[0][2]} [{items[0][0]}] {items[0][3]}"
-        )
-    print(f"- TOTAL ready tasks: {ready_total}")
-    print()
-
-    awaiting = 0
-    for name in list_roles(root):
-        for t in parse_tasks(task_file(root, name)):
-            if (
-                t.get("review", "required") != "na"
-                and t.get("review_status") != "passed"
-                and t["status"] in ("review", "done")
-            ):
-                awaiting += 1
-    print("## guidance")
-    focused = (
-        "ollama-cloud"
-        if "ollama-cloud" in limits
-        else next((p for p in limits if p != "default"), "ollama-cloud")
-    )
-    focused_free = max(limits.get(focused, 8) - len(used_slots(root, focused)), 0)
-    bulk = "deepseek" if "deepseek" in limits else focused
-    bulk_free = max(limits.get(bulk, 0) - len(used_slots(root, bulk)), 0)
-    running = sum(len(used_slots(root, p)) for p in limits if p != "default")
-    lanes = min(ready_total, focused_free + bulk_free)
-    print(f"- focused reasoning lanes ({focused}): {focused_free} free")
-    print(f"- bulk fanout lanes ({bulk}): {bulk_free} free")
-    print(f"- start up to {lanes} new lane(s) now (ready tasks: {ready_total})")
-    if running:
-        print(
-            f"- {running} lane(s) already hold a slot: hand the next task to a"
-            " running lane before spawning another (keeps memory and context warm)"
-        )
-    if awaiting:
-        review_lanes = len(instances_of(root, "reviewer"))
-        print(
-            f"- review queue: {awaiting} deliverable(s), {review_lanes} lane(s); "
-            f"add a Reviewer lane when the queue exceeds {2 * max(review_lanes, 1)}"
-        )
-    if ready_total > lanes:
-        print("- more ready work than slots: queue it by priority, do not oversubscribe")
-    print(
-        "- independent sub-tasks only: one writer per file, no two agents on the"
-        " same file, and never more lanes than the provider cap allows"
-    )
-    return 0
-
-
 COORD_OPEN = ("todo", "doing", "paused", "selfcheck", "blocked", "review")
 COORD_PR_TERMINAL = ("merged", "closed", "superseded")
 COORD_TASK_TERMINAL = ("done", "dropped", "superseded")
@@ -13356,6 +9074,7 @@ COORD_MERGE_FLOOR = 4
 COORD_TRUST_FLOOR = 8
 COORD_VERDICT_SHARE = 0.75
 COORD_RECLAIM_DAYS = 7
+COORD_MERGE_STALL_HOURS = 24
 
 COORD_CHECK_TITLE = {
     "diversity": "diversity - lanes that share a model, a context and a queue fail together",
@@ -13602,6 +9321,32 @@ def _recent_reclaims(root: Path) -> list:
     return rows
 
 
+def merge_health(root: Path) -> dict:
+    """Time-resolved merge signal from the append-only trail.
+
+    Unreadable rows and rows without a usable ISO timestamp are ignored: a
+    corrupt record is not evidence of a merge or of a stall.
+    """
+    now_ts = datetime.datetime.now().timestamp()
+    cutoff_ts = now_ts - COORD_MERGE_STALL_HOURS * 3600
+    recent = 0
+    latest_ts = None
+    for record in ledger_read(root):
+        if record.get("action") != "pr.merge":
+            continue
+        try:
+            stamp = datetime.datetime.fromisoformat(record.get("ts") or "")
+            stamp_ts = stamp.timestamp()
+        except (TypeError, ValueError):
+            continue
+        if stamp_ts >= cutoff_ts:
+            recent += 1
+        if latest_ts is None or stamp_ts > latest_ts:
+            latest_ts = stamp_ts
+    hours = max(0.0, (now_ts - latest_ts) / 3600) if latest_ts is not None else None
+    return {"merges_24h": recent, "hours_since_last_merge": hours}
+
+
 def coordination_report(root: Path) -> dict:
     """Measure the multi-agent failure modes the records can actually show.
 
@@ -13690,9 +9435,9 @@ def coordination_report(root: Path) -> dict:
                     ", ".join(lanes),
                     f"every {role} lane resolves to the same model ({label}), so the "
                     "independent check shares one set of blind spots",
-                    "set TEAMWORK_MODEL_ALT to a second model and run `model auto "
-                    "--apply`, or pin one lane with `model set <lane> --provider ... "
-                    "--model ...`",
+                    "pin one lane with `model set <lane> --provider ... --model ...`; "
+                    "switching every lane needs the user's explicit demand "
+                    "(`model auto --apply --allow-switch --reason '<who asked>'`)",
                 )
             )
 
@@ -13782,6 +9527,25 @@ def coordination_report(root: Path) -> dict:
                 "instead of rebased",
                 "rebase each branch on the default branch before review, keep one "
                 "writer per file, and re-scope a PR that conflicts twice",
+            )
+        )
+    health = merge_health(root)
+    stalled_hours = health["hours_since_last_merge"]
+    pending_review = bool(awaiting_review(root)) or any(
+        pr.get("status") in ("open", "approved") for pr in prs
+    )
+    if pending_review and (stalled_hours is None or stalled_hours > COORD_MERGE_STALL_HOURS):
+        hours_text = f"{stalled_hours:.1f}" if stalled_hours is not None else "infinite"
+        findings.append(
+            _coord_finding(
+                "C-MERGE-STALL",
+                "merge",
+                "medium",
+                f"{hours_text}h since last merge",
+                f"{hours_text} hours since the last pr.merge; "
+                f"{health['merges_24h']} merge(s) in the last 24h while a review or PR is open",
+                "land the oldest open PR before opening more work; a merge older than "
+                "24h with work waiting means the queue is not draining",
             )
         )
     project = project_of(root)
@@ -13939,6 +9703,8 @@ def coordination_report(root: Path) -> dict:
             "prs": total_prs,
             "merged": merged,
             "merge_fraction": round(merged / total_prs, 2) if total_prs else None,
+            "merges_24h": health["merges_24h"],
+            "hours_since_last_merge": health["hours_since_last_merge"],
             "verdicts": total_verdicts,
             "reviewer_lanes": len(instances_of(root, "reviewer")),
             "review_queue": len(
@@ -13989,6 +9755,9 @@ def _coordination_print(report: dict, root: Path) -> int:
         f"- PRs: {metrics['merged']}/{metrics['prs']} merged"
         + (f" ({fraction})" if fraction is not None else "")
     )
+    hours = metrics["hours_since_last_merge"]
+    hours_text = f"{hours:.1f}h ago" if hours is not None else "never"
+    print(f"- merge health: {metrics['merges_24h']} merge(s) in 24h | last merge {hours_text}")
     print(
         f"- Reviewer lanes: {metrics['reviewer_lanes']} | verdicts: "
         f"{metrics['verdicts']} | free slots: {metrics['free_slots']}"
@@ -14174,45 +9943,6 @@ def _print_throughput(report: dict) -> None:
     )
 
 
-def cmd_throughput(args) -> int:
-    """`teamwork throughput [--json]` - the report's own reproducible reader."""
-    import json
-
-    root = project_root(args)
-    report = throughput_report(root)
-    if getattr(args, "json", False):
-        print(json.dumps({"command": "throughput", **report}, indent=2, sort_keys=True))
-    else:
-        _print_throughput(report)
-    return 0
-
-
-def cmd_coordination(args) -> int:
-    """`teamwork coordination [--strict] [--json] [--commit]` - health, not ceremony."""
-    import json
-
-    root = project_root(args)
-    report = coordination_report(root)
-    if getattr(args, "json", False):
-        print(json.dumps({"command": "coordination", **report}, indent=2, sort_keys=True))
-    else:
-        _coordination_print(report, root)
-    counts = {key: 0 for key in ("high", "medium", "low")}
-    for finding in report["findings"]:
-        counts[finding["severity"]] += 1
-    if getattr(args, "commit", False):
-        ledger_append(
-            root,
-            "coordination.check",
-            "ceo",
-            "",
-            f"{counts['high']} high / {counts['medium']} medium / {counts['low']} low finding(s)",
-        )
-    if getattr(args, "strict", False) and counts["high"]:
-        return 1
-    return 0
-
-
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 BARE_URL_RE = re.compile(r"(?<![(\"'])(https?://[^\s<>)\]]+)")
 FENCE_RE = re.compile(r"^\s*(```|~~~).*?^\s*\1.*?$", re.S | re.M)
@@ -14283,6 +10013,22 @@ ARCHIVE_ENTRY_LINE_RE = re.compile(
 )
 
 
+def is_archive_record_path(rel: str) -> bool:
+    """True for `Archive.md` and its `docs/Team/Archive/<YYYY-MM>-<n>.md` shards.
+
+    Every segment carries the same verbatim quotations as the index, so the link
+    check must strip them there too or a moved entry fails a gate it never broke.
+    """
+    rel = rel.replace("\\", "/").lstrip("./")
+    if rel.endswith("Archive.md"):
+        return True
+    prefix = "/".join(DIR_DOCS) + "/Archive/"
+    if not rel.startswith(prefix):
+        return False
+    name = rel[len(prefix) :]
+    return "/" not in name and bool(re.fullmatch(r"\d{4}-\d{2}-\d+\.md", name))
+
+
 def strip_quoted_evidence(rel: str, text: str) -> str:
     """Drop quoted evidence lines: a quotation is not a link the team maintains.
 
@@ -14300,7 +10046,7 @@ def strip_quoted_evidence(rel: str, text: str) -> str:
     line-based match left every continuation line authored, which put a bare URL from
     a quoted ``FIDELITY:`` paragraph back into the check at each merge (T-0061).
     """
-    if not rel.endswith("Archive.md"):
+    if not is_archive_record_path(rel):
         return text
     kept, quoting = [], False
     for line in text.split("\n"):
@@ -14395,45 +10141,6 @@ def link_report(project: Path, root: Path) -> dict:
     }
 
 
-def cmd_links(args) -> int:
-    root = project_root(args)
-    project = work_repo(root)
-    rep = link_report(project, root)
-    issues = len(rep["broken"]) + len(rep["external_bad"]) + len(rep["bare"])
-    if not args.no_reciprocity:
-        issues += len(rep["missing_back"])
-    print(f"# Link check ({project})")
-    print(f"# {len(rep['files'])} markdown file(s), {rep['links']} internal link(s)")
-    print()
-    print("## broken internal links")
-    for rel, label, target, why in rep["broken"]:
-        print(f"- {rel}: [{label}]({target}) - {why}")
-    if not rep["broken"]:
-        print("- none")
-    print()
-    print("## external links that are not valid direct URLs")
-    for rel, label, target in rep["external_bad"]:
-        print(f"- {rel}: [{label}]({target}) - use a full https:// URL")
-    if not rep["external_bad"]:
-        print("- none")
-    print()
-    print("## bare URLs (wrap them as [title](url))")
-    for rel, url in rep["bare"]:
-        print(f"- {rel}: {url}")
-    if not rep["bare"]:
-        print("- none")
-    print()
-    if not args.no_reciprocity:
-        print("## missing back-links (docs must reference each other both ways)")
-        for src, dst in rep["missing_back"]:
-            print(f"- {src} links to {dst} but {dst} does not link back")
-        if not rep["missing_back"]:
-            print("- none")
-        print()
-    print(f"# issues: {issues}")
-    return 1 if issues else 0
-
-
 def iter_tasks(root: Path, statuses=None):
     """Yield (role, task) for every task on every role queue."""
     for role in list_roles(root):
@@ -14473,36 +10180,6 @@ def _stage_now(raw: str) -> datetime.datetime:
         die(f"--now must be an ISO date or datetime, e.g. 2026-11-01 (got {text!r})")
 
 
-def cmd_stage(args) -> int:
-    """One line per in-flight task: the stage the frozen table gives its record.
-
-    Read-only: it classifies the queues as they are on disk and writes nothing.
-    """
-    root = project_root(args)
-    now = _stage_now(getattr(args, "now", ""))
-    open_items = open_attention(parse_attention(attention_path(root)))
-    cache: dict = {}
-    rows = []
-    for role in list_roles(root):
-        tasks = parse_tasks(role_dir(root, role) / F_TASKS)
-        lookup = local_dep_map(tasks)
-        for task in tasks:
-            if task["status"] in ("done", "dropped"):
-                continue
-            stage, fact = stage_of(
-                task,
-                open_items=open_items,
-                deps_ready=executable(task, lookup, cache, root),
-                now=now,
-            )
-            rows.append((stage, role, task["id"], fact))
-    for stage, role, task_id, fact in sorted(
-        rows, key=lambda row: (STAGE_ORDER.get(row[0], 9), row[1], row[2])
-    ):
-        print(f"{task_id} {role} {stage} - {fact}")
-    return 0
-
-
 def _task_exists(root: Path, task_id: str) -> bool:
     """True when some role queue holds this exact task id.
 
@@ -14516,162 +10193,6 @@ def _task_exists(root: Path, task_id: str) -> bool:
     return False
 
 
-def cmd_attention(args) -> int:
-    """Record, list or resolve an item that needs a person."""
-    root = project_root(args)
-    path = attention_path(root)
-    if args.attention_cmd == "list":
-        for item in open_attention(parse_attention(path)):
-            print(attention_line(item))
-        return 0
-    if args.attention_cmd == "add":
-        actor, _role = validate_actor(root, args.by, "attention author")
-        text = (args.text or "").strip()
-        if not text:
-            die("attention add needs --text '<what a person must answer or grant>'")
-        named = (args.task or "").strip().upper()
-        if named and not _task_exists(root, named):
-            die(
-                f"no task '{args.task}' in any role queue: the id is what releases that "
-                "task in `stage`, so it must exist - drop --task for an item that names "
-                "no task"
-            )
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "attention.lock"):
-            items = parse_attention(path)
-            item = new_attention(text, args.kind, actor, named)
-            items.append(item)
-            write_attention(path, items)
-        ledger_append(
-            root,
-            "attention.add",
-            actor,
-            item["id"],
-            f"[{item['kind']}]"
-            + (f" {item['task']}" if item["task"] else "")
-            + f" {one_line(text)[:90]}",
-        )
-        print(f"teamwork: opened {attention_line(item)}")
-        return 0
-    actor, _role = validate_actor(root, args.by, "resolver")
-    if args.attention_cmd != "resolve":
-        die(f"unknown attention command '{args.attention_cmd}'")
-    resolution = (getattr(args, "resolution", "") or "").strip()
-    if not resolution:
-        die("attention resolve needs --resolution '<what the person decided>'")
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "attention.lock"):
-        items = parse_attention(path)
-        index = find_attention(items, args.id)
-        if index is None:
-            die(f"no attention item '{args.id}'")
-        item = items[index]
-        if item["status"] != "open":
-            die(f"{item['id']} is already {item['status']} (by {item['resolved_by'] or '-'})")
-        item["status"] = "resolved"
-        item["resolved_by"] = actor
-        item["resolved"] = today_iso()
-        item["resolution"] = one_line(resolution)
-        write_attention(path, items)
-    ledger_append(root, "attention.resolve", actor, item["id"], one_line(resolution)[:120])
-    print(f"teamwork: resolved {item['id']} by {actor}: {item['resolution']}")
-    return 0
-
-
-def cmd_prompt(args) -> int:
-    """Record the original prompt, its research rounds and the enhanced prompt.
-
-    The enhanced prompt is what the plan decomposes, and it exists so the team
-    improves the request from evidence instead of restating it. ``record``
-    refuses an empty original (the ground truth), fewer than one research round
-    (an unread prompt) and an empty enhanced text (no improvement to decompose).
-    """
-    root = project_root(args)
-    path = prompt_path(root)
-    if args.prompt_cmd in ("show", "list"):
-        items = parse_prompt(path)
-        if not items:
-            print("# no prompt recorded yet")
-            return 0
-        item = items[-1] if args.prompt_cmd == "show" else None
-        for entry in [item] if item else items:
-            print(f"## {entry['id']} · {entry.get('title') or 'prompt'}")
-            print(f"- recorded_by: {entry.get('recorded_by') or '-'}")
-            print(f"- rounds: {len(entry.get('rounds') or [])}")
-            print(f"- evidence: {entry.get('evidence') or '-'}")
-            print("")
-            print("### Original prompt (verbatim)")
-            print(entry.get("original") or "")
-            print("")
-            print("### Research rounds")
-            for index, round_text in enumerate(entry.get("rounds") or [], start=1):
-                print(f"{index}. {round_text}")
-            print("")
-            print("### Enhanced prompt")
-            print(entry.get("enhanced") or "")
-            print("")
-        return 0
-    if args.prompt_cmd == "gate":
-        if has_enhanced(parse_prompt(path)):
-            print("# prompt gate: an enhanced prompt is recorded")
-            return 0
-        print(
-            "# prompt gate: no enhanced prompt yet - research the request, then "
-            "record it with `prompt record`"
-        )
-        return 1
-    if args.prompt_cmd != "record":
-        die(f"unknown prompt command '{args.prompt_cmd}'", 2)
-    actor, _role = validate_actor(root, args.by, "prompt author")
-    original = _read_text_arg(
-        getattr(args, "original", "") or "", getattr(args, "original_file", "")
-    )
-    enhanced = _read_text_arg(
-        getattr(args, "enhanced", "") or "", getattr(args, "enhanced_file", "")
-    )
-    if not original.strip():
-        die(
-            "prompt record needs the user's prompt verbatim: --original '<text>' or "
-            "--original-file <path>. The original is the ground truth and is never "
-            "edited.",
-            2,
-        )
-    if not enhanced.strip():
-        die(
-            "prompt record needs --enhanced '<text>' or --enhanced-file <path>: the "
-            "enhanced prompt is what the plan decomposes, and an empty one means the "
-            "request was restated rather than improved.",
-            2,
-        )
-    rounds = [one_line(item) for item in (getattr(args, "round", None) or []) if one_line(item)]
-    if len(rounds) < 1:
-        die(
-            "prompt record needs at least one --round '<what the pass found, with its "
-            "evidence>': one unread prompt is the failure this gate exists to stop. "
-            "Run a second round when the first leaves a fact unresolved.",
-            2,
-        )
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "prompt.lock"):
-        items = parse_prompt(path)
-        item = new_prompt(
-            original,
-            enhanced,
-            rounds,
-            actor,
-            one_line(getattr(args, "evidence", "") or ""),
-        )
-        items.append(item)
-        write_prompt(path, items)
-    ledger_append(
-        root,
-        "prompt.record",
-        actor,
-        item["id"],
-        f"{len(rounds)} research round(s); enhanced prompt {len(enhanced)} chars",
-    )
-    print(f"teamwork: recorded {item['id']} ({len(rounds)} research round(s))")
-    print("          the plan decomposes the enhanced prompt; the original stays verbatim")
-    return 0
-
-
 def _read_text_arg(inline: str, path: str) -> str:
     """The text from an inline argument, or from a file when a path is given."""
     if (path or "").strip():
@@ -14680,122 +10201,6 @@ def _read_text_arg(inline: str, path: str) -> str:
             die(f"--file path does not exist: {source}", 2)
         return source.read_text(encoding="utf-8")
     return inline
-
-
-def cmd_ask(args) -> int:
-    """Record, list or answer a clarifying question with options.
-
-    The store exists so an ambiguity becomes a decision a person makes, not a
-    guess a model makes. ``ask add`` refuses fewer than two options - a question
-    with one answer is a request for permission, and it invites the team to
-    answer itself - and a ``blocks`` question holds ``loop`` at CONTINUE until
-    ``ask answer`` records a choice.
-    """
-    root = project_root(args)
-    path = questions_path(root)
-    if args.ask_cmd == "list":
-        items = parse_questions(path)
-        if not getattr(args, "all", False):
-            items = open_questions(items)
-        if getattr(args, "json", False):
-            for item in items:
-                print(json.dumps(item, sort_keys=True))
-            return 0
-        if not items:
-            print("# no open questions")
-            return 0
-        for item in items:
-            print(question_line(item))
-            for index, option in enumerate(item.get("options") or [], start=1):
-                mark = " *" if str(index) == str(item.get("recommend")) else ""
-                print(f"    {index}. {option}{mark}")
-        return 0
-    if args.ask_cmd == "gate":
-        blocked = blocking_questions(parse_questions(path))
-        if not blocked:
-            print("# questions gate: no blocking question is open")
-            return 0
-        print(f"# questions gate: {len(blocked)} blocking question(s) open")
-        for item in blocked:
-            print(f"- {question_line(item)}")
-        return 1
-    if args.ask_cmd == "add":
-        actor, _role = validate_actor(root, args.by, "question author")
-        text = (args.question or "").strip()
-        if not text:
-            die("ask add needs --question '<the ambiguity in one line>'", 2)
-        options = [one_line(value) for value in (args.option or []) if one_line(value)]
-        if len(options) < 2:
-            die(
-                "ask add needs at least two --option values: a question with one "
-                "answer is a request for permission, and the team would answer it "
-                "itself instead of asking the user",
-                2,
-            )
-        if len(options) > 5:
-            die("ask add takes at most five --option values: narrow the choice", 2)
-        recommend = int(getattr(args, "recommend", 0) or 0)
-        if recommend and not (1 <= recommend <= len(options)):
-            die(f"--recommend {recommend} is outside the {len(options)} option(s)", 2)
-        blocks = (getattr(args, "blocks", "") or "intake").strip().lower()
-        if blocks not in QUESTION_BLOCKS:
-            die(f"--blocks must be one of {', '.join(QUESTION_BLOCKS)}", 2)
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "questions.lock"):
-            items = parse_questions(path)
-            item = new_question(text, options, blocks, recommend, actor)
-            items.append(item)
-            write_questions(path, items)
-        ledger_append(
-            root,
-            "ask.add",
-            actor,
-            item["id"],
-            f"[blocks={item['blocks']}] {one_line(text)[:90]} ({len(options)} options)",
-        )
-        print(f"teamwork: opened {question_line(item)}")
-        print(
-            "          answer it with: teamwork.py ask answer "
-            + item["id"]
-            + " --choice N --by <you>"
-        )
-        return 0
-    if args.ask_cmd == "answer":
-        actor, _role = validate_actor(root, args.by, "answerer")
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "questions.lock"):
-            items = parse_questions(path)
-            index = find_question(items, args.handle)
-            if index is None:
-                die(f"no question '{args.handle}'", 2)
-            item = items[index]
-            if item["status"] != "open":
-                die(f"{item['id']} is already {item['status']}", 2)
-            choice = str(getattr(args, "choice", "") or "").strip()
-            if not choice.isdigit() or not (1 <= int(choice) <= len(item["options"])):
-                die(
-                    f"--choice must be 1..{len(item['options'])}: "
-                    + "; ".join(f"{i}. {opt}" for i, opt in enumerate(item["options"], start=1)),
-                    2,
-                )
-            item["status"] = "answered"
-            item["answered_by"] = actor
-            item["answered"] = today_iso()
-            item["choice"] = choice
-            item["note"] = one_line(getattr(args, "note", "") or "")
-            write_questions(path, items)
-        ledger_append(
-            root,
-            "ask.answer",
-            actor,
-            item["id"],
-            f"choice {item['choice']}: {item['options'][int(item['choice']) - 1][:90]}",
-        )
-        print(
-            f"teamwork: answered {item['id']} by {actor} -> "
-            f"{item['choice']}. {item['options'][int(item['choice']) - 1]}"
-        )
-        return 0
-    die(f"unknown ask command '{args.ask_cmd}'")
-    return 2
 
 
 def gate_report(root: Path, stale_days: int = 2, full: bool = False) -> dict:
@@ -15127,21 +10532,32 @@ def gate_report(root: Path, stale_days: int = 2, full: bool = False) -> dict:
     sections.append(s)
 
     s = _section("ledger", "audit trail")
-    records = ledger_read(root)
-    if ledger_cache_behind(root, records):
-        s["lines"].append(
-            "NOTE the head cache lags the ledger (a crash artefact, not tampering); "
-            "repair it with `teamwork.py ledger verify --reconcile` - mention it in "
-            "the risk register if it recurs"
-        )
-    problems = ledger_verify(root, records=records, report_cache_lag=False)
-    records_n = len(_ledger_valid(records))
-    if problems or not records_n:
-        for pb in problems or ["ledger is empty"]:
-            s["lines"].append(f"PROBLEM {pb}")
-        s["blockers"].append("the audit trail is missing or altered")
+    with _try_ledger_lock(root) as acquired:
+        if acquired:
+            records = ledger_read(root)
+            behind = _cache_behind_locked(root, records)
+            problems = ledger_verify(root, _locked=True, records=records, report_cache_lag=False)
+        else:
+            records = []
+            behind = False
+            problems = []
+    if not acquired:
+        s["lines"].append("NOTE not judged while a writer is appending")
+        s["blockers"].append("audit trail not judged while a writer is appending")
     else:
-        s["lines"].append(f"{records_n} records, chain intact")
+        if behind:
+            s["lines"].append(
+                "NOTE the head cache lags the ledger (a crash artefact, not tampering); "
+                "repair it with `teamwork.py ledger verify --reconcile` - mention it in "
+                "the risk register if it recurs"
+            )
+        records_n = len(_ledger_valid(records))
+        if problems or not records_n:
+            for pb in problems or ["ledger is empty"]:
+                s["lines"].append(f"PROBLEM {pb}")
+            s["blockers"].append("the audit trail is missing or altered")
+        else:
+            s["lines"].append(f"{records_n} records, chain intact")
     sections.append(s)
 
     return {
@@ -15154,44 +10570,6 @@ def gate_report(root: Path, stale_days: int = 2, full: bool = False) -> dict:
 
 
 LOOP_CLIP_LIMIT = 220
-
-
-def cmd_loop(args) -> int:
-    """Stop-condition check: may the team stop, or must the loop continue?"""
-    root = project_root(args)
-    full = bool(getattr(args, "full", False))
-    report = gate_report(root, full=full)
-    print(f"# Loop status ({root})")
-    print()
-    clipped = 0
-    passed = 0
-    for sec in report["sections"]:
-        print(f"## {sec['title']}")
-        for line in sec["lines"]:
-            if not full and line.startswith("[x] "):
-                passed += 1
-                continue
-            view = line if full else clip(line, LOOP_CLIP_LIMIT)
-            clipped += view != line
-            print(f"- {view}")
-        print()
-    if passed or clipped:
-        detail = []
-        if passed:
-            detail.append(f"{passed} passing record(s)")
-        if clipped:
-            detail.append(f"{clipped} line(s) clipped")
-        print(f"# {' and '.join(detail)}: `loop --full` prints them whole")
-        print()
-    blockers = report["blockers"]
-    print(
-        "> CONTINUE"
-        if blockers
-        else "> STOP - all goals verified; the CEO can write the final report"
-    )
-    for b in blockers:
-        print(f"  ! {b}")
-    return 1 if blockers else 0
 
 
 ARCHIVE_HEADER = (
@@ -15273,7 +10651,7 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
             f"# archive: entry written, but {base} is not checked out here, so it "
             "stays uncommitted until a merge or a rebase lands it"
         )
-    owned = merge_record_paths()
+    owned = _merge_owned_paths(repo, t["id"])
     dirty = [rel for rel in owned if rel in _uncommitted_paths(repo)]
     if not dirty:
         return "# archive: entry already committed on the base"
@@ -15295,12 +10673,13 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
     run_git(repo, "add", "--", *dirty)
     committed = subprocess.run(
         ["git", "-C", str(repo)]
-        + git_identity_args(producer)
+        + git_identity_args(producer, repo)
         + _sign_args(repo)
         + ["commit", "-q", "-F", "-", "--", *dirty],
         input=message,
         capture_output=True,
         text=True,
+        timeout=git_timeout(),
         env=_merge_commit_env(repo, producer),
     )
     if committed.returncode != 0:
@@ -15337,11 +10716,11 @@ def _privacy_scan():  # noqa: ANN202
 
     A scanner that is present but *fails to load* is a different case: it is a
     defect, not an incomplete install, and silently returning ``None`` would
-    switch credential masking off in every record the team writes. So the
-    failure is reported once on ``stderr`` - naming the scanner path and the
-    exception - and not again, because the outcome is cached (``_PRIVACY_SCAN``
-    becomes ``None``, ``_PRIVACY_WARNED`` latches) and does not depend on the
-    value being masked.
+    switch credential masking off in every record the team writes. Such a load
+    failure is therefore a hard error naming the scanner path and the exception;
+    the cache is restored to ``_UNLOADED`` so the gate stays closed on every
+    call. An installation without the scanner file keeps the reduced-function
+    warning path described below.
     """
     global _PRIVACY_SCAN, _PRIVACY_WARNED
     if _PRIVACY_SCAN is not _UNLOADED:
@@ -15356,13 +10735,19 @@ def _privacy_scan():  # noqa: ANN202
                 spec.loader.exec_module(module)
                 _PRIVACY_SCAN = module
         except Exception as exc:  # noqa: BLE001
+            if path.is_file():
+                _PRIVACY_SCAN = _UNLOADED
+                raise RuntimeError(
+                    f"teamwork: privacy scanner {path} failed to load "
+                    f"({type(exc).__name__}: {exc}); refusing to write records "
+                    "with credential masking DISABLED"
+                ) from exc
             _PRIVACY_SCAN = None
             if not _PRIVACY_WARNED:
                 _PRIVACY_WARNED = True
                 print(
-                    f"teamwork: WARNING the privacy scanner {path} failed to load "
-                    f"({type(exc).__name__}: {exc}): records will be written "
-                    "with credential masking DISABLED until it is fixed",
+                    f"teamwork: WARNING the privacy scanner {path} is not shipped "
+                    "with this installation: credential masking is unavailable",
                     file=sys.stderr,
                 )
     return _PRIVACY_SCAN
@@ -15405,6 +10790,8 @@ def _path_shaped(token: str) -> bool:
 
 def _every_occurrence_is_a_path(text: str, value: str) -> bool:
     """True when every occurrence of ``value`` sits inside a path-shaped token."""
+    if not value:
+        return True
     start = 0
     while True:
         index = text.find(value, start)
@@ -15443,12 +10830,10 @@ def mask_secret_shapes(text: str) -> str:
 
     * a bundle without ``scripts/privacy_scan.py`` - an incomplete install - is
       a known state, and the text is recorded unmasked on purpose;
-    * a scanner that is present but raises while loading is a defect: the text
-      is still recorded unmasked (a broken scanner must not break records), but
-      ``_privacy_scan`` prints one ``teamwork: WARNING`` on stderr naming the
-      scanner path and the exception. Masking stays disabled for the rest of the
-      process and the warning is not repeated, so a caller that wants a hard
-      failure must surface that warning itself.
+    * a scanner that is present but raises while loading is a defect: the call
+      raises ``RuntimeError`` naming the scanner path and the exception, so no
+      record is written with masking silently disabled. The gate stays closed
+      on every later call until the scanner is fixed.
     """
     if not text:
         return text
@@ -15648,12 +11033,13 @@ def commit_archive_merge_sha(
     )
     committed = subprocess.run(
         ["git", "-C", str(here)]
-        + git_identity_args(producer)
+        + git_identity_args(producer, here)
         + _sign_args(here)
         + ["commit", "-q", "-F", "-", "--", rel],
         input=close_msg,
         capture_output=True,
         text=True,
+        timeout=git_timeout(),
         env=_merge_commit_env(here, producer),
     )
     if committed.returncode != 0:
@@ -15678,869 +11064,6 @@ def commit_archive_merge_sha(
         close_sha,
     )
     return f"{message}\n# committed the archive rewrite on {base} at {close_sha}"
-
-
-def _review_claim(root: Path, args) -> int:
-    """Take a deliverable off the shared review queue, or hand it back.
-
-    Reviews are independent by design, so several lanes may run at once. The
-    queue is shared, so a lane must announce which deliverable it took: without
-    that the lanes collide on one deliverable and leave the rest unreviewed.
-    """
-    claim, release = bool(args.claim), bool(args.release)
-    renew = bool(getattr(args, "renew", False))
-    if sum((claim, release, renew)) > 1:
-        die("--claim, --release and --renew are mutually exclusive", 2)
-    if not (args.agent and args.handle):
-        die("usage: review <role> <T-id> --claim|--release|--renew --by <Reviewer instance>", 2)
-    if args.result:
-        die(
-            f"--claim/--release/--renew do not take --result {args.result}; the verdict is separate",
-            2,
-        )
-    role = resolve_role(args.agent)
-    reviewer, rrole = validate_actor(root, args.by or "reviewer", "reviewer", allow_role=False)
-    if rrole != "reviewer":
-        die(f"only the Reviewer role may hold a review (you passed {reviewer}).", 2)
-    verb = "renew" if renew else ("claim" if claim else "release")
-    path = task_file(root, role)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {role}")
-        t = tasks[idx]
-        if t.get("review", "required") == "na":
-            print(f"teamwork: {role}/{t['id']} is review=na; nothing to {verb}")
-            return 0
-        if t.get("review_status") == "passed":
-            die(f"{role}/{t['id']} already passed review; nothing to {verb}", 2)
-        if t["status"] in ("todo", "dropped"):
-            die(
-                f"refusing to {verb} {role}/{t['id']}: status is {t['status']}, nothing is awaiting review",
-                2,
-            )
-        if pascal(t.get("claimed_by") or "") == pascal(reviewer):
-            die(
-                f"{reviewer} produced {t['id']} and cannot review it; another lane must take it.", 2
-            )
-        lane, age, held = review_claim_state(t)
-        profile, _reason = review_profile_for(root, role, t)
-        lease = (
-            (stored_claim_lease(t) or review_lease_for_profile(root, profile))
-            if renew
-            else review_lease_for_profile(root, profile)
-        )
-        if renew:
-            if not lane:
-                die(f"{role}/{t['id']} is not claimed; take it with --claim", 2)
-            if pascal(lane) != pascal(reviewer):
-                die(f"{role}/{t['id']} is held by {lane}; only that lane renews its lease", 2)
-            t["review_claim_ts"] = claim_stamp()
-            write_tasks(path, tasks, role)
-            ledger_append(
-                root,
-                "review.renew",
-                reviewer,
-                t["id"],
-                f"{role}/{t['id']} lease renewed for {lease}m",
-                "",
-                role,
-            )
-            print(f"teamwork: {reviewer} renewed {role}/{t['id']} for {lease} min")
-            return 0
-        if claim:
-            if held and pascal(lane) != pascal(reviewer):
-                die(
-                    f"{role}/{t['id']} is held by {lane} ({age}m into the "
-                    f"{lease}m lease): let it finish, renew it, or wait for the lease "
-                    "to expire and take it over",
-                    2,
-                )
-            took_over = (
-                f" (took over {lane}'s expired claim after {age if age is not None else 0}m)"
-                if lane and pascal(lane) != pascal(reviewer)
-                else ""
-            )
-            t["review_claim"] = reviewer
-            t["review_claim_ts"] = claim_stamp()
-            t["review_claim_profile"] = profile
-            t["review_claim_lease"] = str(lease)
-            write_tasks(path, tasks, role)
-            ledger_append(
-                root,
-                "review.claim",
-                reviewer,
-                t["id"],
-                f"{role}/{t['id']} claimed for review ({profile} profile, lease {lease}m){took_over}",
-                "",
-                role,
-            )
-            print(
-                f"teamwork: {reviewer} holds {role}/{t['id']} for {lease} min: "
-                f"review {role} {t['id']} --by {reviewer} --result pass --evidence "
-                "'<cmd @rev -> result>', renew with --renew, or hand it back with --release"
-            )
-            return 0
-        if not lane:
-            print(f"teamwork: {role}/{t['id']} is not claimed; nothing to release")
-            return 0
-        other = pascal(lane) != pascal(reviewer)
-        if other and not args.force:
-            die(
-                f"{role}/{t['id']} is held by {lane}"
-                + (f" ({age}m into its lease)" if held else "")
-                + f": only that lane releases it, or force it with --force <reason> "
-                f"(use it when {lane} is dead)",
-                2,
-            )
-        forced = ""
-        if other:
-            args.force = require_reason(args.force, "another lane's claim")
-            forced = f" forced by {reviewer}: {args.force}"
-        t["review_claim"] = ""
-        t["review_claim_ts"] = ""
-        t["review_claim_profile"] = ""
-        t["review_claim_lease"] = ""
-        write_tasks(path, tasks, role)
-        ledger_append(
-            root,
-            "review.release",
-            reviewer,
-            t["id"],
-            f"{role}/{t['id']} released by {lane}{forced}",
-            "",
-            role,
-        )
-        print(f"teamwork: {role}/{t['id']} is back on the shared review queue")
-        return 0
-
-
-def review_claim_clear(root: Path, role: str, handle: str, by: str = "reconcile") -> bool:
-    """Drop a review claim the holder can no longer act on. True when one was cleared.
-
-    Only the claim fields change: the deliverable, its findings and its review
-    status are untouched, so releasing a dead lane's claim returns the work to the
-    shared queue exactly as the holder left it. A claim already empty is a no-op.
-    """
-    path = task_file(root, role)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, handle)
-        if idx is None:
-            return False
-        t = tasks[idx]
-        if not str(t.get("review_claim") or "").strip():
-            return False
-        t["review_claim"] = ""
-        t["review_claim_ts"] = ""
-        t["review_claim_profile"] = ""
-        t["review_claim_lease"] = ""
-        write_tasks(path, tasks, role)
-    ledger_append(
-        root,
-        "review.release",
-        by,
-        t["id"],
-        f"{role}/{t['id']} released by reconcile: the holder has no live lane",
-        "",
-        role,
-    )
-    return True
-
-
-def _review_next(root: Path, args) -> int:
-    """Claim the highest-priority unclaimed deliverable and print its packet.
-
-    One step instead of two (read the queue, then claim): the reviewer lane's
-    setup cost is the thing that makes the queue the bottleneck. The claim is
-    re-checked and written under the owner's role lock, so two lanes racing for
-    the same item cannot both win it.
-    """
-    reviewer, rrole = validate_actor(root, args.by or "reviewer", "reviewer", allow_role=False)
-    if rrole != "reviewer":
-        die(f"only the Reviewer role may claim a review (you passed {reviewer}).", 2)
-    for _owner, t, lane, _age in held_review_items(root):
-        if review_is_held(t) and pascal(lane) == pascal(reviewer):
-            die(
-                f"{reviewer} already holds {t['id']}. Finish it, --renew it, or "
-                "--release it before taking another: a deep review is not divisible.",
-                2,
-            )
-    for owner, t in open_review_items(root):
-        if pascal(t.get("claimed_by") or "") == pascal(reviewer):
-            continue
-        path = task_file(root, owner)
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{owner}.lock"):
-            tasks = parse_tasks(path)
-            idx = find_task(tasks, t["id"])
-            if idx is None:
-                continue
-            fresh = tasks[idx]
-            if (
-                fresh.get("review_status") == "passed"
-                or fresh["status"] not in ("review", "done")
-                or review_is_held(fresh)
-            ):
-                continue
-            profile, reason = review_profile_for(root, owner, fresh)
-            lease = review_lease_for_profile(root, profile)
-            fresh["review_claim"] = reviewer
-            fresh["review_claim_ts"] = claim_stamp()
-            fresh["review_claim_profile"] = profile
-            fresh["review_claim_lease"] = str(lease)
-            write_tasks(path, tasks, owner)
-        ledger_append(
-            root,
-            "review.claim",
-            reviewer,
-            fresh["id"],
-            f"{owner}/{fresh['id']} claimed by --next ({profile} profile, lease {lease}m)",
-            "",
-            owner,
-        )
-        print(
-            f"# {reviewer} claims {owner}/{fresh['id']} "
-            f"({profile} profile, lease {lease}m, reason: {reason})"
-        )
-        print()
-        print(review_packet(root, owner, fresh, full=bool(getattr(args, "full", False))))
-        return 0
-    print("# nothing awaiting review: the queue is empty")
-    return 3
-
-
-def _review_pass_detail(t: dict, args, claim_note: str, probe_note: str) -> str:
-    """The ``review.pass`` ledger detail, with any override in front of the evidence.
-
-    The task queue is local and gitignored, so the hash-chained ledger is the only
-    durable proof that a safety override happened - and it is what a reader consults
-    long after the queue has moved on. So the override markers LEAD the detail and
-    the cut is the ledger's own field width (``LEDGER_DETAIL_CHARS``): building
-    ``evidence + markers`` and cutting the tail swallowed the whole override as soon
-    as a Reviewer wrote the ~160-character evidence line a real review carries, which
-    made the durable record disagree with the task's ``forced`` field.
-    """
-    override = f"FORCED: {args.force}" if getattr(args, "force", "") else ""
-    if probe_note:
-        marker = f"mergeability overridden: {probe_note}"
-        override = f"{override} | {marker}" if override else marker
-    tail = (t.get("review_evidence") or t.get("findings") or "")[:150] + claim_note
-    detail = f"{override} | {tail}" if override else tail
-    return detail[:LEDGER_DETAIL_CHARS]
-
-
-def cmd_review(args) -> int:
-    root = project_root(args)
-    if getattr(args, "packet", False) and (
-        args.claim
-        or args.release
-        or getattr(args, "renew", False)
-        or getattr(args, "next", False)
-        or args.result
-    ):
-        die("--packet is read-only; claim or verdict separately", 2)
-    if getattr(args, "next", False):
-        if args.queue or args.claim or args.release or getattr(args, "renew", False) or args.result:
-            die("--next is its own mode; it claims one deliverable and prints its packet", 2)
-        if args.agent or args.handle:
-            die(
-                "--next picks the highest-priority unclaimed deliverable itself; "
-                "take a specific one with review <role> <T-id> --claim",
-                2,
-            )
-        return _review_next(root, args)
-    if args.queue:
-        return _review_queue(
-            root,
-            full=bool(getattr(args, "full", False)),
-            packet=bool(getattr(args, "packet", False)),
-        )
-    if getattr(args, "packet", False):
-        if not (args.agent and args.handle):
-            die("usage: review <role> <T-id> --packet [--full]", 2)
-        role = resolve_role(args.agent)
-        tasks = parse_tasks(task_file(root, role))
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {role}", 2)
-        print(review_packet(root, role, tasks[idx], full=bool(getattr(args, "full", False))))
-        return 0
-    if (
-        getattr(args, "claim", False)
-        or getattr(args, "release", False)
-        or getattr(args, "renew", False)
-    ):
-        return _review_claim(root, args)
-    if not (args.agent and args.handle):
-        die("usage: review <role> <T-id> --by <Reviewer> --result pass|fail [--evidence ...]")
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    reviewer, rrole = validate_actor(root, args.by or "reviewer", "reviewer", allow_role=False)
-    if rrole != "reviewer":
-        die(f"only the Reviewer role may review a deliverable (you passed {reviewer}).")
-    if args.result not in ("pass", "fail"):
-        die("--result must be pass or fail")
-    if args.result == "fail" and not args.findings.strip():
-        die("a fail needs --findings '<what is wrong, with evidence>'")
-    if args.result == "fail":
-        problem = detects_problem(args.detects, args.findings)
-        if problem:
-            die(
-                "a fail needs --detects '<the specific failure this would catch>': "
-                f"{REVIEW_REACHABILITY_RULE}.\n"
-                f"  the --detects is {problem}."
-            )
-    if (getattr(args, "credit", "") or "").strip() and args.result != "pass":
-        die("--credit belongs to a pass: it names the record a passing verdict cited", 2)
-    if args.force:
-        args.force = require_reason(args.force, "the review gate")
-    review_grade = grades.evidence_grade(args.evidence)
-    if args.result == "pass" and not (args.evidence or "").strip() and not args.force:
-        die(
-            "a pass needs the REVIEWER's own evidence:\n"
-            "  --evidence '<verify command> @<rev> -> <result>'\n"
-            "  The author's evidence is not independent verification."
-        )
-    if args.result == "pass" and not args.force and review_grade in ("noise", "none"):
-        die(
-            f"a pass cannot carry {review_grade} evidence: {args.evidence.strip()!r}\n"
-            "  'Looks good', 'verified' and 'no errors' are the grades a failing tree\n"
-            "  produces too. Record the command you ran and what it printed.",
-            2,
-        )
-
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {role}")
-        t = tasks[idx]
-        if t.get("review", "required") == "na":
-            print(f"teamwork: {t['id']} is review=na; nothing to review")
-            return 0
-        if pascal(t.get("claimed_by") or "") == pascal(reviewer):
-            die(
-                f"{reviewer} produced {t['id']} and cannot review it; "
-                "an independent instance must review."
-            )
-        lane, age, held = review_claim_state(t)
-        if lane and pascal(lane) != pascal(reviewer):
-            print(
-                f"teamwork: NOTE {role}/{t['id']} is held by {lane} "
-                f"({'lease held' if held else 'lease expired'} {age or ''}m); {reviewer} "
-                "reviewed it anyway - deliberate for a second opinion"
-            )
-        if args.result == "pass" and not args.force:
-            if not t.get("claimed_by"):
-                die(
-                    f"refusing to pass {t['id']}: no author is recorded (claimed_by is "
-                    "empty), so independence cannot be checked.",
-                    2,
-                )
-            if t.get("pr"):
-                with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-                    prs_now = parse_reviews(reviews_path(root))
-                    pidx_now = find_pr_exact(prs_now, t["pr"], t.get("branch"))
-                if pidx_now is not None and pascal(prs_now[pidx_now].get("author") or "") == pascal(
-                    reviewer
-                ):
-                    die(
-                        f"{reviewer} is the author of {prs_now[pidx_now]['id']} and cannot "
-                        "pass its review; a different Reviewer must verify it.",
-                        2,
-                    )
-
-        project = project_of(root)
-        if args.result == "pass" and not args.force:
-            if t.get("self_check") != "passed":
-                die(
-                    f"refusing to pass {t['id']}: the author's self-check is "
-                    f"{t.get('self_check')}. A reviewer cannot replace the author's "
-                    "own review.",
-                    2,
-                )
-            if t.get("status") != "review":
-                die(
-                    f"refusing to pass {t['id']}: status is {t['status']}, not 'review'. "
-                    "The author must submit it first.",
-                    2,
-                )
-            if t.get("branch") and not t.get("pr"):
-                die(
-                    f"refusing to pass {t['id']}: it works on branch {t['branch']} but "
-                    "has no PR, so the branch could never be merged. Ask the owner to "
-                    f"run 'pr open --agent {t.get('claimed_by') or role} "
-                    f"--task {t['id']}' first.",
-                    2,
-                )
-            undo_cls, undo_why = _task_undo_class(root, project, t)
-            if undo_cls:
-                t["undo"] = undo_cls
-                t["undo_reason"] = undo_why
-            if undo_cls == "closed" and not (t.get("undo_authorized") or "").strip():
-                die(
-                    f"refusing to pass {t['id']}: this is a closed lane ({undo_why}).\n"
-                    "  A closed lane has no score to lower, so it needs a person: the CEO\n"
-                    "  records the authorization on the task first.\n"
-                    f"  teamwork.py task set {role} {t['id']} --authorize "
-                    "'<who said yes + evidence>'",
-                    2,
-                )
-            if is_git_repo(project) and t.get("branch"):
-                if not branch_exists(project, t["branch"]):
-                    die(f"refusing to pass: branch {t['branch']} no longer exists", 2)
-                docs_prefix = "/".join(DIR_DOCS)
-                review_root = branch_worktree(project, t["branch"])
-                if review_root is None and current_branch(project) == t["branch"]:
-                    review_root = project
-                if review_root is not None:
-                    dirty = [
-                        ln[3:].strip()
-                        for ln in run_git(review_root, "status", "--porcelain").stdout.splitlines()
-                        if ln.strip()
-                    ]
-                    dirty = [
-                        d
-                        for d in dirty
-                        if not (d == docs_prefix or d.startswith(docs_prefix + "/"))
-                    ]
-                    if dirty:
-                        die(
-                            "refusing to pass: the artifact is not committed on its "
-                            "branch:\n  "
-                            + "\n  ".join(dirty)
-                            + "\n  Review binds to a revision; the author must commit.",
-                            2,
-                        )
-
-        probe_note = ""
-        if args.result == "pass" and is_git_repo(project) and t.get("branch"):
-            probe_base = (t.get("base") or "").strip() or DEFAULT_BASE
-            if branch_exists(project, t["branch"]):
-                code, measured, paths, detail = merge_tree_probe(project, probe_base, t["branch"])
-                if code != 0:
-                    probe_note = _conflict_note(code, measured, paths, detail)
-                    if not args.force:
-                        die(
-                            f"refusing to pass {t['id']}: {t['branch']} does not merge "
-                            f"into {probe_base}:\n  {probe_note}\n"
-                            "  No verdict was recorded, the PR is unchanged and the task "
-                            "is still awaiting review. The owner must rebase, resolve "
-                            "and re-submit:\n"
-                            f"  git rebase {probe_base}   # then push/re-submit\n"
-                            "  (--force <reason> records a deliberate override)",
-                            2,
-                        )
-                feature_problems = _feature_gate(project, probe_base, t["branch"])
-                if feature_problems and not args.force:
-                    die(
-                        f"refusing to pass {t['id']}: the feature records at the tree "
-                        f"that would be landed have {len(feature_problems)} problem(s):\n"
-                        + _feature_problem_lines(feature_problems)
-                        + "\n  No verdict was recorded. Split the claim (or renumber the "
-                        "arriving record) and re-submit; `teamwork.py feature check` "
-                        "reports the same findings at your revision.",
-                        2,
-                    )
-                blockers = merge_tree_blockers(root, project, probe_base)
-                if blockers and not args.force:
-                    die(
-                        f"refusing to pass {t['id']}: the work tree that would take the "
-                        f"merge into {probe_base} has uncommitted work that is not this "
-                        "merge's own record, so git would refuse the merge after the "
-                        "verdict was recorded:\n  "
-                        + "\n  ".join(blockers)
-                        + "\n  no verdict was recorded, the PR is unchanged and the task "
-                        "is still awaiting review. Commit or stash it, then pass again:\n"
-                        "  git -C <work tree> stash   # or commit it on its task branch\n"
-                        "  (--force <reason> records a deliberate override)",
-                        2,
-                    )
-
-        t["reviewer"] = reviewer
-        t["updated"] = today_iso()
-        claim_note = ""
-        if (t.get("review_claim") or "").strip():
-            claim_note = f" | claim by {t['review_claim']} released"
-            t["review_claim"] = ""
-            t["review_claim_ts"] = ""
-            t["review_claim_profile"] = ""
-            t["review_claim_lease"] = ""
-        archived = None
-        credited: list = []
-        mechanical = ""
-        mechanical_why = ""
-        detects = ""
-        if args.result == "pass":
-            available, _stale, _context_stale = creditable_tests(root, role, t)
-            for raw in [x.strip() for x in (getattr(args, "credit", "") or "").split(",")]:
-                if not raw:
-                    continue
-                record = next((r for r in available if r["id"].upper() == raw.upper()), None)
-                if record is None:
-                    die(f"refusing --credit {raw}: {credit_refusal(root, role, t, raw)}")
-                credited.append(
-                    f"{record['id']} {record['layer']}/{record['area']} by "
-                    f"{record.get('by') or record.get('owner') or '?'} "
-                    f"@{record_revision(record)}"
-                )
-            artifacts = artifact_digests(root, getattr(args, "artifact", None))
-            t["review_evidence"] = args.evidence.strip() + (
-                f" | artifacts: {artifacts}" if artifacts else ""
-            )
-            if credited:
-                t["review_evidence"] += " | credited: " + "; ".join(credited)
-            if (getattr(args, "baseline", "") or "").strip():
-                t["review_evidence"] += f" | baseline: {args.baseline.strip()}"
-            if (getattr(args, "replay", "") or "").strip():
-                t["review_evidence"] += f" | replay: {args.replay.strip()}"
-            if artifacts:
-                t["review_artifacts"] = artifacts
-            t["review_status"] = "passed"
-            t["review_grade"] = review_grade
-            t["status"] = "done"
-            t["review_fail_rev"] = ""
-            if args.force:
-                forced = f"review pass forced by {reviewer}: {args.force}"
-                if probe_note:
-                    forced += f" (mergeability overridden: {probe_note})"
-                t["forced"] = (t.get("forced", "") + f" | {forced}").strip(" |")
-        if args.result == "fail":
-            failed_rev = review_revision(root, t) or (t.get("review_fail_rev") or "")
-            mechanical, mechanical_why = review_mechanical(t, failed_rev)
-            detects = one_line(args.detects)
-            scope = one_line(getattr(args, "scope", "") or "")
-            prev = t.get("findings", "")
-            finding = f"detects: {detects} | {args.findings.strip()}"
-            if scope:
-                finding += f" | scope: {scope}"
-            t["findings"] = f"{prev} | {finding}" if prev else finding
-            t["review_detects"] = detects
-            t["review_status"] = "failed"
-            t["status"] = "todo"
-            t["review_fails"] = int(t.get("review_fails") or 0) + 1
-            t["review_mechanical"] = mechanical
-            t["review_fail_rev"] = failed_rev
-        write_tasks(path, tasks, role)
-
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
-            prs = parse_reviews(reviews_path(root))
-            pidx = find_pr(prs, t.get("pr") or t["id"], t.get("branch")) if t.get("pr") else None
-            if pidx is not None:
-                prs[pidx]["status"] = "approved" if args.result == "pass" else "changes-requested"
-                prs[pidx]["reviewer"] = reviewer
-                prs[pidx]["updated"] = today_iso()
-                prs[pidx]["notes"].append(
-                    f"{args.result} by {reviewer}: "
-                    + ((t.get("review_evidence") or "") if args.result == "pass" else args.findings)
-                )
-                write_reviews(reviews_path(root), prs)
-        if args.result == "pass":
-            archived = archive_append(root, role, t)
-            if not (t.get("branch") or "").strip():
-                print(commit_records_entry(root, t, reviewer))
-
-    ledger_append(
-        root,
-        "review.pass" if args.result == "pass" else "review.fail",
-        reviewer,
-        t["id"],
-        (
-            _review_pass_detail(t, args, claim_note, probe_note)
-            if args.result == "pass"
-            else (
-                f"mechanical: {mechanical} | round: {int(t.get('review_fails') or 0)} "
-                f"| detects: {detects.replace('|', '/')} | {one_line(args.findings)[:150]}"
-            )[:260]
-        ),
-        "",
-        role,
-    )
-    if args.result == "fail" and t.get("merge_commit"):
-        ledger_append(
-            root,
-            "review.reopen",
-            reviewer,
-            t["id"],
-            f"reopens work merged at {t['merge_commit']}: {args.findings[:110]}",
-        )
-    if t.get("pr") and args.result == "fail":
-        print(f"          PR {t['pr']}: changes requested - fix and re-submit")
-    if args.result == "pass" and not credited:
-        available, _stale, _context_stale = creditable_tests(root, role, t)
-        if available:
-            print(
-                f"# note: {len(available)} creditable record(s) at "
-                f"{review_revision(root, t)} were not cited; a re-submitted fix then pays "
-                "for them again - `--credit TS-nnnn`, the packet lists them"
-            )
-    if args.result == "pass":
-        print(
-            f"teamwork: REVIEW PASS {role} {t['id']} by {reviewer}: {t['title']}"
-            + (f" [work by {t['claimed_by']}]" if t.get("claimed_by") else "")
-        )
-        print(f"          reviewer evidence: {t.get('review_evidence')}")
-        print(f"          archived to: {archived}")
-        if t.get("pr") and not getattr(args, "no_merge", False):
-            print(
-                f"          merging {t['pr']} now (--keep-branch opts out of deleting the branch)"
-            )
-            merge_after_pass(
-                root,
-                role,
-                t,
-                reviewer,
-                keep_branch=bool(getattr(args, "keep_branch", False)),
-                force=args.force or "",
-            )
-        elif t.get("pr"):
-            print(
-                f"          PR {t['pr']}: approved, not merged (--no-merge). Land it with:\n"
-                f"            teamwork.py pr merge --pr {t['pr']} --by {reviewer}"
-            )
-        else:
-            merge_after_pass(root, role, t, reviewer)
-    else:
-        print(
-            f"teamwork: REVIEW FAIL {role} {t['id']} by {reviewer}: {t['title']}"
-            + (f" [work by {t['claimed_by']}]" if t.get("claimed_by") else "")
-        )
-        print(f"          detects: {t.get('review_detects') or '-'}")
-        print(f"          findings: {t['findings']}")
-        print(f"          mechanical: {mechanical} ({mechanical_why})")
-        if t.get("merge_commit"):
-            print(
-                f"          !! this REOPENS work already merged at "
-                f"{t['merge_commit']} ({t.get('pr')}): the fix needs a new branch, "
-                "PR and review (logged as review.reopen)"
-            )
-        print(
-            f"          -> contact {t.get('claimed_by') or role} now: fix the "
-            "findings, self-check again, re-submit the PR, then request re-review."
-        )
-        if int(t.get("review_fails") or 0) >= REVIEW_FAIL_LIMIT:
-            print(
-                f"          !! failure #{t['review_fails']} for {t['id']}: the loop "
-                "must not spin. Open a dispute so the tribunal decides:\n"
-                f"             dispute open --by {reviewer} --against "
-                f"{t.get('claimed_by') or role} --topic 'review loop on {t['id']}' "
-                f"--evidence '{(args.findings or '')[:80]}' --task {t['id']}"
-            )
-    return 0
-
-
-def _review_queue(root: Path, full: bool = False, packet: bool = False) -> int:
-    rows = []
-    for name, t in awaiting_review(root):
-        rows.append((PRIORITY_ORDER.get(t["priority"], 9), t.get("created") or "", name, t))
-    print(f"# Reviewer queue ({root})")
-    if not rows:
-        print("- nothing awaiting review")
-        return 0
-    rows.sort(key=lambda r: (r[0], r[1], r[2], r[3]["id"]))
-    if packet:
-        for _prio, _created, name, t in rows:
-            print(review_packet(root, name, t, full))
-            print()
-        return 0
-    for _prio, _created, name, t in rows:
-        profile, _reason = review_profile_for(root, name, t)
-        age = days_since(t.get("created") or "") if t.get("created") else 0
-        print(
-            f"- {name} {t['id']} [{t['priority']}/{t['status']}] {t['title']}"
-            f"  profile={profile} lease={review_lease_for_profile(root, profile)}m aged={age}d"
-            f" review_status={t.get('review_status', 'pending')}"
-            f" claim: {_claim_note(t)}"
-            f" self_check={t.get('self_check', 'pending')}"
-            + (f" branch={t['branch']}" if t.get("branch") else "")
-            + (f" pr={t['pr']}" if t.get("pr") else "")
-        )
-        if t.get("evidence"):
-            print(f"    author evidence: {view_text(t['evidence'], full)}")
-        if t.get("findings"):
-            print(f"    findings so far: {view_text(t['findings'], full)}")
-    print()
-    lanes = review_lane_notes(root)
-    lane_count = len(instances_of(root, "reviewer"))
-    unclaimed = sum(1 for _prio, _created, _name, t in rows if not review_is_held(t))
-    expired = len(expired_review_claims(root))
-    oldest = max(
-        (days_since(t.get("created") or "") for _p, _c, _n, t in rows if t.get("created")),
-        default=0,
-    )
-    print(
-        f"# {len(rows)} deliverable(s) to review ({unclaimed} unclaimed, {expired} expired "
-        f"claim(s)), oldest {oldest}d"
-    )
-    print("# lanes: " + (", ".join(lanes) if lanes else "no Reviewer instance staffed"))
-    print(
-        "# capacity: "
-        f"{lane_count} lane(s); add a Reviewer lane when unclaimed > {2 * max(lane_count, 1)}"
-    )
-    print(
-        "# lease: "
-        + ", ".join(
-            f"{name} {review_lease_for_profile(root, name)}m"
-            for name in ("fast", "standard", "deep")
-        )
-        + " (base ReviewLeaseMinutes x profile, capped by ReviewLeaseMaxMinutes)"
-    )
-    print("# a review is claimed work: one lane takes one deliverable, then verdicts it")
-    print("#   review --next --by <Reviewer-instance>   # claim the top packet in one step")
-    print("#   review <role> <T-id> --packet            # profile, diff, gates, checklist")
-    print("#   review <role> <T-id> --claim --by <Reviewer-instance>   # pin it to your lane")
-    print(
-        "#   review <role> <T-id> --by <Reviewer-instance> --result pass --evidence '<cmd @rev -> result>'"
-    )
-    print(
-        "#   review <role> <T-id> --by <Reviewer-instance> --result fail "
-        "--findings '<defect + evidence>' --detects '<failure it catches>'"
-    )
-    print("#   review <role> <T-id> --renew --by <Reviewer-instance>   # extend a long review")
-    print(
-        "#   review <role> <T-id> --release --by <Reviewer-instance>   # hand it back "
-        "(a claim lapses after its profile lease)"
-    )
-    return 0
-
-
-PREFLIGHT_SETTINGS_KEY = "PreflightCommand"
-
-PREFLIGHT_GATE_TIMEOUT = 3600
-
-_RE_EVIDENCE_REV = re.compile(r"@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z_])")
-_RE_SUPERSEDED_REV = re.compile(
-    r"@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z_])[^@|]{0,40}?\bsuperseded\b"
-    r"|\bsuperseded\b[^@|]{0,20}?@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z_])"
-)
-
-_RE_PREFLIGHT_DIGEST = re.compile(r"preflight:\s*PF-[0-9a-f]+ @[0-9a-f]+[^|]*")
-
-PREFLIGHT_BOARD_PATH = "/".join(DIR_DOCS + ("Board.md",))
-
-BOARD_ANCHORS = (boardlib.TABLE_HEAD, boardlib.FLIGHT_HEAD, "## In flight")
-
-PREFLIGHT_OK = "ok"
-PREFLIGHT_WARN = "warn"
-PREFLIGHT_FAIL = "fail"
-PREFLIGHT_UNVERIFIED = "unverified"
-
-PREFLIGHT_ORDER = (
-    "branch",
-    "identity",
-    "evidence",
-    "mergeable",
-    "board",
-    "features",
-    "slice",
-    "gate",
-)
-
-SLICE_BUDGETS = {
-    "fast": (6, 300),
-    "standard": (12, 600),
-    "deep": (24, 1200),
-}
-
-PREFLIGHT_DIGEST_CHECKS = tuple(name for name in PREFLIGHT_ORDER if name != "gate")
-
-
-class PreflightCheck:
-    """One mechanical check: its verdict, the measured line, and the exact fix.
-
-    ``status`` is a closed set. Only ``fail`` makes preflight red: ``warn`` is a
-    real defect that does not stop a review (a two-commit branch is reviewable
-    once squashed), and ``unverified`` is a check the author did not ask to run -
-    reporting that as a failure would teach the lane to skip the command.
-    """
-
-    __slots__ = ("detail", "fix", "name", "status")
-
-    def __init__(self, name: str, status: str, detail: str, fix: str = "") -> None:
-        self.name = name
-        self.status = status
-        self.detail = detail
-        self.fix = fix
-
-
-class PreflightResult:
-    """The whole mechanical answer for one task revision.
-
-    Built without printing, so the command an author runs and the gate that blocks
-    the self-check consume the same object and can never disagree.
-    """
-
-    __slots__ = ("base", "branch", "checks", "revision", "role", "task_id")
-
-    def __init__(
-        self,
-        role: str,
-        task_id: str,
-        branch: str,
-        base: str,
-        revision: str,
-        checks: list,
-    ) -> None:
-        self.role = role
-        self.task_id = task_id
-        self.branch = branch
-        self.base = base
-        self.revision = revision
-        self.checks = checks
-
-    @property
-    def short_revision(self) -> str:
-        return self.revision[:12] or "-"
-
-    @property
-    def failed(self) -> list:
-        return [check for check in self.checks if check.status == PREFLIGHT_FAIL]
-
-    @property
-    def digest(self) -> str:
-        """A stable fingerprint of the verdict for one revision.
-
-        The revision alone is not enough: the same tree turns green once the
-        evidence is re-pointed or the board re-rendered, and a digest that did not
-        move would let a stale preflight ride a fixed branch. Every digestable
-        check's name and status is folded in, in ``PREFLIGHT_ORDER``.
-        """
-        import hashlib
-
-        payload = [self.revision] + [
-            f"{check.name}={check.status}"
-            for check in self.checks
-            if check.name in PREFLIGHT_DIGEST_CHECKS
-        ]
-        return hashlib.sha256("\n".join(payload).encode("utf-8")).hexdigest()[:12]
-
-    def summary(self) -> str:
-        """`fail` if any check failed; `pass` names the checks it did not measure.
-
-        The verdict stays `pass` when nothing failed - the shipped contract, and
-        five tests pin the string - but a run that measured only part of the gate
-        now says so on the same line (finding T-0012: a `pass` over six unmeasured
-        checks is quoted as the mechanical gate). `--run` measures the gate; the
-        line is what a review copies.
-        """
-        failing = ", ".join(check.name for check in self.failed)
-        unmeasured = ", ".join(
-            check.name for check in self.checks if check.status in ("unverified", "warn")
-        )
-        verdict = "fail" if failing else "pass"
-        line = (
-            f"PREFLIGHT {verdict} @{self.short_revision} :: {len(self.checks)} checks, "
-            f"{len(self.failed)} failed"
-        )
-        if failing:
-            return line + f" ({failing})"
-        if unmeasured:
-            return line + f" (not measured: {unmeasured})"
-        return line
-
-    def digest_line(self) -> str:
-        return f"PREFLIGHT digest: PF-{self.digest} @{self.short_revision}"
 
 
 def _settings_string(root: Path, key: str) -> str:
@@ -17523,258 +12046,6 @@ def _print_preflight(result: PreflightResult) -> None:
         print("# the Reviewer will fail this on the same evidence: fix it here, not in review")
 
 
-def cmd_preflight(args) -> int:
-    """The author's whole mechanical gate, offline, before `selfcheck`.
-
-    Every check is local: no network, no forge, no Reviewer. It exits 1 on one
-    failing check so it can be a shell `&&` gate, and prints the exact command that
-    clears each finding - a report an author has to translate is a report they skip.
-    """
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    tasks = parse_tasks(path)
-    idx = find_task(tasks, args.handle)
-    if idx is None:
-        die(f"no task '{args.handle}' for {role}")
-    result = run_preflight(root, role, tasks[idx], run_gate=getattr(args, "run", False))
-    _print_preflight(result)
-    return 1 if result.failed else 0
-
-
-def cmd_selfcheck(args) -> int:
-    """Author's own review + test, mandatory before submitting for review."""
-    root = project_root(args)
-    role = resolve_role(args.agent)
-    path = task_file(root, role)
-    actor, arole = validate_actor(root, args.by or args.agent, "self-check actor")
-    if arole != role and not args.force:
-        die(
-            f"{actor} is {arole}; only the owning {role} role may self-check a "
-            f"{role} task. Use --force <reason> only to hand the work over deliberately.",
-            2,
-        )
-    if args.result not in ("pass", "fail"):
-        die("--result must be pass or fail")
-    if not args.note.strip():
-        die("a self-check needs --note '<what you re-read and why it is sound>'")
-    if args.force:
-        args.force = require_reason(args.force, "the self-check ownership rule")
-    if args.result == "pass" and not args.test.strip():
-        die(
-            "a passing self-check needs --test '<command @rev -> observed result>'\n"
-            "  Reading your own diff is not a test. Run something."
-        )
-    grade = grades.evidence_grade(args.test) if args.test.strip() else "none"
-    if args.result == "pass" and not args.force and grade in ("noise", "none"):
-        die(
-            f"a passing self-check cannot carry {grade} evidence: {args.test.strip()!r}\n"
-            "  An empty error log means nothing was reported, not that nothing went wrong,\n"
-            "  and a tree that fails produces 'looks good' as easily as one that passes.\n"
-            "  Rank what you accept: an exit code or a count ('-> 12 passed', 'exit 0',\n"
-            "  '# issues: 0') is strong; a path:line or a @rev is medium; a command with\n"
-            "  no result is weak. Record the command and its output.",
-            2,
-        )
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, args.handle)
-        if idx is None:
-            die(f"no task '{args.handle}' for {role}")
-        t = tasks[idx]
-        claimant = t.get("claimed_by") or ""
-        if not claimant:
-            t["claimed_by"] = actor
-        elif pascal(claimant) != pascal(actor) and not args.force:
-            die(
-                f"{t['id']} is claimed by {claimant}; the instance doing the work "
-                f"self-checks it (you passed {actor}). Use --force <reason> only to "
-                "hand the work over deliberately.",
-                2,
-            )
-        if t.get("review", "required") == "na":
-            print(f"teamwork: {t['id']} is review=na; self-check not required")
-            return 0
-        if t["status"] in ("done", "dropped") and not args.force:
-            die(
-                f"refusing to self-check the closed task {t['id']} (status {t['status']}): "
-                "reopen it through the review-fail path, or pass --force <reason> to "
-                "reopen it deliberately",
-                2,
-            )
-        if args.result == "pass" and t.get("kind") == "bug" and not args.force:
-            if not t.get("repro"):
-                die(
-                    f"refusing to pass the self-check of {t['id']}: it is a bug task "
-                    "and no repro proves the defect existed. Record the "
-                    "fail -> pass transition first:\n"
-                    f"  teamwork.py tests repro {t['id']} --by {actor} "
-                    "--pre-rev <rev-before> --pre-evidence '<cmd> @<rev> -> 3 failed' "
-                    "--post-rev <rev-after> --post-evidence '<cmd> @<rev> -> 12 passed'\n"
-                    "  (--force <reason> only when the defect cannot be reproduced)",
-                    2,
-                )
-        artifacts = artifact_digests(root, getattr(args, "artifact", None))
-        undo_cls, undo_why = _task_undo_class(root, project_of(root), t)
-        if undo_cls:
-            t["undo"] = undo_cls
-            t["undo_reason"] = undo_why
-        if grade != "none":
-            t["self_grade"] = grade
-        note = f"[{args.result}] {args.note.strip()}"
-        if args.test.strip():
-            note += f" | test: {args.test.strip()}"
-        if artifacts:
-            note += f" | artifacts: {artifacts}"
-        if (getattr(args, "baseline", "") or "").strip():
-            note += f" | baseline: {args.baseline.strip()}"
-        if (getattr(args, "replay", "") or "").strip():
-            note += f" | replay: {args.replay.strip()}"
-        preflight = run_preflight(root, role, t, extra_text=note)
-        if args.result == "pass" and preflight.failed and not args.force:
-            missing = "\n".join(
-                f"  - {check.name}: {check.detail}"
-                + (f"\n    fix: {check.fix}" if check.fix else "")
-                for check in preflight.failed
-            )
-            die(
-                f"refusing to submit {t['id']}: preflight is red at "
-                f"@{preflight.short_revision}.\n{missing}\n"
-                f"  run `teamwork.py preflight {role} {t['id']}` for the whole report, then\n"
-                "  fix each line. --force <reason> records an honest exception on the\n"
-                "  task and in the ledger when the miss is deliberate.",
-                2,
-            )
-        note += (
-            f" | preflight: PF-{preflight.digest} @{preflight.short_revision}"
-            f" ({len(preflight.checks)} checks, {len(preflight.failed)} failed)"
-        )
-        prev = t.get("self_note", "")
-        t["self_note"] = (prev + " || " + note).strip(" |") if prev else note
-        if artifacts:
-            t["self_artifacts"] = artifacts
-        t["updated"] = today_iso()
-        if args.result == "pass":
-            t["self_check"] = "passed"
-            t["status"] = "review"
-        else:
-            t["self_check"] = "failed"
-            t["status"] = "doing"
-        write_tasks(path, tasks, role)
-    if args.force:
-        notice = f"self-check by {actor}: {args.force}"
-        if preflight.failed:
-            notice = (
-                "preflight red ("
-                + ", ".join(check.name for check in preflight.failed)
-                + f"): {args.force}"
-            )
-        t_forced = (t.get("forced", "") + f" | {notice}").strip(" |")
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-            tasks2 = parse_tasks(path)
-            i2 = find_task(tasks2, args.handle)
-            if i2 is not None:
-                tasks2[i2]["forced"] = t_forced
-                write_tasks(path, tasks2, role)
-    ledger_append(
-        root,
-        "selfcheck",
-        actor,
-        t["id"],
-        f"{args.result}: {t.get('self_note', '')[:120]}"
-        + f" | preflight PF-{preflight.digest} @{preflight.short_revision}"
-        + (f" FORCED: {args.force}" if args.force else ""),
-        "",
-        role,
-    )
-    if args.result == "pass":
-        print(f"teamwork: SELF-CHECK PASS {role} {t['id']} by {actor}: {t['title']}")
-        print(f"          note: {t['self_note']}")
-        print(
-            "          -> submitted for independent review; the Reviewer will "
-            "verify it and may still fail it."
-        )
-    else:
-        print(f"teamwork: SELF-CHECK FAIL {role} {t['id']} by {actor}: {t['title']}")
-        print(f"          note: {t['self_note']}")
-        print("          -> task returned to doing; fix it and self-check again.")
-    return 0
-
-
-def cmd_archive(args) -> int:
-    root = project_root(args)
-    full = bool(getattr(args, "full", False))
-    path = archive_path(root)
-    wanted_tasks = [
-        value.strip().upper() for value in (getattr(args, "task", None) or []) if value.strip()
-    ]
-    if not path.exists():
-        if wanted_tasks:
-            for task in wanted_tasks:
-                print(f"# no archive entry for {task}")
-            return 0
-        print(f"# no archive yet ({path.relative_to(project_of(root))})")
-        print("# entries are appended automatically when a review passes")
-        return 0
-    text = path.read_text(encoding="utf-8")
-    if wanted_tasks:
-        body = text.rstrip().split("\n## ")[1:]
-        matches = [
-            block
-            for block in body
-            if any(
-                re.match(
-                    rf"^{re.escape(task)}(?:\s|$)",
-                    block.split("\n", 1)[0].strip(),
-                    re.IGNORECASE,
-                )
-                for task in wanted_tasks
-            )
-        ]
-        for task in wanted_tasks:
-            if not any(
-                re.match(
-                    rf"^{re.escape(task)}(?:\s|$)",
-                    block.split("\n", 1)[0].strip(),
-                    re.IGNORECASE,
-                )
-                for block in body
-            ):
-                print(f"# no archive entry for {task}")
-        if not matches:
-            return 0
-        limit = 0 if full or args.all else args.limit
-        shown = matches if not limit or len(matches) <= limit else matches[-limit:]
-        print(archive_view_text("\n\n".join("## " + b.rstrip() for b in shown), full))
-        return 0
-    if args.agent:
-        role = resolve_role(args.agent)
-        blocks = text.split("\n## ")
-        hits = [
-            b
-            for b in blocks[1:]
-            if f"({role})" in b.split("\n", 1)[0] or f"({role}-" in b.split("\n", 1)[0]
-        ]
-        print(f"# Archived results for {role} ({path.relative_to(project_of(root))})")
-        for b in hits:
-            print(archive_view_text("\n## " + b.rstrip(), full))
-        if not hits:
-            print("- none")
-        return 0
-    entries = text.rstrip().split("\n## ")
-    header, body = entries[0], entries[1:]
-    limit = 0 if full or args.all else args.limit
-    shown = body if not limit or len(body) <= limit else body[-limit:]
-    out = "\n## ".join([header] + shown) if shown else header
-    print(archive_view_text(out.rstrip(), full))
-    if len(shown) < len(body):
-        print(
-            f"\n# {len(shown)} of {len(body)} entries (most recent first): "
-            "`archive --all` lists them all, `archive --full` prints evidence whole"
-        )
-    return 0
-
-
 def _board_tables(args, root: Path) -> int:
     """Render or check ``docs/Team/Board.md``'s task tables against the queues.
 
@@ -17841,61 +12112,6 @@ def _board_tables(args, root: Path) -> int:
     else:
         print(f"{path} matches the role queues: {len(tasks)} task(s)")
     return 1 if found else 0
-
-
-def cmd_board(args) -> int:
-    """One line per role: status counts, the next executable task, slot usage.
-
-    ``--write``/``--check`` act on the committed board's two task tables instead,
-    which is what makes the board a product invariant rather than a test-only one.
-    """
-    root = project_root(args)
-    if getattr(args, "json", False) and not (
-        getattr(args, "write", False) or getattr(args, "check", False)
-    ):
-        die("--json reports --write or --check; it has no meaning for the summary view", 2)
-    if getattr(args, "write", False) or getattr(args, "check", False):
-        return _board_tables(args, root)
-    names = list_roles(root)
-    print("# priority-ordered; READY = todo with all dependencies done")
-    print("# one shared queue per ROLE; several instances may serve it")
-    print()
-    for name in names:
-        tasks = parse_tasks(task_file(root, name))
-        inst = instances_of(root, name)
-        label = f"{name:16s} ({len(inst)} instance{'s' if len(inst) != 1 else ''})"
-        if not tasks:
-            print(f"- {label} (empty)")
-            continue
-        counts: dict = {}
-        for t in tasks:
-            counts[t["status"]] = counts.get(t["status"], 0) + 1
-        lookup = local_dep_map(tasks)
-        cache: dict = {}
-        ready = sorted(
-            (t for t in tasks if executable(t, lookup, cache, root)),
-            key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), t["created"]),
-        )
-        summary = " ".join(f"{k}={counts[k]}" for k in STATUSES if counts.get(k))
-        print(f"- {label} {summary}")
-        if ready:
-            top = ready[0]
-            badge = " [inferred]" if top.get("mandate") == "inferred" else ""
-            print(
-                f"  next={top['id']}{badge} [{top['priority']}] {top['title']}"
-                + f" claimed_by={top.get('claimed_by') or 'pool'}"
-            )
-        else:
-            print("  next=- (idle or all blocked)")
-    limits = load_providers(root)
-    reap_slots(root)
-    slots = " · ".join(
-        f"{p} {len(used_slots(root, p))}/{c}" for p, c in sorted(limits.items()) if p != "default"
-    )
-    print()
-    print(f"# slots: {slots}")
-    print("# parallelism: teamwork.py parallel    idle lanes: teamwork.py pulse")
-    return 0
 
 
 def _board_stale_warning(pr: dict, rel: str, why: str) -> str:
@@ -17985,12 +12201,13 @@ def render_board_at_merge(root: Path, repo: Path, pr: dict) -> str:
     )
     committed = subprocess.run(
         ["git", "-C", str(repo)]
-        + git_identity_args(producer)
+        + git_identity_args(producer, repo)
         + _sign_args(repo)
         + ["commit", "-q", "-F", "-", "--", rel],
         input=message,
         capture_output=True,
         text=True,
+        timeout=git_timeout(),
         env=_merge_commit_env(repo, producer),
     )
     if committed.returncode != 0:
@@ -18007,6 +12224,12 @@ def render_board_at_merge(root: Path, repo: Path, pr: dict) -> str:
 
 
 UNREADABLE_SCAN = "unreadable: "
+OFFLINE_SCAN = "offline: "
+OFF_VALUES = ("0", "off", "no", "false")
+
+
+def _is_offline() -> bool:
+    return (os.environ.get("TEAMWORK_OFFLINE") or "auto").strip().lower() in OFF_VALUES
 
 
 def _scan_remote(project: Path) -> tuple[str, str]:
@@ -18045,10 +12268,17 @@ def _scan_alerts(project: Path, limit: int, full: bool) -> tuple[list, str]:
     produced them, so the report can carry an evidence line instead of a claim.
     A host without a scanner is not an error: it returns ``([], "<why>")`` and the
     caller prints the degraded mode rather than pretending there are zero alerts.
+    ``TEAMWORK_OFFLINE`` set to an off value skips the API call entirely with an
+    explicit offline provenance, never a false "zero alerts" claim.
     """
+    if _is_offline():
+        return [], OFFLINE_SCAN + "skipped - TEAMWORK_OFFLINE is set, no gh api call"
     owner, repo = _scan_remote(project)
     if not owner:
         return [], UNREADABLE_SCAN + "no origin remote here"
+    other_forge = _forge_is_non_github(project)
+    if other_forge:
+        return [], f"{UNREADABLE_SCAN}code scanning is not readable on {other_forge}"
     cmd = [
         "gh",
         "api",
@@ -18074,95 +12304,6 @@ def _scan_alerts(project: Path, limit: int, full: bool) -> tuple[list, str]:
     except ValueError:
         return [], f"{UNREADABLE_SCAN}gh returned output that is not JSON"
     return alerts, f"gh api repos/{owner}/{repo}/code-scanning/alerts?state=open -> {len(alerts)}"
-
-
-def cmd_code_scanning(args) -> int:
-    """Read the forge's code-scanning alerts and route each one to its owner.
-
-    A red alert on the default branch is a known defect in the shipped revision,
-    so this is a release gate: the Release Engineer reads it, and the role that
-    owns the file receives the fix as a task. ``--commit`` does the routing
-    (one task per (owner, rule, path)); without it the plan is printed only.
-    """
-    root = project_root(args)
-    project = project_of(root)
-    alerts, provenance = _scan_alerts(project, args.limit, args.full)
-    print(f"# code scanning ({provenance})")
-    if provenance.startswith(UNREADABLE_SCAN):
-        print(f"- cannot verify: {provenance}")
-        print("# the release gate is UNVERIFIED for this revision; fix the read first")
-        return 2
-    if not alerts:
-        print("- no open alert")
-        return 0
-    blocking = [a for a in alerts if str(a.get("severity") or "").lower() in SCAN_BLOCKING]
-    plan: dict[tuple, dict] = {}
-    for alert in alerts:
-        path = str(alert.get("path") or "")
-        role = scan_owner(path)
-        severity = str(alert.get("severity") or "?")
-        where = f"{path}:{alert.get('line') or '?'}" if path else "?"
-        print(f"- #{alert.get('number')} [{severity}] {alert.get('rule')} {where} -> {role}")
-        if args.full and alert.get("description"):
-            print(f"    {alert['description']}")
-        key = (role, str(alert.get("rule") or ""), path)
-        plan.setdefault(
-            key,
-            {
-                "role": role,
-                "rule": str(alert.get("rule") or ""),
-                "path": path,
-                "severity": severity,
-                "numbers": [],
-            },
-        )["numbers"].append(alert.get("number"))
-    if not args.commit:
-        if blocking:
-            print(
-                f"# {len(blocking)} blocking alert(s): route them with"
-                " `code-scanning --commit` before the next push"
-            )
-        else:
-            print(f"# {len(alerts)} open alert(s), none blocking")
-        return 1 if blocking else 0
-    filed = 0
-    for (role, rule, path), item in sorted(plan.items()):
-        title = f"Code scanning: {rule} in {path or '(whole repo)'}"
-        numbers = ",".join(f"#{n}" for n in item["numbers"] if n)
-        body = (
-            f"Code scanning alert(s) {numbers} on the default branch.\n"
-            f"rule: {rule}\nseverity: {item['severity']}\nfile: {path}\n"
-            f"read again with: teamwork.py code-scanning\n"
-            f"close by fixing the code, or by a recorded false-positive triage signed"
-            f" by the Security Auditor (never silently);"
-            f" the Release Engineer re-reads the forge after the push."
-        )
-        priority = "P0" if item["severity"].lower() in SCAN_BLOCKING else "P2"
-        before = len(parse_tasks(task_file(root, role)))
-        cmd_task_add(
-            argparse.Namespace(
-                project=str(project),
-                team=getattr(args, "team", ""),
-                agent=role,
-                title=title,
-                priority=priority,
-                shared=numbers,
-                deps="",
-                tags="security,code-scanning",
-                status="todo",
-                body=body,
-                evidence=provenance,
-                no_review=False,
-                claimed_by="",
-                bug=False,
-            )
-        )
-        after = len(parse_tasks(task_file(root, role)))
-        if after > before:
-            filed += 1
-    print(f"# filed {filed} code-scanning task(s) across {len(plan)} file(s)")
-    print("teamwork: the Release Engineer owns the gate; the file owner fixes it")
-    return 1 if blocking else 0
 
 
 def _audit_unsigned_commits_on_the_reviewed_range(root, names, args) -> int:
@@ -18194,119 +12335,8 @@ def _audit_unsigned_commits_on_the_reviewed_range(root, names, args) -> int:
     return len(unsigned)
 
 
-def cmd_audit(args) -> int:
-    """Anti-hallucination / integrity audit of the whole workspace."""
-    root = project_root(args)
-    names = list_roles(root)
-    if not names:
-        die("no agents in this workspace")
-    problems = 0
-
-    problems += _audit_section(root, names, args)
-    problems += _audit_submitted_for_review_without_a_self_chec(root, names, args)
-    problems += _audit_done_without_evidence_fabricated_complet(root, names, args)
-    problems += _audit_possible_duplicate_tasks_across_agents(root, names, args)
-    problems += _audit_memory_caps(root, names, args)
-    problems += _audit_premium_lane_without_explicit_allow(root, names, args)
-    problems += _audit_blocked_tasks(root, names, args)
-    problems += _audit_stale_in_progress(root, names, args)
-    problems += _audit_deliverables_awaiting_independent_review(root, names, args)
-    problems += _audit_open_disputes_design_decision_challenges(root, names, args)
-    problems += _audit_forced_gate_overrides(root, names, args)
-    problems += _audit_startup_read_over_the_cap(root, names, args)
-    problems += _audit_dropped_under_a_live_claim(root, names, args)
-    problems += _audit_review_fails_without_a_reachable_detect(root, names, args)
-    problems += _audit_roster_gaps_roles_with_no_instance(root, names, args)
-    problems += _audit_ownership_sanity_phantom_agents_silent_o(root, names, args)
-    problems += _audit_branch_pr_flow(root, names, args)
-    problems += _audit_red_lines(root, names, args)
-    problems += _audit_team_skills(root, names, args)
-    if not getattr(args, "no_gates", False):
-        problems += _audit_completion_gates_shared_with_loop(root, names, args)
-    problems += _audit_audit_trail_append_only_hash_chained(root, names, args)
-    problems += _audit_layered_tests(root, names, args)
-    problems += _audit_evolution_framework(root, names, args)
-    problems += _audit_bug_fixes_without_a_repro_record(root, names, args)
-    problems += _audit_unsigned_commits_on_the_reviewed_range(root, names, args)
-    problems += _audit_merged_branches_still_open(root, names, args)
-    problems += _audit_git_leftovers_merged_worktrees_and_stale_re(root, names, args)
-    problems += _audit_git_archival_lfs_large_files(root, names, args)
-    problems += _audit_markdown_link_health_broken_malformed_ba(root, names, args)
-
-    print(f"# problems found: {problems}")
-    return 1 if problems else 0
-
-
 def redlines_path(root: Path) -> Path:
     return global_dir(root) / F_REDLINES
-
-
-def cmd_redline(args) -> int:
-    """Record a refused red-line action, or close a resolved one."""
-    root = project_root(args)
-    path = redlines_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    actor, arole = validate_actor(root, args.by, "reporter")
-    if args.redline_cmd == "close" and arole != "ceo" and not args.force:
-        die(
-            f"only the CEO closes a red line: it records that the user authorized "
-            f"the action (you are {actor}). Use --force <reason> to override."
-        )
-    if args.redline_cmd == "close" and args.force:
-        args.force = require_reason(args.force, "closing a red line")
-    if args.redline_cmd == "record":
-        if not args.action.strip() or not args.why.strip():
-            die("--action and --why are required: what was refused and why it is a red line")
-        block = [
-            f"## RL-{today_iso()} · {args.by}",
-            f"- date: {today_iso()}",
-            f"- status: {args.authorized if args.authorized else 'refused'}",
-            f"- reported by: {actor} ({arole})",
-            f"- attempted action: {args.action}",
-            f"- why it is a red line: {args.why}",
-            f"- safe alternative: {args.alternative or '-'}",
-            f"- user authorization: {args.authorized or 'none (the action stays refused)'}",
-            "",
-        ]
-        if not path.exists():
-            write_lf(
-                path,
-                "# Red lines - attempted and refused actions\n\n"
-                "> A red line is never crossed silently: the refusal is\n"
-                "> recorded here, escalated to the CEO, and audited.\n\n"
-                "Related: [team map](../TeamMap.md) | "
-                "[disputes](../Disputes.md)\n",
-            )
-        with path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(mask_secret_shapes("\n".join(block)))
-        ledger_append(
-            root,
-            "redline.record",
-            actor,
-            args.action[:60],
-            f"{args.why[:80]} | authorized: {args.authorized or 'no'}",
-        )
-        print(f"# red line recorded by {actor}")
-        print(f"#   {args.action[:80]}")
-        print(f"#   status: {args.authorized or 'refused'} (escalate to the CEO)")
-        return 0
-    if not path.exists():
-        print("# no red lines recorded")
-        return 0
-    text = path.read_text(encoding="utf-8")
-    if args.id not in text:
-        die(f"no red line '{args.id}'")
-    text = text.replace(f"## {args.id}", f"## {args.id} [closed by {actor}]")
-    atomic_write(path, text)
-    ledger_append(
-        root,
-        "redline.close",
-        actor,
-        args.id,
-        (args.reason or "resolved") + (f" FORCED: {args.force}" if args.force else ""),
-    )
-    print(f"# {args.id} closed by {actor}")
-    return 0
 
 
 def _audit_section(root: Path, names: list, args) -> int:
@@ -18499,6 +12529,10 @@ def _audit_bug_fixes_without_a_repro_record(root: Path, names: list, args) -> in
             if t.get("kind") != "bug" or t["status"] not in ("done", "review"):
                 continue
             if t.get("repro"):
+                continue
+            from .commands.task import _archived_repro
+
+            if _archived_repro(root, name, t):
                 continue
             print(
                 f"- {name} {t['id']}: {t['title']} ({t['status']}) has no "
@@ -19172,342 +13206,6 @@ def _print_dispute(d: dict) -> None:
         print(f"    ruling: signed=[{', '.join(d['signed'])}] {d['decision']}")
 
 
-def _dispute_party_instances(root: Path, dispute: dict | None = None) -> set:
-    """The instances a dispute is between, in their canonical spelling.
-
-    A dispute names agents, not roles: ``raised_by``/``against`` hold the instance
-    that opened it and the instance it was opened against. Comparing them at role
-    level (the old ``resolve_role`` test) dropped a whole role from the panel as
-    soon as one of its instances was a party, which locked the uninvolved
-    instances of that same role out of the neutral seat.
-
-    A dispute raised against a bare role name speaks for every instance of that
-    role, so the whole role counts as a party here.
-    """
-    if not dispute:
-        return set()
-    out = set()
-    for field in ("raised_by", "against"):
-        name = pascal(dispute.get(field) or "")
-        if not name:
-            continue
-        role = resolve_role(name)
-        instances = {pascal(i) for i in instances_of(root, role)}
-        if name in instances:
-            out.add(name)
-        else:
-            out.update(instances)
-    return out
-
-
-def _dispute_party_instance(root: Path, dispute: dict, instance: str) -> bool:
-    """True when *this instance* is named in ``raised_by``/``against``.
-
-    The guarantee is per agent, not per role: Reviewer-2 may be a party to a
-    dispute while Reviewer-1 is not, and only Reviewer-2 is locked out of it.
-    """
-    if not dispute:
-        return False
-    return pascal(instance or "") in _dispute_party_instances(root, dispute)
-
-
-def _actor_is_dispute_party(root: Path, dispute: dict, actor: str, role: str) -> bool:
-    """True when the actor may not sign or rule the dispute it is party to.
-
-    A concrete instance is a party when it is named in the dispute. A bare role
-    name speaks for the whole role, so it is a party when ANY of its instances
-    is - otherwise a party could sign under its role name and slip past the
-    instance-level rule.
-    """
-    instances = instances_of(root, role)
-    if pascal(actor or "") in {pascal(i) for i in instances}:
-        return _dispute_party_instance(root, dispute, actor)
-    return any(_dispute_party_instance(root, dispute, inst) for inst in instances)
-
-
-def _role_has_neutral_instance(root: Path, role: str, dispute: dict | None) -> bool:
-    """True when the role has an instance that is not a party to the dispute.
-
-    A role leaves the panel only when EVERY one of its instances is a party:
-    then no agent of that role can sit, so the role cannot be staffed neutrally.
-    """
-    instances = instances_of(root, role)
-    if not instances:
-        return False
-    if not dispute:
-        return True
-    return any(not _dispute_party_instance(root, dispute, inst) for inst in instances)
-
-
-def _role_is_party_role(root: Path, role: str, dispute: dict | None) -> bool:
-    """True when at least one instance of the role is a party to the dispute."""
-    if not dispute:
-        return False
-    return any(_dispute_party_instance(root, dispute, inst) for inst in instances_of(root, role))
-
-
-def required_tribunal(root: Path, dispute: dict | None = None) -> list:
-    """The roles that must sign a ruling: at least two, and never only a party.
-
-    The CEO always sits. CTO and CFO join when staffed. The Reviewer takes the
-    remaining neutral seat, because a slim roster staffs neither CTO nor CFO and a
-    panel of one would let the CEO sign and resolve their own case. A role is
-    excluded only when EVERY one of its instances is a party, so an uninvolved
-    instance of a party role can still take the neutral seat - the case that
-    locked the third Reviewer out of a Reviewer-vs-Reviewer dispute. Only roles
-    that really have an instance are returned - an invented signer cannot sign and
-    would deadlock every escalated dispute.
-    """
-    members = [r for r in ("ceo", "cto", "cfo") if _role_has_neutral_instance(root, r, dispute)]
-    if _role_has_neutral_instance(root, "reviewer", dispute) and (
-        len(members) < TRIBUNAL_MIN_SIGNERS or _role_is_party_role(root, "reviewer", dispute)
-    ):
-        members.append("reviewer")
-    return members
-
-
-def _neutral_signer(root: Path, dispute: dict, members: list) -> str:
-    """A concrete instance that may sign and rule: on the panel, not a party.
-
-    The panel lists roles, but the party rule is per instance, so a role on the
-    panel can still be the party - and the notice must not name it as the signer.
-    """
-    for role in members:
-        instances = instances_of(root, role)
-        if not any(_dispute_party_instance(root, dispute, inst) for inst in instances):
-            return role
-        for inst in instances:
-            if not _dispute_party_instance(root, dispute, inst):
-                return inst
-    return ""
-
-
-def _dispute_tribunal_notice(root: Path, d: dict) -> None:
-    members = required_tribunal(root, d)
-    print("teamwork: this dispute needs the tribunal - escalate it now.")
-    print(f"  {d['id']}: {d['topic']}")
-    print(f"  1) python3 teamwork.py dispute escalate {d['id']} --by {d['raised_by']}")
-    print(f"  2) the tribunal ({', '.join(members)}) discusses and each signs:")
-    print(f"     dispute sign {d['id']} --by {'|'.join(members)}")
-    signer = _neutral_signer(root, d, members)
-    if signer:
-        print(f"  3) dispute resolve {d['id']} --by {signer} --decision '<binding ruling>'")
-    else:
-        print("  3) nobody independent is staffed: add a reviewer, then resolve")
-    print("  4) record the ruling in docs/Team/Decisions.md")
-    print("  The ruling is final: the losing side implements it and says so in its report.")
-
-
-def cmd_dispute_open(args) -> int:
-    root = project_root(args)
-    by, _r = validate_actor(root, args.by, "raiser")
-    against, _r2 = validate_actor(root, args.against, "opponent")
-    args.by, args.against = by, against
-    path = disputes_path(root)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "disputes.lock"):
-        disputes = parse_disputes(path)
-        if args.against == args.by:
-            die("a dispute must be raised against another agent")
-        d = new_dispute(args.topic, args.by, args.against, args.evidence, args.position, args.task)
-        if args.evidence:
-            d["rounds"].append({"n": 1, "by": args.by, "date": today_iso(), "text": args.evidence})
-            d["round"] = 1
-        disputes.append(d)
-        write_disputes(path, disputes)
-    ledger_append(
-        root,
-        "dispute.open",
-        args.by,
-        d["id"],
-        f"-> {args.against}: {args.topic} | {args.evidence[:90]}",
-    )
-    print(f"teamwork: opened {d['id']} {args.by} -> {args.against}: {d['topic']}")
-    if not args.evidence:
-        print(
-            "teamwork: WARNING no evidence recorded. A challenge without"
-            " counter-evidence is an opinion, not a dispute."
-        )
-    return 0
-
-
-def cmd_dispute_round(args) -> int:
-    root = project_root(args)
-    actor, _r = validate_actor(root, args.by, "respondent")
-    args.by = actor
-    path = disputes_path(root)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "disputes.lock"):
-        disputes = parse_disputes(path)
-        idx = find_dispute(disputes, args.id)
-        if idx is None:
-            die(f"no dispute '{args.id}'")
-        d = disputes[idx]
-        if d["status"] == "resolved":
-            die(f"{d['id']} is resolved; open a new dispute if you disagree")
-        next_round = d["round"] + 1
-        if next_round > MAX_ROUNDS:
-            d["escalated"] = True
-            d["updated"] = today_iso()
-            write_disputes(path, disputes)
-            _dispute_tribunal_notice(root, d)
-            return 2
-        d["rounds"].append(
-            {"n": next_round, "by": args.by, "date": today_iso(), "text": args.message}
-        )
-        d["round"] = next_round
-        d["updated"] = today_iso()
-        write_disputes(path, disputes)
-    ledger_append(
-        root, "dispute.round", args.by, d["id"], f"r{next_round}/{MAX_ROUNDS}: {args.message[:120]}"
-    )
-    print(f"teamwork: {d['id']} round {next_round}/{MAX_ROUNDS} by {args.by}")
-    if next_round >= MAX_ROUNDS:
-        print("teamwork: this was the final round. If the two of you still disagree, escalate now.")
-        _dispute_tribunal_notice(root, d)
-    return 0
-
-
-def cmd_dispute_escalate(args) -> int:
-    root = project_root(args)
-    actor, _r = validate_actor(root, args.by, "escalator")
-    args.by = actor
-    path = disputes_path(root)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "disputes.lock"):
-        disputes = parse_disputes(path)
-        idx = find_dispute(disputes, args.id)
-        if idx is None:
-            die(f"no dispute '{args.id}'")
-        d = disputes[idx]
-        d["escalated"] = True
-        d["status"] = "escalated"
-        d["updated"] = today_iso()
-        write_disputes(path, disputes)
-    ledger_append(root, "dispute.escalate", args.by, d["id"], f"to the tribunal: {d['topic']}")
-    print(f"teamwork: {d['id']} escalated by {args.by} to the CEO+CTO+CFO tribunal")
-    _dispute_tribunal_notice(root, d)
-    return 0
-
-
-def cmd_dispute_sign(args) -> int:
-    root = project_root(args)
-    actor, arole = validate_actor(root, args.by, "tribunal signer")
-    args.by = actor
-    path = disputes_path(root)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "disputes.lock"):
-        disputes = parse_disputes(path)
-        idx = find_dispute(disputes, args.id)
-        if idx is None:
-            die(f"no dispute '{args.id}'")
-        d = disputes[idx]
-        if not d["escalated"] and d["status"] != "escalated":
-            die(f"{d['id']} is not escalated; the two agents resolve it themselves")
-        who = arole
-        members = required_tribunal(root, d)
-        if who not in members:
-            die(f"only the tribunal may sign: {', '.join(members)}")
-        if _actor_is_dispute_party(root, d, actor, arole):
-            die(
-                f"{d['id']}: {actor} is a party to this dispute and cannot sign it. "
-                f"Escalate it and let {', '.join(members)} decide",
-                2,
-            )
-        if who not in d["signed"]:
-            d["signed"].append(who)
-        d["updated"] = today_iso()
-        write_disputes(path, disputes)
-    missing = [r for r in required_tribunal(root, d) if r not in d["signed"]]
-    ledger_append(root, "dispute.sign", who, d["id"], f"signed: {d['signed']}")
-    print(
-        f"teamwork: {d['id']} signed by {who}; signed={d['signed']}"
-        + (f"; still missing {missing}" if missing else "; tribunal complete")
-    )
-    return 0
-
-
-def cmd_dispute_resolve(args) -> int:
-    root = project_root(args)
-    actor, arole = validate_actor(root, args.by, "tribunal member")
-    args.by = actor
-    path = disputes_path(root)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "disputes.lock"):
-        disputes = parse_disputes(path)
-        idx = find_dispute(disputes, args.id)
-        if idx is None:
-            die(f"no dispute '{args.id}'")
-        d = disputes[idx]
-        who = resolve_role(args.by)
-        panel = required_tribunal(root, d)
-        party_refusal = (
-            f"{d['id']}: {actor} is a party to this dispute and cannot rule it. "
-            f"Escalate it and let {', '.join(panel)} decide"
-        )
-        if not d["escalated"]:
-            if who != "ceo":
-                die(
-                    f"{d['id']} is not escalated: only the CEO resolves it (you are "
-                    f"{who}). Escalate it first if it needs the tribunal."
-                )
-            if _actor_is_dispute_party(root, d, actor, arole):
-                die(party_refusal, 2)
-        else:
-            if arole not in panel:
-                die(f"only the tribunal may resolve: {', '.join(panel)}")
-            if _actor_is_dispute_party(root, d, actor, arole):
-                die(party_refusal, 2)
-            members = panel
-            missing = [r for r in members if r not in d["signed"]]
-            if not members and not (args.force or "").strip():
-                die(
-                    f"{d['id']}: no independent signer exists (every staffed panel "
-                    "role is a party). Staff a reviewer, or pass --force '<why no "
-                    "independent ruling is possible>'.",
-                    2,
-                )
-            if len(members) < TRIBUNAL_MIN_SIGNERS:
-                print(
-                    f"teamwork: WARNING {d['id']}: the ruling comes from a "
-                    f"{len(members)}-member panel ({', '.join(members)}); no "
-                    "CTO/CFO/Reviewer is staffed as an independent signer.",
-                )
-            if missing and not args.force:
-                die(
-                    f"{d['id']} is an escalated dispute: "
-                    f"{', '.join(members)} must sign first (missing: "
-                    f"{', '.join(missing)})"
-                )
-        d["status"] = "resolved"
-        d["decision"] = args.decision.strip()
-        d["updated"] = today_iso()
-        write_disputes(path, disputes)
-    ledger_append(
-        root,
-        "dispute.resolve",
-        who,
-        d["id"],
-        f"{d['decision'][:150]}" + (f" FORCED (unsigned): {args.force}" if args.force else ""),
-    )
-    print(f"teamwork: {d['id']} resolved by {who}: {d['decision']}")
-    print(
-        "teamwork: record this ruling in docs/Team/Decisions.md"
-        " and notify both sides; it is binding."
-    )
-    return 0
-
-
-def cmd_dispute_list(args) -> int:
-    root = project_root(args)
-    disputes = parse_disputes(disputes_path(root))
-    if args.open:
-        disputes = [d for d in disputes if d["status"] != "resolved"]
-    if not disputes:
-        print("teamwork: no disputes" + (" open" if args.open else ""))
-        return 0
-    print(f"# Disputes ({root})  max {MAX_ROUNDS} rounds, then CEO+CTO+CFO tribunal")
-    print()
-    for d in disputes:
-        _print_dispute(d)
-    return 0
-
-
 def reporting_children(parent: str) -> list[str]:
     """Direct reports of ``parent``, in reporting order."""
     return [r for r in ROLE_REPORT_ORDER if ROLE_PARENT.get(r) == parent]
@@ -19624,532 +13322,8 @@ def reporting_tree_lines(root: Path) -> list[str]:
     return lines
 
 
-def cmd_map(args) -> int:
-    """Print the workspace map + where code/tests actually live in this repo."""
-    root = project_root(args)
-    project = project_of(root)
-    reap_slots(root)
-    limits = load_providers(root)
-    print(f"# Team map  ({root})")
-    slots_line = " · ".join(
-        f"{prov} {len(used_slots(root, prov))}/{cap}"
-        for prov, cap in sorted(limits.items())
-        if prov != "default"
-    )
-    print(f"# concurrency slots: {slots_line}")
-    print(f"# committed project docs: {docs_dir(root)}")
-    print()
-    print("project docs (committed, one owner each, no duplicates)")
-    for filename, owner in DOCS.items():
-        mark = "x" if (docs_dir(root) / filename).exists() else " "
-        print(f"  [{mark}] {filename:20s} owner={owner}")
-    print()
-    print("shared")
-    for rel in (f"{DIR_GLOBAL}/{F_GLOBAL}", f"{DIR_GLOBAL}/{F_GLOBAL_ARCHIVE}"):
-        mark = "x" if (root / rel).exists() else " "
-        print(f"  [{mark}] {rel}  (read-only except the CEO)")
-    disputes = parse_disputes(disputes_path(root))
-    open_d = [d for d in disputes if d["status"] != "resolved"]
-    print(
-        f"  [{'x' if disputes_path(root).exists() else ' '}] {F_DISPUTES}"
-        f"  open={len(open_d)}"
-        + (f"  escalated={sum(1 for d in open_d if d['escalated'])}" if open_d else "")
-    )
-    print()
-    print("reporting lines (one parent per role; the CEO is the only lane to the user)")
-    print(
-        "(live: a leader carries its feature and the squad attached to it; the line is ROLE_PARENT)"
-    )
-    for line in reporting_tree_lines(root):
-        print(line)
-    print()
-    print("roles (shared memory + queue) and their instances (private scratch)")
-    for role in list_roles(root):
-        d = role_dir(root, role)
-        open_tasks = [
-            t
-            for t in parse_tasks(d / F_TASKS)
-            if t["status"] in ("todo", "doing", "blocked", "review", "selfcheck")
-        ]
-        s = len(parse_memory(d / F_SHORT))
-        long_n = len(parse_memory(d / F_LONG))
-        inst = instances_of(root, role)
-        print(
-            f"  {role:16s} open={len(open_tasks):2d} mem(short/long)={s}/{long_n}  "
-            f"instances={len(inst)} [{', '.join(inst) or '-'}]"
-        )
-    print()
-    print("repository layout detected")
-    code = [d for d in CODE_DIRS if (project / d).is_dir()]
-    tests = (
-        [
-            d
-            for d in project.iterdir()
-            if d.is_dir() and any(h in d.name.lower() for h in TEST_HINTS)
-        ]
-        if project.is_dir()
-        else []
-    )
-    print(f"  code:  {', '.join(code) if code else '(none matched - inspect the repo)'}")
-    print(
-        f"  tests: {', '.join(sorted(p.name for p in tests)) if tests else '(none matched - inspect the repo)'}"
-    )
-    print("  rule:  code first, tests second, docs third; run dev/test/design in parallel.")
-    return 0
-
-
 BEGIN = "<!-- BEGIN teamwork -->"
 END = "<!-- END teamwork -->"
-
-
-def cmd_agents_md(args) -> int:
-    project = getattr(args, "project", None)
-    base = Path(project).expanduser().resolve() if project else Path.cwd()
-    target = base / "AGENTS.md"
-    template = TEMPLATES_DIR / "AGENTS.md"
-    if not template.exists():
-        die(f"missing template {template}")
-    block = template.read_text(encoding="utf-8").strip()
-    block = block.replace("<script>", _resources.portable_invocation())
-    managed = f"{BEGIN}\n{block}\n{END}"
-    if not target.exists():
-        write_lf(target, managed + "\n")
-        print(f"teamwork: created {target}")
-        return 0
-    text = target.read_text(encoding="utf-8")
-    if BEGIN in text and END in text:
-        pre = text.split(BEGIN)[0]
-        post = text.split(END, 1)[1]
-        write_lf(target, pre + managed + post)
-        print(f"teamwork: updated teamwork section in {target}")
-    else:
-        write_lf(target, text.rstrip() + "\n\n" + managed + "\n")
-        print(f"teamwork: appended teamwork section to {target}")
-    return 0
-
-
-def _source_ref(source: Path, remote: str, branch: str) -> tuple[str, str]:
-    """Resolve a refresh pin to ``(kind, commit)``, or ``("", "")``.
-
-    A pin names either a **branch** - fetched into ``refs/remotes/<remote>/<name>``
-    by a plain ``git fetch`` - or a **tag**, which a fetch by name leaves in
-    ``FETCH_HEAD`` only (``git fetch origin v1.1.2`` never creates
-    ``refs/remotes/origin/v1.1.2``, and ``git clone --branch`` accepts a tag
-    exactly once). Both spellings are tried, branch first, and the caller is told
-    which one answered so it can move the checkout the way that kind allows.
-    """
-    for kind, ref in (
-        ("branch", f"refs/remotes/{remote}/{branch}"),
-        ("tag", f"refs/tags/{branch}"),
-    ):
-        got = run_git(source, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
-        if got.returncode == 0 and got.stdout.strip():
-            return kind, got.stdout.strip()
-    return "", ""
-
-
-def _fetch_source(source: Path, remote: str, branch: str) -> tuple[bool, str, str, str]:
-    """Fetch the ``branch`` pin into ``source`` -> ``(ok, detail, kind, commit)``.
-
-    ``kind`` is ``"branch"`` or ``"tag"`` and ``commit`` the full sha, so
-    ``_update_source`` can pick a fast-forward or a detached move without guessing
-    from the printed detail.
-    """
-    got = run_git(source, "fetch", "--prune", "--quiet", remote, branch)
-    if got.returncode != 0:
-        tail = (got.stderr or got.stdout).strip().splitlines()
-        missing = tail[-1] if tail else "fetch failed"
-        return False, f"no branch or tag {branch} on {remote}: {missing}", "", ""
-    kind, commit = _source_ref(source, remote, branch)
-    if not kind:
-        tagged = run_git(
-            source, "fetch", "--quiet", remote, f"refs/tags/{branch}:refs/tags/{branch}"
-        )
-        if tagged.returncode == 0:
-            kind, commit = _source_ref(source, remote, branch)
-    if not kind:
-        return False, f"no branch {remote}/{branch} and no tag {branch} after fetch", "", ""
-    short = run_git(source, "rev-parse", "--short", commit).stdout.strip() or commit[:7]
-    if kind == "tag":
-        return True, f"pinned to tag {branch} {short}", kind, commit
-    return True, short, kind, commit
-
-
-def _update_source(source: Path, remote: str, branch: str) -> tuple[bool, str]:
-    """Move ``source`` to the ``branch`` pin without touching a dirty tree.
-
-    A branch pin fast-forwards. A **tag** pin is a fixed revision, so the checkout
-    is moved onto that commit *detached* - the only move that can go backwards (an
-    older tag, a rollback) as well as forwards. Neither path is ``reset --hard``,
-    a clean tree loses nothing because the commits stay in the refs, and a dirty
-    tree keeps the "mirror it as it stands" behaviour above.
-    """
-    dirty = run_git(source, "status", "--porcelain").stdout.strip()
-    if dirty:
-        return True, (
-            f"local changes ({dirty.splitlines()[0]}) - fast-forward skipped, "
-            "mirroring this checkout as it stands"
-        )
-    ok, detail, kind, commit = _fetch_source(source, remote, branch)
-    if not ok:
-        return False, detail
-    head = run_git(source, "rev-parse", "--short", "HEAD").stdout.strip()
-    target = run_git(source, "rev-parse", "--short", commit).stdout.strip()
-    if kind == "tag":
-        moved = run_git(source, "checkout", "--quiet", "--detach", commit)
-        if moved.returncode != 0:
-            tail = (moved.stderr or moved.stdout).strip().splitlines()
-            return False, f"cannot move {head} -> {detail}: {tail[-1] if tail else '?'}"
-        after = run_git(source, "rev-parse", "--short", "HEAD").stdout.strip()
-        if after == head:
-            return True, detail
-        return True, f"{head} -> {after} ({detail})"
-    label = f"{remote}/{branch} {detail}"
-    detached = run_git(source, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == "HEAD"
-    if detached:
-        reattach = run_git(source, "checkout", "--quiet", branch)
-        if reattach.returncode != 0:
-            tail = (reattach.stderr or reattach.stdout).strip().splitlines()
-            return False, (
-                f"cannot re-attach {branch} from the detached tag pin: {tail[-1] if tail else '?'}"
-            )
-    if head == target:
-        return True, f"already at {label}"
-    pulled = run_git(source, "merge", "--ff-only", commit)
-    if pulled.returncode != 0:
-        tail = (pulled.stderr or pulled.stdout).strip().splitlines()
-        return False, f"cannot fast-forward {head} -> {target}: {tail[-1] if tail else '?'}"
-    after = run_git(source, "rev-parse", "--short", "HEAD").stdout.strip()
-    if after == head:
-        return True, f"{remote}/{branch} {target} is already contained in {head} (ahead of it)"
-    return True, f"{head} -> {after}"
-
-
-def _display_install(dest: Path, host: str) -> None:
-    """Make the host load the lane renderer the bundle just delivered.
-
-    A skills directory is never read as an extension directory, so the file being
-    in the bundle does not draw anything (``lanedisplay``). Installing it here is
-    the point of the step: the copy is fresh at this moment, and a renderer that
-    needs a second manual command is the defect this closes.
-    """
-    from . import lanedisplay
-
-    state = lanedisplay.install(dest, host=host, skills=str(dest))
-    if not state.ok:
-        return
-    print(f"# lane display: {state.target} registered in {state.settings}")
-
-
-def _display_drift(dest: Path, host: str) -> bool:
-    """Report a bundle whose renderer the host would not load."""
-    from . import lanedisplay
-
-    state = lanedisplay.status(dest, host=host, skills=str(dest))
-    if not state.ok or state.live:
-        return False
-    print(
-        f"# lane display: not loaded ({state.detail or state.target}) -> run refresh",
-        file=sys.stderr,
-    )
-    return True
-
-
-def cmd_ui(args) -> int:
-    """`teamwork ui install|status` - the host extension that draws the live wave."""
-    from . import lanedisplay
-
-    if args.action == "install":
-        state = lanedisplay.install(
-            SKILL_DIR, host=args.host, skills=args.dest, dry_run=args.dry_run
-        )
-    else:
-        state = lanedisplay.status(SKILL_DIR, host=args.host, skills=args.dest)
-    if not state.ok:
-        die(state.detail)
-    drawn = "registered" if state.registered else "not registered"
-    copied = "installed" if state.installed else "missing"
-    if args.dry_run and not (state.installed and state.registered):
-        print(f"# would write {state.target} and register it in {state.settings}")
-        return 0
-    print(f"# lane display {copied}: {state.target}")
-    print(f"# settings {drawn}: {state.settings}")
-    if args.action == "install":
-        return 0
-    return int(not state.live)
-
-
-def _unrelated_history(detail: str) -> bool:
-    """Did git refuse the fast-forward because the two histories diverged?
-
-    A rewritten remote produces two different refusals from ``merge --ff-only``:
-    ``fatal: refusing to merge unrelated histories`` when the mirror shares no root
-    commit with the remote, and ``fatal: Not possible to fast-forward, aborting.``
-    when it shares one but the remote was force-pushed past it (T-0131). Both mean
-    the tool-managed mirror can no longer follow the branch, and in neither case is
-    anything in the tree wrong: the mirror at ``~/.pi/agent/.teamwork-source`` is
-    disposable state, so the caller may replace it instead of stopping.
-    """
-    lowered = detail.lower()
-    return "unrelated histories" in lowered or "not possible to fast-forward" in lowered
-
-
-def _origin_url(source: Path, remote: str) -> str:
-    """The URL ``source`` fetches ``remote`` from, or ``""`` when it has none."""
-    got = run_git(source, "remote", "get-url", remote)
-    return got.stdout.strip() if got.returncode == 0 else ""
-
-
-def _reclone(source: Path, repo: str, branch: str, remote: str) -> tuple[str, str]:
-    """Replace an unrelated-history checkout with a fresh clone -> ``(moved, error)``.
-
-    The clone is made *next to* ``source`` first, so a failed clone leaves the old
-    checkout exactly where it was. The old one is then moved aside under a
-    ``.stale-<sha>`` name and never deleted: it may carry commits an operator made,
-    and deleting a checkout the tool did not create is data loss, not cleanup.
-
-    The clone names its remote ``remote``, not ``origin``: the caller reached this
-    path with a remote it was asked to track, and a repair that renames it back to
-    ``origin`` breaks the next refresh with the same flag.
-    """
-    staging = source.with_name(f"{source.name}.new")
-    shutil.rmtree(staging, ignore_errors=True)
-    source.parent.mkdir(parents=True, exist_ok=True)
-    cloned = run_git(
-        source.parent, "clone", "--quiet", "-o", remote, "--branch", branch, repo, str(staging)
-    )
-    if cloned.returncode != 0:
-        tail = (cloned.stderr or cloned.stdout).strip().splitlines()
-        shutil.rmtree(staging, ignore_errors=True)
-        return "", f"cannot clone {repo} into {source}: {tail[-1] if tail else '?'}"
-    head = run_git(source, "rev-parse", "--short", "HEAD").stdout.strip() or "unknown"
-    moved = source.with_name(f"{source.name}.stale-{head}")
-    n = 1
-    while moved.exists():
-        n += 1
-        moved = source.with_name(f"{source.name}.stale-{head}-{n}")
-    source.rename(moved)
-    staging.rename(source)
-    return moved.name, ""
-
-
-def cmd_refresh(args) -> int:
-    """Re-sync the installed skill from the remote, so a host copy follows ``main``.
-
-    Three cases, one command:
-
-    * the bundle in use is a **git checkout** - fetch and fast-forward it, then
-      mirror it into the installed skills directory;
-    * ``--source``/``TEAMWORK_SOURCE`` names a checkout - same, mirrored here;
-    * neither - the tool-managed mirror checkout (``<skills>/.teamwork-source``)
-      is created once with ``--repo`` (or the project's ``origin``) and updated
-      from then on.
-
-    The mirror is the whole point: an agent host reads the *copy* in the skills
-    directory, so updating the checkout alone leaves the agent on stale text.
-    """
-    from . import bundle
-
-    dest = bundle.resolve_dest(args.host, args.dest)
-    explicit = Path(args.source).expanduser() if args.source else None
-    if explicit is None and bundle.env_source():
-        explicit = Path(bundle.env_source()).expanduser()
-    if explicit is not None and not bundle.is_checkout(explicit.resolve()):
-        die(f"--source {explicit} is not a git checkout of this skill (no .git + src/teamwork)")
-    source = explicit
-    if source is None and not args.mirror and bundle.is_checkout(SKILL_DIR):
-        source = SKILL_DIR
-    if source is None:
-        source = bundle.default_mirror_path(dest)
-    source = source.resolve()
-    managed = explicit is None and source == bundle.default_mirror_path(dest).resolve()
-
-    remote, branch = args.remote, args.branch
-    created = False
-    if not bundle.is_checkout(source):
-        repo = args.repo
-        if not repo and getattr(args, "project", None):
-            origin = run_git(project_of(project_root(args)), "remote", "get-url", "origin")
-            repo = origin.stdout.strip() if origin.returncode == 0 else ""
-        if not repo:
-            die(
-                f"{source} is not a checkout and no --repo was given; "
-                "pass --repo <url> once to create the mirror"
-            )
-        source.parent.mkdir(parents=True, exist_ok=True)
-        cloned = run_git(source.parent, "clone", "--quiet", "--branch", branch, repo, str(source))
-        if cloned.returncode != 0:
-            tail = (cloned.stderr or cloned.stdout).strip().splitlines()
-            die(f"cannot clone {repo} into {source}: {tail[-1] if tail else '?'}")
-        created = True
-        print(f"# mirror checkout created at {source}")
-
-    if not args.no_fetch:
-        ok, detail = _update_source(source, remote, branch)
-        if not ok and managed and _unrelated_history(detail):
-            repo = _origin_url(source, remote) or args.repo
-            if not repo and getattr(args, "project", None):
-                origin = run_git(project_of(project_root(args)), "remote", "get-url", "origin")
-                repo = origin.stdout.strip() if origin.returncode == 0 else ""
-            if repo:
-                moved, failed = _reclone(source, repo, branch, remote)
-                if failed:
-                    die(f"refresh stopped: {failed}")
-                ok, detail = (
-                    True,
-                    (
-                        "history diverged (unrelated or rewritten) - moved the old mirror "
-                        f"to {moved}, cloned fresh from {repo}"
-                    ),
-                )
-                created = True
-        if not ok:
-            die(f"refresh stopped: {detail}")
-        print(f"# source {source.name}: {detail}")
-    added, updated, removed = bundle.plan(source, dest)
-    for stale in bundle.stale_skill_copies(dest):
-        print(f"# stale skill copy: {stale} - this skill is now {dest.name}; delete that directory")
-    if args.check:
-        if added or updated or removed:
-            print(
-                f"# OUT OF SYNC: {len(added)} missing, {len(updated)} stale, "
-                f"{len(removed)} extra -> run refresh",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"# installed skill {dest} matches {source}")
-        return 1 if _display_drift(dest, args.host) else 0
-    if not (added or updated or removed):
-        print(f"# installed skill {dest} already matches {source}")
-        return 0
-    if args.dry_run:
-        for rel in added:
-            print(f"  + {rel}")
-        for rel in updated:
-            print(f"  ~ {rel}")
-        for rel in removed:
-            print(f"  - {rel}")
-        print(f"# would write {len(added) + len(updated) + len(removed)} file(s) -> {dest}")
-        return 0
-    bundle.sync(source, dest, dry_run=False, quiet=args.quiet)
-    print(f"# refreshed {dest}: {len(added)} added, {len(updated)} updated, {len(removed)} removed")
-    if not args.no_ui:
-        _display_install(dest, args.host)
-    if created or added or updated:
-        print("# restart the agent host or reload the skill so the new text is read")
-    return 0
-
-
-def cmd_version(args) -> int:
-    """`teamwork version` / `teamwork --version`."""
-    print(f"teamwork {VERSION}")
-    return 0
-
-
-def cmd_selftest(args) -> int:
-    """Offline, no-network smoke test of this installation.
-
-    Used by CI and by `make verify`: it checks that the bundled skill assets
-    resolve, that the core helpers behave, and that a workspace can be
-    initialised and read back. It writes only inside a temporary directory.
-    """
-
-    checks = []
-
-    def check(label, fn):
-        try:
-            fn()
-        except Exception as exc:  # noqa: BLE001
-            checks.append((label, False, f"{type(exc).__name__}: {exc}"))
-        else:
-            checks.append((label, True, "ok"))
-
-    def _bundle():
-        wanted = (
-            "SKILL.md",
-            "templates/AGENTS.md",
-            "roles/developer.md",
-            "references/Engineering.md",
-        )
-        missing = [name for name in wanted if not _resources.has_asset(name)]
-        if missing:
-            raise AssertionError("missing bundled asset(s): " + ", ".join(missing))
-
-    def _helpers():
-        if slugify("Hello, World!") != "hello-world":
-            raise AssertionError(f"slugify -> {slugify('Hello, World!')!r}")
-        if pascal("product-manager") != "ProductManager":
-            raise AssertionError(f"pascal -> {pascal('product-manager')!r}")
-        if not role_identity("developer")[1].endswith("@" + IDENTITY_DOMAIN):
-            raise AssertionError("role_identity uses the wrong domain")
-        prev = "0" * 64
-        if _digest(prev, {"a": 1}) == _digest(prev, {"a": 2}):
-            raise AssertionError("ledger digest ignores the record body")
-        if pid_alive(os.getpid()) is not True:
-            raise AssertionError("pid_alive(current process) should be True")
-
-    check("bundled skill assets", _bundle)
-    check("core helpers", _helpers)
-
-    with tempfile.TemporaryDirectory(prefix="teamwork-selftest-") as tmp:
-        project = Path(tmp) / "Sample Project"
-        project.mkdir()
-        team = "Selftest"
-
-        def _workspace():
-            ns = argparse.Namespace(
-                project=str(project),
-                team=team,
-                agents="ceo,developer-1,reviewer-1",
-                force=False,
-                no_git=True,
-            )
-            if cmd_init(ns) != 0:
-                raise AssertionError("init returned a non-zero exit code")
-            root = project / TEAM_ROOT_DIR / TEAMS_SUBDIR / team
-            for name in (
-                "Roles/Developer/" + F_TASKS,
-                F_CRITERIA,
-                "Tests.md",
-                "Global/" + F_GLOBAL,
-            ):
-                if not (root / name).exists():
-                    raise AssertionError(f"init did not create {name}")
-
-        check("workspace init", _workspace)
-
-        def _task_roundtrip():
-            root = project / TEAM_ROOT_DIR / TEAMS_SUBDIR / team
-            path = task_file(root, "developer")
-            tasks = parse_tasks(path) if path.exists() else []
-            tasks.append(new_task("selftest task", priority="P0"))
-            write_tasks(path, tasks, "developer")
-            again = parse_tasks(path)
-            if not again or again[-1]["title"] != "selftest task":
-                raise AssertionError("task queue round-trip failed")
-
-        check("task queue round-trip", _task_roundtrip)
-
-        def _gate():
-            root = project / TEAM_ROOT_DIR / TEAMS_SUBDIR / team
-            report = gate_report(root)
-            if "blockers" not in report or "sections" not in report:
-                raise AssertionError("gate_report shape changed")
-            if not report["blockers"]:
-                raise AssertionError("an empty workspace should still block STOP")
-
-        check("stop-condition gate", _gate)
-
-    width = max(len(c[0]) for c in checks)
-    for label, ok, detail in checks:
-        print(f"  {'PASS' if ok else 'FAIL'}  {label.ljust(width)}  {detail}")
-    failed = [c for c in checks if not c[1]]
-    print()
-    print(f"teamwork selftest: {len(checks) - len(failed)}/{len(checks)} checks passed")
-    print(f"  version:   {VERSION}")
-    print(f"  python:    {sys.version.split()[0]} ({os.name})")
-    print(f"  skill:     {SKILL_DIR}")
-    return 1 if failed else 0
 
 
 def load_model_config(root: Path) -> dict:
@@ -20323,11 +13497,13 @@ def host_default_model(env=None) -> str:
     return host_default(env)[1]
 
 
-def resolve_model_plan(root: Path, env=None) -> dict:
-    """Route every staffed role to a model: strong lanes first, cost last.
+def resolve_model_plan(root: Path, env=None, allow_switch: bool = False) -> dict:
+    """Plan the lanes' models; switching happens only on an explicit demand.
 
     Every assignment carries the variable its model came from, so a caller can
     tell a model the operator named from one the host happened to configure.
+    With ``allow_switch`` false the plan never alternates models across lanes:
+    the model the user configured is the one every lane keeps.
     """
     env = os.environ if env is None else env
     host = detect_agent_host(env)
@@ -20346,7 +13522,7 @@ def resolve_model_plan(root: Path, env=None) -> dict:
         env.get("PI_PROVIDER") or ""
     ).strip()
     assignments, missing = {}, []
-    alternate = (env.get("TEAMWORK_MODEL_ALT") or "").strip()
+    alternate = (env.get("TEAMWORK_MODEL_ALT") or "").strip() if allow_switch else ""
     alternate_provider = provider
     if alternate and "/" in alternate:
         head, tail = alternate.split("/", 1)
@@ -20380,10 +13556,16 @@ def resolve_model_plan(root: Path, env=None) -> dict:
             "named": named,
         }
     notes = [f"host: {host}"]
+    notes.append(
+        "model switching authorized by an explicit demand"
+        if allow_switch
+        else "model switching is off: the model configured in Settings.json is kept; "
+        "only `model auto --apply --allow-switch --reason '<who asked>'` changes it"
+    )
     if len(instances_of(root, "reviewer")) > 1 and not alternate:
         notes.append(
-            "reviewer lanes share one model: set TEAMWORK_MODEL_ALT to a second "
-            "model so `model auto --apply` decorrelates independent review"
+            "reviewer lanes share one model: changing it needs the user's explicit "
+            "demand (`model auto --apply --allow-switch --reason '<who asked>'`)"
         )
     if missing:
         notes.append(
@@ -20401,106 +13583,8 @@ def resolve_model_plan(root: Path, env=None) -> dict:
         "economy": economy or strong,
         "assignments": assignments,
         "notes": notes,
+        "allow_switch": allow_switch,
     }
-
-
-def cmd_model_auto(args) -> int:
-    """`teamwork model auto [--apply] [--json]` - cost-aware automatic routing."""
-    import json
-
-    root = project_root(args)
-    plan = resolve_model_plan(root)
-    if getattr(args, "json", False):
-        print(json.dumps({"command": "model.auto", **plan}, indent=2, sort_keys=True))
-    else:
-        print(f"# model auto (host: {plan['host']})")
-        for role, entry in sorted(plan["assignments"].items()):
-            origin = entry["source"] or "nowhere"
-            print(f"- {role:18s} {entry['tier']:8s} {entry['model']}  (from {origin})")
-        for note in plan["notes"]:
-            print(f"# {note}")
-    if not getattr(args, "apply", False):
-        if not getattr(args, "json", False):
-            print("# dry run: rerun with --apply to write these into Settings.json")
-        return 0
-    if not plan["assignments"]:
-        die("nothing to apply: no model found in the environment")
-    unnamed = [
-        (role, entry)
-        for role, entry in sorted(plan["assignments"].items())
-        if not entry.get("named")
-    ]
-    if unnamed:
-        die(
-            "refusing to apply a model nobody named: "
-            + ", ".join(f"{role}={entry['model']}" for role, entry in unnamed)
-            + " came from the host default ("
-            + (host_default()[0] or "no host variable")
-            + ") and nobody priced it. Name it in TEAMWORK_MODEL_STRONG, "
-            "TEAMWORK_MODEL_ECONOMY or TEAMWORK_MODEL_ALT, or use `model set`"
-        )
-    config = load_model_config(root)
-    for role, entry in plan["assignments"].items():
-        target = config["agents"] if entry.get("scope") == "agent" else config["roles"]
-        target[role] = {"provider": entry["provider"], "model": entry["model"]}
-    save_model_config(root, config)
-    ledger_append(
-        root,
-        "model.auto",
-        plan["host"],
-        f"{len(plan['assignments'])} lanes",
-        f"strong={plan['strong'] or '-'} economy={plan['economy'] or '-'}",
-    )
-    print(f"# applied to {len(plan['assignments'])} lanes")
-    return 0
-
-
-def cmd_model(args) -> int:
-    """`teamwork model set|get|list` - configure the LLM of each agent."""
-    root = project_root(args)
-    config = load_model_config(root)
-    if args.model_cmd == "auto":
-        return cmd_model_auto(args)
-    if args.model_cmd == "set":
-        provider = (args.provider or "").strip()
-        model = (args.model or "").strip()
-        if not provider and not model:
-            die("give at least --provider or --model")
-        entry = {"provider": one_line(provider), "model": one_line(model)}
-        wanted = pascal(args.agent)
-        instance = next(
-            (i for i in known_instances(root) if pascal(i) == wanted),
-            "",
-        )
-        if instance:
-            target, key = config["agents"], instance
-        else:
-            target, key = config["roles"], resolve_role(args.agent)
-        if not key:
-            die("name an agent or a role (e.g. reviewer-1, reviewer)")
-        target[key] = entry
-        save_model_config(root, config)
-        print(f"# model for {key}: provider={provider or '-'} model={model or '-'}")
-        ledger_append(
-            root, "model.set", key, provider or model, f"{provider or '-'}/{model or '-'}"
-        )
-        return 0
-    if args.model_cmd == "get":
-        decision = resolved_model(root, args.agent)
-        print(
-            f"# {args.agent}: provider={decision['provider'] or '-'} "
-            f"model={decision['model'] or '-'} ({decision['source']})"
-        )
-        return 0
-    rows = [(a, resolved_model(root, a)) for a in known_instances(root)]
-    for agent, d in sorted(rows):
-        print(
-            f"- {agent:22s} provider={d['provider'] or '-':14s} "
-            f"model={d['model'] or '-':22s} ({d['source']})"
-        )
-    if not rows:
-        print("- no agents yet")
-    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20534,7 +13618,18 @@ def build_parser() -> argparse.ArgumentParser:
     _parsers_audit(sub, common)
     _parsers_scheduling(sub, common)
     _parsers_meta(sub, common)
-    _parsers_model(sub, common)
+    from .parsers import model as _model_parsers
+
+    _model_parsers.add_parsers(sub, common)
+    from .commands import daemoncmd as _daemoncmd
+    from .commands import deploycmd as _deploycmd
+    from .commands import enterprise as _enterprise_cmd
+    from .commands import mcpcmd as _mcpcmd
+
+    _enterprise_cmd.add_parsers(sub, common)
+    _mcpcmd.add_parsers(sub, common)
+    _daemoncmd.add_parsers(sub, common)
+    _deploycmd.add_parsers(sub, common)
     return p
 
 
@@ -20742,6 +13837,11 @@ def _parsers_workspace(sub, common) -> None:
         help="move closed task evidence into the role's TaskArchive.md, keeping the ids",
     )
     s.add_argument("agent")
+    s.add_argument(
+        "--rearchive",
+        action="store_true",
+        help="refresh already archived entries with fields still held in the queue",
+    )
     s.set_defaults(func=cmd_task_archive)
 
     s = tsub.add_parser(
@@ -21875,6 +14975,21 @@ def _parsers_governance(sub, common) -> None:
     s.add_argument("task_id", metavar="T_ID")
     s.set_defaults(func=cmd_context)
 
+    s = sub.add_parser("index", parents=[common], help="disposable SQLite FTS5 retrieval index")
+    isub = s.add_subparsers(dest="index_cmd", required=True)
+    s = isub.add_parser("rebuild", parents=[common], help="rebuild the index from the records")
+    s.set_defaults(func=cmd_index)
+    s = isub.add_parser("query", parents=[common], help="search the index with BM25 ranking")
+    s.add_argument("text", metavar="TEXT")
+    s.add_argument(
+        "--scope", default=CONTEXT_ROOT, metavar="URI", help="limit hits to one ctx:// subtree"
+    )
+    s.set_defaults(func=cmd_index)
+    s = isub.add_parser(
+        "status", parents=[common], help="report index presence, count and build time"
+    )
+    s.set_defaults(func=cmd_index)
+
     s = sub.add_parser(
         "skill", parents=[common], help="create/share a reusable team skill with same-role peers"
     )
@@ -22187,65 +15302,8 @@ def _parsers_scheduling(sub, common) -> None:
     s.set_defaults(func=cmd_pulse)
 
 
-def _parsers_model(sub, common) -> None:
-    """`model` command surface - the LLM each agent runs on."""
-    s = sub.add_parser(
-        "model",
-        parents=[common],
-        help="configure the LLM model of each agent (per role or instance)",
-    )
-    msub = s.add_subparsers(dest="model_cmd", required=True)
-    p = msub.add_parser("set", parents=[common], help="set a role or instance model")
-    p.add_argument("agent")
-    p.add_argument("--provider", default="")
-    p.add_argument("--model", default="")
-    p.set_defaults(func=cmd_model)
-    p = msub.add_parser("get", parents=[common], help="show the effective model")
-    p.add_argument("agent")
-    p.set_defaults(func=cmd_model)
-    p = msub.add_parser("list", parents=[common], help="every agent and its model")
-    p.set_defaults(func=cmd_model)
-    p = msub.add_parser(
-        "auto", parents=[common], help="route every lane to the best model the environment offers"
-    )
-    p.add_argument(
-        "--apply", action="store_true", help="write the plan into Settings.json (default: dry run)"
-    )
-    p.add_argument("--json", action="store_true", help="machine-readable output")
-    p.set_defaults(func=cmd_model)
-
-
 def _parsers_meta(sub, common) -> None:
     """`version`, `selftest` and `imaging` command surface."""
-    s = sub.add_parser(
-        "refresh",
-        parents=[common],
-        help="fetch the remote and mirror the skill into the installed skills directory",
-    )
-    s.add_argument("--dest", default="", help="skills directory to write")
-    s.add_argument(
-        "--host", default="pi", choices=("pi", "agents"), help="which host's default skills dir"
-    )
-    s.add_argument("--source", default="", help="checkout to mirror (default: the one in use)")
-    s.add_argument("--repo", default="", help="remote to clone when no checkout exists yet")
-    s.add_argument(
-        "--mirror",
-        action="store_true",
-        help="use the tool-managed mirror checkout even when this bundle is a checkout",
-    )
-    s.add_argument("--remote", default="origin", help="git remote to fetch")
-    s.add_argument("--branch", default=DEFAULT_BASE, help="branch to follow")
-    s.add_argument("--no-fetch", action="store_true", help="mirror the local checkout only")
-    s.add_argument("--check", action="store_true", help="report drift, write nothing")
-    s.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
-    s.add_argument("--quiet", action="store_true", help="print only the summary")
-    s.add_argument(
-        "--no-ui",
-        action="store_true",
-        help="mirror the bundle only, without installing the lane display extension",
-    )
-    s.set_defaults(func=cmd_refresh)
-
     s = sub.add_parser(
         "ui",
         parents=[common],
@@ -22310,6 +15368,177 @@ def _parsers_meta(sub, common) -> None:
     from .sparse import add_parsers as _add_read_parsers
 
     _add_read_parsers(sub, common)
+
+
+from .commands.audit import cmd_audit  # noqa: E402, F401
+from .commands.dispute import (  # noqa: E402, F401
+    _actor_is_dispute_party,
+    _dispute_party_instance,
+    _dispute_party_instances,
+    _dispute_tribunal_notice,
+    _neutral_signer,
+    _role_has_neutral_instance,
+    _role_is_party_role,
+    cmd_dispute_escalate,
+    cmd_dispute_list,
+    cmd_dispute_open,
+    cmd_dispute_resolve,
+    cmd_dispute_round,
+    cmd_dispute_sign,
+    required_tribunal,
+)
+from .commands.engine_commands import (  # noqa: E402, F401
+    cmd_agents_md,
+    cmd_archive,
+    cmd_ask,
+    cmd_attention,
+    cmd_board,
+    cmd_branch,
+    cmd_code_scanning,
+    cmd_commit,
+    cmd_consolidate,
+    cmd_coordination,
+    cmd_feature,
+    cmd_init,
+    cmd_instance,
+    cmd_ledger,
+    cmd_ledger_cut,
+    cmd_ledger_repair,
+    cmd_links,
+    cmd_load,
+    cmd_loop,
+    cmd_map,
+    cmd_model,
+    cmd_model_auto,
+    cmd_parallel,
+    cmd_preflight,
+    cmd_prompt,
+    cmd_pulse,
+    cmd_redline,
+    cmd_selfcheck,
+    cmd_selftest,
+    cmd_slot,
+    cmd_stage,
+    cmd_status,
+    cmd_throughput,
+    cmd_trace,
+    cmd_ui,
+    cmd_version,
+)
+from .commands.governancecmd import (  # noqa: E402, F401
+    cmd_context,
+    cmd_criteria,
+    cmd_decision,
+    cmd_decision_list,
+    cmd_index,
+    cmd_knowledge,
+    cmd_lesson,
+    cmd_tests,
+)
+from .commands.memory import (  # noqa: E402, F401
+    RECALL_LAYERS,
+    _find_entry,
+    _recall_lessons_and_knowledge,
+    _recall_transcripts,
+    _tags_text,
+    cmd_forget,
+    cmd_global,
+    cmd_memory,
+    cmd_recall,
+    cmd_remember,
+    cmd_touch,
+)
+from .commands.merge import (  # noqa: E402, F401
+    ARCHIVE_DIR_NAME,
+    ARCHIVE_SEGMENT_RE,
+    MERGE_RECORD_NAMES,
+    _handle_is_ambiguous,
+    _handle_matches,
+    _lift_staged_entries,
+    _merge_args,
+    _merge_base_branch,
+    _merge_branch_hint,
+    _merge_commit_env,
+    _merge_owned_paths,
+    _merge_pr_index,
+    _merge_touched_paths,
+    _merge_work_repo,
+    _pr_is_live,
+    _pr_merge,
+    _pr_open,
+    _pr_set,
+    _producer_commit_identity,
+    _require_landed_revision,
+    _return_staged_entries,
+    _sign_args,
+    _signing_hint,
+    _staged_paths,
+    _sync_task_after_repair,
+    _uncommitted_paths,
+    archive_segment_for_task,
+    cmd_pr,
+    merge_after_pass,
+    merge_record_paths,
+    merge_tree_blockers,
+)
+from .commands.review import (  # noqa: E402, F401
+    _RE_EVIDENCE_REV,
+    _RE_PREFLIGHT_DIGEST,
+    _RE_SUPERSEDED_REV,
+    BOARD_ANCHORS,
+    PREFLIGHT_BOARD_PATH,
+    PREFLIGHT_DIGEST_CHECKS,
+    PREFLIGHT_FAIL,
+    PREFLIGHT_GATE_TIMEOUT,
+    PREFLIGHT_OK,
+    PREFLIGHT_ORDER,
+    PREFLIGHT_SETTINGS_KEY,
+    PREFLIGHT_UNVERIFIED,
+    PREFLIGHT_WARN,
+    SLICE_BUDGETS,
+    PreflightCheck,
+    PreflightResult,
+    _review_claim,
+    _review_next,
+    _review_pass_detail,
+    _review_queue,
+    cmd_review,
+    review_claim_clear,
+)
+from .commands.skill import cmd_skill  # noqa: E402, F401
+from .commands.task import (  # noqa: E402, F401
+    ARCHIVED_TASK_FIELDS,
+    TASK_ARCHIVE_DIR,
+    TASK_ARCHIVE_INDEX_HEAD,
+    TASK_ARCHIVE_MAX_BYTES,
+    TASK_ARCHIVE_MAX_ENTRIES,
+    TASK_ARCHIVE_SEGMENT_RE,
+    _archived_evidence,
+    _archived_section,
+    _print_task,
+    _task_archive_header,
+    _task_archive_index_rows,
+    _task_archive_month,
+    _task_archive_target,
+    _task_drop_blockers,
+    _write_task_archive_index,
+    cmd_task_add,
+    cmd_task_archive,
+    cmd_task_check,
+    cmd_task_list,
+    cmd_task_next,
+    cmd_task_reclaim,
+    cmd_task_rm,
+    cmd_task_set,
+)
+from .commands.workspacecmd import (  # noqa: E402, F401
+    cmd_agents,
+    cmd_clean,
+    cmd_identity,
+    cmd_repo,
+    cmd_star,
+    cmd_stats,
+)
 
 
 def main(argv=None) -> int:

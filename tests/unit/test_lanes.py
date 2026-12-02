@@ -474,12 +474,20 @@ def test_a_lane_alive_but_silent_dies_at_a_third_of_its_budget(
     record["minutes"] = 3
     record["created"] = silent_since
     record["deadline"] = time.time() + 600
-    record["activity_cpu"] = (lanes.child_cpu(record["pid"]) or 0.0) + 1000
+    tick = lanes.child_cpu(record["pid"])
+    if tick is None:
+        assert not lanes.cpu_observable()
+    else:
+        record["activity_cpu"] = tick + 1000
     lanes.write_run(root, record)
     os.utime(record["log"], (silent_since, silent_since))
     assert cli("--project", project, "lane", "status", "L-0001") == 0
     time.sleep(0.2)
     finished = runs(root)[0]
+    if tick is None:
+        assert finished["state"] != lanes.TIMEOUT
+        assert "no per-process CPU time" in str(finished["silence"])
+        return
     assert finished["state"] == lanes.TIMEOUT
     assert finished["cause"] == "silent"
     assert "silent" in finished["error"]
@@ -487,6 +495,94 @@ def test_a_lane_alive_but_silent_dies_at_a_third_of_its_budget(
     items = engine.open_attention(engine.parse_attention(engine.attention_path(root)))
     assert [item["task"] for item in items] == ["T-0001"]
     assert "silent" in items[0]["text"]
+
+
+def test_a_lane_that_exits_naming_only_an_aborted_request_is_not_a_crash(
+    cli, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+    add_task(cli, project, "reviewer", "land one approved revision")
+    launcher(
+        monkeypatch,
+        fake_lane(
+            tmp_path,
+            name="abort_lane.py",
+            body="print('Request was aborted')\n",
+        ),
+        "{packet}",
+    )
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "reviewer-1", "--task", "T-0001") == 0
+    )
+    cli("--project", project, "lane", "wait", "L-0001", "--timeout", "20")
+    settled = runs(root)[0]
+    assert settled["state"] == lanes.FAILED
+    assert settled["cause"] == "request aborted"
+    assert "crash" not in str(settled["error"])
+    assert "goes back smaller" in str(settled["error"])
+
+
+def test_a_lane_that_only_reports_an_aborted_request_names_that_cause(
+    cli, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+    add_task(cli, project, "reviewer", "land one approved revision")
+    launcher(
+        monkeypatch,
+        fake_lane(
+            tmp_path,
+            body="print('Request was aborted')\nimport time\ntime.sleep(30)\n",
+        ),
+        "{packet}",
+    )
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "reviewer-1", "--task", "T-0001") == 0
+    )
+    record = runs(root)[0]
+    record["deadline"] = time.time() + 600
+    lanes.write_run(root, record)
+    Path(record["log"]).write_text("Request was aborted\n", encoding="utf-8")
+    refreshed = lanes.refresh(root, runs(root)[0])
+    assert refreshed["state"] == lanes.FAILED
+    assert refreshed["cause"] == "request aborted"
+    assert "goes back smaller" in str(refreshed["error"])
+    assert cli("--project", project, "lane", "status", "L-0001") == 0
+    settled = runs(root)[0]
+    assert settled["cause_opened"] is True
+    causes = [
+        t
+        for t in engine.parse_tasks(engine.task_file(root, "reviewer"))
+        if "Root cause" in t["title"]
+    ]
+    assert len(causes) == 1, causes
+    assert "request aborted" in causes[0]["title"]
+    items = engine.open_attention(engine.parse_attention(engine.attention_path(root)))
+    assert "request aborted" in items[-1]["text"]
+
+
+def test_a_lane_without_a_cpu_signal_is_never_called_silent(
+    cli, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+    add_task(cli, project, "developer", "a unit on a host with no /proc")
+    launcher(monkeypatch, fake_lane(tmp_path, body="import time\ntime.sleep(30)\n"), "{packet}")
+    monkeypatch.setattr(lanes, "child_cpu", lambda pid: None)
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "developer-1", "--task", "T-0001")
+        == 0
+    )
+    record = runs(root)[0]
+    silent_since = time.time() - lanes.silence_seconds(3) - 1
+    record["minutes"] = 3
+    record["created"] = silent_since
+    record["deadline"] = time.time() + 600
+    record["activity_cpu"] = 0.0
+    lanes.write_run(root, record)
+    os.utime(record["log"], (silent_since, silent_since))
+    refreshed = lanes.refresh(root, runs(root)[0])
+    assert refreshed["state"] != lanes.TIMEOUT
+    assert "no per-process CPU time" in str(refreshed["silence"])
+    assert cli("--project", project, "lane", "stop", "L-0001") == 0
 
 
 def test_a_buffered_log_is_not_silence_while_the_child_burns_cpu(
@@ -822,7 +918,7 @@ def test_a_timeout_kills_a_launcher_that_ignores_the_grace(
     outcome = json.loads(lanerun.outcome_path(run_path).read_text(encoding="utf-8"))
     assert code == lanerun.TIMEOUT_EXIT
     assert outcome["state"] == "timeout"
-    assert outcome["exit"] == -9
+    assert outcome["exit"] == (1 if os.name == "nt" else -9)
     assert elapsed < 15
 
 

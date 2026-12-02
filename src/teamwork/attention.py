@@ -198,14 +198,25 @@ def authorization_count(items: list) -> int:
 
 
 def _parse_stamp(value: str) -> datetime.datetime | None:
-    """An ISO date or datetime stamp; ``None`` when it is unusable."""
+    """An ISO date or datetime stamp in UTC; ``None`` when it is unusable.
+
+    A stamp without an offset is read as the writer's local time, which is how the
+    task store writes one, so it subtracts from the clock without a TypeError.
+    """
     raw = (value or "").strip()
     if not raw:
         return None
     try:
-        return datetime.datetime.fromisoformat(raw)
+        return datetime.datetime.fromisoformat(raw).astimezone(datetime.UTC)
     except ValueError:
         return None
+
+
+def _clock(current: datetime.datetime | None = None) -> datetime.datetime:
+    """The clock in UTC, the awareness ``_parse_stamp`` returns, so subtraction is safe."""
+    if current is None:
+        current = datetime.datetime.now()
+    return current.astimezone(datetime.UTC)
 
 
 def claim_state(task: dict, now: datetime.datetime | None = None) -> tuple:
@@ -221,7 +232,7 @@ def claim_state(task: dict, now: datetime.datetime | None = None) -> tuple:
     lane = (task.get("review_claim") or "").strip()
     if not lane:
         return "", None, False
-    now = now or datetime.datetime.now()
+    now = _clock(now)
     stamp = _parse_stamp(task.get("review_claim_ts") or "")
     if stamp is None:
         return lane, None, False
@@ -240,7 +251,7 @@ def idle_hours(task: dict, now: datetime.datetime | None = None) -> float | None
     stamp = _parse_stamp(task.get("updated") or "")
     if stamp is None:
         return None
-    now = now or datetime.datetime.now()
+    now = _clock(now)
     return max((now - stamp).total_seconds() / 3600.0, 0.0)
 
 
@@ -257,7 +268,7 @@ def stage_of(
     (``records.executable``), and ``now`` is injected so the 24h idle rule and the
     review-claim lease are testable without a clock.
     """
-    now = now or datetime.datetime.now()
+    now = _clock(now)
     task_id = (task.get("id") or "").upper()
     status = (task.get("status") or "").strip()
 

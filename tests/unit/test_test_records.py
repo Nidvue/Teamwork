@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -119,6 +120,122 @@ def test_check_area_keeps_the_path_gate() -> None:
     with pytest.raises(SystemExit):
         engine.check_area("tests/unit/test_ci_contracts.py", 2)
     assert engine.check_area("ci-matrix") == "ci-matrix"
+
+
+def test_a_tests_directory_name_is_not_an_area() -> None:
+    """T-0098: `tests` is the repository directory the layers live in, not an area."""
+    for name in ("tests", "test", " Test ", "TESTS"):
+        with pytest.raises(SystemExit):
+            engine.check_area(name, 2)
+    assert engine.check_area("unit-preview") == "unit-preview"
+    assert engine.check_area("testing") == "testing"
+
+
+def test_the_tests_directory_area_cannot_open_a_phantom_plan_gap(
+    cli, project: Path, capsys
+) -> None:
+    """T-0098: `--area tests` passed the guard and opened a gap no lane owns.
+
+    Measured on the live tree before the fix: a task set to `--area tests` left
+    `tests plan` printing 'GAP tests/unit' and 'GAP tests/acceptance'.
+    """
+    assert (
+        cli(
+            "--project",
+            project,
+            "init",
+            "--agents",
+            "ceo,developer-1,tester-1,reviewer-1",
+            "--no-git",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert cli("--project", project, "task", "add", "developer", "a new subject") == 0
+    for name in ("tests", "test", " Test ", "TESTS"):
+        assert cli("--project", project, "task", "set", "developer", "T-0001", "--area", name) == 2
+        err = capsys.readouterr().err
+        assert "is the tests directory, not an area" in err, (name, err)
+        assert cli("--project", project, "tests", "add", "--layer", "unit", "--area", name) != 0
+        assert "is the tests directory, not an area" in capsys.readouterr().err
+
+    with pytest.raises(SystemExit):
+        engine.check_area("unit", 2)
+    assert cli("--project", project, "task", "set", "developer", "T-0001", "--area", "unit") == 2
+    assert "is a test layer, not an area" in capsys.readouterr().err
+
+    assert cli("--project", project, "tests", "plan") == 3
+    out = capsys.readouterr().out
+    assert "no areas yet" in out, out
+    assert "GAP" not in out, out
+
+    assert (
+        cli("--project", project, "task", "set", "developer", "T-0001", "--area", "unit-preview")
+        == 0
+    )
+    assert (
+        cli("--project", project, "tests", "add", "--layer", "unit", "--area", "unit-preview") == 0
+    )
+    capsys.readouterr()
+    assert cli("--project", project, "tests", "plan") == 1
+    out = capsys.readouterr().out
+    assert "# GAP unit-preview/integration: missing" in out, out
+    assert "GAP tests/" not in out, out
+    assert "GAP test/" not in out, out
+
+
+SUGGESTED_AREA = re.compile(r"e\.g\. '([^']+)'")
+
+
+def test_every_suggested_example_area_is_accepted(capsys: pytest.CaptureFixture[str]) -> None:
+    """T-0098: advice a guard prints must be a name the guards accept.
+
+    Each guard's message names an example subject; feeding that example back
+    through check_area proves the user who follows the advice is not refused a
+    second time.
+    """
+    refused = [layer for layer in engine.TEST_LAYERS] + ["tests", "test", "tests/unit/x.py"]
+    for name in refused:
+        capsys.readouterr()
+        with pytest.raises(SystemExit):
+            engine.check_area(name, 2)
+        err = capsys.readouterr().err
+        examples = SUGGESTED_AREA.findall(err)
+        assert examples, (name, err)
+        for example in examples:
+            assert engine.check_area(example) == example.lower(), (name, example)
+
+
+def test_the_suggested_area_example_opens_no_second_refusal(cli, project: Path, capsys) -> None:
+    """T-0098: the example in the tests-directory message also passes the CLI gates."""
+    assert (
+        cli(
+            "--project",
+            project,
+            "init",
+            "--agents",
+            "ceo,developer-1,tester-1,reviewer-1",
+            "--no-git",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert cli("--project", project, "task", "add", "developer", "a new subject") == 0
+    assert cli("--project", project, "task", "set", "developer", "T-0001", "--area", "tests") == 2
+    err = capsys.readouterr().err
+    examples = SUGGESTED_AREA.findall(err)
+    assert len(examples) == 1, err
+    example = examples[0]
+    assert cli("--project", project, "task", "set", "developer", "T-0001", "--area", example) == 0
+    capsys.readouterr()
+    assert cli("--project", project, "tests", "add", "--layer", "unit", "--area", example) == 0
+    capsys.readouterr()
+    assert cli("--project", project, "tests", "add", "--layer", "unit", "--area", "tests") != 0
+    assert "is the tests directory, not an area" in capsys.readouterr().err
+    assert cli("--project", project, "tests", "plan") == 1
+    out = capsys.readouterr().out
+    assert f"GAP {example}/integration: missing" in out, out
+    assert "GAP tests/" not in out, out
 
 
 def test_check_area_fails_with_a_nonzero_code_by_default() -> None:

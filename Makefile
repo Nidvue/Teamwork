@@ -11,7 +11,7 @@ HERE   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 .DEFAULT_GOAL := help
 
 .PHONY: help install dev lint format typecheck test test-unit test-integration \
-        test-acceptance test-fast test-scope selftest build verify package sync-skill sync-check privacy \
+        test-acceptance test-fast test-scope selftest build verify package privacy \
         docs links identity clean release-consistency release-consistency-online \
         release-check ci ci-fast python-floor
 
@@ -33,11 +33,10 @@ install: ## Install the package (runtime, zero dependencies).
 dev: ## Editable install with the dev extras (pytest, pytest-cov, ruff, mypy, build).
 	$(PIP) install -e ".[dev]"
 
-lint: ## Static checks: ruff check, ruff format --check, the no-comment rule and the role-mailbox audit.
+lint: identity ## Static checks: ruff check, ruff format --check, the no-comment rule and the role-mailbox audit.
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m ruff format --check .
 	$(PYTHON) $(HERE)scripts/check_comments.py
-	$(PYTHON) $(HERE)scripts/teamwork.py identity --audit --strict-authors
 
 format: ## Auto-format the tree and apply safe lint fixes.
 	$(PYTHON) -m ruff format .
@@ -70,12 +69,6 @@ verify: ## Build, assert the wheel payload and smoke-test it in a throwaway venv
 package: ## Assemble the pi package (@nidvue/teamwork) under dist/.
 	$(PYTHON) scripts/build_pi_package.py
 
-sync-skill: ## Mirror this checkout into the installed skill directory.
-	$(PYTHON) scripts/sync_skill.py
-
-sync-check: ## Fail when the installed skill differs from this checkout (run `make sync-skill` first).
-	$(PYTHON) scripts/sync_skill.py --check
-
 privacy: ## Scan the tree, the full git history and the team memory stores for private data.
 	$(PYTHON) scripts/privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt
 
@@ -83,7 +76,7 @@ links: ## Check markdown links, URLs and back-links.
 	$(PYTHON) scripts/teamwork.py links
 
 identity: ## Fail when a commit is not authored/committed by the acting role.
-	$(PYTHON) scripts/teamwork.py identity --audit --strict-authors
+	$(PYTHON) $(HERE)scripts/teamwork.py identity --audit --strict-authors
 
 release-consistency: ## Fail when a published fact disagrees with the tree (offline).
 	$(PYTHON) scripts/check_release_consistency.py
@@ -102,7 +95,7 @@ clean: ## Remove build artefacts and local tool caches (keeps .venv).
 		-type d -name __pycache__ -exec rm -rf {} +
 	@printf 'clean: removed build output and caches\n'
 
-release-check: lint test selftest sync-check verify release-consistency privacy docs links identity ## Run every local gate CI runs, plus the offline selftest and skill-sync check.
+release-check: lint test selftest verify release-consistency privacy docs links identity ## Run every local gate CI runs, plus the offline selftest.
 	@printf 'release-check: all gates passed\n'
 
 python-floor: ## Fail when $(PYTHON) is below the supported 3.11 floor.
@@ -120,14 +113,14 @@ ci-fast: python-floor lint typecheck test-scope ## The single local gate: lint, 
 	fi
 
 test-fast: ## Run the unit suite without the slow, history-walking tests.
-	$(PYTHON) -m pytest -q tests/unit -m "not slow"
+	$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow"
 
 test-scope: ## Run the fast suite only when this checkout ships code; prose costs seconds.
 	@scope=$$($(PYTHON) $(HERE)scripts/ci_scope.py --local) || exit 1; \
 	echo "$$scope" | grep -E '^scope:' | tail -1; \
 	case "$$scope" in \
 		*code=true*) echo "test-scope: shipping change set - running the fast suite"; \
-			$(PYTHON) -m pytest -q tests/unit -m "not slow" ;; \
+			$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow" ;; \
 		*) echo "test-scope: prose-only change set - the fast suite is skipped" ;; \
 	esac
 

@@ -42,7 +42,14 @@ The skill is **agent-agnostic and remote-agnostic**: it runs on any agent host
 that loads a skill directory, or that can run `teamwork.py` and read `AGENTS.md`,
 and against GitHub, GitLab, Bitbucket, Gitea/Forgejo, Azure DevOps or a bare
 server. The protocol is identical; only the six host operations and the integrity
-settings are adapted (`references/Adapters.md`, `references/Remotes.md`).
+settings are adapted (`references/Adapters.md`, `references/Remotes.md`). The live
+agent-state display supports two surfaces: the host whose package declares
+`pi.extensions` draws a widget in `extensions/tw-status.ts` (setWidget/setStatus)
+plus a footer status line, and the TUI host draws a compact status/footer line
+with the `plugins/tw-status` plugin, which claims `home.footer.status` and polls
+`status --json`. There is no right-sidebar panel and no widget on any other host;
+`ui status` is a read-only diagnostic on every host. `TEAMWORK_AGENT_HOST` pins
+host detection.
 
 ## Non-negotiable contract
 
@@ -57,9 +64,9 @@ settings are adapted (`references/Adapters.md`, `references/Remotes.md`).
 9. **Style is automated.** The canonical formatter, linter and type checker (Python: `ruff format` + `ruff check` + `mypy`) run before the commit and gate the merge; never hand-format, never weaken a rule to pass.
 10. **Names are deliberate.** Team directories are PascalCase, files follow the ecosystem, Python modules `lower_snake_case`, tool-mandated files never renamed.
 11. **History is minimal and modular.** `<type>(<area>): <summary>` plus `Role`, `Producers`, `Goal`, `Deliverable`, `Why`, `Status`, `Result`; squash to one commit per task before review; never rebase or force-push shared history.
-12. **Each agent's model is its own.** The skill ships no model and calls no LLM API; `model auto --apply` routes cost-aware, strongest on decision lanes (`references/Concurrency.md`).
+12. **Each agent's model is its own.** The skill ships no model and calls no LLM API; the user's configured model is the default and automatic routing is off by default. Switching needs an explicit demand: `model auto --apply --allow-switch --reason '<who asked>'` (`references/Concurrency.md`).
 13. **Warnings are errors.** The toolchain fails on them; fix the cause, suppress narrowly with a reason. CI annotations count too.
-14. **Independence is structural.** Verification lanes do not share a model; one task owns one branch; duplicate work is a defect.
+14. **Independence is structural.** Verification lanes run the user's default model; a different model per lane is an explicit demand, not a background switch. One task owns one branch; duplicate work is a defect.
 15. **No lane wars.** Never deny a peer a process, worktree, lease or file; resolve by a measurable contest or the CEO.
 16. **Consensus is not evidence.** A single source is provisional and lowering a gate to agree is collusion.
 
@@ -108,9 +115,9 @@ default; `--agents` overrides it for a roster you name exactly.
 
 | Tier | Instances | Startup read |
 |---|---|---|
-| `slim` (default) | 6 | 250 kB |
-| `standard` | 10 | 400 kB |
-| `full` | 17 | 649 kB |
+| `slim` (default) | 6 | 252 kB |
+| `standard` | 10 | 403 kB |
+| `full` | 17 | 653 kB |
 
 Startup read = every instance's `AGENTS.md` plus its own role charter, summed -
 2.2x what `slim` costs. A role earns a seat only if it owns a deliverable, a test
@@ -331,16 +338,18 @@ Both duties are evidence: `tests plan` and the task record name the local result
   actual settings and re-read them to detect drift. Per-host mapping:
   `references/Remotes.md`.
 
-### 5e. Keep the installed skill on the remote's `main`
+### 5e. Install and update through npm
 
-The host loads a **copy** of the skill, so a copy that drifts from `origin/main` silently keeps reading an old protocol. `teamwork.py refresh` fast-forwards a checkout source and mirrors the bundle into the skills directory; `--check` reports drift and exits 1 when stale, `--dry-run` prints the plan. A dirty checkout is mirrored, never reset. Run it at startup and after every push, and reload the skill afterwards. The same command also installs the **lane display** - the extension that draws the live wave - because a skills directory is never read as an extension directory, so shipping the file is not loading it. `init` does it too, by default: bootstrapping in a host that has an agent directory draws the wave without another command, and `init --no-ui` or `TEAMWORK_UI=off` opts out. `ui status` reports both halves without writing, `--no-ui` keeps a mirror-only run, and `--check` fails when the host would draw nothing. Full behaviour: `references/Adapters.md`.
+The host loads a **copy** of the skill, so a copy that drifts from the published revision silently keeps reading an old protocol. Install and update through npm (`npm install @nidvue/teamwork@latest`, or your host's own package command) rather than mirroring a checkout; the package ships the `tw` bundle and the companion `tw-learn` skill together. Reload the skill in the host after an update. The **lane display** has two supported surfaces: `swarm run` starts every lane as a detached process, so the host whose package declares `pi.extensions` draws the live wave with the `extensions/tw-status.ts` widget (setWidget/setStatus) and the TUI host draws it with the `plugins/tw-status` plugin claiming `home.footer.status`, both polling `status --json`; a skills directory is never read as an extension or plugin directory - shipping the file is not loading it. `teamwork ui install` copies and registers the display on the detected host once and `teamwork ui status` reports it without writing, exiting non-zero when the host would draw nothing; there is no right-sidebar panel and no widget on any other host, where `ui status` stays a read-only diagnostic. `TEAMWORK_AGENT_HOST` pins detection; `init` registers the display by default on supported hosts, and `init --no-ui` or `TEAMWORK_UI=off` opts out. Full behaviour: `references/Adapters.md`.
 ### 5f. Keep lanes decorrelated
 
 Identical lanes make identical mistakes: same model, same context, same queue.
 
-- `model auto --apply` with `TEAMWORK_MODEL_ALT` when two Reviewer, Tester or
-  Security Auditor lanes are staffed; `coordination` reports `C-DIV-MODEL` when every
-  verification lane shares one model.
+- Different models across Reviewer, Tester or Security Auditor lanes are an explicit
+  demand, never a background change: the user asks, then the CEO runs
+  `model auto --apply --allow-switch --reason '<who asked>'` with
+  `TEAMWORK_MODEL_ALT`. `coordination` reports `C-DIV-MODEL` when every verification
+  lane shares one model; the remedy is to ask the user, not to switch on your own.
 - `coordination --strict` is the milestone gate: duplicate branch/task, echoed
   evidence, reviewer monoculture, abandoned PRs, merge collapse, slot starvation.
   `--commit` records it; exit 1 means a high finding is open.
@@ -461,7 +470,7 @@ inside a byte budget, and `--lines`/`--full` are the verify and native fallbacks
 - **Make the first pass review-ready**, then let the Reviewer cite the Tester's run
   (`--credit`) instead of repeating it (5h).
 - **Keep the budget token-true.** `harness budget` measures what `load` prints,
-  `--recallable` what it never prints; the cap is `AlwaysOnBudgetKb` (122880 B) -
+  `--recallable` what it never prints; the cap is `AlwaysOnBudgetKb` (106496 B) -
   trim the surface, never raise the cap.
 - **Split at the slice warning.** `preflight` warns past 6 files/300 lines (`fast`),
   12/600 (`standard`), 24/1200 (`deep`).
@@ -579,7 +588,7 @@ the one you need instead of the whole skill.
 | `references/Roles.md` | the roster, handoffs, decision rights, the intern protocol |
 | `references/Testing.md` | the role-owned test layers, dedupe, required coverage |
 | `references/Audit.md` | provenance, the ledger, internal and external audit |
-| `references/Adapters.md` | host operations, installation, refresh, degraded modes |
+| `references/Adapters.md` | host operations, installation, npm updates, degraded modes |
 | `references/Remotes.md` | git-host integrity: protection, checks, merge, tags |
 | `references/Loops.md` | loops, the task graph, failure routing, who signs off |
 
@@ -598,9 +607,9 @@ revision, records the licence before the code, forces the comparison onto one ax
 at a time, requires a decision with a falsifier, and forbids the paste. A study with
 no verdict, no contrast and no revision is a summary, not a deliverable.
 
-`skills/tw-learn/SKILL.md` in this checkout is the source; `make sync-skill`
-mirrors it to `<skills>/tw-learn` and `sync-check` fails on drift, the same
-way the main bundle is kept true.
+`skills/tw-learn/SKILL.md` in this checkout is the source, and the npm package
+ships it beside the `tw` bundle, so one npm install or update gives you both
+skills together.
 
 ## The bus and the claim register
 

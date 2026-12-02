@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from teamwork import engine, gitutil
 
@@ -58,7 +61,9 @@ def test_an_unreadable_team_setting_falls_back_to_the_repository(tmp_path):
 
 
 def test_every_engine_record_commit_carries_the_signature_args():
-    lines = Path(engine.__file__).read_text(encoding="utf-8").splitlines()
+    lines = "\n".join(
+        p.read_text(encoding="utf-8") for p in Path(engine.__file__).parent.rglob("*.py")
+    ).splitlines()
     commits = [index for index, line in enumerate(lines) if '"commit", "-q"' in line]
     assert len(commits) >= 6, commits
     for index in commits:
@@ -86,6 +91,10 @@ def test_audit_stays_quiet_when_signing_is_not_configured(tmp_path, capsys):
     assert "HIGH signing" not in capsys.readouterr().out
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="the git shim is a POSIX script; argv threading is covered on every POSIX cell",
+)
 def test_ensure_repo_threads_the_signature_args_into_its_initial_commit(tmp_path, monkeypatch):
     """The init call site itself, not the source text: a fake git records the argv.
 

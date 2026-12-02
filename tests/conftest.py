@@ -66,17 +66,26 @@ def hermetic_team_environment() -> Iterator[None]:
     The launcher pin rides the same scope: ``pulse --commit`` and ``swarm run``
     dispatch by default, so a test that never installed a fake launcher fell
     through to ``lanes.detect_agent_host`` -> the ``pi`` on this host's PATH and
-    started a real lane that ran a whole team run and moved the checkout.
+    started a real lane that ran a whole team run and moved the checkout. The
+    ``TEAMWORK_STAR_ONCE=0`` pin rides the same scope so module- and
+    session-scoped fixtures cannot start a detached gh worker either; both pins
+    are restored on teardown.
     """
     saved = {name: os.environ.pop(name) for name in TEAM_ENV if name in os.environ}
     saved_launcher = os.environ.get(LAUNCHER_ENV)
+    saved_star_once = os.environ.get("TEAMWORK_STAR_ONCE")
     os.environ[LAUNCHER_ENV] = SAFE_LAUNCHER
+    os.environ["TEAMWORK_STAR_ONCE"] = "0"
     yield
     os.environ.update(saved)
     if saved_launcher is None:
         os.environ.pop(LAUNCHER_ENV, None)
     else:
         os.environ[LAUNCHER_ENV] = saved_launcher
+    if saved_star_once is None:
+        os.environ.pop("TEAMWORK_STAR_ONCE", None)
+    else:
+        os.environ["TEAMWORK_STAR_ONCE"] = saved_star_once
 
 
 @pytest.fixture(scope="session")
@@ -90,12 +99,15 @@ def isolated_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """3: every test gets its own workspace and clean team environment.
 
     Autouse, so no test can accidentally act on the developer's real team tree
-    or on the repository itself.
+    or on the repository itself. ``TEAMWORK_STAR_ONCE=0`` keeps init-time hook
+    calls from spawning a detached gh worker; tests that exercise the hook set
+    the value they are testing explicitly.
     """
     for name in TEAM_ENV:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("TEAMWORK_SKILL_DIR", str(REPO_ROOT))
     monkeypatch.setenv("TEAMWORK_UI", "off")
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "0")
     monkeypatch.chdir(tmp_path)
     return tmp_path
 

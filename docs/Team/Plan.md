@@ -186,7 +186,7 @@ states the verifiable claim and the command that produces its evidence.
 | AC-REL-3 | the git tag for the published npm version points at the commit that version was published from, and its GitHub Release carries the wheel, the sdist, `SHA256SUMS` and both SBOMs | `git rev-list -n1 v1.1.2`, `gh release view v1.1.2 --json assets` | release-engineer |
 | AC-REL-4 | `README.md`, `docs/guide/install.md` and `docs/Team/Release.md` print no install command that cannot work, no version older than `src/teamwork/version.py` and no tag that does not exist | `python3 scripts/check_release_consistency.py --offline` (R6, R9), `python3 scripts/check_release_consistency.py --online` (R8), `python3 -m pytest -q tests/unit/test_release_consistency.py tests/unit/test_release_consistency_r8.py` | ceo |
 | AC-REL-5 | the version on `main` is strictly greater than every published and tagged version, and `CHANGELOG.md` records the npm-only 1.1.1 anomaly with its reason | `grep __version__ src/teamwork/version.py`, `git tag -l`, `npm view @nidvue/teamwork versions`, `grep -n '^## ' CHANGELOG.md` | ceo |
-| AC-REL-6 | CI runs the release-consistency gate, every workflow is green on the pushed revision, and the installed skill mirrors it | `gh run list --workflow=ci.yml --commit <pushed sha>`, `python3 scripts/teamwork.py refresh --check` | release-engineer |
+| AC-REL-6 | CI runs the release-consistency gate, every workflow is green on the pushed revision, and the npm package serves that revision; falsifier: a served version whose tag payload digest differs, or a red workflow on the pushed sha | `gh run list --workflow=ci.yml --commit <pushed sha>`, `python3 scripts/check_release_consistency.py --offline` (R3), `npm view @nidvue/teamwork version` | release-engineer |
 
 ## Harness^2 adoption (M9 on the published line, closed)
 
@@ -435,12 +435,12 @@ names that consumer; a bare count is the number of files naming the path.
 | `scripts/build_pi_package.py` | live | `grep -l scripts/build_pi_package.py` -> 9 (Makefile, Architecture.md, Archive.md, +6) | kept |
 | `scripts/check_release_consistency.py` | live | `grep -l scripts/check_release_consistency.py` -> 19 (ci.yml, release.yml, CHANGELOG.md, +16) | kept |
 | `scripts/privacy_scan.py` | live | `grep -l scripts/privacy_scan.py` -> 29 (PULL_REQUEST_TEMPLATE.md, privacy-allow.txt, ci.yml, +26) | kept |
-| `scripts/sync_skill.py` | live | `grep -l scripts/sync_skill.py` -> 8 (Makefile, Architecture.md, Archive.md, +5) | kept |
+| `scripts/` repo-sync script (removed) | deleted by D-20261124-CEO-5 | the checkout-to-skills mirror and its Makefile targets are gone; `D-20261124-CEO-5` names the file and npm install/update is the documented path | removed |
 | `scripts/teamwork.py` | live | `grep -l scripts/teamwork.py` -> 46 (ci.yml, docs.yml, CHANGELOG.md, +43) | kept |
 | `scripts/verify_release.py` | live | `grep -l scripts/verify_release.py` -> 20 (ci.yml, release.yml, CONTRIBUTING.md, +17) | kept |
 | `src/teamwork/__init__.py` | live | package entry point (`pyproject.toml` / `python -m teamwork`) | kept |
 | `src/teamwork/__main__.py` | live | package entry point (`pyproject.toml` / `python -m teamwork`) | kept |
-| `src/teamwork/bundle.py` | live | imported by 4 module(s): build_pi_package.py, sync_skill.py, engine.py, +1 | kept |
+| `src/teamwork/bundle.py` | deleted by D-20261124-CEO-5 | the mirroring helpers were removed with the repo-sync function; the npm package ships the bundle directly | removed |
 | `src/teamwork/cli.py` | live | imported by 4 module(s): teamwork.py, __main__.py, test_context_economy.py, +1 | kept |
 | `src/teamwork/config.py` | live | imported by 15 module(s): engine.py, harness.py, hooks.py, +12 | kept |
 | `src/teamwork/engine.py` | live | imported by 42 module(s): cli.py, harness.py, conftest.py, +39 | kept |
@@ -1066,3 +1066,67 @@ PYTHONPATH=src python -m pytest tests/unit/test_task_graph_integrity.py -q
 - Tests are written from the frozen contract, in parallel with implementation.
 - Docs never block code or tests.
 - Only the CEO pushes, tags, releases or writes to GitHub.
+
+## M47 - enterprise flexibility and hardening (live)
+
+Owner: CEO. Source: P-0016, D-20261130-CEO-3, `Project.md` M47 brief.
+Interfaces: `Architecture.md` section 23 (frozen before any implementation lane).
+
+### Batch B1 - wire the existing enterprise surface (low risk, high value)
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| B1-1 serve | Developer | `src/teamwork/controlplane.py`, `tests/unit/test_controlplane.py` | interface freeze |
+| B1-2 db ops | Developer | `src/teamwork/database.py`, `tests/unit/test_database.py` | interface freeze |
+| B1-3 sarif | Developer | `src/teamwork/sarif.py`, `tests/unit/test_sarif.py` | interface freeze |
+| B1-4 capability | Developer | `src/teamwork/capabilities.py`, `tests/unit/test_capabilities.py` | interface freeze |
+| B1-5 otlp | Developer | `src/teamwork/otlp.py`, `tests/unit/test_otlp.py` | interface freeze |
+| B1-6 wiring | Developer | `src/teamwork/commands/enterprise.py`, `engine.py` parser hooks, `docs/guide/cli.md` | B1-1..B1-5 interfaces |
+| B1-7 docs | Developer | `docs/guide/enterprise.md`, `docs/guide/configuration.md`, `.env.example` | B1-1..B1-5 interfaces |
+| B1-8 structure | Tester | `tests/unit/test_import_direction.py`, `tests/unit/test_all_exports.py`, `docs/Team/Architecture.md:24` | interface freeze |
+
+### Batch B2 - enforcement and pluggability (medium risk, queued)
+
+Forge adapter selection in PR/identity paths; `SandboxLauncher` wired into
+`lanes.spawn()`; automatic cost circuit breaker in lane model selection;
+declarative role/gate presets; signed-ledger signature field with key
+management; incremental privacy-scan watermark.
+
+### Batch B3 - new surfaces (higher risk, queued)
+
+Native `teamwork mcp serve`; local daemon lifecycle; optional Postgres/Redis
+`StorageBackend` and `LockBackend` implementations behind extras; continuation
+of the `engine.py` command-family and parser extraction under ADR
+D-20261102-Architect-ADR.
+
+### Parallel rules
+
+Interfaces freeze first; one writer per file; docs never block code; a pass
+merges at once; no CLI flag, output string or record schema changes in B1.
+
+## M48 - B2 enterprise integration and B3 new surfaces (live)
+
+Owner: CEO. Source: P-0017 (re-issued prompt), D-20261130-CEO-3, M47 B2/B3 queue.
+Interfaces: `Architecture.md` section 24 (frozen before any B2 lane starts).
+
+### Batch B2 - wire the existing modules (medium risk)
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| B2-1 forge | Developer | `forgeconfig.py`, `tests/unit/test_forgeconfig.py` | interface freeze |
+| B2-2 cost | Developer | `costguard.py`, `tests/unit/test_costguard.py` | interface freeze |
+| B2-3 presets | Developer | `presets.py`, `tests/unit/test_presets.py` | interface freeze |
+| B2-4 signing | Developer | `ledgersign.py`, `tests/unit/test_ledgersign.py` | interface freeze |
+| B2-5 sandbox | Developer | `sandbox.py`, `lanes.py`, `tests/unit/test_sandbox.py` | interface freeze |
+| B2-6 watermark | Developer | `scripts/privacy_scan.py`, `tests/unit/test_privacy_scan.py` | interface freeze |
+| B2-7 engine | Developer | `engine.py`, `tests/unit/test_m48_integration.py` | B2-1..B2-4 |
+
+Default behaviour is byte-identical in every B2 lane: each integration is opt-in
+through config or an environment key. No command name, flag, output string or
+record schema changes.
+
+### Batch B3 - new surfaces (higher risk, queued after B2)
+
+Native `teamwork mcp serve`; local daemon lifecycle; optional Postgres/Redis
+`StorageBackend`/`LockBackend` extras; continuation of the `engine.py` parser
+and command-family extraction under ADR D-20261102-Architect-ADR.

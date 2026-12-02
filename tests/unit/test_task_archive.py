@@ -45,15 +45,19 @@ def test_archive_moves_the_long_fields_and_keeps_the_id(cli, project, capsys) ->
 
     after = engine.parse_tasks(queue)
     archived = [t for t in after if t["id"] == task_id][0]
-    assert archived["archived"] == f"{config.F_TASK_ARCHIVE}#{task_id.lower()}"
+    segment = archived["archived"].split("#", 1)[0]
+    assert segment.startswith(f"{engine.TASK_ARCHIVE_DIR}/")
+    assert archived["archived"].endswith(f"#{task_id.lower()}")
     assert archived["self_note"] == ""
     assert archived["review_evidence"] == ""
     assert queue.stat().st_size < before
 
-    archive = engine.role_dir(root, "ceo") / config.F_TASK_ARCHIVE
-    text = archive.read_text(encoding="utf-8")
+    shard = engine.role_dir(root, "ceo") / segment
+    text = shard.read_text(encoding="utf-8")
     assert f"## {task_id} " in text
     assert "self note " in text and "review evidence " in text
+    index = (engine.role_dir(root, "ceo") / config.F_TASK_ARCHIVE).read_text(encoding="utf-8")
+    assert f"| {task_id} |" in index and segment in index
 
 
 def test_archive_is_idempotent(cli, project, capsys) -> None:

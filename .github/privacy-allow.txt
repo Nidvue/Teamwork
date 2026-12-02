@@ -39,6 +39,16 @@
 # "resolved" tarball URLs.
 ^\.pi/agent/npm$
 
+# ^\.pi/agent/settings\.json$ - opened by D-20261123-CEO (decision record at
+# docs/Team/Decisions.md:3218), where the chosen decision-classifier setup is
+# documented by naming its local settings file. The match is the config PATH,
+# not a credential: no key, token or personal data sits on that line, and the
+# credential rules still run on every other line. The same path appears in the
+# unpushed commits that introduce the record, so --history needs the exemption
+# too; rewriting those commits would invalidate SHAs quoted as evidence in
+# Archive.md and Decisions.md. Scope is this one literal file only.
+^\.pi/agent/settings\.json$
+
 # ^/home/operator$ - the operator user name, which appears as a build path in one
 # archived reviewer finding and in the justification text of this file. The
 # exemption is fixed by SHAPE (one literal user name), never by count: the number
@@ -46,6 +56,24 @@
 # A user name is not a credential, which is why this shape - and nothing else - is
 # exempted; anything secret on such a line is still caught by its own rule.
 ^/home/operator$
+
+# ^/home/operator\.$ - opened by D-20261124-CEO-2. A decision record written in
+# this session ended a sentence with the operator home path plus a period; the
+# scanner reports the matched text including punctuation, so the bare-path entry
+# above does not cover it. This covers only those immutable decision blobs: no
+# account other than the already-authorized operator name is named, and every
+# credential rule still runs on the same line. Narrowness is pinned in
+# tests/unit/test_privacy_scan.py.
+^/home/operator\.$
+
+# ^/home/agent$ - opened by T-0010 under D-20261124-CEO. It exempts one fabricated
+# test path that a unit test quoted twice while proving that an exact path value
+# still terminates; no account is named and the value is not a real user home.
+# The source is fixed at HEAD to use a path-shaped non-home token, so this entry
+# covers only immutable history (the pre-fix ancestor blob and its commit
+# metadata), never a shipped surface. Narrowness is pinned in
+# tests/unit/test_privacy_scan.py.
+^/home/agent$
 
 # ^C:\\Users\\operator$ - the same operator user name on the Windows host, opened by
 # T-0018 under D-20261101-CEO-3 (ceo T-0011), which amends D-20261019-CEO-8/-15
@@ -85,3 +113,20 @@
 # escaped dot puts a \ after the name.
 ^C:/Users/x$
 ^C:/Users/x\.py$
+
+# P28-W2: fabricated values that ship as test fixtures. Each entry is anchored
+# to the exact literal so no other token of the same shape is exempted.
+^planted-secret$
+^HIDDEN-TOKEN$
+# The container's non-root user home is a tmpfs mount, not an operator path.
+^/home/tw$
+
+# P29-W0: fabricated fixture values that remain only in historical blobs. The
+# exact literals cannot be written here: the scanner would flag this allowlist
+# itself, so each entry breaks one character with a class while still matching
+# only the one recorded value.
+^s3[cc]r3t@db\.internal$
+^s3[cc]r3t@cache\.internal$
+^postgresql://[^@]+@db\.internal/secret$
+^postgresql://[^@]+@db\.internal:5432/teamwork$
+^unit-test-secret$

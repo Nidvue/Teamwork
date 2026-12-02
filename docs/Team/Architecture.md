@@ -21,10 +21,10 @@ The three share one engine. The engine started as a behaviour-preserving port of
 the original 7,416-line `teamwork.py` monolith. It is now a command layer over
 typed modules - `config`, `io`, `names`, `layout`, `records`, `gitutil`,
 `imaging` were moved out (D-20261018-CEO-3) and `engine.py` re-exports them - but
-it is not thin: `wc -l src/teamwork/engine.py` -> **10,566**, i.e. 3,150 lines
-(+42%) more than the monolith it replaced, because every command still lives in
-it. The move was behaviour-preserving and is covered by the same suite; "one
-module" describes the command layer's ownership, not its size.
+it is not thin: measured at revision `fd9e807f`, `wc -l src/teamwork/engine.py`
+-> **18,882** lines, because every command still lives in it. The move was
+behaviour-preserving and is covered by the same suite; "one module" describes
+the command layer's ownership, not its size.
 
 ## 2. Frozen repository layout
 
@@ -40,35 +40,64 @@ Teamwork/
 │   ├── __init__.py           # re-exports __version__ only (no lazy re-exports)
 │   ├── __main__.py           # python -m teamwork -> cli.main()
 │   ├── attention.py          # team-local attention items + the task stage table
+│   ├── autostar.py           # silent detached best-effort star at init; GitHub state is the idempotency source
+│   ├── backends.py           # optional Postgres/Redis coordination backends (lazy extras)
 │   ├── board.py              # docs/Team/Board.md: render both task tables from the queues, check them
-│   ├── bundle.py             # the bundle manifest + the mirror (sync/refresh one source of truth)
+│   ├── capabilities.py       # scoped HMAC capability tokens
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
+│   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
+│   ├── costguard.py          # automatic cost circuit breaker decisions
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim
+│   ├── daemon.py             # explicit local daemon start/stop/status lifecycle
+│   ├── database.py           # SQLite-WAL backup/restore/verify/migrate
+│   ├── decisions_shard.py    # lossless monthly sharding and ID resolution for Decisions.md
+│   ├── deploy.py             # zero-install native service bootstrap for Linux/macOS/Windows
+│   ├── dispatch.py           # stable command-family registry for one-family-at-a-time moves
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
+│   ├── events.py             # HMAC-SHA256 signed provenance chain and event-driven scheduling
 │   ├── evolution.py          # the self-evolution books: check + snapshot, wired into audit
+│   ├── federation.py         # multi-repo dependency orchestration: cycles, parallel waves
+│   ├── forge.py              # GitHub/GitLab ForgeAdapter with remote auto-detection
+│   ├── forgeconfig.py        # config-driven ForgeAdapter selection
 │   ├── gitutil.py            # git plumbing (branch/merge/LFS)
 │   ├── grades.py             # two pure classifications: evidence grade, undo class (gates)
 │   ├── graph.py              # the task graph: waves, critical path, what one dependency costs
 │   ├── harness.py            # harness surface: registry, whole-proposal lint, always-on budget
+│   ├── health.py             # enterprise health and readiness probe for CI and operators
 │   ├── hooks.py              # the git hooks: install/status/uninstall + the pre-commit/pre-push rules
 │   ├── hunt.py               # a bounded discovery loop: dry rounds, seen set, a page on a stall
 │   ├── imaging.py            # offline image-model probe
 │   ├── io.py                 # atomic writes, the lock, die()
-│   ├── lanedisplay.py        # the host extension that draws the live wave: install, register, status
+│   ├── lanedisplay.py        # host display adapters: pi widget + OpenCode footer plugin; other hosts get read-only `ui status`
 │   ├── lanerun.py            # one lane's detached child: budget + outcome file
 │   ├── lanes.py              # the engine's own lane runtime: spawn, supervise, dynamic waves
 │   ├── layout.py             # team tree paths and cross-links
+│   ├── ledgersign.py         # optional HMAC-signed ledger entries
+│   ├── locks.py              # pluggable lock backends: SQLite-WAL and in-memory TTL leases
+│   ├── logging.py            # stdlib structured JSON logging with correlation ids
+│   ├── mcp.py                # native stdlib MCP JSON-RPC stdio server
 │   ├── memorypack.py         # task-aware memory: score, pack, search, dream (Memory.md 4)
 │   ├── prompts.py            # the prompt record: original, research rounds, enhanced
+│   ├── protocols.py          # enterprise runtime Protocols for pluggable backends
 │   ├── questions.py          # clarifying questions with options; a blocking one holds loop
 │   ├── memverify.py          # memory verify: the focused, score-ranked check pass
 │   ├── messages.py           # the agent mailbox: priority queue, take/done, preemption
 │   ├── names.py              # names, roles, commit identities
+│   ├── otlp.py               # stdlib OTLP HTTP exporter
+│   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
+│   ├── presets.py            # declarative role/gate presets from TOML
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
+│   ├── records_shard.py      # lossless archive shard reader (canonical + dated shards)
+│   ├── sandbox.py            # sandbox LauncherAdapter: credential scrubbing, isolation
+│   ├── sarif.py              # SARIF 2.1.0 parse/map/route
+│   ├── searchindex.py        # disposable SQLite FTS5 index over the team records (M34)
 │   ├── resources.py          # locate the skill bundle (checkout or wheel)
+│   ├── slo.py                # enterprise SLO evaluator and event-driven remediation
 │   ├── sparse.py             # the sparse read gate: bounded, source-anchored evidence packs
+│   ├── store.py              # SQLite-WAL transactional store with versioned schema
+│   ├── telemetry.py          # Prometheus text and OpenTelemetry JSON exporter
 │   ├── portable.py           # OS portability seam
 │   ├── transcripts.py        # transcript reach: the ledger and the worklogs (Memory.md 10)
 │   ├── wiki.py               # the capped wiki: pages of fact lines that point at records (Memory.md 15.5)
@@ -81,7 +110,6 @@ Teamwork/
 │   ├── check_comments.py      # the no-comment gate (make lint)
 │   ├── ci_scope.py            # classify a change set into the code/prose gate answers
 │   ├── lane_proof.py         # the repeatable plugin-free fan-out proof (T-0037)
-│   ├── sync_skill.py         # mirror this checkout into an installed skills dir (make sync-skill)
 │   ├── render_social_preview.py  # draw assets/social-preview.png from the README pitch
 │   └── privacy_scan.py       # tree + history privacy gate
 ├── tests/{unit,integration,acceptance}/  # pytest
@@ -110,7 +138,7 @@ Teamwork/
 | project-manager | `docs/Team/Plan.md`, `docs/Team/Board.md` |
 | coo | `docs/Team/Risks.md` |
 | cfo | `docs/Team/Costs.md` |
-| ceo | `SKILL.md`, `roles/**`, `references/**`, `templates/AGENTS.md`, `templates/TeamMap.md`, `templates/pi-package/**`, `.agents/skills/**`, `scripts/build_pi_package.py`, `scripts/sync_skill.py`, `docs/Team/Project.md`, `docs/Team/Pi-Packaging.md`, `docs/Team/Archive.md`, `docs/Team/AuditManifest.*`, `release-exceptions.json`, `docs/Team/Decisions.md` (governance entries) |
+| ceo | `SKILL.md`, `roles/**`, `references/**`, `templates/AGENTS.md`, `templates/TeamMap.md`, `templates/pi-package/**`, `.agents/skills/**`, `scripts/build_pi_package.py`, `docs/Team/Project.md`, `docs/Team/Pi-Packaging.md`, `docs/Team/Archive.md`, `docs/Team/AuditManifest.*`, `release-exceptions.json`, `docs/Team/Decisions.md` (governance entries) |
 
 ## 3. Resource-resolution contract (`resources.py`)
 
@@ -172,7 +200,7 @@ Additions to the original surface (no removals, no renames):
 | `teamwork coordination` | coordination health: conformity, trust, lane wars, merge rate, slot starvation |
 | `teamwork instance add\|list\|retire` | scale **any** role to N instances sharing the role's memory and queue; retire an idle one and keep the role's memory |
 | `teamwork memory claim\|release\|renew\|contest\|extend\|revoke\|status` | the role memory lease: exactly one instance of a role revises that role's memory at a time, held across a multi-entry update; a peer contests a long lease and the arbiter (CTO, folded to the CEO) extends or revokes it |
-| `teamwork status [--json] [--agent INSTANCE]` | the live-state feed for the operator panel and the pi widget. Text: `# Lanes (N)` plus one lane line, then one instance line, each <= 110 columns. `--json` schema 4 (additive to schema 3): the schema-3 keys plus `last` (the newest ledger event for the instance as `action target - detail`, clipped to 200), `last_at` and `last_seconds` (read from a 64 KiB ledger tail; a busy instance with no event of its own falls back to its role, an idle one never does), so `counts.activated` (every instance that ever ran a lane or is staffed now), `counts.retired` (directories under `Runtime/Retired/`) and `counts.lanes_live`/`lanes_ended` (every lane record, not just the six rows); the text panel prints busy rows and live lanes only, with the idle seats as one aggregate line - live first, then `created` desc with id asc as tiebreak, bounded to 6, stable across calls. `counts.lanes` equals `len(lanes)` after any `--agent` narrowing; `model`/`provider` resolve once per call from `Settings.json` -> `Models.agents[<Instance>]`, else `Models.roles[<role>]`, else `""` |
+| `teamwork status [--json] [--agent INSTANCE]` | the live-state feed for the operator panel and the pi widget. Text: `# Status (N busy, N stalled, N idle, N staffed, N retired)` then `# Lanes (N live, M ended not shown)`, each <= 110 columns. `--json` schema 5: the stable feed keys plus `last` (the newest ledger event for the instance as `action target - detail`, clipped to 200), `last_at` and `last_seconds` (read from a 64 KiB ledger tail; a busy instance with no event of its own falls back to its role, an idle one never does), so `counts.activated` (every instance that ever ran a lane or is staffed now), `counts.retired` (directories under `Runtime/Retired/`) and `counts.lanes_live`/`lanes_ended` (every lane record, not just the six rows); the text panel prints busy rows and live lanes only, with the idle seats as one aggregate line - live first, then `created` desc with id asc as tiebreak, bounded to 6, stable across calls. `counts.lanes` equals `len(lanes)` after any `--agent` narrowing; `model`/`provider` resolve once per call from `Settings.json` -> `Models.agents[<Instance>]`, else `Models.roles[<role>]`, else `""` |
 
 Every existing subcommand, flag and exit code is unchanged. Exit codes are part
 of the contract:
@@ -1104,9 +1132,8 @@ Any matched token that is not illustrative-marked must name a tag in
 
 ### 11.3 Bundled payload and its digest (frozen)
 
-The **bundled payload** is the shipped set, and it is exactly
-`teamwork.bundle.BUNDLE_FILES` + `teamwork.bundle.BUNDLE_TREES` as asserted by
-`scripts/build_pi_package.py`: the files `SKILL.md`, `AGENTS.md` and the trees
+The **bundled payload** is the shipped set, and it is exactly the `SKILL_FILES`
+and `SKILL_TREES` declared by `scripts/build_pi_package.py`: the files `SKILL.md`, `AGENTS.md` and the trees
 `roles/`, `references/`, `templates/`, `scripts/`, `src/`. Nothing else ships -
 not `tests/`, not `docs/`, not the community files, not build output.
 
@@ -1269,6 +1296,17 @@ committed, it goes through the two-stage gate like any other artifact, and R3
 prints a line for it on every run. It admits one version's missing or
 mismatching tag - it does not suppress any other rule, and it cannot silence a
 DRIFT that R3 found for a *different* version.
+
+`release-redactions.json` is a second, narrower record for a different fact: a
+published file whose **source bytes changed after publication** (the operator-
+directed identity redaction of 2026-11-19). It has one entry per `(version,
+file)` and pins the full SHA-256 of both the published and the tagged bytes. R3
+excludes that one path from *both* 11.3 digests only when each side's hash equals
+its recorded value; any other content change stays DRIFT. Unlike an 11.4
+exception it may name a version that has a tag, because the tag exists but its
+tree was redacted; it cannot admit a second file or a second content change.
+Missing, malformed, duplicate or wrongly pinned entries are exit `2`, the same
+fail-closed input policy as 11.4. Recorded under `D-20261124-Architect-R3`.
 
 ### 11.5 Worked examples - three measured facts
 
@@ -1445,7 +1483,7 @@ total       <sum_bytes>        <budget_bytes x instances>  <ok|OVER>
   charter + that role's short-term memory (`ShortTermMemory.md`, C3). The unit is **one instance**, never the roster.
 - `budget_bytes` = `AlwaysOnBudgetKb` x **1024** (KiB, frozen so the number is
   reproducible). The key lives in the workspace `Settings.json`, defaults to
-  `120` in `config.py`, and **must be listed in `config.SETTINGS_NON_PROVIDER`**:
+  `104` in `config.py`, and **must be listed in `config.SETTINGS_NON_PROVIDER`**:
   the Settings loader reads every undeclared key as a provider concurrency cap
   (`D-20261020-Architect-6`).
 - `--limit KB` overrides the workspace value for one run.
@@ -1528,7 +1566,14 @@ if [ ! -f "$root/scripts/teamwork.py" ]; then
   echo "teamwork: pre-commit hook: $root/scripts/teamwork.py is missing, so the rules cannot run; refusing rather than failing open. Restore the file, run 'teamwork.py hooks uninstall', or bypass deliberately with TEAMWORK_SKIP_HOOKS=1." >&2
   exit 1
 fi
-exec python3 "$root/scripts/teamwork.py" hook pre-commit "$@"
+run_bounded() {
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 300 "$@"
+  else
+    "$@"
+  fi
+}
+run_bounded python3 "$root/scripts/teamwork.py" hook pre-commit "$@"
 ```
 
 with `pre-push` and `hook pre-push` in place of `pre-commit` in the stage lines.
@@ -1576,12 +1621,12 @@ refspecs=$(mktemp "${TMPDIR:-/tmp}/teamwork-pre-push.XXXXXX") || {
 }
 trap 'rm -f "$refspecs"' 0
 cat > "$refspecs"
-python3 "$root/scripts/teamwork.py" hook pre-push "$@" < "$refspecs"
+run_bounded python3 "$root/scripts/teamwork.py" hook pre-push "$@" < "$refspecs"
 # a refusal from the rules stops here: the chained hook must not run for a
 # commit or push that already failed
 status=$?
 if [ "$status" -ne 0 ]; then exit "$status"; fi
-"$chained" "$@" < "$refspecs"
+run_bounded "$chained" "$@" < "$refspecs"
 status=$?
 exit "$status"
 ```
@@ -2610,7 +2655,7 @@ the id and the file; a hand edit is a defect, not a shortcut.
 
 ```
 teamwork knowledge {add,list,search,show,touch} ...
-teamwork knowledge add --by BY --topic TEXT --statement TEXT --evidence TEXT [--tags TAGS] [--importance 1-5] [--supersedes K-ID] [--task T]
+teamwork knowledge add --by BY --topic TEXT --statement TEXT --evidence TEXT [--tags TAGS] [--kind KIND] [--importance 1-5] [--supersedes K-ID] [--task T]
 teamwork knowledge list [--tag TAG] [--role ROLE] [--status active|superseded|all] [--limit N]
 teamwork knowledge search QUERY [--status active|superseded|all] [--limit N]
 teamwork knowledge show K_ID
@@ -2619,7 +2664,8 @@ teamwork knowledge touch K_ID --by BY
 
 - `add` requires `--by`, `--topic`, `--statement` and `--evidence`; `--topic` is
   at most 120 characters and `--statement` at most 500; `--importance` defaults
-  to 3; `--tags` defaults to empty; `--supersedes` and `--task` default to unset.
+  to 3; `--tags` defaults to empty; `--kind` defaults to `fact` and is one of
+  `config.KNOWLEDGE_KINDS`; `--supersedes` and `--task` default to unset.
   Tags are normalised to a lower-case kebab comma list. Ids are `K-0001` upward,
   allocated from the file maximum.
 - Duplicates are **active-only**. The key is exact:
@@ -2963,10 +3009,14 @@ the supervisor, never by the lane itself, so a lane cannot claim its own ending.
 
 ### 17.3 The outcome file and the result marker
 
-`lanerun.write_outcome` (`src/teamwork/lanerun.py:48`) writes exactly four keys
-beside the record: `state`, `exit`,
-`seconds`, `at`. The outcome file is the durable ending; the record may be
-reconciled, the outcome is not rewritten.
+`lanerun.write_outcome` (`src/teamwork/lanerun.py:52`) writes the outcome file
+beside the record. The normal path writes four keys: `state`, `exit`, `seconds`,
+`at`; `state` is `exited`, `timeout` or `interrupted` when the operator stopped
+the child (`KeyboardInterrupt`). The missing-binary branch
+(`src/teamwork/lanerun.py:104-112`, OSError on `Popen`) writes a fifth key,
+`error` = `<ExceptionType>: <message>`, with `state` `failed` and `exit`
+`MISSING_BINARY_EXIT` (127). The outcome file is the durable ending; the record
+may be reconciled, the outcome is not rewritten.
 
 The lane's own verdict is one line in its output, matched by `lanes.RESULT_RE`:
 
@@ -2989,6 +3039,8 @@ and no marker substitutes for a gate.
 | `DEFAULT_TOOL_BUDGET` | 16 | tool calls a lane is told it may spend |
 | `DEFAULT_LANE_MAX` | 8 | lanes in flight at once |
 | `SILENCE_DIVISOR` | 3 | `silence_seconds(minutes) = minutes * 60 / 3` |
+| `ABORTED_REQUEST` | "request was aborted", "this operation was aborted" | the whole transcript that ends a lane as `request aborted` |
+| `cpu_observable()` | `/proc/self/stat` exists | whether silence can be judged at all |
 | `PROFILE_TOOL_BUDGET` | fast 10, standard 16, deep 24 | per-profile tool budget |
 | `PROFILE_MINUTES_FACTOR` | fast 0.4, standard 1.0, deep 1.6 | per-profile lease factor |
 
@@ -2999,6 +3051,29 @@ the environment variable named there), so a consumer reads `lanes.lane_minutes`,
 `lanes.lane_attempts`, `lanes.lane_tool_budget` and `lanes.swarm_minutes` rather
 than the constants.
 
+Silence needs a CPU tick: `child_cpu` sums the lane's whole process tree from
+`/proc`, and the log is not a liveness signal because a launcher buffers its
+transcript until it exits (`K-0051`). Where the host exposes no `/proc` (Windows,
+macOS), `child_cpu` returns `None`, the silence rule is **not evaluated**, the
+run record carries `silence: not judgeable: this host has no per-process CPU
+time`, and only the deadline ends the lane. A supervisor never kills a lane it
+cannot prove is idle; the early kill is a Linux-only optimisation, and the
+upgrade path is a per-host CPU probe, not the log.
+
+An aborted request is not a slow unit. `transcript_aborted` compares the **whole**
+transcript with `ABORTED_REQUEST`; a lane whose only output is one of those lines
+ends `FAILED` with `cause: request aborted` instead of waiting out its clock, and
+one helper `name_the_abort` stamps that cause on every settle path - outcome file,
+dead process, live process - so an aborted request is never filed as `exited`,
+`lost` or "crash or kill -9". `open_timeout_cause` files the root-cause task and the
+attention item for it, worded "ended", not "timed out". A lane that worked and then
+hit one abort is untouched:
+the match is on the whole transcript, so a real run is never called dead.
+Measured cause of attention `A-0009` and `A-0010`: `L-0020` ran 840.1 s and
+`L-0027` 600.1 s, both killed at exit 143, their logs 19 and 20 bytes reading
+`This operation was aborted` and `Request was aborted` - the model call never ran,
+so the "budget" in the attention line named the clock, not the cause.
+
 ### 17.5 The CLI surface a lane may depend on
 
 | Verb | Frozen guarantee |
@@ -3008,7 +3083,6 @@ than the constants.
 | `pulse` | reconcile, then size and dispatch the next wave; `--no-spawn` reports only |
 | `slot acquire/renew/release` | the concurrency lease; a lane holds one while it runs |
 | `status` | live state of every instance: busy/idle, task, elapsed |
-| `refresh` | reconcile the records against the host: kill at the deadline, release the slot, fold a finished lane |
 | `task reclaim` | move a stranded claim; refuses a live lane |
 
 Subcommand flags, output rows and exit codes are frozen in
@@ -3024,7 +3098,7 @@ this table freezes which verb exists and what it promises, not its formatting.
   is stalled, not running: the row is reported by `status`/`board` and may be
   reclaimed to an idle instance. Reclaim moves the claim, never the work.
 - **The supervisor owns the ending.** Deadline, silence and process exit are read
-  by `refresh`, which writes the terminal state, the outcome file and the slot
+  by `pulse`, which writes the terminal state, the outcome file and the slot
   release. A lane that writes its own terminal state is a defect.
 - **A slot is released exactly once.** `slot_released` on the record is the
   marker; a lane killed by the deadline still releases through the supervisor, so
@@ -3125,16 +3199,27 @@ two lanes from writing one file.
 
 `bus_root(root) = $TEAMWORK_BUS` when set, else `project_of(root)/".pi/Teamwork/Bus"`.
 
-One message is one JSON record at `<bus_root>/<key>/M-nnnn.json`: the mailbox record
+One message is one JSON record at `<bus_root>/<key-dir>/M-nnnn.json`: the mailbox record
 shape plus `scope`, `sender_session` and `expires`. Every mutation holds
 `<bus_root>/.lock`, so two sessions in two checkouts of one project share one store
-without sharing one checkout.
+without sharing one checkout. `<key-dir>` is the encoded form of the key, never the key:
+the engine's `messages.bus_key` folds `*` to `all`, `role:<r>` to `role-<r>`, `team:<n>`
+to `team-<n>` and `session:<id>` to `session-<id>`, then replaces every run outside
+`[A-Za-z0-9._-]` with `-`. No path component may carry `*` or `:` - a Windows
+filesystem refuses both, so the broadcast address would otherwise be unrepresentable
+where the operator runs. `busKey` in `extensions/teamwork-bus.ts` is the same function
+in TypeScript; `AC-BUS-5` pins the two to one name per address, and `AC-BUS-6` pins
+that name to the characters every filesystem accepts.
 
 | key | scope | read by | closed by |
 |---|---|---|---|
-| `*` | broadcast | every session on the bus | the sender, or `--ttl` expiry |
-| `role:<role>` | role | every instance of that role | the sender, or `--ttl` expiry |
 | `team:<Name>` | team | every session of that team | the sender, or `--ttl` expiry |
+
+Only these two scopes reach the bus: `messages.BUS_SCOPES` is `("team", "session")`.
+`*` and `role:<r>` are addresses that resolve to roster instances, and `send_all`
+queues one mailbox copy per instance for them (18.2). A bus record therefore crosses
+a checkout and a broadcast does not; `team:<Name>` is the address a lane uses when it
+means every session of the team, in every checkout.
 | `session:<PI_SESSION_ID>` | point-to-point | that one session | the recipient (`take` then `done`) |
 
 ### 18.2 Addressing and matching, at read time
@@ -3144,19 +3229,22 @@ without sharing one checkout.
 | `--to` | destination |
 |---|---|
 | `<Instance>` | this team's `Runtime/Mailbox/<Instance>/` - unchanged |
-| `*`, `role:<r>`, `team:<n>`, `session:<id>` | one file under `<bus_root>/<key>/` |
+| `*`, `role:<r>` | that roster at send time, one mailbox copy per instance |
+| `team:<n>`, `session:<id>` | one file under `<bus_root>/<key-dir>/` (see 18.1) |
 
-Matching happens when a reader reads: it reads the keys it holds (`*`, its role, its
-team, its session), and nothing is fanned out at send time. One announcement therefore
-costs one file for N readers, and a reader that starts later still sees it.
+A bus address costs one file for N readers and a reader that starts later still
+sees it; an instance address costs one copy per roster match. `send_all` refuses a
+`*` or `role:` send whose roster resolves to nobody, so the address the sender writes
+chooses the shape - no registry decides it.
 
 `message inbox --for <instance>` returns the team rows, then the bus rows for the
 instance's addresses, sorted once by `(priority rank, created)` - the same order and the
 same priority table the team mailbox uses.
 
-Announcement keys are read-only for recipients: a `*`, `role:` or `team:` record is
-never taken, it is closed by its sender or by `--ttl` expiry, so every reader keeps it
-until then. A `session:` record is point-to-point and take-able; `take` refuses a second
+An announcement is read-only for recipients: a `team:` bus record is never taken, it
+is closed by its sender or by `--ttl` expiry, so every reader keeps it until then. A
+`*` or `role:` notice is already a mailbox row and closes with `message done` from
+its recipient. A `session:` record is point-to-point and take-able; `take` refuses a second
 taker, so one session processes it once.
 
 ### 18.3 The claim register
@@ -3204,3 +3292,727 @@ the design; repeated injection is its cost, and a long session pays it in contex
 - The team mailbox is unchanged; the bus is additive.
 - A refused `take` and a refused `write` to a held path both name the holder.
 - No daemon, no socket, no cross-machine transport, no change to the team tree.
+
+## 19. P0 compliance interfaces (frozen for M32)
+
+Owner: Architect. All four contracts below are frozen before any M32 lane starts;
+a lane that changes one re-opens the interface and returns to the Architect.
+
+### 19.1 Archive shards
+
+- Entries move unchanged into `docs/Team/Archive/<YYYY-MM>-<n>.md`.
+- A segment rolls at 512 KiB or 200 entries, whichever comes first.
+- `docs/Team/Archive.md` keeps the header, the rules and an index keyed by
+  `(record id, month, segment)`; it is never deleted.
+- `merge_record_paths` resolves the segment that holds the merged task's entry.
+- The three path-keyed readers move in the same change as the entries:
+  `strip_quoted_evidence`, the path list in `scripts/privacy_scan.py`, and
+  `HISTORICAL_RECORDS` in `tests/unit/test_skill_contracts.py`.
+- Source: `docs/Team/Decisions.md` D-20261102-Architect-ADR.
+
+### 19.2 Task evidence shards
+
+- Closed evidence lives in `Roles/<Role>/TaskArchive.md`, sharded by the same
+  512 KiB roll; `TaskQueue.md` holds only live work.
+- `task archive <role>` keeps every id resolvable across shards.
+
+### 19.3 Repo-level config
+
+- `IDENTITY_DOMAIN` and `SCAN_ROUTE` load from `teamwork.config.json` at the
+  repository root, with keys `identity_domain` and `scan_route`.
+- `TEAMWORK_IDENTITY_DOMAIN` remains the environment override and wins.
+- A repo that declares no own route keeps the shipped defaults; the generic
+  engine carries no Nidvue-specific domain or path.
+- No fail-closed behaviour is introduced. The phrase in P-0009 was an unrequested
+  addition and is void by `docs/Team/Decisions.md` D-20261129-CEO.
+
+### 19.4 Offline switch
+
+- `TEAMWORK_OFFLINE` is additive to `TEAMWORK_STAR_ONCE`: when set to an off
+  value, autostar and code-scanning API calls are skipped.
+- The default remains `auto`; AC-STAR-3/4/5 stay verified and unchanged.
+
+### 19.5 Gates
+
+- `mypy src/teamwork` is a required CI check: `continue-on-error` is removed.
+- `check_release_consistency.py` reports one SPDX id across CITATION.cff, NOTICE,
+  pyproject.toml, npm `package.json`, README and LICENSE, and fails on a mismatch.
+
+## 20. M33 test runtime interfaces (frozen for M33)
+
+Owner: Architect. These three contracts are frozen before any M33 lane starts.
+
+### 20.1 Fast pytest command
+
+- `make test-fast` and the `code=true` branch of `make test-scope` run
+  `$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow"`.
+- The `-m "not slow"` filter is unchanged; xdist is a dev-only dependency.
+- `Settings.json` continues to name `make ci-fast PYTHON=.venv/bin/python` as
+  the preflight command, so the speed-up applies to every author gate.
+
+### 20.2 Autostar in tests
+
+- `tests/conftest.py` sets `TEAMWORK_STAR_ONCE=0` in `isolated_workspace` and
+  `hermetic_team_environment` so unit tests never spawn a detached gh worker.
+- `tests/unit/test_autostar.py` explicitly overrides the env to prove the
+  default init hook and the `off` switch; AC-STAR-3/4/5 stay verified.
+
+### 20.3 Slow marker semantics
+
+- `@pytest.mark.slow` on `test_every_deterministic_state_matches_a_real_run`
+  removes it only from `-m "not slow"` sweeps (preflight, `test-fast`).
+- The CI full matrix runs that test with no `-m` filter, so its coverage is
+  unchanged. No test is deleted or xfailed.
+
+### 20.4 Archive test measurement
+
+- `tests/unit/test_archive_merge_revisions.py` was measured at 3.96 s for the
+  whole module on the M32-sharded tree, against the prompt's 16.5 s claim on the
+  old single 4.7 MB file. The optimization is accepted only if a fresh
+  measurement still justifies it; the ruling is a recorded decision, not a prose
+  note.
+
+## 21. SQLite FTS5 retrieval index (frozen for M34)
+
+Owner: Architect. Additive only: the Markdown/JSONL records stay the Source of
+Truth and every indexed answer must be reproducible from them.
+
+### 21.1 Location and lifecycle
+
+- The index lives at `.pi/Teamwork/Teams/<Team>/Runtime/search.sqlite`.
+- It is disposable: deleting it and running `teamwork index rebuild` restores it
+  byte-for-byte from the tracked records.
+- `PRAGMA journal_mode=WAL` is enabled; FTS5 with BM25 ranking is the default
+  query mode. `sqlite3` is imported from the standard library only.
+
+### 21.2 Command surface
+
+- `teamwork index rebuild` re-reads memory, lessons, knowledge, docs and task
+  records and replaces the index atomically.
+- `teamwork index query <text> [--scope <uri>]` returns the same `(uri, score)`
+  records as the file-scan `context find` on the same corpus.
+- `teamwork index status` reports index presence, document count and last build
+  time without modifying anything.
+
+### 21.3 Equivalence and fallback
+
+- A query result set must match the file-scan path on the fixture corpus; when
+  they disagree the file-scan path wins and a finding is recorded.
+- If the running interpreter lacks FTS5, `query` exits non-zero with a clear
+  message and `rebuild` is refused; the existing file-scan commands keep working
+  unchanged.
+
+## 22. Command family extraction (frozen for M35)
+
+- One top-level command family moves per PR into
+  `src/teamwork/commands/<family>.py` (ADR D-20261102-Architect-ADR).
+- `build_parser()` stays in `engine.py`; every moved `cmd_*` function is
+  imported back into `engine.py` so `from teamwork.engine import cmd_task_add`
+  and every existing CLI path keep working byte-for-byte.
+- The new module imports helpers from `engine.py`; `engine.py` imports the
+  family at the bottom of the file, after all helpers are defined. A module
+  import alone must not raise or execute a command.
+- No command name, flag, output string or record schema changes in the PR that
+  moves the family.
+
+## 23. M47 enterprise interfaces (frozen)
+
+This section ratifies the public contracts the M47 implementation lanes build
+against. They are frozen: a signature, its argument names, its return keys and
+its invariants do not change without a recorded decision in
+[Decisions](Decisions.md). Every module below uses the standard library only -
+no new runtime dependency (section 7). The signatures are normative; the
+implementation and its tests belong to the Developer and Tester lanes.
+
+### 23.1 `src/teamwork/database.py` - SQLite backup and restore (stdlib `sqlite3` only)
+
+```python
+def backup(db_path: Path, dest: Path) -> dict   # keys: ok, bytes, checkpoint
+def restore(db_path: Path, src: Path, *, force: bool = False) -> dict   # keys: ok, rows; refuses to overwrite an existing db unless force
+def verify(db_path: Path) -> dict   # keys: ok, integrity, schema_version, journal_mode
+def migrate(db_path: Path) -> dict   # keys: ok, from, to; reuses store.SCHEMA_VERSION and its migrations
+```
+
+Invariants: WAL checkpoint before copy; no row loss on a backup/restore round
+trip; no new runtime dependency.
+
+### 23.2 `src/teamwork/sarif.py` - SARIF import (stdlib only)
+
+```python
+@dataclass(frozen=True)
+class Finding:
+    rule_id: str
+    level: str
+    path: str
+    line: int
+    message: str
+
+def parse_sarif(text: str) -> list[Finding]   # SARIF 2.1.0; tolerant of absent optional fields
+def map_level(level: str) -> str   # one of error|critical|high|medium|low, matching the existing code-scanning severity set
+def route_findings(findings: list[Finding], scan_route: Sequence[Sequence[str]]) -> dict[str, list[Finding]]
+```
+
+Invariant: no `engine` import; every function is pure.
+
+### 23.3 `src/teamwork/capabilities.py` - scoped capability tokens (stdlib `hmac` only)
+
+```python
+ROLE_SCOPES: dict[str, tuple[str, ...]]   # reviewer, developer, ceo, tester
+
+def issue_token(secret: str, scopes: Sequence[str], subject: str, *, ttl_seconds: int = 3600, now: int | None = None) -> str
+def verify_token(secret: str, token: str, required_scope: str, *, now: int | None = None) -> dict   # keys: ok, subject, scopes, reason
+```
+
+Format: `base64url(payload_json).base64url(hmac_sha256)`. Expiry and scope
+failure are explicit verdicts in the returned dict, never exceptions.
+
+### 23.4 `src/teamwork/otlp.py` - OTLP export (stdlib `urllib` only)
+
+```python
+class OTLPExporter:
+    def __init__(self, endpoint: str, *, headers: dict[str, str] | None = None, timeout: float = 5.0): ...
+    def export(self, document: dict) -> dict   # keys: ok, status
+```
+
+Invariant: configurable endpoint and a bounded timeout; no new dependency;
+failure is a dict verdict, not an exception.
+
+### 23.5 CLI additions in `src/teamwork/commands/enterprise.py`
+
+Wired from `engine.py` `build_parser()` without changing any existing command
+name, flag, output string or record schema (section 22). Every new command exits
+`2` on failure.
+
+```text
+teamwork serve --host 127.0.0.1 --port 8765 --signing-key-env TEAMWORK_WEBHOOK_KEY [--db PATH]
+teamwork db --path PATH { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
+teamwork sarif import --file PATH [--json]
+teamwork config show [--effective] [--json]
+teamwork slo evaluate [--json]
+teamwork capability { issue --secret-env NAME --subject S --scope S ... | verify --token T --scope S }
+teamwork metrics --format otlp --export --endpoint URL
+```
+
+- `serve`: refuses to start if the signing-key environment variable is missing
+  or empty; `/healthz` is a process-only liveness probe, `/readyz` is
+  dependency-aware; `/metrics` and an HMAC-verified `/webhook`; foreground, and
+  SIGINT stops it.
+- `metrics`: the flags above are new only; `prometheus` and `otlp` stdout
+  behaviour is unchanged.
+
+## 24. M48 B2 enterprise integration interfaces (frozen)
+
+This section ratifies the public contracts the M48 B2 implementation lanes build
+against. They are frozen: a signature, its argument names, its return keys and
+its invariants do not change without a recorded decision in
+[Decisions](Decisions.md). Every module below uses the standard library only,
+importing at most an existing sibling module named in its subsection - no new
+runtime dependency (section 7) and no `engine` import. The signatures are
+normative; the implementation and its unit tests belong to the Developer lane,
+the integration tests to the Tester lane. Each contract is opt-in: until a
+caller selects it, the existing engine path is byte-identical.
+
+### 24.1 `src/teamwork/forgeconfig.py` - forge selection (stdlib + `forge.py` only)
+
+```python
+FORGE_CHOICES: tuple[str, ...] = ("github", "gitlab", "auto")
+
+
+def select_forge(
+    repo: Path, override: str | None = None, detect=forge.detect_forge
+) -> forge.ForgeAdapter | None: ...
+def forge_name(adapter: forge.ForgeAdapter) -> str: ...
+```
+
+- An explicit `github` or `gitlab` override constructs that adapter; `auto` or
+  `None` delegates to `detect`.
+- An unknown override raises `ValueError`.
+- Invariant: with no override and no detectable forge the result is `None`, and
+  all existing engine paths behave exactly as before.
+
+### 24.2 `src/teamwork/costguard.py` - spend guard (stdlib + `policy`/`events` only)
+
+```python
+@dataclass(frozen=True)
+class CostDecision:
+    allowed: bool
+    reasons: tuple[str, ...]
+    action: str
+
+
+def evaluate_spend(
+    pol, *, tokens: int = 0, usd: float = 0.0, bus: events.EventBus | None = None
+) -> CostDecision: ...
+```
+
+- Delegates the verdict to `policy.evaluate_budget`.
+- When that verdict hard-stops, emits `cost.circuit_break` through `bus` (when
+  given) carrying `tokens`, `usd` and `reasons`, and returns
+  `action="circuit_break"`.
+- Invariant: a policy with no cap always returns `allowed=True`,
+  `action="none"`; no exception escapes; no existing lane behaviour changes
+  unless the caller opts in.
+
+### 24.3 `src/teamwork/presets.py` - named presets (stdlib `tomllib` only)
+
+```python
+PRESET_DIR_NAME = "presets"
+
+
+def load_presets(root: Path) -> dict[str, dict]: ...
+def resolve_preset(presets: dict[str, dict], name: str) -> dict: ...
+def roles_for(preset: dict) -> list[str]: ...
+def review_profile_for(preset: dict, path: str) -> str: ...
+```
+
+- `load_presets` reads `<root>/presets/*.toml`; a missing or unreadable directory
+  returns `{}`; malformed TOML raises `ValueError` naming the file.
+- `resolve_preset` returns `{}` for a missing name.
+- `review_profile_for` returns one of `fast|standard|deep`, defaulting to
+  `standard`.
+- Invariant: built-in defaults in `config.py` are unchanged; a preset only takes
+  effect when explicitly selected.
+
+### 24.4 `src/teamwork/ledgersign.py` - optional ledger signing (stdlib `hmac` + `events.py` only)
+
+```python
+def sign_line(
+    line: str, secret: bytes
+) -> dict: ...  # {"payload": line, "sig": "<hex>", "alg": "hmac-sha256"}
+def verify_line(entry: dict, secret: bytes) -> bool: ...
+def sign_chain(lines: Sequence[str], secret: bytes) -> list[dict]: ...
+def verify_chain(entries: Sequence[dict], secret: bytes) -> dict: ...  # keys: ok, count, first_bad
+```
+
+- `verify_line` returns `False` for a missing or invalid signature or a tampered
+  payload.
+- Invariant: legacy unsigned ledger lines remain valid under the existing SHA
+  chain; signatures are opt-in via an explicit key and never stored in the tree.
+
+### 24.5 Sandbox mode reconciliation in `src/teamwork/sandbox.py`
+
+```python
+VALID_MODES: tuple[str, ...] = ("local", "docker", "container", "readonly")
+
+
+def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> LauncherAdapter: ...
+```
+
+- `container` maps to `docker`; `readonly` maps to `local` with read-only
+  enforcement; an unknown mode raises `ValueError`.
+- Invariant: `lanes.spawn`'s existing local path is unchanged unless a
+  `container` or `readonly` mode is explicitly configured.
+
+### 24.6 `scripts/privacy_scan.py` - incremental watermark (additive flags only)
+
+```python
+def load_watermark(path: Path) -> dict: ...
+def save_watermark(path: Path, state: dict) -> None: ...
+def scan_fingerprint(path: Path) -> dict: ...
+```
+
+- New optional flags: `--watermark PATH` and `--reset-watermark`.
+- A watermark file stores `{path, mtime_ns, size, digest}` per scanned file plus
+  the rule-set version.
+- Invariant: with no `--watermark` flag the current tree/history scan output and
+  exit code are byte-identical; a watermark hit skips only files whose
+  fingerprint is unchanged; a rule-set change invalidates all entries; no secret
+  is stored in the watermark (path + mtime + size + digest only).
+
+### 24.7 Engine integration boundary
+
+- One lane owns `src/teamwork/engine.py`; it may only **call** the contracts in
+  24.1-24.5, behind existing or new opt-in config/env keys.
+- No existing command name, flag, output string or record schema changes.
+- Invariant: default behaviour is byte-identical.
+
+## 25. M49 B3 new surfaces (frozen)
+
+This section ratifies the public contracts the M49 B3 implementation lanes build
+against. They are frozen: a signature, its argument names, its return keys and
+its invariants do not change without a recorded decision in
+[Decisions](Decisions.md). The core of every module below is standard-library
+only (section 7); the extras in 25.3 are lazy and opt-in. The signatures are
+normative; the implementation and its unit tests belong to the Developer lane,
+the integration tests to the Tester lane. Each surface is inert until a caller
+selects it: the existing engine path stays byte-identical (section 22).
+
+### 25.1 `src/teamwork/mcp.py` - native stdlib MCP server (no dependency)
+
+```python
+TOOLS: tuple[dict, ...] = ...
+
+
+class MCPServer:
+    def __init__(self, root: Path, team: str | None = None): ...
+
+    def handle(self, message: dict) -> dict: ...
+
+    def serve(self, stream_in, stream_out) -> int: ...
+```
+
+- `TOOLS` holds exactly four read-only tools in this order: `team_board`,
+  `task_list`, `criteria_list`, `health_check`. Each entry is a `dict` with
+  `name`, `description` and `inputSchema`.
+- `handle()` implements JSON-RPC 2.0 methods `initialize`, `ping`, `tools/list`
+  and `tools/call`, each with the matching result envelope.
+- An unknown method returns error `-32601` (method not found); bad or missing
+  params return `-32602` (invalid params). Errors are returned objects, never
+  exceptions escaping `handle()`.
+- `tools/call` dispatches only the four named tools; any other name is an
+  invalid-params error. Every tool result is read-only and JSON-serialisable;
+  no tool writes a file, record or memory entry.
+- `serve()` reads newline-delimited JSON from `stream_in` and writes exactly one
+  JSON line per message to `stream_out`; EOF returns `0`. No socket, no network
+  and no new dependency. The streams are injected, so a Tester can use fakes.
+
+### 25.2 `src/teamwork/daemon.py` - explicit local lifecycle
+
+```python
+class Daemon:
+    def __init__(self, root: Path, team: str | None = None): ...
+
+    def start(
+        self, *, foreground: bool = False, host: str = "127.0.0.1", port: int = 0
+    ) -> dict: ...
+
+    def stop(self) -> dict: ...
+
+    def status(self) -> dict: ...
+```
+
+- The pid file lives under `<root>/.pi/.../Runtime/Daemon/<team>.pid`. It holds
+  the pid only: no secret, token, key, DSN or URL.
+- `start()` refuses when a live pid exists: it starts no second process and
+  returns a failure verdict. Otherwise it honours `foreground`, `host` and
+  `port`, which default to a background process on loopback with an
+  OS-assigned port.
+- `stop()` sends `SIGTERM`, waits a bounded interval, then sends `SIGKILL` if the
+  process is still alive. `status()` reports `running` or `stopped` and the pid.
+- No process starts unless `start()` is called explicitly. Every spawn, wait
+  and kill operation has a timeout; nothing blocks indefinitely.
+
+### 25.3 `src/teamwork/backends.py` - optional coordination backends
+
+```python
+class PostgresStore(StorageBackend): ...
+
+
+class RedisLockBackend(LockBackend): ...
+
+
+def available() -> dict: ...
+```
+
+- `PostgresStore` implements the `StorageBackend` protocol and
+  `RedisLockBackend` implements the `LockBackend` protocol.
+- `psycopg` and `redis` are imported lazily inside `__init__` only.
+  `available()` reports each extra as installed or missing without importing
+  either eagerly. A missing extra raises a clear `ImportError` naming the extra
+  at construction, never at import time.
+- DSNs and URLs come only from `TEAMWORK_POSTGRES_DSN` and
+  `TEAMWORK_REDIS_URL`. No endpoint or credential is hard-coded in source or
+  docs.
+- Invariant: importing `backends.py` succeeds with neither extra installed; the
+  stdlib-only core is unchanged and both classes stay inert until selected.
+
+### 25.4 CLI additions (`commands/mcpcmd.py`, `commands/daemoncmd.py`)
+
+```python
+def add_parsers(sub, common): ...
+```
+
+- `build_parser()` calls each module's `add_parsers(sub, common)` alongside the
+  existing enterprise hook. A module adds parsers only; importing it never runs
+  a command.
+- New surfaces:
+
+```text
+teamwork mcp serve
+teamwork daemon {start,stop,status} [--foreground] [--host HOST] [--port PORT]
+```
+
+- `mcp serve` runs `MCPServer.serve()` on stdio; `daemon start|stop|status` call
+  the `Daemon` methods and report their dict verdicts.
+- No existing command name, flag, output string or record schema changes. Every
+  new command exits `2` on failure.
+
+### 25.5 Parser extraction continuation
+
+- Under ADR D-20261102-Architect-ADR, each `_parsers_<family>` body moves to
+  `src/teamwork/parsers/<family>.py`, one family per PR. The new module exposes
+  `add_parsers(sub, common)` and `build_parser()` keeps calling it.
+- All flags and help strings stay byte-identical across a move. `engine.py`
+  keeps its existing re-exports; a module import alone must not raise or run a
+  command.
+- Invariant: no command name, flag, output string or record schema changes, and
+  the command surface is byte-identical after every family move.
+
+## 26. M50 B4 residual enterprise interfaces (frozen)
+
+This section ratifies the remaining M50 B4 contracts. They are frozen: a
+signature, its argument names, its return keys, its CLI flags and its
+invariants do not change without a recorded decision in
+[Decisions](Decisions.md). Every module below uses the standard library only
+(section 7). The signatures are normative; the implementation and its tests
+belong to the Developer and Tester lanes. Every surface here is additive: no
+existing command name, flag, output string, record schema or exit code changes.
+
+### 26.1 `src/teamwork/logging.py` - structured JSON logging (stdlib only)
+
+```python
+from typing import Any, TextIO
+
+
+def configure(level: str = "INFO", sink: TextIO | None = None) -> None: ...
+def new_correlation_id() -> str: ...
+def emit(
+    event: str, *, level: str = "INFO", correlation_id: str | None = None, **fields: Any
+) -> dict: ...
+```
+
+- `configure` sets the process-wide minimum level and the JSON line sink; the
+  default sink is `sys.stderr`. An unknown level raises `ValueError`.
+- `new_correlation_id` returns a short random hex string from
+  `secrets.token_hex(8)`.
+- `emit` returns and writes exactly one JSON line whose keys include `ts`,
+  `level`, `event`, `correlation_id` and `fields`. A keyword field whose name
+  contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD` (case-insensitive) is written
+  as `<redacted>`; the returned dict and the emitted line agree.
+- A sink failure is swallowed: `emit` never raises because logging failed.
+- Invariant: importing the module emits no output and has no side effect;
+  `emit` is the only writer and one call produces one line.
+
+### 26.2 Container artefacts (new files, no secret and no public exposure)
+
+| File | Frozen contract |
+|---|---|
+| `Dockerfile` | pinned `python:3.11-slim` digest as the base; install the built wheel; create and switch to a non-root user; `EXPOSE 8765` |
+| `.dockerignore` | excludes `.git`, `.venv`, `.pi`, `dist`, `site` |
+| `docker-compose.yml` | publishes only `127.0.0.1:8765:8765`; healthcheck runs `teamwork health --skip-git-check` |
+
+- No secret, credential, token or `.env` value is baked into an image or a
+  compose file; secrets come from the process environment at run time.
+- The loopback binding is the only published port: no `0.0.0.0` and no public
+  exposure appears in any of the three files.
+- These are new files only; no existing build, CI or CLI file changes here.
+
+### 26.3 Additive health flag (`commands/enterprise.py`, `health.py`)
+
+```python
+def run_health_check(
+    repo: Path,
+    team_root: Path | None = None,
+    db_path: Path | None = None,
+    org_policy: Path | None = None,
+    repo_policy: Path | None = None,
+    skip_git_check: bool = False,
+) -> HealthReport: ...
+```
+
+New CLI surface - the flag is the only change:
+
+```text
+teamwork health [--skip-git-check] [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
+```
+
+- `skip_git_check=True` omits only the git repository/cleanliness check; the
+  policy, store and ledger checks and the status roll-up are unchanged.
+- With the flag absent, output and exit codes stay byte-identical to section
+  23.5: `0` for `ok` or `degraded`, `2` for `fail`.
+- The control plane may read `TEAMWORK_SKIP_GIT_CHECK=1` and pass it to
+  `/readyz`; the variable is optional and changes no other probe.
+- Invariant: no existing health argument, output line or record changes.
+
+### 26.4 Additive doctor and config check (`commands/enterprise.py`)
+
+```text
+teamwork doctor [--json]
+teamwork config check [--json]
+```
+
+- `doctor` runs four checks: health, config parse/validation, ledger verify and
+  capability-secret presence. It prints one line per check and exits `2` if any
+  check fails **or is degraded**, otherwise `0`.
+- `config check` reports unknown or renamed config keys and effective values;
+  a variable whose name marks it as a secret is masked as `<set>` in both text
+  and JSON.
+- `config check` exits `2` on an invalid value and `0` otherwise.
+- Neither command prints a secret value, a credential-bearing DSN or a token;
+  presence is reported as a state, never as the value.
+- Invariant: both are new leaves; `teamwork health` and `teamwork config show`
+  keep their names, flags, text and exit codes.
+
+### 26.5 Packaging extras (`pyproject.toml`)
+
+```toml
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3"]
+redis = ["redis>=5"]
+enterprise = ["teamwork[postgres,redis]"]
+```
+
+- The names and install strings match `src/teamwork/backends.py` lines 32-33:
+  `teamwork[postgres]` and `teamwork[redis]`.
+- Core dependencies stay empty: a bare install keeps the stdlib-only engine
+  (section 7) and both drivers remain lazily imported (section 25.3).
+- Invariant: no existing dependency moves into the core set; `dev` and
+  `imaging` are unchanged.
+
+### 26.6 Documentation drift and back-links (contract only)
+
+This section freezes the doc repairs; it changes no CLI contract and amends no
+other section of this document.
+
+| Surface | Frozen repair |
+|---|---|
+| `docs/Team/Release.md` | rule count moves from nine to ten (R10); open-drift rows 1-3 are struck and closed, each naming the record that closed it |
+| `docs/Team/Risks.md` | R-23 is closed with the R10 evidence: the licence-consistency rule reads the grant surfaces and reports one SPDX id |
+| `docs/index.md`, `docs/guide/install.md`, `docs/guide/operations.md`, `docs/guide/cli.md`, `docs/guide/architecture.md`, `docs/guide/how-it-works.md` | each gains a `Related` link to `enterprise.md` and to `configuration.md` |
+| `docs/guide/enterprise.md`, `docs/guide/configuration.md` | each links back to all six pages that link to it |
+
+- The repairs are documentation only: no command name, flag, output string,
+  exit code or record schema changes, and no rule in section 11 is weakened.
+- R10 is the rule already implemented in `scripts/check_release_consistency.py`;
+  these repairs align prose with the gate, never the gate with prose.
+- Invariant: after the repairs `teamwork links` reports zero issues, with every
+  internal link reciprocated.
+
+## P-0019 frozen interfaces
+
+Owner: Architect. Frozen for the four P-0019 waves; no signature below changes
+without a recorded decision in [Decisions](Decisions.md).
+
+Related: [Decisions](Decisions.md).
+
+Every surface below is additive. No existing command name, flag, output string,
+record schema or exit code changes. A later wave owns the implementation; this
+section owns the wording.
+
+### P-0019.1 telemetry and control plane (W3 OBS)
+
+```python
+class TelemetryCollector:
+    def record_gauge(
+        self, name: str, value: float, labels: Mapping[str, str] | None = None
+    ) -> None: ...
+    def record_counter(
+        self, name: str, delta: float = 1.0, labels: Mapping[str, str] | None = None
+    ) -> None: ...
+    def observe_histogram(
+        self, name: str, value: float, labels: Mapping[str, str] | None = None
+    ) -> None: ...
+```
+
+- The brief names this sink `TelemetrySink`; the shipped class is
+  `TelemetryCollector`, so the histogram method is added there and no alias is
+  introduced. `record_gauge`, `record_counter` and both renderers keep their
+  signatures and output shape.
+- `ControlPlaneState` already exposes the shared-sink injection point as its
+  optional `sink` argument. `/metrics` must render from that injected collector,
+  not a fresh one; omitting `sink` still builds a private empty collector.
+- Invariant: one shared sink per daemon; a histogram observation adds a sample
+  without disturbing existing counter or gauge series.
+
+### P-0019.2 structured logging (W3 OBS)
+
+```python
+def emit(
+    event: str,
+    *,
+    level: str = "INFO",
+    correlation_id: str | None = None,
+    trace_id: str | None = None,
+    parent_id: str | None = None,
+    **fields: Any,
+) -> dict: ...
+```
+
+- `trace_id` and `parent_id` are additive, keyword-only and default to `None`.
+  Existing callers stay byte-identical: when both are omitted, no new record key
+  appears. When supplied, each is written to the one JSON line and the returned
+  dict.
+- Secret redaction, the stderr sink and the "never raise on sink failure" rule
+  from section 26.1 are unchanged.
+
+### P-0019.3 config validation and SLO keys (W0, landed here)
+
+```python
+def validate_range(
+    name: str,
+    raw: str,
+    minimum: int,
+    maximum: int | None = None,
+    allowed: tuple[str, ...] | None = None,
+) -> int | str: ...
+```
+
+- `_env_int` now rejects a value below `1` (zero or negative) for every TTL,
+  cap, budget and threshold, naming the variable in the one-line usage error.
+  A non-integer keeps the existing `must be an integer` message and exit 2.
+- `TEAMWORK_MEMORY_ARBITER` and the resulting `MEMORY_ARBITER_ROLE` accept only
+  `TRIBUNAL = ("ceo", "cto", "cfo")`; an unknown value is refused by name and
+  lists the allowed roles. The default stays `cto`.
+- New optional keys with today's `slo.py` defaults:
+  `TEAMWORK_SLO_REVIEW_P90_MINUTES=15`, `TEAMWORK_SLO_MERGE_STALL_HOURS=2`,
+  `TEAMWORK_SLO_REWORK_RATE=0.30` (strictly between 0 and 1). They are exposed
+  as same-named `config` attributes and seed `SLOConfig`. `config.SLO_ENV_KEYS`
+  is the single list of the three names.
+- `teamwork config check --json` and `teamwork doctor --json` keep their key
+  sets and mask secrets as `<set>`. W3 OBS must extend `enterprise.py`'s
+  `_KNOWN_CONFIG_KEYS` and `_INT_SETTINGS` with `config.SLO_ENV_KEYS`, otherwise
+  a set SLO key is reported as unknown; that is an additive CLI change, not a
+  new flag.
+
+### P-0019.4 event replay and idempotency (W2 RESILIENCE)
+
+```python
+def replay(self) -> list[dict[str, Any]]: ...
+def append_event(
+    self, event_type: str, payload: Mapping[str, Any], *, idempotency_key: str | None = None
+) -> int: ...
+```
+
+- `EventBus.replay` keeps returning the persisted events and additionally
+  restores `_last_sig` from the last signed event's `sig`, or `GENESIS_HASH` when
+  the log has no signed event. A post-restart `emit` therefore continues the
+  HMAC chain; an unsigned bus is unaffected.
+- `append_event(..., idempotency_key=...)` is keyword-only and additive. With a
+  key, a redelivery returns the original sequence and inserts no second row;
+  with no key, insert behaviour and the returned `lastrowid` are unchanged.
+
+## P-0020 frozen deployment contracts
+
+Owner: Developer. Frozen for the cross-platform container and self-bootstrap
+waves; a change needs a recorded decision in [Decisions](Decisions.md).
+
+Related: [Decisions](Decisions.md), [Installation](../guide/install.md).
+
+### P-0020.1 wheel payload
+
+The wheel must place these paths under `teamwork/data/`: `SKILL.md`, `roles/`,
+`references/`, `templates/`, `scripts/`. `scripts/privacy_scan.py` is a
+functional requirement, not a convenience: `engine._privacy_scan` resolves it
+through `resources.asset("scripts")`, and P19-W2 makes a failed load a hard
+error. A wheel without it cannot write records. The wheel keeps zero runtime
+dependencies; isolation is provided by the host OS, never by a Python package.
+
+### P-0020.2 compose contract
+
+Stable: service name `teamwork`, port `8765`, named volume `teamwork-pi`,
+env names `TEAMWORK_WEBHOOK_KEY`, `TEAMWORK_SKIP_GIT_CHECK` and
+`TEAMWORK_PROJECT_REPO`. Additive keys are allowed; a rename is a contract
+change. The same file must be readable by Docker Compose and Podman Compose,
+so it uses only portable YAML and host-path substitution through
+`${TEAMWORK_PROJECT_REPO:-.}`.
+
+### P-0020.3 self-bootstrap contract
+
+`teamwork deploy` is additive and needs no third-party tool. It writes a
+0600 signing key and one native service definition under a user-writable
+root: a systemd user unit on Linux, a launchd plist on macOS, and a
+scheduled-task PowerShell script on Windows. It never starts a service,
+pushes an image or changes system-wide state without an explicit operator
+command. The generated command line uses `resources.self_invocation_argv()`
+so a space in the interpreter path cannot break it.
+

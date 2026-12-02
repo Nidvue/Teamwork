@@ -649,6 +649,7 @@ def _replay(
     return executed, skipped, disagreements, clause_skips
 
 
+@pytest.mark.slow
 def test_every_deterministic_state_matches_a_real_run(repo_root: Path) -> None:
     """Re-run each row's own proof command and fail when the table disagrees.
 

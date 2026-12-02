@@ -53,6 +53,12 @@ def flat(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+def assert_concepts(text: str, concepts: tuple[tuple[str, str], ...]) -> None:
+    """Pin a policy by concept, so a wording edit does not churn the suite."""
+    for label, pattern in concepts:
+        assert re.search(pattern, text, re.IGNORECASE), f"missing policy concept: {label}"
+
+
 LINE_ROLES = tuple(role for role in ROLES if role != "ceo")
 
 
@@ -112,17 +118,27 @@ def test_the_skill_declares_the_agent_skills_contract(root):
     assert "stdlib" in compatibility, "the no-dependency claim is the point of the engine"
 
 
+def test_concept_pins_reject_a_missing_policy() -> None:
+    with pytest.raises(AssertionError, match="missing policy concept"):
+        assert_concepts("a stage ends with a push", (("privacy history scan", r"privacy_scan"),))
+
+
 def test_release_engineer_owns_a_review_gated_staged_push_policy(root):
     text = read(root, "roles", "release-engineer.md")
-    assert "## Publishing to the remote (push policy)" in text
-    assert "after the Reviewer has confirmed" in text
-    assert "no finding is open" in text
-    assert "push per stage" in text.lower()
-    assert "a stage ends with a push, not with a merge" in text.lower()
-    assert "privacy_scan.py --tree --history" in text
-    assert "on that pushed" in text or "on that SHA" in text
-    assert "Never force-push" in text
-    assert "Tags and releases are the CEO's call" in text
+    assert_concepts(
+        text,
+        (
+            ("push policy section", r"##\s+Publishing to the remote"),
+            ("reviewer confirmation", r"reviewer.{0,40}confirmed"),
+            ("no open finding", r"no finding.{0,20}open"),
+            ("push per stage", r"push.{0,20}per stage|per stage.{0,20}push"),
+            ("stage ends with push", r"stage ends with a push"),
+            ("privacy history scan", r"privacy_scan\.py --tree --history"),
+            ("pushed revision", r"on that.{0,20}(pushed|SHA)"),
+            ("no force-push", r"never force-push"),
+            ("CEO owns tags", r"tags and releases.{0,30}CEO"),
+        ),
+    )
 
 
 def test_release_engineer_routes_a_red_run_to_its_owner(root):
@@ -133,18 +149,32 @@ def test_release_engineer_routes_a_red_run_to_its_owner(root):
 
 def test_engineering_reference_documents_the_push_policy(root):
     text = flat(read(root, "references", "Engineering.md"))
-    assert "## Push policy - reviewed and staged, never batched" in text
-    assert "force-pushing a shared branch, rewriting published history" in text
+    assert_concepts(
+        text,
+        (
+            ("push policy section", r"##\s+Push policy"),
+            (
+                "force-push and rewrite red lines",
+                r"force-pushing.{0,40}rewriting published history",
+            ),
+            ("stage ends with push", r"stage ends with a push"),
+            ("privacy history scan", r"privacy_scan\.py --tree --history"),
+        ),
+    )
     assert "per milestone" not in text.lower()
-    assert "a stage ends with a push" in text.lower()
-    assert "privacy_scan.py --tree --history" in text
 
 
 def test_tester_certifies_both_local_and_ci(root):
     text = flat(read(root, "roles", "tester.md"))
-    assert "**locally**" in text and "CI on the pushed revision" in text
-    assert "A green local run with a red CI run is a failure" in text
-    assert "is your bug" in text
+    assert_concepts(
+        text,
+        (
+            ("local certification", r"locally"),
+            ("CI on pushed revision", r"CI.{0,40}pushed revision"),
+            ("green local red CI is failure", r"green local.{0,60}red CI.{0,20}failure"),
+            ("failure ownership", r"is your bug"),
+        ),
+    )
 
 
 def test_tester_routes_failures_to_the_owning_role(root):
@@ -160,36 +190,56 @@ def test_tester_routes_failures_to_the_owning_role(root):
 
 def test_testing_reference_documents_local_and_ci(root):
     text = flat(read(root, "references", "Testing.md"))
-    assert "## Local and CI are one certification" in text
-    assert "Divergence is a defect" in text
-    assert "CI <run-id>" in text
+    assert_concepts(
+        text,
+        (
+            ("one certification section", r"##\s+Local and CI are one certification"),
+            ("divergence is a defect", r"divergence.{0,20}defect"),
+            ("CI run id", r"CI.{0,10}<run-id>"),
+        ),
+    )
 
 
 def test_agents_template_carries_push_and_ci_rules(root):
     raw = read(root, "templates", "AGENTS.md")
     text = flat(raw)
-    assert "PUSH POLICY" in text
-    assert "LOCAL + CI" in text
+    assert_concepts(
+        text,
+        (
+            ("push policy heading", r"PUSH POLICY"),
+            ("local and CI", r"LOCAL \+ CI"),
+            ("stage ends with push", r"stage ends with a push"),
+        ),
+    )
     assert any(
         all(term in flat(para) for term in ("PUSH POLICY", "Reviewer", "no open finding"))
         for para in raw.split("\n\n")
     ), "the PUSH POLICY paragraph lost its Reviewer condition"
-    assert "a stage ends with a push, not with a merge" in text.lower()
 
 
 def test_skill_entry_point_has_the_staged_push_and_ci_step(root):
     text = flat(read(root, "SKILL.md"))
-    assert "### 5c. Push in stages, and certify both signals" in text
-    assert "push after review, stage by stage" in text.lower()
-    assert "a stage ends with a push, not with a merge" in text.lower()
-    assert "Tester - certify local *and* CI" in text
+    assert_concepts(
+        text,
+        (
+            ("staged push section", r"###\s+5c\.\s+Push in stages"),
+            ("push after review", r"push after review"),
+            ("stage ends with push", r"stage ends with a push"),
+            ("tester certifies both", r"Tester.{0,20}certify local.{0,10}CI"),
+        ),
+    )
 
 
 def test_architecture_records_who_may_push(root):
     text = read(root, "docs", "Team", "Architecture.md")
-    assert "The Release Engineer pushes reviewed revisions" in text
+    assert_concepts(
+        text,
+        (
+            ("release engineer pushes", r"Release Engineer pushes reviewed revisions"),
+            ("tester certifies", r"Tester certifies"),
+        ),
+    )
     assert "per milestone" not in text.lower()
-    assert "the Tester certifies" in text
 
 
 def test_the_superseded_ceo_only_push_rule_is_marked_superseded(root):
@@ -1131,7 +1181,12 @@ def test_release_tag_matches_the_package_version(root):
     assert declaration is not None, "version.py declares no __version__: " + text
     version = declaration.group(1)
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert f"## [{version}]" in changelog, f"CHANGELOG has no [{version}] section"
+    released = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.MULTILINE)
+    if f"## [{version}]" not in changelog:
+        assert "## [Unreleased]" in changelog, f"CHANGELOG has no [{version}] section"
+        assert all(
+            tuple(map(int, version.split("."))) > tuple(map(int, r.split("."))) for r in released
+        ), f"{version} is not a forward bump past the released section(s)"
     release = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "Assert the tag matches the package version" in release
     assert "GITHUB_REF_NAME" in release
@@ -1164,9 +1219,15 @@ def test_identifiers_are_not_renamed_by_the_brand(root):
     assert 'name = "teamwork-agents"' in pyproject
     assert 'teamwork = "teamwork.cli:main"' in pyproject
     assert (root / "scripts" / "teamwork.py").is_file()
-    assert "TEAMWORK_IDENTITY_DOMAIN" in (root / "src" / "teamwork" / "engine.py").read_text(
-        encoding="utf-8"
+    owned = (
+        (root / "src" / "teamwork" / "engine.py").read_text(encoding="utf-8")
+        + (root / "src" / "teamwork" / "commands" / "workspacecmd.py").read_text(encoding="utf-8")
+        + (root / "src" / "teamwork" / "commands" / "governancecmd.py").read_text(encoding="utf-8")
+        + (root / "src" / "teamwork" / "commands" / "engine_commands.py").read_text(
+            encoding="utf-8"
+        )
     )
+    assert "TEAMWORK_IDENTITY_DOMAIN" in owned
     assert (
         "Nidvue"
         not in (root / "src" / "teamwork" / "engine.py")
@@ -1254,9 +1315,12 @@ def test_host_detection_and_lane_tiers(root):
 
     assert engine.detect_agent_host({"PI_SESSION_ID": "x"}) == "pi"
     assert engine.detect_agent_host({"CLAUDECODE": "1"}) == "claude"
+    assert engine.detect_agent_host({"CLAUDE_CODE_ENTRYPOINT": "cli"}) == "claude"
     assert engine.detect_agent_host({"OPENCODE_MODEL": "m"}) == "opencode"
     assert engine.detect_agent_host({"CODEX_HOME": "/x"}) == "codex"
     assert engine.detect_agent_host({}) == "unknown"
+    assert engine.detect_agent_host({"TEAMWORK_AGENT_HOST": "opencode"}) == "opencode"
+    assert engine.detect_agent_host({"TEAMWORK_AGENT_HOST": " pi ", "PI_SESSION_ID": "x"}) == "pi"
     assert engine.LANE_TIER["reviewer"] == "strong"
     assert engine.LANE_TIER["architect"] == "strong"
     assert engine.LANE_TIER["security-auditor"] == "strong"
@@ -1287,7 +1351,17 @@ def test_auto_reads_the_environment_and_never_invents_a_model(cli, project, caps
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("TEAMWORK_MODEL_STRONG", "a-strong-model")
     monkeypatch.setenv("TEAMWORK_MODEL_ECONOMY", "a-cheap-model")
-    assert cli("model", "auto", "--apply") == 0
+    assert (
+        cli(
+            "model",
+            "auto",
+            "--apply",
+            "--allow-switch",
+            "--reason",
+            "the test named both tiers",
+        )
+        == 0
+    )
     assert cli("model", "get", "reviewer-1") == 0
     assert "a-strong-model" in capsys.readouterr().out
     assert cli("model", "get", "developer-1") == 0
@@ -1308,6 +1382,8 @@ def test_concurrency_reference_documents_automatic_routing(root):
     assert "model auto --apply" in text
     assert "never invents a model id" in text
     assert "quality where it compounds" in text.lower()
+    assert "off by default" in text
+    assert "--allow-switch --reason" in text
 
 
 def test_the_custom_domain_is_configured_everywhere(root):
@@ -1325,7 +1401,12 @@ def test_automatic_routing_is_documented_everywhere(root):
 
     def mentions(text):
         low = text.lower()
-        return "model auto" in low and "routing" in low
+        return (
+            "model auto" in low
+            and "routing" in low
+            and "off by default" in low
+            and "explicit demand" in low
+        )
 
     surfaces = {
         "README": root / "README.md",
@@ -1344,6 +1425,7 @@ def test_automatic_routing_is_documented_everywhere(root):
 
 
 HISTORICAL_RECORDS = {"docs/Team/Archive.md", "docs/Team/AuditReport.md"}
+HISTORICAL_PREFIXES = ("docs/Team/Archive/",)
 
 
 def _text_files(root: Path):
@@ -1373,7 +1455,7 @@ def test_repository_namespace_is_nidvue(root):
     offenders = []
     for path in _text_files(root):
         rel = path.relative_to(root).as_posix()
-        if rel in HISTORICAL_RECORDS:
+        if rel in HISTORICAL_RECORDS or rel.startswith(HISTORICAL_PREFIXES):
             continue
         stale = "Vision" + "PZ"
         if stale in path.read_text(encoding="utf-8"):

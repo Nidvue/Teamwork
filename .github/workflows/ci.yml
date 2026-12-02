@@ -6,10 +6,11 @@
 # implemented by `scripts/ci_scope.py`, and run by the `scope` job below - never
 # by a workflow-level filter.
 #
-# Jobs: scope, lint, typecheck (non-blocking), test (5-cell OS/Python matrix, the
+# Jobs: scope, lint, typecheck (blocking), test (5-cell OS/Python matrix, the
 # Windows cell split into nine path shards), build, privacy, committer guard,
-# release-consistency, docs, docs-contract. Every job must be green on the pushed
-# revision.
+# release-consistency, docs, docs-contract, container (image build, hadolint,
+# Trivy HIGH/CRITICAL scan, compose smoke with /healthz and /readyz). Every job
+# must be green on the pushed revision.
 #
 # The matrix is sized to the portability question instead of running the whole
 # suite five times (T-0105). The question is "does the suite work on the Python
@@ -217,13 +218,11 @@ jobs:
           python scripts/teamwork.py identity --guard-committer --range "${RANGE}"
 
   typecheck:
-    name: typecheck (mypy, non-blocking)
+    name: typecheck (mypy)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: scope
     if: github.event_name != 'push' || needs.scope.outputs.code == 'true'
-    # mypy is a report, not a gate: keep the signal without blocking the lane.
-    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -320,18 +319,38 @@ jobs:
           - os: windows-latest
             python-version: "3.13"
             coverage: false
-            shard: "unit-a-f"
-            paths: "tests/unit/test_[a-f]*.py"
+            shard: "unit-a-c"
+            paths: "tests/unit/test_[a-c]*.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
-            shard: "unit-g-o"
-            paths: "tests/unit/test_[g-o]*.py"
+            shard: "unit-d-f"
+            paths: "tests/unit/test_[d-f]*.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
-            shard: "unit-p-r"
-            paths: "tests/unit/test_[p-r]*.py"
+            shard: "unit-g-k"
+            paths: "tests/unit/test_[g-k]*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-l"
+            paths: "tests/unit/test_l*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-m-o"
+            paths: "tests/unit/test_[m-o]*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-p"
+            paths: "tests/unit/test_p*.py"
+          - os: windows-latest
+            python-version: "3.13"
+            coverage: false
+            shard: "unit-q-r"
+            paths: "tests/unit/test_[q-r]*.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
@@ -346,7 +365,7 @@ jobs:
             python-version: "3.13"
             coverage: false
             shard: "integration-git-heavy"
-            paths: "tests/integration/test_m10_layers.py tests/integration/test_merge_identity_flow.py tests/integration/test_portability_flow.py tests/integration/test_refresh_flow.py tests/integration/test_release_workflow_flow.py tests/integration/test_windows_portability_flow.py"
+            paths: "tests/integration/test_m10_layers.py tests/integration/test_merge_identity_flow.py tests/integration/test_portability_flow.py tests/integration/test_release_workflow_flow.py tests/integration/test_windows_portability_flow.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
@@ -356,7 +375,7 @@ jobs:
             python-version: "3.13"
             coverage: false
             shard: "integration-m-z-rest"
-            paths: "tests/integration/test_makefile_flow.py tests/integration/test_memory_flow_certification.py tests/integration/test_memory_index_header.py tests/integration/test_memory_pack_flow.py tests/integration/test_memory_verify_flow.py tests/integration/test_pi_package_install.py tests/integration/test_pr_repair_flow.py tests/integration/test_release_gate_flow.py tests/integration/test_release_traceability_flow.py tests/integration/test_security_audit_contract.py tests/integration/test_status_contract.py tests/integration/test_task_graph_flow.py tests/integration/test_token_tools.py tests/integration/test_ui_refresh_flow.py tests/integration/test_unattended_landing_flow.py tests/integration/test_widget_survives.py tests/integration/test_workspace_flow.py"
+            paths: "tests/integration/test_m32_p0.py tests/integration/test_m33_runtime.py tests/integration/test_m34_index.py tests/integration/test_m35_task_family.py tests/integration/test_m36_review_family.py tests/integration/test_m37_audit_family.py tests/integration/test_m38_memory_family.py tests/integration/test_m39_pr_family.py tests/integration/test_m40_dispute_family.py tests/integration/test_m44_skill_family.py tests/integration/test_makefile_flow.py tests/integration/test_memory_flow_certification.py tests/integration/test_memory_index_header.py tests/integration/test_memory_pack_flow.py tests/integration/test_memory_verify_flow.py tests/integration/test_p19_controlplane.py tests/integration/test_p20_deploy_flow.py tests/integration/test_pi_package_install.py tests/integration/test_pr_repair_flow.py tests/integration/test_release_gate_flow.py tests/integration/test_release_traceability_flow.py tests/integration/test_security_audit_contract.py tests/integration/test_status_contract.py tests/integration/test_task_graph_flow.py tests/integration/test_token_tools.py tests/integration/test_ui_refresh_flow.py tests/integration/test_unattended_landing_flow.py tests/integration/test_widget_survives.py tests/integration/test_workspace_flow.py"
           - os: windows-latest
             python-version: "3.13"
             coverage: false
@@ -641,3 +660,69 @@ jobs:
             tests/unit/test_provider_caps.py \
             tests/unit/test_docs_contracts.py \
             tests/unit/test_skill_contracts.py
+
+  container:
+    name: container (build, lint, scan, compose smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEAMWORK_WEBHOOK_KEY: ci-smoke-key
+    needs: scope
+    if: github.event_name != 'push' || needs.scope.outputs.code == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          lfs: true
+      - name: Set up QEMU for arm64 emulation
+        uses: docker/setup-qemu-action@5138f26214adf9d69718655df70f66d2b3c81db3 # v3
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@bf8388060db527dff14f48b6a5fdbe70763c1213 # v3
+      - name: Build multi-arch OCI layout
+        run: docker buildx build --platform linux/amd64,linux/arm64 --output type=oci,dest=/tmp/teamwork-oci.tar --tag teamwork-agents:ci .
+      - name: Build local image for scan and smoke
+        run: docker buildx build --platform linux/amd64 --load --tag teamwork-agents:ci .
+      - name: Lint Dockerfile
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
+      - name: Scan image for HIGH and CRITICAL findings
+        run: |
+          docker run --rm \
+            --volume /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image \
+            --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+            teamwork-agents:ci
+      - name: Seed the smoke team ledger
+        run: |
+          docker volume create teamwork_teamwork-pi
+          docker run --rm --user root --volume teamwork_teamwork-pi:/srv/teamwork/.pi \
+            teamwork-agents:ci sh -c \
+            'mkdir -p /srv/teamwork/.pi/Teamwork/Teams/Teamwork && : > /srv/teamwork/.pi/Teamwork/Teams/Teamwork/Ledger.jsonl && chown -R tw:tw /srv/teamwork/.pi'
+      - name: Bring compose up
+        run: docker compose up --detach --build
+      - name: Report compose state
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs teamwork --no-color || true
+          curl --silent --show-error http://127.0.0.1:8765/readyz || true
+          docker compose exec -T teamwork teamwork health --skip-git-check --json || true
+      - name: Probe /healthz and /readyz
+        run: |
+          for endpoint in healthz readyz; do
+            code=000
+            for attempt in $(seq 1 30); do
+              code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+                "http://127.0.0.1:8765/${endpoint}" || true)
+              if [ "${code}" = "200" ]; then
+                break
+              fi
+              sleep 2
+            done
+            if [ "${code}" != "200" ]; then
+              echo "::error::/${endpoint} did not return 200"
+              exit 1
+            fi
+          done
+      - name: Tear compose down
+        if: always()
+        run: docker compose down --volumes
