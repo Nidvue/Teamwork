@@ -145,7 +145,7 @@ under two roles is two tasks.
 | ceo | T-0049 | records | done | P-0183 | 188ffd79 |
 | ceo | T-0050 | records | done | P-0184 | cb0b76b2 |
 | ceo | T-0051 | records | done | P-0186 | ec0b3b7d |
-| ceo | T-0052 | records | doing | - | - |
+| ceo | T-0052 | records | done | P-0194 | 1be6d37c |
 | designer | T-0001 | readme-map | done | P-0117 | ed4bd2b9 |
 | developer | T-0001 | engine | done | P-0011 | df1ec6d1 |
 | developer | T-0002 | records | done | P-0012 | ed809422 |
@@ -247,7 +247,7 @@ under two roles is two tasks.
 | developer | T-0098 | area-guard | done | P-0188 | d1e4cf38 |
 | developer | T-0099 | p20 | done | P-0190 | 79bfe404 |
 | developer | T-0100 | observability | done | P-0191 | 5d030f19 |
-| developer | T-0101 | ledger | done | P-0193 | ca73e1a8 |
+| developer | T-0101 | ledger | todo | P-0193 | ca73e1a8 |
 | developer | T-0102 | - | dropped | - | - |
 | release-engineer | T-0001 | ci | done | P-0026 | 28c89e8d |
 | release-engineer | T-0002 | - | dropped | - | - |
@@ -309,8 +309,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0052 · Record D-20261202-Developer (T-0101 acceptance #5) on a task branch | P1 | doing | - |
 | developer | T-0097 · Find what actually writes the CRLF pid file in windows-latest unit-d-f | P0 | doing | - |
+| developer | T-0101 · ledger_verify reports a false truncation when it reads between an append and the head-cache write | P1 | todo | - |
 | release-engineer | T-0007 · Certify CI green on the pushed revision and route any remaining red run | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
