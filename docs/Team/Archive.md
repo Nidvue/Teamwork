@@ -3045,4 +3045,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 52309194
 - reviewer evidence: ruff check @52309194 -> All checks passed; pytest -q tests/unit/test_cli_contract.py tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @52309194 -> 65 passed; the two digest tests pass under Python 3.12 and 3.13 with identical canonical values; leaf digest and 188 leaves unchanged
 - findings history: 
-- branch / merge: developer-2/t-0031-normalize-cli-help-digest-across-python / pending
+- branch / merge: developer-2/t-0031-normalize-cli-help-digest-across-python / 88dd3ff1
