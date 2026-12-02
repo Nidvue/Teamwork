@@ -2981,3 +2981,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @2bca95df -> All checks passed; ruff format --check -> 518 files already formatted; pytest -q tests/unit/test_identity_legacy.py tests/unit/test_commit_identity.py @2bca95df -> 62 passed; identity --audit --strict-authors --range 2003e604..HEAD @2bca95df -> problems: 0; four keys are full 40-hex published shas on protected main, author map still empty, gate unchanged for new commits
 - findings history: 
 - branch / merge: developer/t-0028-repair-published-history-commit-identity / 67100c03
+
+## T-0029 · re-freeze the two stale CLI help digests  (developer)
+- date: 2026-12-02
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: tests
+- self-check: [pass] Scope: two test files only; FROZEN_HELP_DIGEST and HELP_SHA256 updated to the reproducible COLUMNS=80 values, COLUMNS pinned in both the in-process format_help path and the subprocess --help path. Boundary: leaf digest and 188-leaf count untouched, no production parser change, fails on any real help-text change. Empty/duplicate/second call: pinning is idempotent and the digests are pure hashes. Concurrency: one branch, one commit, main checkout untouched. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_m49_cli.py::test_preexisting_cli_surface_is_byte_identical tests/unit/test_p19_flex.py::test_cli_help_surface_is_unchanged @813761ae -> 2 passed with COLUMNS unset, 80, 120 and 200 | preflight: PF-65ee4b0a3acf @813761ae5b16 (8 checks, 0 failed)
+- author evidence: commit 813761ae
+- reviewer evidence: ruff check @813761ae -> All checks passed; pytest -q tests/unit/test_m49_cli.py tests/unit/test_p19_flex.py @813761ae with COLUMNS=200 -> 30 passed; frozen digests equal the reproducible COLUMNS=80 hashes, leaf digest and 188 leaves unchanged, COLUMNS pinned in both paths
+- findings history: 
+- branch / merge: developer-2/t-0029-re-freeze-the-two-stale-cli-help-digests / pending
