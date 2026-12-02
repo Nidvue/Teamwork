@@ -3214,4 +3214,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 804cb880
 - reviewer evidence: ruff check @804cb880 -> All checks passed; pytest -q 'tests/integration/test_integration_probes.py::test_probe_passes[social-preview]' @804cb880 -> 1 skipped naming the missing DejaVu font; the skip is gated on the exact font message and every other non-zero still asserts
 - findings history: 
-- branch / merge: tester/t-0006-skip-the-preview-probe-when-dejavu-fonts / pending
+- branch / merge: tester/t-0006-skip-the-preview-probe-when-dejavu-fonts / 6edc2117
