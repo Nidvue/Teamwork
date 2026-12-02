@@ -134,6 +134,7 @@ under two roles is two tasks.
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
 | release-engineer | T-0004 | release-gates | done | P-0046 | 6b82eeca |
 | release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
+| release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
