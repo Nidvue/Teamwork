@@ -3136,4 +3136,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 4e91aa3f
 - reviewer evidence: ruff check @4e91aa3f -> All checks passed; make ci-fast @4e91aa3f -> exit 0; pytest -q tests/unit/test_p20_image.py @4e91aa3f -> 5 passed; the seed step creates teamwork_teamwork-pi with an empty Ledger.jsonl before compose up; CEO authorization recorded
 - findings history: 
-- branch / merge: releaseengineer/t-0004-seed-a-ledger-in-the-container-smoke-vol / pending
+- branch / merge: releaseengineer/t-0004-seed-a-ledger-in-the-container-smoke-vol / 6b82eeca
