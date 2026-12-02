@@ -3202,3 +3202,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @c9ec449d -> All checks passed; the eight rewritten guards @c9ec449d -> 8 passed against the live tree; 40 tests collect across the eight modules; the helper checks header/records/exit-code consistency and passes with open criteria, so it is durable after the rewrite
 - findings history: 
 - branch / merge: developer/t-0034-rewrite-the-eight-stale-milestone-criter / 45d153db
+
+## T-0006 · skip the preview probe when DejaVu fonts are absent  (tester)
+- date: 2026-12-02
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: probes
+- self-check: [pass] Scope: one conditional in test_probe_passes. The skip happens only when the probe exits non-zero and its output names the missing DejaVu font; any other non-zero still fails, so a real regeneration mismatch is not hidden. Boundary: the existing module-absence skip is unchanged and CI is unaffected because it installs no imaging extra. Empty/duplicate/second call: the condition reads one run's output. Concurrency: one branch, one commit. | test: PYTHONPATH=src .venv/bin/python -m pytest -q 'tests/integration/test_integration_probes.py::test_probe_passes[social-preview]' @804cb880 -> 1 skipped: required tool 'DejaVu fonts' is not installed; ruff check -> All checks passed | preflight: PF-baff844b42c4 @804cb8807ab5 (8 checks, 0 failed)
+- author evidence: commit 804cb880
+- reviewer evidence: ruff check @804cb880 -> All checks passed; pytest -q 'tests/integration/test_integration_probes.py::test_probe_passes[social-preview]' @804cb880 -> 1 skipped naming the missing DejaVu font; the skip is gated on the exact font message and every other non-zero still asserts
+- findings history: 
+- branch / merge: tester/t-0006-skip-the-preview-probe-when-dejavu-fonts / pending
