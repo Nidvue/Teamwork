@@ -39,6 +39,7 @@ def test_scan_gate_ignores_only_findings_with_no_upstream_fix() -> None:
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "libzstd1=1.5.7+dfsg-1+deb13u1" in dockerfile
     assert "pip uninstall --yes setuptools wheel jaraco.context" in dockerfile
+    assert 'CMD ["teamwork", "serve", "--host", "0.0.0.0"' in dockerfile
 
 
 def test_publish_is_restricted_to_version_tags() -> None:

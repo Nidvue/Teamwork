@@ -29,4 +29,4 @@ WORKDIR /srv/teamwork
 EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD teamwork health --skip-git-check
-CMD ["teamwork", "serve", "--host", "127.0.0.1", "--port", "8765", "--signing-key-env", "TEAMWORK_WEBHOOK_KEY"]
+CMD ["teamwork", "serve", "--host", "0.0.0.0", "--port", "8765", "--signing-key-env", "TEAMWORK_WEBHOOK_KEY"]

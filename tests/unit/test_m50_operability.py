@@ -78,7 +78,13 @@ def test_health_default_output_and_exit_unchanged(
     assert [item["name"] for item in payload["checks"]] == ["policy", "store", "ledger"]
 
 
-def test_container_files_bind_loopback_and_use_the_skip_flag() -> None:
+def test_container_files_publish_only_loopback_and_use_the_skip_flag() -> None:
+    """The host mapping stays loopback; the server binds all interfaces inside the container.
+
+    A published port forwards to the container's eth0 address, so a loopback-only
+    bind inside the container is unreachable from the host and the smoke probe
+    never sees /healthz.
+    """
     compose = (REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
     ignored = (REPO_ROOT / ".dockerignore").read_text(encoding="utf-8")
@@ -91,7 +97,7 @@ def test_container_files_bind_loopback_and_use_the_skip_flag() -> None:
     assert "EXPOSE 8765" in dockerfile
     assert "python:3.11-slim" in dockerfile
     assert "0.0.0.0" not in compose
-    assert "0.0.0.0" not in dockerfile
+    assert '"--host", "0.0.0.0"' in dockerfile
     assert "0.0.0.0" not in ignored
     for token in (".git/", ".venv/", ".pi/", "dist/", "site/"):
         assert token in ignored

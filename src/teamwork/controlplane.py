@@ -246,9 +246,10 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     )
                     return
                 if length < 0 or length > MAX_BODY_BYTES:
-                    if length > 0:
+                    rfile = getattr(self, "rfile", None)
+                    if rfile is not None and length > 0:
                         try:
-                            self.rfile.read(min(length, MAX_BODY_BYTES + 1))
+                            rfile.read(min(length, MAX_BODY_BYTES + 1))
                         except OSError:
                             pass
                     self._send(

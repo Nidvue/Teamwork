@@ -693,6 +693,11 @@ jobs:
             teamwork-agents:ci
       - name: Bring compose up
         run: docker compose up --detach --build
+      - name: Report compose state
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs teamwork --no-color || true
       - name: Probe /healthz and /readyz
         run: |
           for endpoint in healthz readyz; do
