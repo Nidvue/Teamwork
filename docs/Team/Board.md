@@ -95,7 +95,8 @@ under two roles is two tasks.
 | ceo | T-0008 | - | done | - | - |
 | ceo | T-0009 | - | done | - | - |
 | ceo | T-0010 | - | done | - | - |
-| ceo | T-0011 | - | doing | - | - |
+| ceo | T-0011 | records | done | - | - |
+| ceo | T-0012 | - | todo | - | - |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -129,17 +130,20 @@ under two roles is two tasks.
 | developer | T-0031 | tests | done | P-0039 | 88dd3ff1 |
 | developer | T-0032 | deploy | done | P-0042 | 2739b719 |
 | developer | T-0033 | deploy | done | P-0043 | be9c8536 |
+| developer | T-0034 | records | done | P-0050 | 45d153db |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
 | release-engineer | T-0004 | release-gates | done | P-0046 | 6b82eeca |
 | release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
 | release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
+| release-engineer | T-0007 | - | todo | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
 | tester | T-0004 | tests | done | P-0045 | 59e9a806 |
 | tester | T-0005 | tests | done | P-0047 | da37b526 |
+| tester | T-0006 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -157,7 +161,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0011 · push main and certify CI and Docs green on the exact SHA | P0 | doing | - |
+| ceo | T-0012 · re-render the board and certify the residual round | P0 | todo | - |
+| release-engineer | T-0007 · rebase the two open dependabot PRs | P0 | todo | - |
+| tester | T-0006 · skip the preview probe when DejaVu fonts are absent | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
