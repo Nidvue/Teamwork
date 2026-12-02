@@ -31,7 +31,7 @@ NEW_LEAVES = frozenset(
 )
 
 FROZEN_LEAF_DIGEST = "a6883ea7bc48dec9ddd0b578c969acbd76a4e8597aac1df748f02e1528ddf38b"
-FROZEN_HELP_DIGEST = "c0341b1f034c634f0abd43b194b78188f2750f0c330a531917d60fdb9a6e8a82"
+FROZEN_HELP_DIGEST = "fc47805a38fb051a0784ce2e55600baa47023bf7625206ad59e28a9baeff7bae"
 
 
 def _choices() -> dict:
@@ -232,14 +232,18 @@ def test_daemon_status_has_no_ok_key_and_exits_zero(
 def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPatch) -> None:
     """Disabling only the two new hooks reproduces the post-M50 frozen CLI.
 
-    The leaf walk and help text come from the cli-contract helpers; the digests
-    were re-frozen on merged main after M50/B4 added the non-root container
-    artifacts and the `doctor` and `config check` leaves, while the M49-B3-4
-    `mcp serve` and `daemon` hooks stayed the only disabled ones. The post-M50
-    baseline has 188 leaves; both byte-level comparisons still fail on any
+    The leaf walk and help text come from the cli-contract helpers. The leaf
+    digest is the post-M50 baseline: 188 leaves with the M49-B3-4 `mcp serve`
+    and `daemon` hooks disabled. The help digest was re-frozen at the current
+    HEAD under COLUMNS=80 because the old value was recorded under a terminal
+    width that a clean checkout cannot reproduce; the help text itself is
+    unchanged across the CI matrix. COLUMNS is pinned so a developer terminal
+    cannot change the result. Both byte-level comparisons still fail on any
     change to an existing command, flag or help string.
     """
     from test_cli_contract import _leaf_commands
+
+    monkeypatch.setenv("COLUMNS", "80")
 
     def noop(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
         return None

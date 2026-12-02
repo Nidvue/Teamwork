@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,15 +12,17 @@ from teamwork import dispatch, locks, records_shard
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
-HELP_SHA256 = "ffee69359be754a1ee8238cc62446fc5428aab59a2f7dd8bd4abb4f35f70a9e5"
+HELP_SHA256 = "1603945844a705746cc69a0948a45a028dfaa344bd926a2810f1665a76cf7dde"
 
 
 def _help() -> str:
+    env = dict(os.environ, COLUMNS="80")
     done = subprocess.run(
         [sys.executable, str(CLI), "--help"],
         capture_output=True,
         text=True,
         cwd=ROOT,
+        env=env,
         timeout=60,
     )
     assert done.returncode == 0, done.stderr
