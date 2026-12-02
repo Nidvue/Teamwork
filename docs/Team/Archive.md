@@ -3149,4 +3149,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 48911ce7
 - reviewer evidence: ruff check @48911ce7 -> All checks passed; pytest -q tests/unit/test_p19_deploy.py tests/integration/test_p19_controlplane.py @48911ce7 -> 9 passed; the skip is platform-scoped with evidence that the integration test proves the same SIGTERM contract on Darwin; Linux still runs the unit assertion
 - findings history: 
-- branch / merge: tester-2/t-0005-scope-the-unit-sigterm-test-to-linux / pending
+- branch / merge: tester-2/t-0005-scope-the-unit-sigterm-test-to-linux / da37b526
