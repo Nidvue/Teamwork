@@ -3201,4 +3201,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit b0d950b6; commit 0ac20f57; commit c9ec449d
 - reviewer evidence: ruff check @c9ec449d -> All checks passed; the eight rewritten guards @c9ec449d -> 8 passed against the live tree; 40 tests collect across the eight modules; the helper checks header/records/exit-code consistency and passes with open criteria, so it is durable after the rewrite
 - findings history: 
-- branch / merge: developer/t-0034-rewrite-the-eight-stale-milestone-criter / pending
+- branch / merge: developer/t-0034-rewrite-the-eight-stale-milestone-criter / 45d153db
