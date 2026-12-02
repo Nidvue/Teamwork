@@ -3019,4 +3019,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 34dcb6e6
 - reviewer evidence: ruff check @34dcb6e6 -> All checks passed; pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py tests/integration/test_ci_release_flow.py::test_the_ci_test_invocation_is_a_real_pytest_invocation tests/unit/test_privacy_scan.py::test_scan_fingerprint_tracks_content_size_and_mtime tests/unit/test_p19_deploy.py @34dcb6e6 -> 15 passed; full suite in a no-.pi worktree -> 3979 passed, 21 skipped; fixtures use tmp_path, Windows skip is platform-scoped
 - findings history: 
-- branch / merge: tester/t-0002-make-ci-only-tests-platform-and-checkout / pending
+- branch / merge: tester/t-0002-make-ci-only-tests-platform-and-checkout / ac9bd3e1
