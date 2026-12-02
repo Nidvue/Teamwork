@@ -3058,4 +3058,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 24d3a326
 - reviewer evidence: ruff check @24d3a326 -> All checks passed; pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py @24d3a326 -> 5 passed with and without a local .pi tree; fixture no longer depends on ambient team root
 - findings history: 
-- branch / merge: tester-2/t-0003-always-build-a-fresh-project-in-the-cont / pending
+- branch / merge: tester-2/t-0003-always-build-a-fresh-project-in-the-cont / 509c6b1b
