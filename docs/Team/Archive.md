@@ -3163,3 +3163,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @50476c10 -> All checks passed; make ci-fast @50476c10 -> exit 0; pytest -q tests/unit/test_p20_image.py @50476c10 -> 5 passed; the seed uses --user root only for the CI named volume while the image still runs as USER tw; CEO authorization recorded
 - findings history: 
 - branch / merge: releaseengineer/t-0005-seed-the-smoke-volume-as-root / df378738
+
+## T-0006 · diagnose and repair the container readiness probe  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: the CI-only seed step now chowns the named volume to the image's tw user, plus diagnostic curl and health output. No production image or shipped compose changed; no secret in the tree. CEO authorization covers the workflow path. Boundary: chown applies only to the CI volume, not the repository; readiness semantics are unchanged. Empty/duplicate/second call: chown and curl are idempotent. Concurrency: one branch, one commit. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @9724c1fc -> exit 0; pytest -q tests/unit/test_p20_image.py -> 5 passed; yaml.safe_load(ci.yml) -> ok | preflight: PF-b86aa0fb4c20 @9724c1fcb555 (9 checks, 0 failed)
+- author evidence: commit 9724c1fc
+- reviewer evidence: ruff check @9724c1fc -> All checks passed; make ci-fast @9724c1fc -> exit 0; pytest -q tests/unit/test_p20_image.py @9724c1fc -> 5 passed; the seed chowns the CI volume to tw so the non-root server can lock the ledger, and /readyz body plus health report are printed for diagnosis; CEO authorization recorded
+- findings history: 
+- branch / merge: releaseengineer/t-0006-diagnose-and-repair-the-container-readin / pending
