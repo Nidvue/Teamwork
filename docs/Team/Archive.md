@@ -3059,3 +3059,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check @24d3a326 -> All checks passed; pytest -q tests/acceptance/test_p19_enterprise.py tests/integration/test_p19_controlplane.py @24d3a326 -> 5 passed with and without a local .pi tree; fixture no longer depends on ambient team root
 - findings history: 
 - branch / merge: tester-2/t-0003-always-build-a-fresh-project-in-the-cont / 509c6b1b
+
+## T-0002 · set the webhook key for the container smoke job  (release-engineer)
+- date: 2026-12-02
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: container job env plus one pinned assertion in test_p20_image.py. The key is a CI-only test value in the workflow, not a secret or runtime credential. CEO authorization is recorded on the closed workflow path. Boundary: no other job or gate changed; compose already declared the variable. Empty/duplicate/second call: a static env value is idempotent. Concurrency: one branch, one commit, no peer writes. | test: make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @5fe71868 -> exit 0; pytest -q tests/unit/test_p20_image.py -> 5 passed; yaml.safe_load(ci.yml) -> ok | preflight: PF-d15057a09735 @5fe71868ace6 (9 checks, 0 failed)
+- author evidence: commit 5fe71868
+- reviewer evidence: ruff check @5fe71868 -> All checks passed; pytest -q tests/unit/test_p20_image.py @5fe71868 -> 5 passed; yaml.safe_load(ci.yml) -> ok; ci.yml container job sets TEAMWORK_WEBHOOK_KEY: ci-smoke-key, matching the compose declaration; make ci-fast -> exit 0; CEO authorization recorded
+- findings history: 
+- branch / merge: releaseengineer/t-0002-set-the-webhook-key-for-the-container-sm / pending
