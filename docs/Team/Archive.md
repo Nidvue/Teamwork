@@ -3240,4 +3240,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e502c846
 - reviewer evidence: ruff check @c563a5df -> All checks passed; make ci-fast @c563a5df -> exit 0; pytest -q tests/unit/test_makefile_contracts.py tests/unit/test_archive_merge_revisions.py tests/unit/test_personal_identity.py @c563a5df -> 35 passed; check_release_consistency --offline -> 0 problem(s); mkdocs build --strict -> exit 0
 - findings history: 
-- branch / merge: releaseengineer/t-0007-rebase-the-two-open-dependabot-prs / f22fb326
+- branch / merge: releaseengineer/t-0007-rebase-the-two-open-dependabot-prs / d84219eb
