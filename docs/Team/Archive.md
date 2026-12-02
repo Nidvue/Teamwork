@@ -2941,4 +2941,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2ae9ea96
 - reviewer evidence: .venv/bin/python -m pytest -q tests/unit/test_decision_ids.py tests/unit/test_decisions_shard.py tests/unit/test_docs_contracts.py @2ae9ea96 -> 23 passed; git show bd9d8da0:src/teamwork/engine.py | sed -n 2543,2544p @bd9d8da0 -> 'if not _locked and (ledger_path(root).exists() or ledger_head_path(root).exists()):' + 'with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):'; privacy_scan --tree --allow .github/privacy-allow.txt @2ae9ea96 -> PASS 0 findings; teamwork links @2ae9ea96 -> # issues: 0
 - findings history: 
-- branch / merge: ceo/t-0052-record-d-20261202-developer-t-0101-accep / pending
+- branch / merge: ceo/t-0052-record-d-20261202-developer-t-0101-accep / 1be6d37c
