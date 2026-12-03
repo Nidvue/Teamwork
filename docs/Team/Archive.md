@@ -3305,4 +3305,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: K-0058..K-0061 recorded @d80cba6 -> ledger chain intact; grep PreflightCommand Ledger -> 0
 - reviewer evidence: git diff --stat main..d80cba6f -> docs/Team/Research.md 1 file changed, +20 -4; teamwork.py links @d80cba6f -> # issues: 0; pytest tests/unit/test_gate_freeze.py -k test_rewriting_the_task_gate_cannot_hide_a_moved_evaluator @d80cba6f -> 1 passed; engine.py:11942 frozen=_ledger_gate(...) -> ledger authority; PF-956c95022f47 @d80cba6f -> PREFLIGHT pass, 10 checks 0 failed, gate exit 0; ADK@60cef52f loop_agent.py:91-92 -> if not self.sub_agents: return, :84 -> max_iterations<=0 runs none; autoresearch@228791fb program.md Timeout -> kill over 10 min and revert | replay: git -C /home/pingz/Code/Nidvue/Teamwork diff --stat main..ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on && python3 /home/pingz/Code/Nidvue/Teamwork/scripts/teamwork.py links
 - findings history: 
-- branch / merge: ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on / pending
+- branch / merge: ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on / f6484d19
