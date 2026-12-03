@@ -3267,3 +3267,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @aefeb446: undo_class([(Makefile,4,0)]) -> ('evidence','Makefile is a shared or frozen surface'); undo_class([(scripts/check_comments.py,3,0)]) -> ('revert','one revert undoes it'); undo_class([(pyproject.toml,..)]) -> evidence; undo_class([(src/teamwork/grades.py,..)]) -> revert; grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py -> 847 excludes 'gate'; git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json -> .gitignore:2:.pi/; teamwork.py links -> # issues: 0; git merge-tree main..branch -> merged; raw.githubusercontent program.md @228791fb -> prepare.py read-only, evaluate_bpb ground truth; T-0035 body -> replaces warn-only gate paths + gate's digest exclusion | replay: cd /home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0013 && grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py && git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json
 - findings history: 
 - branch / merge: ceo/t-0013-tw-learn-gemini-4-neon-autoresearch-loop / ce890e82
+
+## T-0015 · Repair archived SHAs and record the identity re-author of four local commits  (ceo)
+- date: 2026-12-03
+- priority: P2
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: records
+- self-check: [pass] Boundary: the rewrite only touched the four unpushed commits; origin/main is unchanged and no shared history moved. Empty case: a task with no stale pointer needs nothing, and the Archive edit is a one-line SHA substitution, not a re-render. Duplicate: the backup ref preserves the pre-rewrite head, so both SHAs are recoverable; D-20261203-CEO-2 records the mapping. Concurrency: docs only, two files, one writer. Scope: the decision and the one Archive pointer; no code, no gate. Gate not run because the audit counts T-0035 awaiting review as a problem (T-0036); the local content checks are green. | test: git diff backup/pre-identity-20261203 main @9266e402 -> empty; make identity -> 4 commits, 0 problems; pytest tests/unit/test_personal_identity.py -> 4 passed; teamwork.py links -> # issues: 0 | preflight: PF-f03b65d04fd0 @9266e4022172 (9 checks, 0 failed)
+- author evidence: git diff backup/pre-identity-20261203 main -> empty; make identity @main -> 4 commits, 0 problems; commit 9a41b351
+- reviewer evidence: git diff backup/pre-identity-20261203 main @574c4063 -> empty (exit 0); git log origin/main..main @574c4063 -> 4 commits all 'CEO <ceo@agents.nidvue.com>' author+committer; make identity -> 4 commits, problems: 0; pytest tests/unit/test_personal_identity.py @9266e402 -> 4 passed; git rev-parse d8419685^{commit} -> exists, ancestor of main YES; ce890e82 -> NOT ancestor of main (rewritten away, reachable only via backup/pre-identity-20261203); Archive.md ce890e82->d8419685 matches; D-20261203-CEO-2 text matches; teamwork.py links @9266e402 -> # issues: 0 | replay: cd /home/pingz/Code/Nidvue/Teamwork && git diff backup/pre-identity-20261203 main && make identity && .venv/bin/python -m pytest -q tests/unit/test_personal_identity.py && python3 scripts/teamwork.py links
+- findings history: 
+- branch / merge: ceo/t-0015-repair-archived-shas-and-record-the-iden / pending
