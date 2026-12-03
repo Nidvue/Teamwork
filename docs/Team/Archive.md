@@ -3319,3 +3319,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: git diff main..ad41709d -> schema refuses unknown field, multi-sentence text and code fence; gate order E1,E2,E3,E4,E5; every read wrapped to GateFailure; E5 calls engine._privacy_scan; no socket/urllib/requests/httpx import in contribute modules; pytest -q tests/unit/test_contribute_gate.py @ad41709d -> 8 passed; planted leaks: E2 acme-internal-7741 -> exit 1, no file, E3 empty corpus -> exit 0 exportable false, E4 8-word Knowledge.md shingle -> exit 1, no file, E1 unknown field and code fence -> exit 1, no file; ruff check + mypy @ad41709d -> 0 issues; e284bf7f and ad41709d authored and committed Developer <developer@agents.nidvue.com>; e284bf7f carries D-20261203-CEO-3 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0037 && PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_contribute_gate.py
 - findings history: 
 - branch / merge: developer/t-0037-contribute-propose-mechanism-schema-and / 5acf99d6
+
+## T-0038 · Sandbox the exporter: fail closed when isolation cannot be proven  (developer)
+- date: 2026-12-03
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: gates
+- self-check: [pass] Probe failure returns before any write; the report is checked before and again inside the child; the child resolves the bundle under Runtime/Contributions and refuses anything else; E3 unverified is exportable:false and refused. The injected probe makes the failure cases host-independent; the real unshare -Urn case ran and skipped nothing. Residual is in the module docstring: the namespace removes the network, not filesystem access; the ledger and approval are the other controls. Architecture.md changes one module-list line, checked by test_portability. | test: pytest -q tests/unit/test_contribute_export.py @842aab6b -> 4 passed; make ci-fast @842aab6b -> exit 0 | baseline: main has contribute propose only; no export command or isolation probe | replay: pytest -q tests/unit/test_contribute_export.py | preflight: PF-97a3a3a61fd0 @842aab6b2cea (11 checks, 0 failed)
+- author evidence: D-20261203-CEO-3; unshare -Urn -> netns-ok, 0 inet addresses; commit cc63159d
+- reviewer evidence: diff main..branch @842aab6b -> probe is linux-only, runs unshare -Urn, requires 0 non-loopback ifaces and connect 1.1.1.1:80 timeout 1s; every Isolation(False) returns 1 before any write; grep getenv/environ -> only os.environ.get(PYTHONPATH), no bypass env/flag | pytest -q -rs tests/unit/test_contribute_export.py @842aab6b -> 4 passed, 0 skipped (real unshare test ran) | own unshare -Urn connect @842aab6b -> OSError Errno 101 exit 1; outside -> connected exit 0 | exportable:false export -> exit 1 new files []; child package direct -> exit 1 no write | exportable:true export -> exit 0, new files only Runtime/Contributions/<id>/{manifest.json,mechanism.yaml} | commit @842aab6b -> Developer <developer@agents.nidvue.com> | ruff check+format -> exit 0; m49+gate -> 18 passed | PF-97a3a3a61fd0 cites 0 failed, not re-run | replay: PYTHONPATH=src .venv/bin/python -m pytest -q -rs tests/unit/test_contribute_export.py
+- findings history: 
+- branch / merge: developer/t-0038-sandbox-the-exporter-fail-closed-when-is / pending
