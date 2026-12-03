@@ -3293,3 +3293,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_gate_freeze.py tests/unit/test_grades.py tests/unit/test_preflight.py @e70be0f3 -> 76 passed; test_rewriting_the_task_gate_cannot_hide_a_moved_evaluator rewrites the task gate to the moved PFG -> preflight exit 1, '<old> -> <new>' printed; _preflight_gateid compares _ledger_gate (branch.start detail) with task.gate only as pre-feature fallback; PREFLIGHT_DIGEST_CHECKS = PREFLIGHT_ORDER minus gate only, gateid before gate; test_the_gate_defining_paths_are_a_closed_lane -> 4 paths closed; TS-0062 acceptance recorded | credited: TS-0061 integration/gates by Tester @e70be0f | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0035 && PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_gate_freeze.py tests/unit/test_grades.py tests/unit/test_preflight.py
 - findings history: 
 - branch / merge: developer/t-0035-freeze-the-evaluator-identity-for-the-li / 8b9d3292
+
+## T-0014 · tw-learn deep pass: adversarial probes on the Neon loop study  (ceo)
+- date: 2026-12-03
+- priority: P2
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: records
+- self-check: [pass] Re-read Round 2 against the merged mechanism: the ledger binding claim is now implemented and tested at 8b9d329; this branch adds records only. Boundary: the subsection changes nothing executable, so there is no empty/duplicate/concurrent path; the probes' host preconditions are stated as theirs, not ours. Duplicate: M32 already exists, this appends the adversarial round rather than a second study; K-0058..K-0061 are the only new records. Scope: docs/Team/Research.md, one file. gateid is unverified because the branch started before the freeze feature existed; the gate itself ran green. | test: teamwork.py preflight ceo T-0014 --run @d80cba6 -> PREFLIGHT pass, 10 checks 0 failed, gate make ci-fast exit 0; teamwork.py links @d80cba6 -> # issues: 0 | preflight: PF-956c95022f47 @d80cba6f6fd6 (10 checks, 0 failed)
+- author evidence: K-0058..K-0061 recorded @d80cba6 -> ledger chain intact; grep PreflightCommand Ledger -> 0
+- reviewer evidence: git diff --stat main..d80cba6f -> docs/Team/Research.md 1 file changed, +20 -4; teamwork.py links @d80cba6f -> # issues: 0; pytest tests/unit/test_gate_freeze.py -k test_rewriting_the_task_gate_cannot_hide_a_moved_evaluator @d80cba6f -> 1 passed; engine.py:11942 frozen=_ledger_gate(...) -> ledger authority; PF-956c95022f47 @d80cba6f -> PREFLIGHT pass, 10 checks 0 failed, gate exit 0; ADK@60cef52f loop_agent.py:91-92 -> if not self.sub_agents: return, :84 -> max_iterations<=0 runs none; autoresearch@228791fb program.md Timeout -> kill over 10 min and revert | replay: git -C /home/pingz/Code/Nidvue/Teamwork diff --stat main..ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on && python3 /home/pingz/Code/Nidvue/Teamwork/scripts/teamwork.py links
+- findings history: 
+- branch / merge: ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on / pending
