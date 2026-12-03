@@ -136,6 +136,10 @@ under two roles is two tasks.
 | developer | T-0034 | records | done | P-0050 | 45d153db |
 | developer | T-0035 | gates | done | P-0054 | 8b9d3292 |
 | developer | T-0036 | - | todo | - | - |
+| developer | T-0037 | gates | done | P-0057 | 5acf99d6 |
+| developer | T-0038 | - | todo | - | - |
+| developer | T-0039 | - | todo | - | - |
+| developer | T-0040 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -167,6 +171,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0036 · Audit fails a second lane while a peer branch is still zero commits ahead | P2 | todo | - |
+| developer | T-0038 · Sandbox the exporter: fail closed when isolation cannot be proven | P1 | todo | - |
+| developer | T-0039 · Consent, audit, revoke, and the signed contribution bundle | P2 | todo | - |
+| developer | T-0040 · Moderated registry intake and outcome measurement | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
