@@ -222,7 +222,9 @@ means nothing was reported.
 `closed` (a migration or schema path, a payment, a secret or auth path, a workflow
 that fires on merge, a release exception, any deleted file) fails `preflight` until
 the CEO records who authorized it - `teamwork.py authorize <role> <T-id> --reason
-'<who said yes + evidence>' --by <CEO instance>`. `evidence` (the constitution, the frozen contract, the
+'<who said yes + evidence>' --by <CEO instance>`. An authorization is signed with
+the key named by `TEAMWORK_LEDGER_KEY_ENV` (read from the environment, never
+committed), and a record that does not verify does not open a lane. `evidence` (the constitution, the frozen contract, the
 shared record layer, the build config) warns and asks for strong evidence. A threshold
 is a number someone can lower on a busy Friday.
 

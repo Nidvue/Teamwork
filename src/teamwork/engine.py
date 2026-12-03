@@ -887,7 +887,14 @@ def ledger_signatures_path(root: Path) -> Path:
 
 
 def _verify_signed_ledger(root: Path, key: bytes) -> list:
-    """Check the HMAC sidecar against the ledger lines it signed."""
+    """Check the HMAC sidecar against the ledger lines it signed.
+
+    Matching is by payload, not by line index: signing is opt-in, so a repository
+    can enable it after many unsigned records, and an inserted corrupt line must
+    not make every later signature look stale. An entry whose payload is no longer
+    in the ledger is an edited signed line; an entry whose HMAC does not verify is
+    forged.
+    """
     from . import ledgersign
 
     path = ledger_signatures_path(root)
@@ -904,17 +911,15 @@ def _verify_signed_ledger(root: Path, key: bytes) -> list:
         if not isinstance(entry, dict):
             return ["signed ledger sidecar has an invalid entry"]
         entries.append(entry)
-    result = ledgersign.verify_chain(entries, key)
-    if not result["ok"]:
-        return [f"signed ledger entry {result['first_bad']}: invalid signature"]
     ledger = ledger_path(root)
     lines = (
         ledger.read_text(encoding="utf-8", errors="replace").splitlines() if ledger.exists() else []
     )
-    if result["count"] > len(lines):
-        return ["signed ledger sidecar knows more entries than the ledger has lines"]
+    signed = set(lines)
     for index, entry in enumerate(entries):
-        if entry.get("payload") != lines[index]:
+        if not ledgersign.verify_line(entry, key):
+            return [f"signed ledger entry {index}: invalid signature"]
+        if entry.get("payload") not in signed:
             return [f"record {index + 1}: signed payload does not match the ledger line"]
     return []
 
@@ -11699,21 +11704,56 @@ def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
 
 
 def authorized_reason(root: Path, task: dict) -> str:
-    """The latest CEO authorization the ledger records for ``task``, else ``""``.
+    """The latest *signed* CEO authorization for ``task``, else ``""``.
 
     The task file is writable next to the queue, so a value that exists only in
-    ``undo_authorized`` is not an authorization: the hash-chained ledger is the
-    authority, exactly as it is for the frozen evaluator (T-0035). A hand-edited
-    field can therefore not open a closed lane by itself (T-0046) - neither in
-    preflight nor on a Reviewer's pass, which reads the same helper.
+    ``undo_authorized`` is not an authorization: the ledger is the authority. The
+    chain alone is tamper-evident, not authenticating - a role can append a record
+    with a recomputed ``prev``/``hash`` - so the selected ``task.authorize`` line
+    must also carry a sidecar signature that verifies against the key read from the
+    environment (T-0048). A missing key, a missing or stale sidecar entry, a bad
+    signature and a reason edited after signing all return ``""``: the gate fails
+    closed and never falls back to an unsigned record.
     """
     task_id = str(task.get("id") or "")
     if not task_id:
         return ""
+    key = _ledger_key()
+    if key is None:
+        return ""
+    from . import ledgersign
+
+    path = ledger_path(root)
+    sig_path = ledger_signatures_path(root)
+    if not path.is_file() or not sig_path.is_file():
+        return ""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    entries: dict = {}
+    for entry_line in sig_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not entry_line.strip():
+            continue
+        try:
+            entry = json.loads(entry_line)
+        except ValueError:
+            return ""
+        if isinstance(entry, dict) and isinstance(entry.get("payload"), str):
+            entries[entry["payload"]] = entry
     prefix = "closed lane authorized: "
-    for record in reversed(ledger_read(root)):
+    for index in range(len(lines) - 1, -1, -1):
+        raw = lines[index]
+        if not raw.strip():
+            continue
+        try:
+            record = json.loads(raw)
+        except ValueError:
+            continue
+        if not isinstance(record, dict):
+            continue
         if record.get("action") != "task.authorize" or record.get("target") != task_id:
             continue
+        entry = entries.get(raw)
+        if entry is None or not ledgersign.verify_line(entry, key):
+            return ""
         detail = str(record.get("detail") or "")
         return detail[len(prefix) :] if detail.startswith(prefix) else detail
     return ""

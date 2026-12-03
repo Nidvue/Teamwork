@@ -20,6 +20,7 @@ from ..engine import (
     MANDATES,
     PRIORITY_ORDER,
     STATUSES,
+    _ledger_key,
     _print_mode_refusals,
     _task_has_execution_evidence,
     area_plan_note,
@@ -742,6 +743,12 @@ def cmd_task_authorize(args) -> int:
     """
     root = project_root(args)
     role = resolve_role(args.role)
+    if _ledger_key() is None:
+        die(
+            "teamwork.py authorize needs a signing key: export the variable named by "
+            "TEAMWORK_LEDGER_KEY_ENV in the shell that starts the harness; never commit it",
+            2,
+        )
     path = task_file(root, role)
     tasks = parse_tasks(path)
     idx = find_task(tasks, args.task)

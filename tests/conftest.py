@@ -49,6 +49,9 @@ os.environ["TEAMWORK_SKILL_DIR"] = str(REPO_ROOT)
 TEAM_ENV = ("TEAMWORK_ROOT", "TEAMWORK_TEAM")
 LAUNCHER_ENV = "TEAMWORK_LANE_CMD"
 SAFE_LAUNCHER = "/bin/true"
+LEDGER_KEY_ENV = "TEAMWORK_LEDGER_KEY_ENV"
+TEST_LEDGER_KEY_NAME = "TEAMWORK_TEST_LEDGER_KEY"
+TEST_LEDGER_KEY = "test-ledger-key"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -72,12 +75,24 @@ def hermetic_team_environment() -> Iterator[None]:
     are restored on teardown.
     """
     saved = {name: os.environ.pop(name) for name in TEAM_ENV if name in os.environ}
+    saved_key_env = os.environ.get(LEDGER_KEY_ENV)
+    saved_key = os.environ.get(TEST_LEDGER_KEY_NAME)
+    os.environ[LEDGER_KEY_ENV] = TEST_LEDGER_KEY_NAME
+    os.environ[TEST_LEDGER_KEY_NAME] = TEST_LEDGER_KEY
     saved_launcher = os.environ.get(LAUNCHER_ENV)
     saved_star_once = os.environ.get("TEAMWORK_STAR_ONCE")
     os.environ[LAUNCHER_ENV] = SAFE_LAUNCHER
     os.environ["TEAMWORK_STAR_ONCE"] = "0"
     yield
     os.environ.update(saved)
+    if saved_key_env is None:
+        os.environ.pop(LEDGER_KEY_ENV, None)
+    else:
+        os.environ[LEDGER_KEY_ENV] = saved_key_env
+    if saved_key is None:
+        os.environ.pop(TEST_LEDGER_KEY_NAME, None)
+    else:
+        os.environ[TEST_LEDGER_KEY_NAME] = saved_key
     if saved_launcher is None:
         os.environ.pop(LAUNCHER_ENV, None)
     else:
