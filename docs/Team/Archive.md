@@ -3279,4 +3279,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: git diff backup/pre-identity-20261203 main -> empty; make identity @main -> 4 commits, 0 problems; commit 9a41b351
 - reviewer evidence: git diff backup/pre-identity-20261203 main @574c4063 -> empty (exit 0); git log origin/main..main @574c4063 -> 4 commits all 'CEO <ceo@agents.nidvue.com>' author+committer; make identity -> 4 commits, problems: 0; pytest tests/unit/test_personal_identity.py @9266e402 -> 4 passed; git rev-parse d8419685^{commit} -> exists, ancestor of main YES; ce890e82 -> NOT ancestor of main (rewritten away, reachable only via backup/pre-identity-20261203); Archive.md ce890e82->d8419685 matches; D-20261203-CEO-2 text matches; teamwork.py links @9266e402 -> # issues: 0 | replay: cd /home/pingz/Code/Nidvue/Teamwork && git diff backup/pre-identity-20261203 main && make identity && .venv/bin/python -m pytest -q tests/unit/test_personal_identity.py && python3 scripts/teamwork.py links
 - findings history: 
-- branch / merge: ceo/t-0015-repair-archived-shas-and-record-the-iden / pending
+- branch / merge: ceo/t-0015-repair-archived-shas-and-record-the-iden / fa56633d
