@@ -4128,3 +4128,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: git diff backup/pre-identity-20261203 main -> empty; make identity -> 4 commits, 0 problems; pytest tests/unit/test_personal_identity.py -> 4 passed; origin/main distinct emails -> role mailboxes only
 - falsified by: Any tree difference between the backup ref and the rewritten main, or a remaining personal byte in git log HEAD.
 - consequences: -
+
+## D-20261203-CEO-3 - Contribution policy: K=3, off by default, moderated registry, owner approval
+
+- date: 2026-12-03
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Adopt four settings for the privacy-preserving contribution pipeline: (1) K=3 independent deployments before a mechanism may leave, 5 for security classes; (2) contributions are off by default, enabled per deployment by an explicit policy file, and every export needs the owner's recorded approval; (3) a moderated upstream registry is the only intake until the relay and the gate have a clean track record, direct GitHub PRs only after that; (4) the owner approves each export in v1, standing consent per mechanism class only in v2.
+- why: K=3 is the smallest count that can separate a mechanism from one project's quirk while staying reachable; off-by-default plus per-export approval is the only pairing that makes consent affirmative rather than assumed; a moderated registry keeps a person between an automated exporter and the public repo while the gate is young; per-export approval keeps the veto until the gate has evidence.
+- evidence: K-0063 and K-0064; scripts/privacy_scan.py:540 rules; unshare -Urn -> netns-ok, 0 inet addresses; make identity -> 0 problems
+- falsified by: A one-project quirk accepted after K=3 unrelated deployments; an export with no approval record; a direct-PR path that bypasses the registry before the gate has a clean record; an approval covering a mechanism class the owner never saw.
+- consequences: S0 becomes mandatory and fail-closed; S3b emits a signed bundle to a registry, not a live PR; direct PRs are a later release decision.
