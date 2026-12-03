@@ -672,3 +672,93 @@ retired because nothing was adopted. Verdict on the study itself:
 
 - Pasted post by @HeLi8866 (何笠同学), accessed 2026-11-25. No URL supplied;
   claims beyond the pasted text are `UNVERIFIED`.
+
+## M32 - Gemini 4 Neon / autoresearch "loop system" (2026-12-03)
+
+Owner: CEO. Related: [Decisions](Decisions.md) · [Architecture](Architecture.md)
+
+Target: an [X post by @HeLi8866](https://x.com/HeLi8866/status/2128370554411585905)
+(2026-12-03) claiming Google open-sourced a loop system in which four models
+plan, code, review and fix until acceptance criteria pass, "3x faster and 32%
+cheaper than Carbon". The post cites no repository, benchmark or licence, so it
+was pinned through the primary artifacts it describes, all accessed 2026-12-03:
+
+- `karpathy/autoresearch@228791fb499afffb54b46200aca536f79142f117` - the
+  keep-or-revert loop the post describes. GitHub reports **no licence file**
+  (`license: null`), so expression is off-limits and only the mechanism is studied.
+- `google/adk-python@60cef52f992ca507f4ce3dbbae6e591627c1c0e0` - Apache-2.0;
+  `LoopAgent` is Google's open-source loop primitive.
+- [Introducing Gemini 4 Neon](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/)
+  and the [model card](https://deepmind.google/models/model-cards/gemini-4-neon/) -
+  a proprietary model, so documentation only.
+
+### What the post gets wrong
+
+| Claim | Observation | Status |
+|---|---|---|
+| "Google open-sourced their loop system" | Google open-sourced ADK under Apache-2.0; Antigravity `/swarm` is a product feature; the loop pattern it describes is Karpathy's unlicensed repo | false as stated |
+| "4 models, one role each" | one model family: a Neon coordinator, Hydrogen workers, and a different model as verifier | false as stated |
+| "3x faster" | a Glean product lead's early evaluation quoted in Google's announcement; Google publishes no absolute completion time | customer quote, not a benchmark |
+| "32% cheaper" | Google's own number: cost per task on the Artificial Analysis Intelligence Index at default high, with Carbon's effort level unstated | true only in that unit |
+| independent check | Artificial Analysis: about 17% lower cost and 40% less time at xhigh against Carbon high ($6.44 vs $7.76 per task; 21 vs 36 minutes) | narrower than the post |
+
+The post is a launch summary, not a system description. It still names one
+property worth checking: the loop stops on a criterion a program marks.
+
+### Mechanism extracted (the one axis worth keeping)
+
+| Field | Content |
+|---|---|
+| invariant | The artifact that scores a candidate cannot be modified by the candidate while the score is produced, and any change to it is visible in the record before a verdict. |
+| mechanism | Name the evaluator, exclude it from the candidate's writable set, bind the verdict to the evaluator's identity. |
+| precondition | The evaluator is a hashable program or file; the candidate has a writable tree separate from it; a verdict record exists. |
+| boundary | No gate configured -> `unverified`, never pass. Same command twice -> same identity. Two lanes -> a change is global and needs authorization. Unrunnable gate -> fail with the reason. |
+| price | One identity check per preflight; a legitimate gate change needs the CEO's recorded authorization. |
+| falsifier | Change `PreflightCommand` mid-task and self-check still passes with an unchanged preflight digest. |
+
+Their expression: `program.md` forbids editing `prepare.py`, whose `evaluate_bpb`
+is "the ground truth metric", and `README.md` calls `prepare.py` "Not modified".
+The barrier is a written rule on an agent that runs with permissions disabled
+elsewhere in the same instructions - policy, not a sandbox.
+
+### Comparison, one axis at a time
+
+| Axis | Theirs (pinned) | Ours (path:line) | Gap | Verdict |
+|---|---|---|---|---|
+| Bounded loop with stop rules | `LoopAgent.max_iterations`; `None` runs until a sub-agent emits `escalate` (`loop_agent.py:80-84,121`) | `hunt.py` rounds, dry rounds, timeout, seen set; `lanerun.py` 25-minute budget and outcome file; `loop` refuses STOP on a gap | none | `reject` - already enforced, and ours stops on facts |
+| Attempt state | `results.tsv`, untracked; `git reset` per discard | hash-chained `Ledger.jsonl` (1,473 records), `tests run --baseline/--replay` | none, ours stronger | `reject` |
+| Comparable budget per attempt | fixed 5-minute wall clock, runs incomparable across platforms (README) | pinned revision plus the same command; reviewer lease 10/20/40 minutes | none for our domain | `reject` - precondition differs |
+| One file to modify | `train.py` only | declared `--files`, a warning outside | none | `reject` - our unit is a task, not one file |
+| Model-diverse verifier | verifier on a different model "so it doesn't share the workers' blind spots" | the model the user configured unless a switch is demanded (AGENTS.md, Coordination safety) | deliberate divergence | `reject` - a background switch would weaken reproducibility |
+| **Evaluator identity** | `prepare.py` read-only; `evaluate_bpb` is ground truth | `Makefile` and `pyproject.toml` -> `evidence` (warn); `scripts/check_comments.py` and `src/teamwork/grades.py` -> `revert`; `PreflightCommand` in `.pi/.../Settings.json`, excluded by `.gitignore:2`; `PREFLIGHT_DIGEST_CHECKS` excludes `gate` (`review.py:847`) | **real: 0 of 5 evaluator surfaces block a change** | **`adapt`** |
+
+Measured commands:
+
+- `.venv/bin/python -c 'undo_class([("Makefile",4,0)])'` -> `('evidence', ...)`;
+  `pyproject.toml` the same; `check_comments.py` and `grades.py` -> `('revert', ...)`.
+- `git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json` ->
+  `.gitignore:2:.pi/`.
+- `grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py` -> line 847,
+  which excludes `gate`.
+
+So the candidate can weaken the marker it is measured against, and the digest
+that self-check binds does not move with it.
+
+### Decision and consequence
+
+Decision `D-20261203-CEO` records **adapt**: freeze the evaluator identity for
+the life of a task and require the CEO's recorded authorization to move it.
+Integration task `T-0035` carries the spec, the failing-before test and the
+retirement scope. The other five axes are `reject`, recorded so the team does
+not pay for the same study twice. The post's numbers are usable only with their
+units: one is a customer quote, the other is cost per task on one index at an
+unstated Carbon effort.
+
+### Source
+
+- [@HeLi8866 post](https://x.com/HeLi8866/status/2128370554411585905) - accessed 2026-12-03.
+- [karpathy/autoresearch README and program.md @228791fb](https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117) - accessed 2026-12-03; no licence.
+- [google/adk-python loop_agent.py @60cef52f](https://github.com/google/adk-python/blob/60cef52f992ca507f4ce3dbbae6e591627c1c0e0/src/google/adk/agents/loop_agent.py) - Apache-2.0, accessed 2026-12-03.
+- [Introducing Gemini 4 Neon](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/) - accessed 2026-12-03.
+- [Artificial Analysis: Gemini 4 Neon](https://artificialanalysis.ai/articles/gemini-4-neon-intelligence-gain) - accessed 2026-12-03.
+- [VentureBeat: Gemini 4 Neon launch](https://venturebeat.com/technology/google-launches-gemini-4-neon-with-opus-5-5-level-coding-performance-at-25-lower-api-token-prices) - accessed 2026-12-03.

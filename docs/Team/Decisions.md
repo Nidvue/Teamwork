@@ -4096,3 +4096,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: gh run view 46797448175 --log-failed -> container: Total 69 (HIGH: 69) OS + Total 2 (HIGH: 2) python-pkg; libzstd1 fixed 1.5.7+dfsg-1+deb13u1; jaraco.context 5.3.0 fixed in 6.1.0, wheel 0.45.1 fixed in 0.46.2. websearch trivy docs 2026-12-02: --ignore-unfixed hides only advisories with no vendor fix.
 - falsified by: If a later CI run on this revision still reports a fixable HIGH/CRITICAL finding, or if a fixable CVE was silently filtered by --ignore-unfixed, this decision is wrong and must be superseded.
 - consequences: Unfixed OS CVEs remain in the image but are no longer a build gate; they must be revisited when the base image is refreshed. The runtime image loses build-only Python tooling (the package has zero runtime dependencies)
+
+## D-20261203-CEO - tw-learn: Gemini 4 Neon / autoresearch loop claims - adapt evaluator identity, reject five axes
+
+- date: 2026-12-03
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0013
+- context: -
+- options considered: adopt the whole loop pattern; adapt evaluator identity; reject everything; do nothing
+- decision: Adapt one rule: the artifact that scores a task must be unreachable by that task while it is scored, and any change to it must be visible in the record before a verdict. Concretely, freeze the effective PreflightCommand for the life of a task and require the CEO's recorded authorization to move it. Reject the other five axes (loop bounds, attempt state, fixed budget, one-file scope, model-diverse verifier) as already enforced, precondition-false, or a deliberate divergence. Adopt none of the post's numbers.
+- why: Six-axis comparison against path:line baselines. Five axes already hold, and ours is stronger in places: hunt.py bounds rounds/dry/timeout with a seen set, lanerun.py bounds a lane at 25 minutes with an outcome file, and Ledger.jsonl is a hash-chained record where results.tsv is untracked. The sixth is a measured hole: 0 of 5 evaluator surfaces block a change - Makefile and pyproject.toml classify as evidence (warn), check_comments.py and grades.py as revert, PreflightCommand lives in a gitignored Settings.json, and review.py:847 leaves the gate out of the preflight digest. The post's 3x is a customer quote; its 32% is cost per task on one index at an unstated Carbon effort.
+- evidence: [autoresearch program.md @228791fb](https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117) 'What you CANNOT do': prepare.py read-only, evaluate_bpb ground truth - accessed 2026-12-03
+- falsified by: A task that changes PreflightCommand or a gate-defining file mid-task and still passes self-check with an unchanged PF digest; or the freeze failing an ordinary lint-only task.
+- consequences: -
