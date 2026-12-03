@@ -10,12 +10,21 @@ from ..config import DIR_RUNTIME
 
 
 def cmd_contribute(args: argparse.Namespace) -> int:
-    from .. import contribute_export, contribute_gate, engine
+    from .. import contribute_consent, contribute_export, contribute_gate, engine
     from ..contribute import render
 
     root = engine.project_root(args)
-    if getattr(args, "contribute_command", "") == "export":
+    verb = str(getattr(args, "contribute_command", "") or "")
+    if verb == "export":
         return contribute_export.run_export(root, str(args.mechanism))
+    if verb == "keygen":
+        return contribute_consent.keygen(root)
+    if verb == "approve":
+        return contribute_consent.approve(root, str(args.mechanism), str(args.by), str(args.reason))
+    if verb == "revoke":
+        return contribute_consent.revoke(root, str(args.mechanism), str(args.reason))
+    if verb == "audit":
+        return contribute_consent.audit(root)
 
     project = engine.project_of(root)
 
@@ -67,3 +76,22 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     e.add_argument("--mechanism", required=True, help="mechanism id written by propose")
     e.set_defaults(func=cmd_contribute)
+
+    leaves.add_parser(
+        "keygen", help="create the Ed25519 contribution keypair under Runtime/Contributions/key"
+    ).set_defaults(func=cmd_contribute)
+
+    a = leaves.add_parser("approve", help="record the owner's approval of one mechanism")
+    a.add_argument("mechanism", help="mechanism id written by propose")
+    a.add_argument("--by", required=True, help="who approves")
+    a.add_argument("--reason", required=True, help="why the export is approved")
+    a.set_defaults(func=cmd_contribute)
+
+    r = leaves.add_parser("revoke", help="withdraw an exported mechanism")
+    r.add_argument("mechanism", help="mechanism id to withdraw")
+    r.add_argument("--reason", required=True, help="why the contribution is withdrawn")
+    r.set_defaults(func=cmd_contribute)
+
+    leaves.add_parser("audit", help="list drafts and exports with a hash and date").set_defaults(
+        func=cmd_contribute
+    )

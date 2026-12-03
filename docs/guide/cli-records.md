@@ -221,21 +221,59 @@ shipped `privacy_scan.py` rules. An empty corpus prints `E3 rarity: unverified`
 and writes the draft with `exportable: false`; the command never touches the
 network.
 
+`ContributionPolicy.json` at the team root sets `mode` (`off` by default, or
+`mechanisms`), `k`, `approver`, `upstream` and the commit `role`; a missing file
+is the off policy. Every export needs a recorded approval.
+
+### `contribute keygen`
+
+```text
+teamwork contribute keygen
+```
+
+Create the Ed25519 contribution keypair at `Runtime/Contributions/key/contribution`
+(mode `0600`) and its `.pub`. The public key content hash is the deployment id in
+the consent record.
+
+### `contribute approve` and `contribute revoke`
+
+```text
+teamwork contribute approve ID --by NAME --reason WHY
+teamwork contribute revoke ID --reason WHY
+```
+
+`approve` writes `Runtime/Contributions/consent/<id>.json` with the mechanism id,
+the deployment public key hash, the timestamp, the reason and the policy
+version, and records `contribute.approve` on the ledger. `revoke` writes
+`<id>.revoked.json` and records `contribute.revoke`; a second export of a revoked
+id is refused.
+
 ### `contribute export`
 
 ```text
 teamwork contribute export --mechanism ID
 ```
 
-Package a mechanism whose report says `exportable: true`. Any other report,
-including an E3 `unverified` draft, exits `1` and writes nothing. The step runs
-inside `unshare -Urn`: the probe requires a namespace with no non-loopback
-interface and a failed connect to `1.1.1.1:80`, and exits `1` naming the missing
-capability when either cannot be proved. The bundle is
-`Runtime/Contributions/<id>/` with `mechanism.yaml` and a hashed `manifest.json`;
-the child writes nowhere else and never pushes, fetches or opens a connection.
-The namespace removes the network, not filesystem access: the ledger and the
-approval record remain the controls for everything else.
+Export requires mode `mechanisms`, a passing report (`exportable: true`, so an
+E3 `unverified` draft is refused), an approval for this mechanism and key, and an
+unrevoked id. `ssh-keygen` must be present. The step runs inside `unshare -Urn`:
+the probe requires a namespace with no non-loopback interface and a failed
+connect to `1.1.1.1:80`, and exits `1` naming the missing capability when either
+cannot be proved. The bundle is `Runtime/Contributions/<id>/` with
+`mechanism.yaml`, `contribution.patch`, its `.sig`, `consent.json`,
+`public_key.pub` and a hashed `manifest.json`; the child writes nowhere else and
+never pushes, fetches or opens a connection. The namespace removes the network,
+not filesystem access: the ledger and the approval record remain the controls
+for everything else.
+
+### `contribute audit`
+
+```text
+teamwork contribute audit
+```
+
+List every draft and export with a sha256 and a date; an export whose id is
+revoked is marked `revoked`.
 
 ## Acceptance criteria
 

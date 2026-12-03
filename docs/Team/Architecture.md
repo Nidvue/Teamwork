@@ -48,6 +48,7 @@ Teamwork/
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
 │   ├── contribute.py         # the mechanism schema: canonical body, id, one-sentence draft, YAML render
+│   ├── contribute_consent.py # consent, keygen, revoke, audit and the signed orphan-branch bundle
 │   ├── contribute_export.py  # sandboxed export: unshare -Urn probe and the Runtime/Contributions bundle
 │   ├── contribute_gate.py    # export gate E1-E5: schema, vocabulary, rarity, containment, privacy
 │   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook

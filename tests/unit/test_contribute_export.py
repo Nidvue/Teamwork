@@ -85,6 +85,36 @@ def fake_probe(ok: bool, detail: str):
     return lambda: contribute_export.Isolation(ok, detail, ())
 
 
+def write_policy(root: Path) -> None:
+    policy = {
+        "mode": "mechanisms",
+        "k": 3,
+        "approver": "owner",
+        "upstream": "",
+        "role": "developer",
+    }
+    (root / "ContributionPolicy.json").write_text(json.dumps(policy), encoding="utf-8")
+
+
+def make_ready(cli, project: Path, root: Path, mechanism: str) -> None:
+    write_policy(root)
+    assert cli("--project", project, "contribute", "keygen") == 0
+    assert (
+        cli(
+            "--project",
+            project,
+            "contribute",
+            "approve",
+            mechanism,
+            "--by",
+            "Owner",
+            "--reason",
+            "shipped it twice",
+        )
+        == 0
+    )
+
+
 def export(cli, project: Path, mechanism: str) -> int:
     return cli("--project", project, "contribute", "export", "--mechanism", mechanism)
 
@@ -92,6 +122,7 @@ def export(cli, project: Path, mechanism: str) -> int:
 def test_an_unproven_isolation_is_refused_and_writes_no_bundle(cli, project, capsys, monkeypatch):
     root = prepare(cli, project)
     mechanism = propose(cli, project, exportable=True)
+    make_ready(cli, project, root, mechanism)
     monkeypatch.setattr(
         contribute_export, "probe_isolation", fake_probe(False, "unshare -Urn is not installed")
     )
@@ -107,6 +138,7 @@ def test_an_unproven_isolation_is_refused_and_writes_no_bundle(cli, project, cap
 def test_the_namespace_blocks_a_connect_and_the_run_reports_network_none(cli, project, capsys):
     root = prepare(cli, project)
     mechanism = propose(cli, project, exportable=True)
+    make_ready(cli, project, root, mechanism)
     probe = contribute_export.probe_isolation()
     if not probe.ok:
         pytest.skip(probe.detail)
@@ -136,6 +168,7 @@ def test_the_namespace_blocks_a_connect_and_the_run_reports_network_none(cli, pr
 def test_a_report_that_is_not_exportable_is_refused(cli, project, capsys, monkeypatch):
     root = prepare(cli, project)
     mechanism = propose(cli, project, exportable=False)
+    write_policy(root)
     monkeypatch.setattr(contribute_export, "probe_isolation", fake_probe(True, "network: none"))
 
     code = export(cli, project, mechanism)
@@ -160,6 +193,7 @@ def test_a_passing_report_writes_a_bundle_under_contributions_only(
 ):
     root = prepare(cli, project)
     mechanism = propose(cli, project, exportable=True)
+    make_ready(cli, project, root, mechanism)
     monkeypatch.setattr(contribute_export, "probe_isolation", fake_probe(True, "network: none"))
     before = tree_outside_contributions(root)
 
@@ -167,7 +201,14 @@ def test_a_passing_report_writes_a_bundle_under_contributions_only(
 
     assert code == 0
     bundle = root / "Runtime" / "Contributions" / mechanism
-    assert sorted(path.name for path in bundle.iterdir()) == ["manifest.json", "mechanism.yaml"]
+    assert sorted(path.name for path in bundle.iterdir()) == [
+        "consent.json",
+        "contribution.patch",
+        "contribution.patch.sig",
+        "manifest.json",
+        "mechanism.yaml",
+        "public_key.pub",
+    ]
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["network"] == "none"
     assert manifest["mechanism_id"] == mechanism

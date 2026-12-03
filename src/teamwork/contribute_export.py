@@ -27,7 +27,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import DIR_RUNTIME
-from .contribute import MECHANISM_ID_RE
 
 CONTRIBUTIONS_DIR = "Contributions"
 EXPORTABLE_RE = re.compile(r"^exportable: (true|false)$", re.MULTILINE)
@@ -125,24 +124,13 @@ def child_command(root: Path, mechanism: str) -> list:
 
 
 def run_export(root: Path, mechanism: str, probe=None) -> int:
-    """Check the report, prove isolation, then package inside the namespace."""
-    if MECHANISM_ID_RE.fullmatch(mechanism) is None:
-        print(f"teamwork: contribute export: invalid mechanism id '{mechanism}'", file=sys.stderr)
-        return 1
-    contributions = root / DIR_RUNTIME / CONTRIBUTIONS_DIR
-    record_path = contributions / f"{mechanism}.yaml"
-    if not record_path.is_file():
-        print(
-            f"teamwork: contribute export: no gate report for {mechanism}; "
-            "run contribute propose first",
-            file=sys.stderr,
-        )
-        return 1
-    if not exported_verdict(record_path):
-        print(
-            f"teamwork: contribute export: gate report for {mechanism} is not exportable",
-            file=sys.stderr,
-        )
+    """Check consent and the report, prove isolation, then package in the namespace."""
+    from . import contribute_consent, engine
+
+    try:
+        policy, _, _ = contribute_consent.check_ready(root, mechanism)
+    except contribute_consent.Refused as exc:
+        print(f"teamwork: contribute export: {exc}", file=sys.stderr)
         return 1
     isolation = (probe or probe_isolation)()
     if not isolation.ok:
@@ -160,40 +148,27 @@ def run_export(root: Path, mechanism: str, probe=None) -> int:
         return 1
     if done.stdout:
         sys.stdout.write(done.stdout)
-    print(f"contribute export: {mechanism} -> {DIR_RUNTIME}/{CONTRIBUTIONS_DIR}/{mechanism}/")
+    manifest = root / DIR_RUNTIME / CONTRIBUTIONS_DIR / mechanism / "manifest.json"
+    digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    engine.ledger_append(
+        root,
+        "contribute.export",
+        actor=str(policy["role"]),
+        target=mechanism,
+        detail=f"signed bundle {DIR_RUNTIME}/{CONTRIBUTIONS_DIR}/{mechanism}/ sha256={digest}",
+    )
+    print(
+        f"contribute export: {mechanism} -> {DIR_RUNTIME}/{CONTRIBUTIONS_DIR}/{mechanism}/ "
+        f"({isolation.detail})"
+    )
     return 0
 
 
 def package(root: Path, mechanism: str) -> int:
-    """The child step: write the bundle, and only under Runtime/Contributions."""
-    if MECHANISM_ID_RE.fullmatch(mechanism) is None:
-        print(f"contribute export: invalid mechanism id '{mechanism}'", file=sys.stderr)
-        return 1
-    contributions = (root / DIR_RUNTIME / CONTRIBUTIONS_DIR).resolve()
-    record_path = contributions / f"{mechanism}.yaml"
-    if not record_path.is_file():
-        print(f"contribute export: no gate report for {mechanism}", file=sys.stderr)
-        return 1
-    if not exported_verdict(record_path):
-        print(f"contribute export: gate report for {mechanism} is not exportable", file=sys.stderr)
-        return 1
-    target = (contributions / mechanism).resolve()
-    if not target.is_relative_to(contributions) or target == contributions:
-        print("contribute export: refusing a bundle outside Runtime/Contributions", file=sys.stderr)
-        return 1
-    body = record_path.read_text(encoding="utf-8")
-    target.mkdir(parents=True, exist_ok=True)
-    (target / "mechanism.yaml").write_text(body, encoding="utf-8")
-    manifest = {
-        "mechanism_id": mechanism,
-        "network": "none",
-        "files": {"mechanism.yaml": hashlib.sha256(body.encode("utf-8")).hexdigest()},
-    }
-    (target / "manifest.json").write_text(
-        json.dumps(manifest, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    print(f"contribute: packaged {DIR_RUNTIME}/{CONTRIBUTIONS_DIR}/{mechanism}/ (network: none)")
-    return 0
+    """The child step: build and sign the bundle under Runtime/Contributions only."""
+    from . import contribute_consent
+
+    return contribute_consent.export_bundle(root, mechanism)
 
 
 def main(argv=None) -> int:
