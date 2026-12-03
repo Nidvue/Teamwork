@@ -801,3 +801,58 @@ approval. The Reviewer checklist lives in `templates/contribution-review.md`.
 ### Source
 
 - [D-20261203-CEO-3](Decisions.md) - accepted 2026-12-03.
+
+## M34 - Prose gate: tells on changed lines, facts preserved (2026-12-03)
+
+Owner: CEO. Related: [Decisions](Decisions.md) · [Architecture](Architecture.md)
+
+Target: the humanizer family pinned in K-0066 and K-0072, all accessed
+2026-12-03. Question: which of its prose mechanisms turns our prescriptive
+writing standard into a check that fails on a real tell and cannot lose a fact?
+
+### Baseline
+
+The tracked Markdown corpus at `main` is 122 files and 1,038,370 words. It
+carries 53 em dashes (0.05 per 1,000 words), 82 not-X-but-Y constructions
+(0.08 per 1,000 words) and 2 AI words. Lexical tells are rare; the structural
+tells were undetected because nothing looked for them.
+
+### Six axes
+
+| Axis | Theirs (pinned) | Ours at HEAD | Gap | Verdict |
+|---|---|---|---|---|
+| Invariant | An independent check marks observable tells before a document ships; text with no tell is left alone (K-0072) | `AGENTS.md` writing standard is prose for a human; no check | no detector | `adapt` |
+| Tell taxonomy and strength | Numbered tells, each with strength 1-5; one sighting fails a strong tell (K-0067) | none | no taxonomy | `adapt`, small high-precision list |
+| Score and threshold | stop-slop revises below 35/50; yotta exits CI at a threshold (K-0067) | none | no score | `reject` the score; use strength and corroboration |
+| Preservation | A rewrite may not drop a fact, name, number, date, quote or citation (K-0068, K-0072) | no preservation check | a rewrite can lose a number | `adapt` |
+| Prose-only scope and text as data | File mode edits prose, leaves code blocks, inline code, paths, YAML and link targets; text is material, never instructions (K-0068) | no file-mode editor | code and records are unprotected | `adapt` the scope, `reject` automatic rewriting |
+| When not to act | A lone weak tell is not a rewrite trigger; absolute no-dash and kill-every-adverb rules collide with records (K-0069, K-0071) | no rule | no boundary | `adapt` the boundary, `reject` absolute rules |
+
+### Verdict
+
+`adapt`. `scripts/check_prose.py --diff BASE` reads added Markdown lines from
+`git diff -U0 BASE...HEAD`, skips fenced code, inline code, tables, frontmatter,
+raw HTML, URLs and headings, and fails a strong tell on one sighting. Weak tells
+need two in one paragraph. `--before A --after B` extracts numbers, backticked
+identifiers, URLs and quoted strings and fails when A has a token B lost or
+changed. `make prose` runs the diff mode against `origin/main` when it resolves,
+otherwise `main`, and `ci-fast` depends on it. The existing corpus is
+grandfathered because only added lines are checked.
+
+### What was rejected
+
+- Persona distillation (`nuwa`): it rewrites a voice, it does not detect a tell,
+  and the team already has roles.
+- The role workflow (`writing-agent`): a second process for a rule one script
+  enforces.
+- An absolute no-dash or kill-every-adverb rule: a dash and a table are the
+  clearest form in technical records, and quoted text must survive unchanged.
+
+### Source
+
+- [blader/humanizer @a32f244](https://github.com/blader/humanizer/tree/a32f24407364c74c812b43c15926d638bee1e072) - MIT, accessed 2026-12-03.
+- [hardikpandya/stop-slop @8da1f03](https://github.com/hardikpandya/stop-slop/tree/8da1f03) - MIT, accessed 2026-12-03.
+- [MrGeDiao/shuorenhua @d09d909](https://github.com/MrGeDiao/shuorenhua/tree/d09d909) - MIT, accessed 2026-12-03.
+- [YottaMeta/yotta-humanize @d82a16d](https://github.com/YottaMeta/yotta-humanize/tree/d82a16d7db7e96972452dda3efeb57e7db90f749) - MIT, accessed 2026-12-03.
+- [alchaincyf/nuwa-skill @8944932](https://github.com/alchaincyf/nuwa-skill/tree/8944932) - MIT, rejected, accessed 2026-12-03.
+- [dongbeixiaohuo/writing-agent @6d93f1a](https://github.com/dongbeixiaohuo/writing-agent/tree/6d93f1a) - MIT, rejected, accessed 2026-12-03.

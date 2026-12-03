@@ -12,7 +12,7 @@ HERE   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 .PHONY: help install dev lint format typecheck test test-unit test-integration \
         test-acceptance test-fast test-scope selftest build verify package privacy \
-        docs links identity clean release-consistency release-consistency-online \
+        docs links prose identity clean release-consistency release-consistency-online \
         release-check ci ci-fast python-floor
 
 help: ## Show this help.
@@ -75,6 +75,10 @@ privacy: ## Scan the tree, the full git history and the team memory stores for p
 links: ## Check markdown links, URLs and back-links.
 	$(PYTHON) scripts/teamwork.py links
 
+prose: ## Fail a changed prose line on an AI tell; a rewrite keeps every number, id, URL and quote.
+	@base=$$(git rev-parse --verify -q origin/main >/dev/null 2>&1 && echo origin/main || echo main); \
+		$(PYTHON) $(HERE)scripts/check_prose.py --diff "$$base"
+
 identity: ## Fail when a commit is not authored/committed by the acting role.
 	$(PYTHON) $(HERE)scripts/teamwork.py identity --audit --strict-authors
 
@@ -101,7 +105,7 @@ release-check: lint test selftest verify release-consistency privacy docs links 
 python-floor: ## Fail when $(PYTHON) is below the supported 3.11 floor.
 	@$(PYTHON) -c "import sys; got = '%d.%d' % sys.version_info[:2]; sys.exit('python-floor: ' + sys.executable + ' is Python ' + got + ', but this project requires 3.11 or newer (pyproject requires-python); pass PYTHON=<interpreter> or run make dev') if sys.version_info < (3, 11) else None"
 
-ci-fast: python-floor lint typecheck test-scope ## The single local gate: lint, types, link health, the docs contract, the team records and the touched suite.
+ci-fast: python-floor lint typecheck prose test-scope ## The single local gate: lint, types, prose, link health, the docs contract, the team records and the touched suite.
 	$(PYTHON) $(HERE)scripts/teamwork.py links
 	$(PYTHON) -m pytest -q tests/unit/test_docs_contracts.py
 	@base=$$(git rev-parse --git-common-dir 2>/dev/null | xargs -r dirname); \

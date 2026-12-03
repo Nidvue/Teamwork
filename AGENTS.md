@@ -126,7 +126,9 @@ bullets over paragraphs; one fact per line; numbers over adjectives; rewrite rat
 than append stale text; delete filler. Every external reference carries a direct
 URL and an access date (`- [title](https://url) - accessed YYYY-MM-DD`); unlinked
 external claims are `UNVERIFIED`. Internal links are relative, and if A links to B,
-B links back. Check with `teamwork links`.
+B links back. Check with `teamwork links`. Added prose also passes `make prose`
+(`scripts/check_prose.py`): no high-precision tell, and a rewrite keeps every number,
+identifier, URL and quote (`--before`/`--after`).
 
 ## Shared skills (hard)
 
