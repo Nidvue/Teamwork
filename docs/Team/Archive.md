@@ -3396,4 +3396,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: K-0065/M-0001; main 90ce363d; T-0016 fix republished from task evidence by the merge render; existing mask contract tests/unit/test_archive_mask_identity_rules.py; commit 19859e39
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_archive_mask_identity_rules.py tests/unit/test_personal_identity.py tests/unit/test_task_archive.py @19859e39 -> 24 passed; independent render: marker present, name absent, source field untouched, role mailbox byte-identical; fail-closed exit 1 names task+field, no traceback, no write; repro @90ce363d failed -> @19859e39 passed | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_archive_mask_identity_rules.py tests/unit/test_personal_identity.py tests/unit/test_task_archive.py
 - findings history: 
-- branch / merge: developer/t-0043-the-archive-render-must-refuse-a-forbidd / pending
+- branch / merge: developer/t-0043-the-archive-render-must-refuse-a-forbidd / 0a03e07b
