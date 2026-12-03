@@ -2146,6 +2146,7 @@ LEDGER_ACTIONS = (
     "swarm.wave",
     "task.add",
     "task.archive",
+    "task.authorize",
     "task.claim",
     "task.duplicate",
     "task.reclaim",
@@ -11697,17 +11698,41 @@ def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
     return grades.undo_class(entries)
 
 
-def _preflight_undo(project: Path, base: str, branch: str, task: dict) -> PreflightCheck | None:
+def authorized_reason(root: Path, task: dict) -> str:
+    """The latest CEO authorization the ledger records for ``task``, else ``""``.
+
+    The task file is writable next to the queue, so a value that exists only in
+    ``undo_authorized`` is not an authorization: the hash-chained ledger is the
+    authority, exactly as it is for the frozen evaluator (T-0035). A hand-edited
+    field can therefore not open a closed lane by itself (T-0046) - neither in
+    preflight nor on a Reviewer's pass, which reads the same helper.
+    """
+    task_id = str(task.get("id") or "")
+    if not task_id:
+        return ""
+    prefix = "closed lane authorized: "
+    for record in reversed(ledger_read(root)):
+        if record.get("action") != "task.authorize" or record.get("target") != task_id:
+            continue
+        detail = str(record.get("detail") or "")
+        return detail[len(prefix) :] if detail.startswith(prefix) else detail
+    return ""
+
+
+def _preflight_undo(
+    root: Path, project: Path, base: str, branch: str, task: dict
+) -> PreflightCheck | None:
     """The lane a score cannot open: sort the diff by how hard it is to undo.
 
     A confidence score is a number the model produces about itself, and a threshold
     is a number someone can lower on a busy Friday. So the gate asks a different
     question - what does a mistake cost here - and a ``closed`` lane needs a person:
-    the CEO's recorded authorization on the task, because the CEO is the only role
-    that may take an irreversible action.
+    the CEO's recorded authorization, because the CEO is the only role that may take
+    an irreversible action. Only a ``task.authorize`` ledger record counts (T-0046):
+    ``undo_authorized`` written into the task file by hand is not an authorization.
 
     Omitted while the class is ``revert``, so the ordinary report keeps its length;
-    ``evidence`` warns, ``closed`` fails until ``undo_authorized`` is set.
+    ``evidence`` warns, ``closed`` fails until the ledger records the authorization.
     """
     entries = _undo_entries(project, base, branch)
     if not entries:
@@ -11717,7 +11742,7 @@ def _preflight_undo(project: Path, base: str, branch: str, task: dict) -> Prefli
         cls, reason = task["undo"], task.get("undo_reason") or reason
     if cls == "revert":
         return None
-    authorized = (task.get("undo_authorized") or "").strip()
+    authorized = authorized_reason(root, task)
     if cls == "evidence":
         return PreflightCheck(
             "undo",
@@ -11730,9 +11755,10 @@ def _preflight_undo(project: Path, base: str, branch: str, task: dict) -> Prefli
     return PreflightCheck(
         "undo",
         PREFLIGHT_FAIL,
-        f"{cls}: {reason}; no authorization is recorded, so no verdict can open this lane",
-        "the CEO records it: teamwork.py task set <role> <T-id> --authorize "
-        "'<who said yes + evidence>' (a closed lane has no score to lower)",
+        f"{cls}: {reason}; no authorization is recorded in the ledger, "
+        "so no verdict can open this lane",
+        "the CEO records it: teamwork.py authorize <role> <T-id> --reason "
+        "'<why this irreversible change must happen>' --by <CEO instance>",
     )
 
 
@@ -12007,7 +12033,7 @@ def _preflight_gateid(root: Path, project: Path, task: dict) -> PreflightCheck:
             PREFLIGHT_UNVERIFIED,
             f"UNVERIFIED: {current} is not frozen on the task (branch started before the freeze)",
         )
-    authorized = (task.get("undo_authorized") or "").strip()
+    authorized = authorized_reason(root, task)
     if authorized:
         return PreflightCheck(
             name, PREFLIGHT_OK, f"{frozen} -> {current}; authorized: {authorized}"
@@ -12016,8 +12042,8 @@ def _preflight_gateid(root: Path, project: Path, task: dict) -> PreflightCheck:
         name,
         PREFLIGHT_FAIL,
         f"the evaluator moved mid-task: {frozen} -> {current} ({command or 'no command'})",
-        "the CEO records it: teamwork.py task set <role> <T-id> --by ceo --authorize "
-        "'<why the evaluator moved>'",
+        "the CEO records it: teamwork.py authorize <role> <T-id> --reason "
+        "'<why the evaluator moved>' --by <CEO instance>",
     )
 
 
@@ -12126,7 +12152,7 @@ def run_preflight(
         slice_check = _preflight_slice(project, base, branch, root, role, task)
         if slice_check is not None:
             checks.append(slice_check)
-        undo_check = _preflight_undo(project, base, branch, task)
+        undo_check = _preflight_undo(root, project, base, branch, task)
         if undo_check is not None:
             checks.append(undo_check)
     checks.append(_preflight_tree(root, project, task))
@@ -14088,16 +14114,15 @@ def _parsers_workspace(sub, common) -> None:
         default=None,
         metavar="WHY",
         help=(
-            "the CEO records who authorized a closed-lane change (a migration, a "
-            "deletion, a secret or auth path, a workflow, a release exception); the "
-            "only thing that opens a lane no review score can open"
+            "retired: run `teamwork.py authorize <role> <T-id> --reason <why>` instead; "
+            "this flag now exits non-zero and writes nothing"
         ),
     )
     s.add_argument(
         "--by",
         default="",
         metavar="INSTANCE",
-        help="who is acting, for --authorize: the CEO authorizes another role's task",
+        help="who is acting (accepted for old records; authorize resolves the caller)",
     )
     s.add_argument(
         "--force",
@@ -14555,6 +14580,25 @@ def _parsers_task(sub, common) -> None:
     """`task` command surface."""
 
 
+def _parsers_authorize(sub, common) -> None:
+    """`authorize` command surface: the CEO's one written permission."""
+    s = sub.add_parser(
+        "authorize",
+        parents=[common],
+        help="CEO only: authorize a closed-lane or moved-evaluator change",
+    )
+    s.add_argument("role", help="the queue that owns the task")
+    s.add_argument("task", help="T-0001, the task to authorize")
+    s.add_argument("--reason", required=True, help="why the irreversible change must happen")
+    s.add_argument(
+        "--by",
+        default="",
+        metavar="INSTANCE",
+        help="the CEO instance; TEAMWORK_AGENT wins when it is set",
+    )
+    s.set_defaults(func=cmd_task_authorize)
+
+
 def _parsers_quality(sub, common) -> None:
     """`quality` command surface."""
     s = sub.add_parser(
@@ -14937,6 +14981,8 @@ def _parsers_integration(sub, common) -> None:
         help="fail when a commit carries a committer outside the team identity domain",
     )
     s.set_defaults(func=cmd_identity)
+
+    _parsers_authorize(sub, common)
 
     s = sub.add_parser(
         "commit", parents=[common], help="commit a change-set with the fixed style + role identity"
@@ -15702,6 +15748,7 @@ from .commands.task import (  # noqa: E402, F401
     _write_task_archive_index,
     cmd_task_add,
     cmd_task_archive,
+    cmd_task_authorize,
     cmd_task_check,
     cmd_task_list,
     cmd_task_next,

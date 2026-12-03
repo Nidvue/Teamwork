@@ -7,6 +7,7 @@ helper they call still lives in ``teamwork.engine`` and is imported from there.
 from __future__ import annotations
 
 import datetime
+import os
 import re
 from pathlib import Path
 
@@ -624,27 +625,12 @@ def cmd_task_set(args) -> int:
         if args.evidence is not None:
             t["evidence"] = args.evidence.strip()
         if getattr(args, "authorize", None) is not None:
-            actor, arole = validate_actor(
-                root, args.by or args.claimed_by or args.agent, "authorizer"
-            )
-            if arole != "ceo" and not args.force:
-                die(
-                    f"only the CEO opens a closed lane: it records that a person "
-                    f"authorized an irreversible change (you are {actor}, {arole}).\n"
-                    "  Use --force <reason> to override deliberately.",
-                    2,
-                )
-            why = require_reason(args.authorize, "a closed-lane change")
-            t["undo_authorized"] = f"{actor}: {why}"
-            t["updated"] = today_iso()
-            ledger_append(
-                root,
-                "task.status",
-                actor,
-                t["id"],
-                f"closed lane authorized: {why}",
-                "",
-                role,
+            die(
+                "--authorize moved to its own CEO-only command: a free flag is not an "
+                "authorization, and any role could claim it.\n"
+                f"  teamwork.py authorize {role} {t['id']} --reason '<why this "
+                "irreversible change must happen>' --by <CEO instance>",
+                2,
             )
         if getattr(args, "review_status", None):
             if not (args.force or "").strip():
@@ -731,6 +717,48 @@ def cmd_task_set(args) -> int:
         note = area_plan_note(root, t.get("area", ""))
         if note:
             print(note)
+    return 0
+
+
+def cmd_task_authorize(args) -> int:
+    """CEO-only: record the one authorization that opens a closed lane.
+
+    The caller is resolved from ``TEAMWORK_AGENT`` when it is set, so a Developer
+    passing ``--by ceo`` still fails; ``--by`` is only the fallback identity. The
+    ``task.authorize`` ledger record is what preflight trusts, not the task field
+    (T-0046), and this command is its only writer.
+    """
+    root = project_root(args)
+    role = resolve_role(args.role)
+    path = task_file(root, role)
+    tasks = parse_tasks(path)
+    idx = find_task(tasks, args.task)
+    if idx is None:
+        die(f"no task '{args.task}' on the {role} queue", 2)
+    claimed = (os.environ.get("TEAMWORK_AGENT") or "").strip()
+    actor, arole = validate_actor(root, claimed or args.by, "authorizer")
+    if arole != "ceo":
+        die(
+            f"only the CEO authorizes a closed lane (you are {actor}, {arole}); "
+            "TEAMWORK_AGENT wins over --by, so a lane cannot claim the CEO's name",
+            2,
+        )
+    why = require_reason(args.reason, "a closed-lane change")
+    task = tasks[idx]
+    task["undo_authorized"] = f"{actor}: {why}"
+    task["updated"] = today_iso()
+    with lock(root / DIR_LOCKS / f"role-{role}.lock"):
+        write_tasks(path, tasks, role)
+    ledger_append(
+        root,
+        "task.authorize",
+        actor,
+        task["id"],
+        f"closed lane authorized: {why}",
+        "",
+        role,
+    )
+    print(f"teamwork: {actor} authorized {task['id']} ({role}): {why}")
     return 0
 
 

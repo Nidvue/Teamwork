@@ -136,14 +136,13 @@ def authorize(cli, project: Path, reason: str) -> int:
     return cli(
         "--project",
         project,
-        "task",
-        "set",
+        "authorize",
         "developer",
         "T-0001",
+        "--reason",
+        reason,
         "--by",
         "ceo",
-        "--authorize",
-        reason,
     )
 
 
@@ -168,7 +167,7 @@ def test_moving_the_evaluator_mid_task_fails_until_the_ceo_authorizes(cli, proje
 
     assert code == 1, out
     assert "gateid" in out
-    assert "set <role> <T-id> --by ceo --authorize" in out
+    assert "authorize <role> <T-id> --reason" in out
 
     assert authorize(cli, project, "the user asked for the wider gate") == 0
     code, out = preflight(cli, capsys, project)

@@ -221,8 +221,8 @@ means nothing was reported.
 **A closed lane has no score to lower.** The diff is sorted by how hard it is to undo:
 `closed` (a migration or schema path, a payment, a secret or auth path, a workflow
 that fires on merge, a release exception, any deleted file) fails `preflight` until
-the CEO records who authorized it - `task set <role> <T-id> --by ceo --authorize
-'<who said yes + evidence>'`. `evidence` (the constitution, the frozen contract, the
+the CEO records who authorized it - `teamwork.py authorize <role> <T-id> --reason
+'<who said yes + evidence>' --by <CEO instance>`. `evidence` (the constitution, the frozen contract, the
 shared record layer, the build config) warns and asks for strong evidence. A threshold
 is a number someone can lower on a busy Friday.
 

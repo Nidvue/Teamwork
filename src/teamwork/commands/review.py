@@ -25,6 +25,7 @@ from ..engine import (
     _task_undo_class,
     archive_append,
     artifact_digests,
+    authorized_reason,
     awaiting_review,
     boardlib,
     branch_exists,
@@ -479,13 +480,13 @@ def cmd_review(args) -> int:
             if undo_cls:
                 t["undo"] = undo_cls
                 t["undo_reason"] = undo_why
-            if undo_cls == "closed" and not (t.get("undo_authorized") or "").strip():
+            if undo_cls == "closed" and not authorized_reason(root, t):
                 die(
                     f"refusing to pass {t['id']}: this is a closed lane ({undo_why}).\n"
                     "  A closed lane has no score to lower, so it needs a person: the CEO\n"
-                    "  records the authorization on the task first.\n"
-                    f"  teamwork.py task set {role} {t['id']} --authorize "
-                    "'<who said yes + evidence>'",
+                    "  records the authorization through the ledger first.\n"
+                    f"  teamwork.py authorize {role} {t['id']} --reason "
+                    "'<who said yes + evidence>' --by <CEO instance>",
                     2,
                 )
             if is_git_repo(project) and t.get("branch"):

@@ -1318,46 +1318,46 @@ def test_an_irreversible_path_adds_a_ninth_check_and_blocks_the_verdict(cli, pro
     assert "this is a closed lane" in capsys.readouterr().err
 
 
-def test_only_the_ceo_opens_a_closed_lane(cli, project, capsys):
+def test_only_the_ceo_opens_a_closed_lane(cli, project, capsys, monkeypatch):
     """The gate is a person, not a threshold: the CEO records who said yes."""
     init_team(cli, project)
     start_branch(cli, project)
     commit_path(cli, project, "migrations/0002_drop_users.sql", "DROP TABLE users;\n")
 
+    monkeypatch.setenv("TEAMWORK_AGENT", "developer-1")
     assert (
         cli(
             "--project",
             project,
-            "task",
-            "set",
+            "authorize",
             "developer",
             "T-0001",
-            "--by",
-            "developer-1",
-            "--authorize",
+            "--reason",
             "I say so",
+            "--by",
+            "ceo",
         )
         == 2
     )
-    assert "only the CEO opens a closed lane" in capsys.readouterr().err
+    assert "only the CEO authorizes a closed lane" in capsys.readouterr().err
 
+    monkeypatch.setenv("TEAMWORK_AGENT", "ceo")
     assert (
         cli(
             "--project",
             project,
-            "task",
-            "set",
+            "authorize",
             "developer",
             "T-0001",
+            "--reason",
+            "user approved the table drop, session of 2026-11-13",
             "--by",
             "ceo",
-            "--authorize",
-            "user approved the table drop, session of 2026-11-13",
         )
         == 0
     )
     code, out = preflight(cli, capsys, project)
-    assert "authorized: CEO: user approved the table drop" in out
+    assert "authorized:" in out and "user approved the table drop" in out, out
     assert "1 failed" not in out
 
 

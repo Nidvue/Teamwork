@@ -35,6 +35,7 @@ NEW_LEAVES = frozenset(
         "contribute intake",
         "contribute outcome",
         "contribute audit",
+        "authorize",
     }
 )
 
@@ -261,6 +262,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
         scope.setattr(daemoncmd, "add_parsers", noop)
         scope.setattr(deploycmd, "add_parsers", noop)
         scope.setattr(contributecmd, "add_parsers", noop)
+        scope.setattr(engine, "_parsers_authorize", noop)
         baseline = engine.build_parser()
 
     leaves = _leaf_commands(baseline)
@@ -292,6 +294,7 @@ def test_leaf_digest_changes_when_a_baseline_leaf_is_removed(
         scope.setattr(daemoncmd, "add_parsers", noop)
         scope.setattr(deploycmd, "add_parsers", noop)
         scope.setattr(contributecmd, "add_parsers", noop)
+        scope.setattr(engine, "_parsers_authorize", noop)
         baseline = engine.build_parser()
 
     leaves = sorted(_leaf_commands(baseline))

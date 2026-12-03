@@ -658,7 +658,8 @@ self-check and on a passing verdict.
 **A closed lane has no score to lower.** `preflight` sorts the diff by how hard it is
 to undo: `closed` (migration/schema, payment, secret/auth, a workflow that fires on
 merge, a release exception, any deleted file) fails until the CEO records
-`task set <role> <T-id> --by ceo --authorize '<who said yes + evidence>'`;
+`teamwork.py authorize <role> <T-id> --reason '<who said yes + evidence>'
+--by <CEO instance>`;
 `evidence` (constitution, frozen contract, record layer, build config) warns.
 
 - `review` is refused until `self_check: passed`; a passing self-check needs a real

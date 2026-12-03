@@ -433,17 +433,29 @@ teamwork task set AGENT HANDLE [--claimed-by CLAIMED_BY]
 Update status, priority or dependencies. `--force` overrides evidence/self-check
 /review gates, requires a reason, and is recorded and audited.
 
-`--authorize WHY` is the only thing that opens a **closed** lane - a diff a revert
-cannot undo (a migration or schema path, a payment, a secret or auth path, a
-workflow that fires on merge, a release exception, a deleted file). Only the CEO
-may record it, because the CEO is the only role that takes an irreversible action;
-the reason and the actor are stored on the task as `undo_authorized` and appended
-to the ledger. `--by` names the CEO when the task belongs to another role.
+`--authorize WHY` is retired: a free flag is not an authorization, so this option
+now exits non-zero. A **closed** lane - a diff a revert cannot undo (a migration or
+schema path, a payment, a secret or auth path, a workflow that fires on merge, a
+release exception, a deleted file) - is opened only by the CEO's ledger record,
+written with `teamwork.py authorize <role> <T-id> --reason '<who said yes + evidence>'
+--by <CEO instance>`.
 
 `--files PATHS` declares or repairs the files the task owns (comma-separated);
 `preflight` then warns when the branch touches any other path. It is the same
 field `task add --files` writes, so a task that grows a second file mid-flight
 declares it here instead of failing review on a surprise.
+
+#### `authorize`
+
+```text
+teamwork authorize ROLE HANDLE --reason WHY [--by INSTANCE]
+```
+
+Record the CEO's authorization for a closed lane or a moved evaluator. The caller
+is resolved from `TEAMWORK_AGENT` when it is set, else from `--by`, and any role
+but `ceo` is refused. The command writes the task's `undo_authorized` and a
+`task.authorize` ledger record; the ledger record is what `preflight` and a review
+pass trust.
 
 #### `task check`
 

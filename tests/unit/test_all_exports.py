@@ -170,6 +170,7 @@ DOCUMENTED_MISSING_EXPORTS = frozenset(
         "cmd_review",
         "cmd_skill",
         "cmd_task_add",
+        "cmd_task_authorize",
         "cmd_task_archive",
         "cmd_task_check",
         "cmd_task_list",

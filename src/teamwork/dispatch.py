@@ -42,6 +42,7 @@ COMMAND_FAMILIES: dict[str, tuple[str, ...]] = {
         "dispute",
         "attention",
         "identity",
+        "authorize",
         "hooks",
         "hook",
         "contribute",
