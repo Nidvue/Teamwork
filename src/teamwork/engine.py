@@ -4120,16 +4120,21 @@ def build_commit_message(role: str, meta: dict) -> str:
     the commit is: what was asked for, what it produced, why that is the right
     change, the state it actually reached, and the command that proved it. A field
     with nothing recorded says so rather than inventing a value, and no field names
-    an instance - the role mailbox is the identity.
+    an instance - the role mailbox is the identity. The 72-character cap is on the
+    assembled subject, so a long area cannot push the line past it.
     """
     typ = (meta.get("type") or "chore").lower()
     if typ not in COMMIT_TYPES:
         typ = "chore"
     area = one_line(meta.get("area") or meta.get("task") or role)
     summary = one_line(meta.get("deliverable") or meta.get("goal") or "update")
-    summary = summary[:72]
+    prefix = f"{typ}({area}): "
+    summary = summary[: max(0, 72 - len(prefix))]
+    subject = prefix + summary
+    if len(prefix) >= 72:
+        subject = subject[:72]
     name = role_identity(role)[0]
-    lines = [f"{typ}({area}): {summary}", ""]
+    lines = [subject, ""]
     values = {
         "Role": name,
         "Producers": _producer_roles(meta.get("producers") or "", name),
