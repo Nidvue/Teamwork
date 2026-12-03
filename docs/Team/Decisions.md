@@ -4144,3 +4144,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: K-0063 and K-0064; scripts/privacy_scan.py:540 rules; unshare -Urn -> netns-ok, 0 inet addresses; make identity -> 0 problems
 - falsified by: A one-project quirk accepted after K=3 unrelated deployments; an export with no approval record; a direct-PR path that bypasses the registry before the gate has a clean record; an approval covering a mechanism class the owner never saw.
 - consequences: S0 becomes mandatory and fail-closed; S3b emits a signed bundle to a registry, not a live PR; direct PRs are a later release decision.
+
+## D-20261203-CEO-4 - Prose gate: detect tells on changed lines, preserve facts
+
+- date: 2026-12-03
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0045
+- context: -
+- options considered: -
+- decision: Adapt one mechanism from the humanizer family: a diff-scoped prose gate with a high-precision tell list, a strength/corroboration rule, and a preservation check. It runs on added prose lines only, so the existing corpus is grandfathered; tables, code, links and records keep the house style. Reject persona distillation (nuwa) and the role workflow (writing-agent): neither addresses AI tells, and the team already has roles.
+- why: The baseline is 53 em dashes and 82 not-X-but-Y in 1.04M words: lexical tells are rare, structural ones are undetected. The prose skill prescribes voice but cannot detect a tell, and AGENTS.md has structure only. A correction becomes a check, not another paragraph.
+- evidence: K-0066..K-0072; tally @main -> 122 files, 1,038,370 words, em_dash 53, not_x_but_y 82; humanizer SKILL.md@a32f244 step 3; stop-slop@8da1f03 Scoring; yotta@d82a16d CI exit 1
+- falsified by: A changed prose line that passes the gate and a reviewer still marks as AI-sounding, or a rewrite that changes a number, identifier or quote and passes preservation.
+- consequences: New scripts/check_prose.py, make prose in ci-fast, one AGENTS.md line, Research M34; existing prose grandfathered by the diff scope.
