@@ -3474,4 +3474,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: K-0073..K-0078; main red at 90ce363d^ until the archive fix; commit c24778f3; commit d3d28135
 - reviewer evidence: planted personal identity in a CLI-built workspace then 'task next' @d3d28135 -> exit 2, command 'pytest -q tests/unit/test_personal_identity.py', observed '1 failed, 3 passed', fix line, task stayed todo, 0 task.claim; peer zero-commit branch + pending review -> exit 0 claim; corrupted ledger appended -> exit 2 naming 'teamwork.py ledger verify', no claim; PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_claim_base.py @d3d28135 -> 4 passed; make ci-fast PYTHON=.venv/bin/python @d3d28135 -> exit 0, '# problems found: 0'; check wall 0.03-0.19 s, task next 0.20 s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0047 && PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_claim_base.py && make ci-fast PYTHON=.venv/bin/python
 - findings history: 
-- branch / merge: developer/t-0047-claim-time-base-check-refuse-to-start-on / pending
+- branch / merge: developer/t-0047-claim-time-base-check-refuse-to-start-on / 7a7f507b
