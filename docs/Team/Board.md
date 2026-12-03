@@ -142,7 +142,7 @@ under two roles is two tasks.
 | developer | T-0039 | gates | done | P-0059 | 012f1a3b |
 | developer | T-0040 | gates | done | P-0060 | 6c98f029 |
 | developer | T-0041 | gates | done | P-0061 | d537ba19 |
-| developer | T-0042 | gates | review | P-0066 | - |
+| developer | T-0042 | gates | done | P-0066 | 75d0c804 |
 | developer | T-0043 | gates | done | P-0063 | 0a03e07b |
 | developer | T-0044 | gates | done | P-0064 | c575ae5f |
 | developer | T-0045 | gates | doing | - | - |
@@ -176,7 +176,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0042 · commit subject can exceed 72 chars: the cap is on the summary, not the line | P3 | review | - |
 | developer | T-0045 · prose gate: detect AI tells on changed lines and preserve every fact | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
