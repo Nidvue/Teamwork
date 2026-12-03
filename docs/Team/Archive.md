@@ -3487,4 +3487,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: T-0046 review: forged task.authorize with recomputed digest -> ledger verify says chain intact; commit f507a44a
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_ledger_signing.py tests/unit/test_task_authorize.py @723d4c32 -> 12 passed (5+7); make ci-fast PYTHON=.venv/bin/python @723d4c32 -> exit 0 (# problems found: 0); independent throwaway-key probe @723d4c32 -> signed authorize accepted; appended unsigned record reason='' refused; edited-after-signing reason='' refused and keyed ledger verify says 'record 4: signed payload does not match'; no-key authorize exit 2, ledger unchanged, no sidecar, legacy unsigned reason=''; mid-history signed latest reason='signed latest'; corrupt insert keyed verify 'record 3: unreadable line' | replay: make ci-fast PYTHON=.venv/bin/python
 - findings history: 
-- branch / merge: developer/t-0048-authorized-reason-trusts-an-unkeyed-ledg / pending
+- branch / merge: developer/t-0048-authorized-reason-trusts-an-unkeyed-ledg / 7c09529d
