@@ -146,7 +146,8 @@ under two roles is two tasks.
 | developer | T-0043 | gates | done | P-0063 | 0a03e07b |
 | developer | T-0044 | gates | done | P-0064 | c575ae5f |
 | developer | T-0045 | gates | done | P-0067 | b5e9dfc6 |
-| developer | T-0046 | - | todo | - | - |
+| developer | T-0046 | gates | done | P-0068 | b31e2a9f |
+| developer | T-0047 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -177,7 +178,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0046 · task set --authorize trusts a free --by flag: any role can self-authorize a closed lane | P1 | todo | - |
+| developer | T-0047 · claim-time base check: refuse to start on a red revision | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
