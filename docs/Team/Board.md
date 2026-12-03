@@ -98,7 +98,7 @@ under two roles is two tasks.
 | ceo | T-0011 | records | done | - | - |
 | ceo | T-0012 | records | done | - | - |
 | ceo | T-0013 | records | done | P-0053 | ce890e82 |
-| ceo | T-0014 | records | doing | - | - |
+| ceo | T-0014 | records | done | P-0056 | f6484d19 |
 | ceo | T-0015 | records | done | P-0055 | fa56633d |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
@@ -166,7 +166,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0014 · tw-learn deep pass: adversarial probes on the Neon loop study | P2 | doing | - |
 | developer | T-0036 · Audit fails a second lane while a peer branch is still zero commits ahead | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
