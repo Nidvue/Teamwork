@@ -12621,6 +12621,12 @@ def _audit_blocked_tasks(root: Path, names: list, args) -> int:
 
 
 def _audit_deliverables_awaiting_independent_review(root: Path, names: list, args) -> int:
+    """List the queue and return 0: waiting for a reviewer is not a defect.
+
+    Charging the count to the problem total made one peer's open deliverable turn
+    every other lane's `make ci-fast` red, so the informational sections report
+    without gating (T-0036). The gate is the review itself.
+    """
     print("## deliverables awaiting independent review")
     hits = 0
     for name in names:
@@ -12637,7 +12643,13 @@ def _audit_deliverables_awaiting_independent_review(root: Path, names: list, arg
                 hits += 1
     if not hits:
         print("- none")
-    return hits
+    else:
+        print(
+            f"- non-blocking: {hits} deliverable(s) await an independent review; "
+            "the gate is the review, not this count"
+        )
+    print()
+    return 0
 
 
 def _audit_open_disputes_design_decision_challenges(root: Path, names: list, args) -> int:
@@ -13198,14 +13210,29 @@ def _stale_remote_refs(project: Path) -> list[str]:
 
 
 def _audit_git_leftovers_merged_worktrees_and_stale_re(root: Path, names: list, args) -> int:
+    """Branches and worktrees a finished task left behind, never a live lane's.
+
+    ``branch start`` creates the branch at the base tip, so before the first
+    commit ``merge-base --is-ancestor`` answers "merged" for a lane that is
+    actively working. Charging that to the audit failed every sibling lane's
+    ``make ci-fast`` (T-0036), so a branch whose task is ``doing``, ``selfcheck``
+    or ``review`` is skipped; a ``done``/``dropped`` task with the branch (or its
+    worktree) still present is the real leftover and stays flagged.
+    """
     print("## git leftovers: merged branches, worktrees on a dead branch, stale remote refs")
     hits = 0
     project = project_of(root)
     if is_git_repo(project):
+        live_branches = {
+            t["branch"]
+            for name in names
+            for t in parse_tasks(task_file(root, name))
+            if t.get("branch") and t["status"] in ("doing", "selfcheck", "review")
+        }
         base = DEFAULT_BASE if branch_exists(project, DEFAULT_BASE) else ""
         if base:
             for branch in _local_branches(project):
-                if branch == base:
+                if branch == base or branch in live_branches:
                     continue
                 if run_git(project, "merge-base", "--is-ancestor", branch, base).returncode == 0:
                     print(f"- branch {branch} is merged into {base} and still exists; delete it")
@@ -13217,6 +13244,8 @@ def _audit_git_leftovers_merged_worktrees_and_stale_re(root: Path, names: list, 
             if not branch:
                 print(f"- worktree {path.name} is on a detached HEAD; remove it")
                 hits += 1
+            elif branch in live_branches:
+                continue
             elif not branch_exists(project, branch):
                 print(f"- worktree {path.name} is on {branch}, which no longer exists; remove it")
                 hits += 1
