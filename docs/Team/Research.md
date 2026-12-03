@@ -744,15 +744,31 @@ Measured commands:
 So the candidate can weaken the marker it is measured against, and the digest
 that self-check binds does not move with it.
 
+### Round 2 - adversarial probes (deep, 2026-12-03)
+
+| Probe | Finding |
+|---|---|
+| boundaries | ADK: an empty sub-agent list returns silently (`loop_agent.py:91-92`); `max_iterations <= 0` runs nothing (`:84`); `None` loops until an agent emits `escalate` (`:100-102`); resume replays from the interrupted sub-agent (`:106,140-142`). autoresearch kills a run over 10 minutes and reverts it, and a crash is judgement plus a `crash` row. Neither bounds cost. |
+| hidden-deps | One NVIDIA GPU (H100 tested), Python 3.10+, `uv`, PyTorch and a prepared `~/.cache/autoresearch`; the README refuses CPU/MPS support. ADK needs an async runtime, a session service and a model API, and ships **no evaluator at all** - its loop stops on an agent's own `escalate`. |
+| ours-baseline | `branch.start` appends only `<branch> from <base>` to the ledger (`engine_commands.py:549-557`); the task record has no gate field; `_settings_string` re-reads the mutable file (`engine.py:11070`); the ledger has 0 mentions of `PreflightCommand`. The evaluator can move with no record. |
+| security-cost | A freeze stored in `TaskQueue.md` is bypassable: settings, tasks and the ledger share one writable `.pi` tree. Binding the fingerprint to the hash-chained ledger makes tampering visible to `ledger verify`, which `make ci-fast` runs (`Makefile:109`). Residual risk: detection, not prevention; prevention needs OS-level separation, out of scope. |
+
+**What the probes changed.** The freeze must be written into the `branch.start`
+ledger record, not only onto the task, and the check must compare the
+ledger-backed value - otherwise the candidate can rewrite task and settings
+together. `T-0035` carries the revised design. Nothing else moves: the five
+rejects stand, because their preconditions (one GPU, one scalar, one editable
+file) are false here, and ADK's loop has no evaluator to borrow.
+
 ### Decision and consequence
 
 Decision `D-20261203-CEO` records **adapt**: freeze the evaluator identity for
 the life of a task and require the CEO's recorded authorization to move it.
 Integration task `T-0035` carries the spec, the failing-before test and the
-retirement scope. The other five axes are `reject`, recorded so the team does
-not pay for the same study twice. The post's numbers are usable only with their
-units: one is a customer quote, the other is cost per task on one index at an
-unstated Carbon effort.
+retirement scope; Round 2 added the ledger binding to it. The other five axes
+are `reject`, recorded so the team does not pay for the same study twice. The
+post's numbers are usable only with their units: one is a customer quote, the
+other is cost per task on one index at an unstated Carbon effort.
 
 ### Source
 
