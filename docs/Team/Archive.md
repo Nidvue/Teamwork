@@ -3306,3 +3306,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: git diff --stat main..d80cba6f -> docs/Team/Research.md 1 file changed, +20 -4; teamwork.py links @d80cba6f -> # issues: 0; pytest tests/unit/test_gate_freeze.py -k test_rewriting_the_task_gate_cannot_hide_a_moved_evaluator @d80cba6f -> 1 passed; engine.py:11942 frozen=_ledger_gate(...) -> ledger authority; PF-956c95022f47 @d80cba6f -> PREFLIGHT pass, 10 checks 0 failed, gate exit 0; ADK@60cef52f loop_agent.py:91-92 -> if not self.sub_agents: return, :84 -> max_iterations<=0 runs none; autoresearch@228791fb program.md Timeout -> kill over 10 min and revert | replay: git -C /home/pingz/Code/Nidvue/Teamwork diff --stat main..ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on && python3 /home/pingz/Code/Nidvue/Teamwork/scripts/teamwork.py links
 - findings history: 
 - branch / merge: ceo/t-0014-tw-learn-deep-pass-adversarial-probes-on / f6484d19
+
+## T-0037 · contribute propose: mechanism schema and export gate E1-E5  (developer)
+- date: 2026-12-03
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: gates
+- self-check: [pass] Schema refuses unknown/missing fields, a second sentence, a code block and a draft over 4096 bytes; E3 with an empty corpus is unverified and writes exportable false, never pass; E2 missing/empty vocab, E4 missing stores and any unreadable file abort; no network, upload or git. E4 reads the private stores in place. The 692-line slice is one gate plus its CLI and the two contract updates the new leaf forces (dispatch family, documented leaf, frozen help digest); Architecture.md only lists the two new modules. | test: pytest -q tests/unit/test_contribute_gate.py @ad41709d627f -> 8 passed; make ci-fast @ad41709d627f -> exit 0 | baseline: no contribute module or command at main; the gate did not exist | replay: pytest -q tests/unit/test_contribute_gate.py | preflight: PF-aa3820ab6fbd @ad41709d627f (12 checks, 0 failed)
+- author evidence: D-20261203-CEO-3; spec Agents/CEO/Artifacts/contribution-pipeline.md sections 2 and 4; commit 9203635d; commit 2059c9d2
+- reviewer evidence: git diff main..ad41709d -> schema refuses unknown field, multi-sentence text and code fence; gate order E1,E2,E3,E4,E5; every read wrapped to GateFailure; E5 calls engine._privacy_scan; no socket/urllib/requests/httpx import in contribute modules; pytest -q tests/unit/test_contribute_gate.py @ad41709d -> 8 passed; planted leaks: E2 acme-internal-7741 -> exit 1, no file, E3 empty corpus -> exit 0 exportable false, E4 8-word Knowledge.md shingle -> exit 1, no file, E1 unknown field and code fence -> exit 1, no file; ruff check + mypy @ad41709d -> 0 issues; e284bf7f and ad41709d authored and committed Developer <developer@agents.nidvue.com>; e284bf7f carries D-20261203-CEO-3 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0037 && PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_contribute_gate.py
+- findings history: 
+- branch / merge: developer/t-0037-contribute-propose-mechanism-schema-and / pending
