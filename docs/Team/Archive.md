@@ -3254,3 +3254,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: eight rewritten guards -> 8 passed; board tests -> 17 passed; preview probe -> 1 skipped on the named font; PRs 39/38 closed with the landed commit d84219eb and a recorded reason; make ci-fast -> exit 0
 - findings history: 
 - branch / merge: - / pending
+
+## T-0013 · tw-learn: Gemini 4 Neon / autoresearch loop claims - adapt evaluator identity  (ceo)
+- date: 2026-12-03
+- priority: P2
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: gates-research
+- self-check: [pass] Re-read the M32 section against the pinned files: the six-axis table cites a path:line or a URL on every row. Boundary: a study with no adopt would have been reject-only, covered by K-0055; here exactly one axis is adapt and the integration is a separate task (T-0035), so no code path changed. Duplicate: M31 is a different @HeLi8866 post (lazy tool instructions) and is not re-studied; the seven K records are the only new ones for this target. Second call: the decision and section are idempotent text, no generator reruns. Concurrency/shared writes: docs only, two files, one writer; the shared record layer is appended through the CLI, never hand-merged. Scope: docs/Team/Research.md and docs/Team/Decisions.md plus the board records; nothing retired because nothing was adopted. The first preflight failed the links gate on one bare URL in the decision evidence line; it is now a markdown link and links reports 0 issues. | test: teamwork.py preflight ceo T-0013 --run @aefeb44 -> PREFLIGHT pass, 8 checks 0 failed, gate make ci-fast exit 0; teamwork.py links @aefeb44 -> # issues: 0 | preflight: PF-6f72a50587df @aefeb446bd20 (8 checks, 0 failed)
+- author evidence: https://x.com/HeLi8866/status/2128370554411585905 - accessed 2026-12-03; commit d0d69e0a
+- reviewer evidence: worktree @aefeb446: undo_class([(Makefile,4,0)]) -> ('evidence','Makefile is a shared or frozen surface'); undo_class([(scripts/check_comments.py,3,0)]) -> ('revert','one revert undoes it'); undo_class([(pyproject.toml,..)]) -> evidence; undo_class([(src/teamwork/grades.py,..)]) -> revert; grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py -> 847 excludes 'gate'; git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json -> .gitignore:2:.pi/; teamwork.py links -> # issues: 0; git merge-tree main..branch -> merged; raw.githubusercontent program.md @228791fb -> prepare.py read-only, evaluate_bpb ground truth; T-0035 body -> replaces warn-only gate paths + gate's digest exclusion | replay: cd /home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0013 && grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py && git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json
+- findings history: 
+- branch / merge: ceo/t-0013-tw-learn-gemini-4-neon-autoresearch-loop / pending
