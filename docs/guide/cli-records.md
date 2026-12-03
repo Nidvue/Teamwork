@@ -221,6 +221,22 @@ shipped `privacy_scan.py` rules. An empty corpus prints `E3 rarity: unverified`
 and writes the draft with `exportable: false`; the command never touches the
 network.
 
+### `contribute export`
+
+```text
+teamwork contribute export --mechanism ID
+```
+
+Package a mechanism whose report says `exportable: true`. Any other report,
+including an E3 `unverified` draft, exits `1` and writes nothing. The step runs
+inside `unshare -Urn`: the probe requires a namespace with no non-loopback
+interface and a failed connect to `1.1.1.1:80`, and exits `1` naming the missing
+capability when either cannot be proved. The bundle is
+`Runtime/Contributions/<id>/` with `mechanism.yaml` and a hashed `manifest.json`;
+the child writes nowhere else and never pushes, fetches or opens a connection.
+The namespace removes the network, not filesystem access: the ledger and the
+approval record remain the controls for everything else.
+
 ## Acceptance criteria
 
 ```text

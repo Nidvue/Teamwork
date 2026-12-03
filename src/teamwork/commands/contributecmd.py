@@ -10,10 +10,13 @@ from ..config import DIR_RUNTIME
 
 
 def cmd_contribute(args: argparse.Namespace) -> int:
-    from .. import contribute_gate, engine
+    from .. import contribute_export, contribute_gate, engine
     from ..contribute import render
 
     root = engine.project_root(args)
+    if getattr(args, "contribute_command", "") == "export":
+        return contribute_export.run_export(root, str(args.mechanism))
+
     project = engine.project_of(root)
 
     try:
@@ -58,3 +61,9 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
         help="upstream token corpus, one token per line (empty -> E3 unverified)",
     )
     p.set_defaults(func=cmd_contribute)
+    e = leaves.add_parser(
+        "export",
+        help="package an exportable mechanism inside a no-network namespace",
+    )
+    e.add_argument("--mechanism", required=True, help="mechanism id written by propose")
+    e.set_defaults(func=cmd_contribute)
