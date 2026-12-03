@@ -87,6 +87,19 @@ def test_an_irreversible_path_is_a_closed_lane(path: str) -> None:
     assert path in why
 
 
+def test_the_gate_defining_paths_are_a_closed_lane() -> None:
+    """The evaluator cannot move under a task without the CEO's authorization."""
+    for path in (
+        "Makefile",
+        "scripts/check_comments.py",
+        "src/teamwork/grades.py",
+        "src/teamwork/commands/review.py",
+    ):
+        cls, why = undo_class([(path, 3, 0)])
+        assert cls == "closed", path
+        assert path in why
+
+
 def test_a_deletion_is_a_closed_lane_whatever_the_path() -> None:
     """A deletion is the one edit a revert cannot always undo."""
     cls, why = undo_class([("docs/Team/Risks.md", 0, 12, True)])

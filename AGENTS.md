@@ -224,6 +224,10 @@ the CEO records who authorized it - `task set <role> <T-id> --by ceo --authorize
 shared record layer, the build config) warns and asks for strong evidence. A threshold
 is a number someone can lower on a busy Friday.
 
+The evaluator is frozen at branch start: `branch start` records the `PreflightCommand`
+and its gate-defining files on the task and in the ledger, and a mid-task move fails
+`gateid` until the CEO records the authorization.
+
 - Author: `task set <you> <T-id> --status selfcheck`, then `selfcheck <you> <T-id>
   --by <you> --note '<what you proved>' --test '<cmd @rev -> result>'`. A passing
   self-check needs a real `--test` line; reading your own diff is not one.

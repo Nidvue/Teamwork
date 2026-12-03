@@ -408,6 +408,7 @@ def cmd_branch(args) -> int:
         DEFAULT_BASE,
         DIR_LOCKS,
         DIR_RUNTIME,
+        Path,
         _find_task_anywhere,
         _link_toolchain,
         _safe_ref,
@@ -419,6 +420,7 @@ def cmd_branch(args) -> int:
         current_branch,
         die,
         find_task,
+        gate_identity,
         is_git_repo,
         lane_worktree,
         ledger_append,
@@ -526,11 +528,14 @@ def cmd_branch(args) -> int:
         if r.returncode != 0:
             die(f"could not switch to {branch} in {here}: {r.stderr.strip()}")
 
+    gate, _command = gate_identity(root, Path(worktree_abs) if worktree_abs else project)
+
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{task_role}.lock"):
         tasks = parse_tasks(task_path)
         idx = find_task(tasks, task["id"])
         tasks[idx]["branch"] = branch
         tasks[idx]["base"] = base
+        tasks[idx]["gate"] = gate
         if worktree_note:
             tasks[idx]["worktree"] = worktree_note
         if shared_reason:
@@ -548,7 +553,9 @@ def cmd_branch(args) -> int:
         "branch.start",
         args.agent,
         task["id"],
-        f"{branch} from {base}" + (f" (worktree {worktree_note})" if worktree_note else ""),
+        f"{branch} from {base}"
+        + (f" (worktree {worktree_note})" if worktree_note else "")
+        + (f" gate {gate}" if gate else ""),
         "",
         task_role,
     )

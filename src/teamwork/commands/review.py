@@ -835,6 +835,7 @@ PREFLIGHT_ORDER = (
     "board",
     "features",
     "slice",
+    "gateid",
     "gate",
 )
 

@@ -108,6 +108,10 @@ _CLOSED_MARKERS = (
     ".github/workflows/",
     ".github/actions/",
     "release-exceptions.json",
+    "makefile",
+    "scripts/check_comments.py",
+    "src/teamwork/grades.py",
+    "src/teamwork/commands/review.py",
 )
 
 _EVIDENCE_MARKERS = (

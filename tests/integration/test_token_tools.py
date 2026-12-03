@@ -362,7 +362,7 @@ def test_preflight_warns_on_an_oversized_slice_and_stays_green(cli, project, cap
     )
     assert "split the task or record why it cannot be split" in oversized
     assert "PREFLIGHT pass" in oversized
-    assert "9 checks, 0 failed" in oversized
+    assert "10 checks, 0 failed" in oversized
 
     assert (
         cli_run(cli, project, "branch", "start", "--agent", "developer-1", "--task", "T-0002") == 0
@@ -380,7 +380,7 @@ def test_preflight_warns_on_an_oversized_slice_and_stays_green(cli, project, cap
     assert code == 0, small
     assert not re.search(r"^- \w+\s+slice\b", small, re.M), small
     assert "PREFLIGHT pass" in small
-    assert "8 checks, 0 failed" in small
+    assert "9 checks, 0 failed" in small
 
 
 def test_throughput_reports_exact_percentiles_and_surface_bytes(cli, project, capsys):

@@ -11081,6 +11081,40 @@ def _settings_string(root: Path, key: str) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+GATE_SURFACES = (
+    "Makefile",
+    "pyproject.toml",
+    "scripts/check_comments.py",
+    "src/teamwork/grades.py",
+    "src/teamwork/commands/review.py",
+)
+
+
+def gate_identity(root: Path, tree: Path) -> tuple[str, str]:
+    """The evaluator's fingerprint: the gate command and the files that define it.
+
+    The task file lives in the same writable tree as ``Settings.json``, so the value
+    a task froze is not enough on its own - an agent could rewrite both. The ledger
+    records the fingerprint at branch start, and this function re-derives it from
+    the tree under test so a moved evaluator is visible to the gate.
+    """
+    import hashlib
+
+    command = _settings_string(root, PREFLIGHT_SETTINGS_KEY)
+    if not command:
+        return "", ""
+    normalized = " ".join(command.split())
+    digest = hashlib.sha256()
+    digest.update(normalized.encode("utf-8"))
+    for surface in GATE_SURFACES:
+        digest.update(surface.encode("utf-8"))
+        try:
+            digest.update((tree / surface).read_bytes())
+        except OSError:
+            digest.update(b"")
+    return "PFG-" + digest.hexdigest()[:12], normalized
+
+
 def _rev_commit_exists(project: Path, rev: str) -> bool:
     """Whether ``rev`` names a COMMIT here - the evidence gate's one question.
 
@@ -11875,6 +11909,64 @@ def _preflight_gate(
     )
 
 
+def _ledger_gate(root: Path, task_id: str) -> str:
+    """The evaluator fingerprint the ledger recorded at this task's branch start.
+
+    The task file is writable next to ``Settings.json``, so the task's own ``gate``
+    value can be rewritten after the evaluator moves; the hash-chained ledger cannot
+    be edited without breaking ``ledger verify``, so it is the authority.
+    """
+    if not task_id:
+        return ""
+    for record in reversed(ledger_read(root)):
+        if record.get("action") != "branch.start" or record.get("target") != task_id:
+            continue
+        match = re.search(r"gate (PFG-[0-9a-f]{12})\s*$", str(record.get("detail") or ""))
+        if match:
+            return match.group(1)
+    return ""
+
+
+def _preflight_gateid(root: Path, project: Path, task: dict) -> PreflightCheck:
+    """The evaluator a task started under must not move while it is being scored.
+
+    The fingerprint is frozen on the task at branch start and in the ledger. The
+    ledger is the authority because the task file shares a writable tree with
+    ``Settings.json``, so a moved evaluator paired with a rewritten ``gate`` value
+    must still fail. A command or gate-defining file that changes mid-task makes
+    every later verdict incomparable, so it fails until the CEO records why - the
+    same authorization that opens a closed lane.
+    """
+    name = "gateid"
+    tree = _gate_tree(root, project, task)
+    frozen = _ledger_gate(root, str(task.get("id") or "")) or (task.get("gate") or "").strip()
+    current, command = gate_identity(root, tree)
+    if not frozen and not current:
+        return PreflightCheck(
+            name, PREFLIGHT_UNVERIFIED, "UNVERIFIED: no PreflightCommand configured"
+        )
+    if frozen == current:
+        return PreflightCheck(name, PREFLIGHT_OK, f"{current} unchanged ({command})")
+    if not frozen:
+        return PreflightCheck(
+            name,
+            PREFLIGHT_UNVERIFIED,
+            f"UNVERIFIED: {current} is not frozen on the task (branch started before the freeze)",
+        )
+    authorized = (task.get("undo_authorized") or "").strip()
+    if authorized:
+        return PreflightCheck(
+            name, PREFLIGHT_OK, f"{frozen} -> {current}; authorized: {authorized}"
+        )
+    return PreflightCheck(
+        name,
+        PREFLIGHT_FAIL,
+        f"the evaluator moved mid-task: {frozen} -> {current} ({command or 'no command'})",
+        "the CEO records it: teamwork.py task set <role> <T-id> --by ceo --authorize "
+        "'<why the evaluator moved>'",
+    )
+
+
 def _soften_behind_branch(checks: list, base: str, ahead: int) -> None:
     """A branch behind the base is a WARN when it merges cleanly and the gate is green.
 
@@ -11984,6 +12076,7 @@ def run_preflight(
         if undo_check is not None:
             checks.append(undo_check)
     checks.append(_preflight_tree(root, project, task))
+    checks.append(_preflight_gateid(root, project, task))
     checks.append(_preflight_gate(root, project, run_gate, task))
     ahead = 0 if blocked else _rev_count(project, f"{base}..{branch}")
     _soften_behind_branch(checks, base, ahead)
