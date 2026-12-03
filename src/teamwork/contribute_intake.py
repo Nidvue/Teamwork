@@ -47,6 +47,7 @@ _ARRAY_START_RE = re.compile(r"^(?P<key>[A-Za-z0-9_.\"'-]+)\s*=\s*\[(?P<rest>.*)
 _TABLE_RE = re.compile(r"^\[(?P<table>[^\]]+)\]$")
 _SPEC_RE = re.compile(r"[\"']([^\"']+)[\"']")
 _BOUND_RE = re.compile(r"(==|>=|<=|~=|!=|>|<|@)")
+_RULE_CODE_RE = re.compile(r"^[A-Z]{1,3}\d{2,4}$")
 
 
 def contributions(root: Path) -> Path:
@@ -220,6 +221,8 @@ def _entry_spec(text: str) -> str | None:
         return None
     spec = match.group("spec").strip()
     low = spec.lower()
+    if _RULE_CODE_RE.match(spec):
+        return None
     if low.startswith(("-e ", "file:", ".")) or low.startswith("/"):
         return None
     return spec

@@ -468,3 +468,61 @@ def test_the_repo_pyproject_multiline_shape_is_refused(cli, project, tmp_path, c
     assert code == 1
     assert "the patch removes a version bound: requests" in capsys.readouterr().err
     assert_no_row(root)
+
+
+LINT_CODES = [
+    '"E501"',
+    '"F401"',
+    '"UP035"',
+    '"B008"',
+    '"SIM108"',
+    '"I001"',
+    '"E701"',
+    '"C901"',
+]
+
+
+def lint_pyproject(entries: list) -> str:
+    lines = ["[tool.ruff.lint]", "ignore = ["]
+    lines.extend(f"    {entry}," for entry in entries)
+    lines.append("]")
+    return "\n".join(lines) + "\n"
+
+
+def test_a_headerless_ruff_ignore_hunk_is_not_a_dependency(cli, project, tmp_path):
+    root = prepare(cli, project)
+    changed = list(LINT_CODES)
+    changed[6] = '"F841"'
+    patch = make_patch(
+        tmp_path,
+        [
+            {"pyproject.toml": lint_pyproject(LINT_CODES)},
+            {"pyproject.toml": lint_pyproject(changed)},
+        ],
+    )
+    assert "ignore = [" not in changed_section(patch)
+    bundle = make_bundle(root, patch)
+
+    assert intake(cli, project, bundle, "--authorize", "Owner: lint config") == 0
+    assert intake_row(root).is_file()
+
+
+def test_a_headerless_ruff_hunk_with_a_package_is_still_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    changed = list(LINT_CODES)
+    changed[6] = '"requests"'
+    patch = make_patch(
+        tmp_path,
+        [
+            {"pyproject.toml": lint_pyproject(LINT_CODES)},
+            {"pyproject.toml": lint_pyproject(changed)},
+        ],
+    )
+    assert "ignore = [" not in changed_section(patch)
+    bundle = make_bundle(root, patch)
+
+    code = intake(cli, project, bundle, "--authorize", "Owner: lint config")
+
+    assert code == 1
+    assert "the patch adds an unpinned dependency: requests" in capsys.readouterr().err
+    assert_no_row(root)
