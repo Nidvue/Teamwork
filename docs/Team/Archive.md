@@ -3266,7 +3266,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: https://x.com/HeLi8866/status/2128370554411585905 - accessed 2026-12-03; commit d0d69e0a
 - reviewer evidence: worktree @aefeb446: undo_class([(Makefile,4,0)]) -> ('evidence','Makefile is a shared or frozen surface'); undo_class([(scripts/check_comments.py,3,0)]) -> ('revert','one revert undoes it'); undo_class([(pyproject.toml,..)]) -> evidence; undo_class([(src/teamwork/grades.py,..)]) -> revert; grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py -> 847 excludes 'gate'; git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json -> .gitignore:2:.pi/; teamwork.py links -> # issues: 0; git merge-tree main..branch -> merged; raw.githubusercontent program.md @228791fb -> prepare.py read-only, evaluate_bpb ground truth; T-0035 body -> replaces warn-only gate paths + gate's digest exclusion | replay: cd /home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0013 && grep -n PREFLIGHT_DIGEST_CHECKS src/teamwork/commands/review.py && git check-ignore -v .pi/Teamwork/Teams/Teamwork/Settings.json
 - findings history: 
-- branch / merge: ceo/t-0013-tw-learn-gemini-4-neon-autoresearch-loop / ce890e82
+- branch / merge: ceo/t-0013-tw-learn-gemini-4-neon-autoresearch-loop / d8419685
 
 ## T-0015 · Repair archived SHAs and record the identity re-author of four local commits  (ceo)
 - date: 2026-12-03

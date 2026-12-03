@@ -4112,3 +4112,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: [autoresearch program.md @228791fb](https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117) 'What you CANNOT do': prepare.py read-only, evaluate_bpb ground truth - accessed 2026-12-03
 - falsified by: A task that changes PreflightCommand or a gate-defining file mid-task and still passes self-check with an unchanged PF digest; or the freeze failing an ordinary lint-only task.
 - consequences: -
+
+## D-20261203-CEO-2 - Re-author four unpushed commits to role mailboxes
+
+- date: 2026-12-03
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0015
+- context: -
+- options considered: -
+- decision: Re-author the four local commits made in this session (the T-0013 merge and its three record commits) to the role mailbox named by each commit's own Role field, and keep backup/pre-identity-20261203 as the pre-rewrite ref until release. Commit trees are unchanged; only author and committer bytes move.
+- why: tests/unit/test_personal_identity.py forbids any personal address in git log HEAD, and the four commits were authored with the local git config's personal identity. Pushed, main would fail the gate. The commits are unpushed and local-only, so the rewrite touches no shared history.
+- evidence: git diff backup/pre-identity-20261203 main -> empty; make identity -> 4 commits, 0 problems; pytest tests/unit/test_personal_identity.py -> 4 passed; origin/main distinct emails -> role mailboxes only
+- falsified by: Any tree difference between the backup ref and the rewritten main, or a remaining personal byte in git log HEAD.
+- consequences: -
