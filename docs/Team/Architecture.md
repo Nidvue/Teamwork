@@ -51,6 +51,7 @@ Teamwork/
 │   ├── contribute_consent.py # consent, keygen, revoke, audit and the signed orphan-branch bundle
 │   ├── contribute_export.py  # sandboxed export: unshare -Urn probe and the Runtime/Contributions bundle
 │   ├── contribute_gate.py    # export gate E1-E5: schema, vocabulary, rarity, containment, privacy
+│   ├── contribute_intake.py  # moderated intake: manifest, E8, patch safety and k-anonymous outcomes
 │   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
 │   ├── costguard.py          # automatic cost circuit breaker decisions
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim

@@ -778,3 +778,26 @@ other is cost per task on one index at an unstated Carbon effort.
 - [Introducing Gemini 4 Neon](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/) - accessed 2026-12-03.
 - [Artificial Analysis: Gemini 4 Neon](https://artificialanalysis.ai/articles/gemini-4-neon-intelligence-gain) - accessed 2026-12-03.
 - [VentureBeat: Gemini 4 Neon launch](https://venturebeat.com/technology/google-launches-gemini-4-neon-with-opus-5-5-level-coding-performance-at-25-lower-api-token-prices) - accessed 2026-12-03.
+
+## M33 - Contribution intake and retirement (2026-12-03)
+
+The contribution pipeline had an exporter and no receiving rule. `intake` closes
+that side: a bundle is accepted only when its manifest hashes match, its patch
+author passes E8, and the patch deletes no file or test, weakens no gate surface,
+adds no network call in a test and adds no unpinned dependency. A change to
+Makefile, `pyproject.toml`, `scripts/check_comments.py`, `grades.py`,
+`commands/review.py` or `.github/` needs an authorization recorded with the
+intake row.
+
+Acceptance carries a k-anonymous outcome row: `helped`, `hurt` or `none`, a
+deployment count and public-key hashes only. A row that names a deployment path,
+host or person is refused, and `none` at K deployments (policy `k`, default 3)
+retires the mechanism so a second intake cannot take it.
+
+The rule is the one the owner fixed in
+[D-20261203-CEO-3](Decisions.md): K=3, off by default, moderated registry, owner
+approval. The Reviewer checklist lives in `templates/contribution-review.md`.
+
+### Source
+
+- [D-20261203-CEO-3](Decisions.md) - accepted 2026-12-03.

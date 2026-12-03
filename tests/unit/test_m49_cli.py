@@ -32,6 +32,8 @@ NEW_LEAVES = frozenset(
         "contribute keygen",
         "contribute approve",
         "contribute revoke",
+        "contribute intake",
+        "contribute outcome",
         "contribute audit",
     }
 )

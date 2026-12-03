@@ -266,6 +266,34 @@ never pushes, fetches or opens a connection. The namespace removes the network,
 not filesystem access: the ledger and the approval record remain the controls
 for everything else.
 
+### `contribute intake`
+
+```text
+teamwork contribute intake BUNDLE [--authorize "WHO: WHY"]
+```
+
+Validate a received bundle before it reaches the registry: every file listed in
+`manifest.json` must hash, the patch author and committer must pass the same E8
+rule the exporter applies, and no file or test may be deleted, no assertion
+dropped without a replacement, no network call added in a test and no unpinned
+dependency added. A change to Makefile, `pyproject.toml`,
+`scripts/check_comments.py`, `src/teamwork/grades.py`,
+`src/teamwork/commands/review.py` or `.github/` is a gate surface: it needs the
+`--authorize` text, recorded on `Runtime/Contributions/intake/<id>.json`.
+
+### `contribute outcome`
+
+```text
+teamwork contribute outcome ID --result helped|hurt|none --deployments N [--key HASH]...
+```
+
+Record a k-anonymous outcome row: the result, the deployment count and
+public-key hashes only. A value that is not a sha256 key hash - a path, host,
+person or raw deployment id - is refused. When `none` is recorded at K
+deployments (`k` from `ContributionPolicy.json`, default 3) the mechanism is
+retired under `Runtime/Contributions/retired/` and a second intake of that id is
+refused.
+
 ### `contribute audit`
 
 ```text

@@ -1,0 +1,463 @@
+"""Moderated intake and k-anonymous outcome rows for contributed mechanisms.
+
+``intake`` is the receiving gate: the manifest must hash, the patch author must
+pass the same E8 rule the exporter uses, and the patch may not delete a file or a
+test, weaken a check, add a network call in a test or add an unpinned
+dependency. A change to a gate surface needs an authorization recorded with the
+intake row. ``outcome`` stores counts and public-key hashes only - never a
+deployment name, path, host or person - and retires a mechanism that reports no
+effect in K deployments.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from datetime import UTC, datetime
+from pathlib import Path
+
+from . import grades
+from .config import DIR_RUNTIME
+from .contribute import MECHANISM_ID_RE
+from .contribute_consent import (
+    CONTRIBUTIONS_DIR,
+    Refused,
+    _git_env,
+    audit_orphan,
+    load_policy,
+    sha256_file,
+)
+
+INTAKE_DIR = "intake"
+OUTCOMES_DIR = "outcomes"
+RETIRED_DIR = "retired"
+RESULTS = ("helped", "hurt", "none")
+_KEY_RE = re.compile(r"^[0-9a-f]{64}$")
+_DELETE_MODE_RE = re.compile(r"^(?:deleted file mode|delete mode) \d+ (.+)$")
+_DIFF_RE = re.compile(r"^diff --git a/(.+) b/(.+)$")
+_FROM_RE = re.compile(r"^From: (?P<name>.+) <(?P<email>[^<>]+)>\s*$")
+_NETWORK_RE = re.compile(r"\b(?:socket|urllib|requests|httpx)\b")
+_ARRAY_START_RE = re.compile(r"^(?P<key>[A-Za-z0-9_.\"'-]+)\s*=\s*\[(?P<rest>.*)$")
+_TABLE_RE = re.compile(r"^\[(?P<table>[^\]]+)\]$")
+_SPEC_RE = re.compile(r"[\"']([^\"']+)[\"']")
+_BOUND_RE = re.compile(r"(==|>=|<=|~=|!=|>|<|@)")
+
+
+def contributions(root: Path) -> Path:
+    return root / DIR_RUNTIME / CONTRIBUTIONS_DIR
+
+
+def intake_path(root: Path, mechanism: str) -> Path:
+    return contributions(root) / INTAKE_DIR / f"{mechanism}.json"
+
+
+def outcomes_path(root: Path, mechanism: str) -> Path:
+    return contributions(root) / OUTCOMES_DIR / f"{mechanism}.json"
+
+
+def retirement_path(root: Path, mechanism: str) -> Path:
+    return contributions(root) / RETIRED_DIR / f"{mechanism}.json"
+
+
+def is_retired(root: Path, mechanism: str) -> bool:
+    return retirement_path(root, mechanism).is_file()
+
+
+def verify_manifest(bundle: Path) -> tuple:
+    manifest_path = bundle / "manifest.json"
+    if not manifest_path.is_file():
+        raise Refused(f"no manifest.json in {bundle}")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise Refused(f"manifest.json is not valid JSON: {exc}") from exc
+    mechanism = str(manifest.get("mechanism_id", ""))
+    if MECHANISM_ID_RE.fullmatch(mechanism) is None:
+        raise Refused("manifest.json names no valid mechanism id")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or "contribution.patch" not in files:
+        raise Refused("manifest.json does not hash contribution.patch")
+    for name, digest in files.items():
+        if Path(name).name != name:
+            raise Refused(f"manifest.json names a path outside the bundle: {name}")
+        target = bundle / name
+        if not target.is_file():
+            raise Refused(f"the bundle is missing {name}")
+        if sha256_file(target) != digest:
+            raise Refused(f"manifest hash mismatch for {name}")
+    if not (bundle / "mechanism.yaml").is_file():
+        raise Refused("the bundle is missing mechanism.yaml")
+    return manifest, files
+
+
+def patch_sections(patch_text: str) -> list:
+    sections: list = []
+    current: dict | None = None
+    for line in patch_text.splitlines():
+        match = _DIFF_RE.match(line)
+        if match is not None:
+            current = {"path": match.group(2), "added": [], "removed": [], "lines": []}
+            sections.append(current)
+        elif current is not None:
+            if line.startswith("@@"):
+                current["lines"].append(("hunk", line))
+            elif line.startswith("\\"):
+                continue
+            elif line.startswith("+++") or line.startswith("---"):
+                continue
+            elif line.startswith("+"):
+                current["added"].append(line[1:])
+                current["lines"].append(("+", line[1:]))
+            elif line.startswith("-"):
+                current["removed"].append(line[1:])
+                current["lines"].append(("-", line[1:]))
+            elif line.startswith(" "):
+                current["lines"].append((" ", line[1:]))
+    return sections
+
+
+def deleted_files(patch_text: str) -> list:
+    done = subprocess.run(
+        ["git", "apply", "--summary"],
+        input=patch_text,
+        capture_output=True,
+        text=True,
+        cwd=tempfile.gettempdir(),
+        env=_git_env(),
+    )
+    if done.returncode != 0:
+        raise Refused("the patch could not be read: " + done.stderr.strip())
+    return [
+        match.group(1)
+        for line in done.stdout.splitlines()
+        if (match := _DELETE_MODE_RE.match(line.strip())) is not None
+    ]
+
+
+def changed_rows(patch_text: str, deleted: list) -> list:
+    done = subprocess.run(
+        ["git", "apply", "--numstat"],
+        input=patch_text,
+        capture_output=True,
+        text=True,
+        cwd=tempfile.gettempdir(),
+        env=_git_env(),
+    )
+    if done.returncode != 0:
+        raise Refused("the patch could not be read: " + done.stderr.strip())
+    gone = set(deleted)
+    rows = []
+    for line in done.stdout.splitlines():
+        added, removed, path = (line.split("\t", 2) + ["", ""])[:3]
+        rows.append(
+            (
+                path,
+                added if added == "-" else int(added),
+                removed if removed == "-" else int(removed),
+                path in gone,
+            )
+        )
+    return rows
+
+
+def _package(spec: str) -> str:
+    return re.split(r"[<>=!~\[;@ ]", spec.strip(), maxsplit=1)[0].lower()
+
+
+def _pinned(spec: str) -> bool:
+    return _BOUND_RE.search(spec) is not None
+
+
+def _check_spec(spec: str, added: bool, removed_bounds: dict) -> None:
+    if not added or not spec.strip() or _pinned(spec):
+        return
+    package = _package(spec)
+    if removed_bounds.get(package):
+        raise Refused(f"the patch removes a version bound: {package}")
+    raise Refused(f"the patch adds an unpinned dependency: {spec}")
+
+
+def check_requirements(path: str, lines: list) -> None:
+    name = Path(path).name
+    if name != "requirements.txt" and not (
+        name.startswith("requirements") and name.endswith(".txt")
+    ):
+        return
+    removed_bounds: dict = {}
+    for sign, text in lines:
+        if sign not in ("+", "-"):
+            continue
+        spec = text.split("#", 1)[0].strip()
+        if not spec or spec.startswith("-"):
+            continue
+        if sign == "-":
+            removed_bounds[_package(spec)] = _pinned(spec)
+            continue
+        _check_spec(spec, True, removed_bounds)
+
+
+def _dependency_table(table: str) -> bool:
+    return table in ("project", "project.optional-dependencies")
+
+
+def _dependency_key(table: str, key: str) -> bool:
+    return table == "project.optional-dependencies" or key == "dependencies"
+
+
+def _entry_spec(text: str) -> str | None:
+    """A quoted array entry line, e.g. ``  "requests>=2",``; paths are not entries."""
+    stripped = text.strip()
+    if not stripped or stripped.startswith("#"):
+        return None
+    match = re.match(r"^([\"'])(?P<spec>[^\"']+)\1\s*(?P<tail>,|\])", stripped)
+    if match is None or match.group("tail") not in (",", "]"):
+        return None
+    spec = match.group("spec").strip()
+    low = spec.lower()
+    if low.startswith(("-e ", "file:", ".")) or low.startswith("/"):
+        return None
+    return spec
+
+
+def _removed_bounds(lines: list) -> dict:
+    bounds: dict = {}
+    for sign, text in lines:
+        if sign != "-":
+            continue
+        for spec in _SPEC_RE.findall(text):
+            package = _package(spec)
+            bounds[package] = bounds.get(package, False) or _pinned(spec)
+    return bounds
+
+
+def check_pyproject(lines: list) -> None:
+    """Catch an unpinned entry even when the table header and opener are outside the hunk.
+
+    A hunk that shows only indented quoted entries carries no ``[project]`` or
+    ``dependencies = [`` line, so the table is unknown; the entry shape is then
+    the signal. Removed bounds are collected first over the whole section, so a
+    downgrade is caught whatever order the hunk lists its lines in.
+    """
+    table = ""
+    inside = False
+    removed_bounds = _removed_bounds(lines)
+    for sign, text in lines:
+        stripped = text.strip()
+        if sign != "-":
+            table_match = _TABLE_RE.match(stripped)
+            if table_match is not None:
+                table = table_match.group("table").strip()
+                inside = False
+                continue
+        if sign == "-":
+            continue
+        if inside:
+            chunk, closing = (stripped.split("]", 1) + [""])[:2]
+            for spec in _SPEC_RE.findall(chunk):
+                _check_spec(spec, True, removed_bounds)
+            if closing:
+                inside = False
+            continue
+        start = _ARRAY_START_RE.match(stripped)
+        if start is not None:
+            key = start.group("key").strip("\"'")
+            known = _dependency_table(table) and _dependency_key(table, key)
+            dependency_line = not table and key == "dependencies"
+            if known or dependency_line:
+                rest = start.group("rest")
+                if "]" in rest:
+                    for spec in _SPEC_RE.findall(rest.split("]", 1)[0]):
+                        _check_spec(spec, True, removed_bounds)
+                else:
+                    inside = True
+                    for spec in _SPEC_RE.findall(rest):
+                        _check_spec(spec, True, removed_bounds)
+                continue
+        entry = _entry_spec(stripped) if not table else None
+        if entry is not None:
+            _check_spec(entry, True, removed_bounds)
+
+
+def check_patch_text(patch_text: str, authorization: str) -> str:
+    """Return the applied authorization (empty when none was needed), or raise."""
+    gone = deleted_files(patch_text)
+    if gone:
+        raise Refused(f"the patch deletes a file: {gone[0]}")
+    for section in patch_sections(patch_text):
+        removed = set(re.findall(r"\bdef (test_\w+)", "\n".join(section["removed"])))
+        added = set(re.findall(r"\bdef (test_\w+)", "\n".join(section["added"])))
+        lost = sorted(removed - added)
+        if lost:
+            raise Refused(f"the patch deletes a test function without a replacement: {lost[0]}")
+        removed_asserts = sum(1 for line in section["removed"] if re.search(r"\bassert\b", line))
+        added_asserts = sum(1 for line in section["added"] if re.search(r"\bassert\b", line))
+        if removed_asserts > added_asserts:
+            raise Refused("the patch deletes an assertion without a replacement")
+        if section["path"].startswith("tests/"):
+            for line in section["added"]:
+                match = _NETWORK_RE.search(line)
+                if match is not None:
+                    raise Refused(f"the patch adds a network call in tests: {match.group(0)}")
+        check_requirements(section["path"], section["lines"])
+        if section["path"].endswith("pyproject.toml"):
+            check_pyproject(section["lines"])
+    rows = changed_rows(patch_text, gone)
+    undo_cls, undo_why = grades.undo_class(rows)
+    if undo_cls != "revert":
+        if not authorization.strip():
+            raise Refused(f"the patch touches a gate surface: {undo_why}; pass --authorize")
+        return authorization
+    return ""
+
+
+def patch_repo(patch_text: str) -> Path:
+    repo = Path(tempfile.mkdtemp(prefix="tw-intake-"))
+    header = next(
+        (match for line in patch_text.splitlines() if (match := _FROM_RE.match(line))), None
+    )
+    if header is None:
+        raise Refused("the patch names no author")
+    init = subprocess.run(
+        ["git", "-C", str(repo), "init", "-q"], capture_output=True, text=True, env=_git_env()
+    )
+    if init.returncode != 0:
+        raise Refused("cannot create a repository for the identity audit")
+    patch_file = repo / "contribution.patch"
+    patch_file.write_text(patch_text, encoding="utf-8")
+    applied = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            f"user.name={header.group('name')}",
+            "-c",
+            f"user.email={header.group('email')}",
+            "-c",
+            "commit.gpgsign=false",
+            "am",
+            "--quiet",
+            str(patch_file),
+        ],
+        capture_output=True,
+        text=True,
+        env=_git_env(),
+    )
+    if applied.returncode != 0:
+        raise Refused("the patch does not apply cleanly: " + applied.stderr.strip())
+    return repo
+
+
+def check_identity(patch_text: str) -> None:
+    repo = patch_repo(patch_text)
+    try:
+        with redirect_stdout(io.StringIO()):
+            clean = audit_orphan(repo)
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
+    if not clean:
+        raise Refused("E8: the patch author or committer is not a role mailbox")
+
+
+def intake(root: Path, bundle: Path, authorization: str) -> int:
+    try:
+        manifest, _files = verify_manifest(bundle)
+        mechanism = str(manifest["mechanism_id"])
+        if is_retired(root, mechanism):
+            raise Refused(f"{mechanism} is retired and cannot be taken again")
+        patch_text = (bundle / "contribution.patch").read_text(encoding="utf-8")
+        applied = check_patch_text(patch_text, authorization)
+        check_identity(patch_text)
+    except (OSError, ValueError, Refused) as exc:
+        print(f"teamwork: contribute intake: {exc}", file=sys.stderr)
+        return 1
+    record = {
+        "mechanism_id": mechanism,
+        "bundle_manifest_sha256": sha256_file(bundle / "manifest.json"),
+        "intake_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "verdict": "accepted",
+        "authorization": applied,
+    }
+    target = intake_path(root, mechanism)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"contribute intake: {mechanism} accepted -> {target}")
+    return 0
+
+
+def outcome(root: Path, mechanism: str, result: str, deployments: int, keys: list) -> int:
+    if MECHANISM_ID_RE.fullmatch(mechanism) is None:
+        print(f"teamwork: contribute outcome: invalid mechanism id '{mechanism}'", file=sys.stderr)
+        return 1
+    if result not in RESULTS:
+        print(
+            f"teamwork: contribute outcome: --result must be one of {', '.join(RESULTS)}",
+            file=sys.stderr,
+        )
+        return 1
+    if deployments < 0:
+        print("teamwork: contribute outcome: --deployments must be non-negative", file=sys.stderr)
+        return 1
+    for key in keys:
+        if _KEY_RE.fullmatch(key) is None:
+            print(
+                "teamwork: contribute outcome: a deployment is named only by its public "
+                f"key hash, got {key!r}",
+                file=sys.stderr,
+            )
+            return 1
+    try:
+        policy = load_policy(root)
+    except (OSError, ValueError) as exc:
+        print(f"teamwork: contribute outcome: {exc}", file=sys.stderr)
+        return 1
+    row = {
+        "mechanism_id": mechanism,
+        "result": result,
+        "deployments": deployments,
+        "keys": sorted(set(keys)),
+        "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    target = outcomes_path(root, mechanism)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    history = []
+    if target.is_file():
+        loaded = json.loads(target.read_text(encoding="utf-8"))
+        history = loaded if isinstance(loaded, list) else []
+    history.append(row)
+    target.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if result == "none" and deployments >= int(policy["k"]):
+        marker = {
+            "mechanism_id": mechanism,
+            "retired_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "deployments": deployments,
+            "policy_k": int(policy["k"]),
+            "reason": "no observed effect in K deployments",
+        }
+        retired = retirement_path(root, mechanism)
+        retired.parent.mkdir(parents=True, exist_ok=True)
+        retired.write_text(json.dumps(marker, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"contribute outcome: {mechanism} retired after {deployments} deployment(s)")
+        return 0
+    print(f"contribute outcome: {mechanism} {result} at {deployments} deployment(s)")
+    return 0
+
+
+def audit(root: Path) -> int:
+    """The T-0039 listing plus the intake and outcome rows."""
+    from . import contribute_consent
+
+    base = contributions(root)
+    verdict = contribute_consent.audit(root)
+    for record in sorted((base / INTAKE_DIR).glob("tw-m-*.json")):
+        stamp = datetime.fromtimestamp(record.stat().st_mtime).date().isoformat()
+        print(f"- intake {record.stem} sha256={sha256_file(record)} date={stamp}")
+    for record in sorted((base / RETIRED_DIR).glob("tw-m-*.json")):
+        print(f"- retired {record.stem} sha256={sha256_file(record)}")
+    return verdict

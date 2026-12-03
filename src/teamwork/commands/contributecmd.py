@@ -10,7 +10,7 @@ from ..config import DIR_RUNTIME
 
 
 def cmd_contribute(args: argparse.Namespace) -> int:
-    from .. import contribute_consent, contribute_export, contribute_gate, engine
+    from .. import contribute_consent, contribute_export, contribute_gate, contribute_intake, engine
     from ..contribute import render
 
     root = engine.project_root(args)
@@ -23,6 +23,16 @@ def cmd_contribute(args: argparse.Namespace) -> int:
         return contribute_consent.approve(root, str(args.mechanism), str(args.by), str(args.reason))
     if verb == "revoke":
         return contribute_consent.revoke(root, str(args.mechanism), str(args.reason))
+    if verb == "intake":
+        return contribute_intake.intake(root, Path(args.bundle), str(args.authorize))
+    if verb == "outcome":
+        return contribute_intake.outcome(
+            root,
+            str(args.mechanism),
+            str(args.result),
+            int(args.deployments),
+            list(args.key or []),
+        )
     if verb == "audit":
         return contribute_consent.audit(root)
 
@@ -91,6 +101,18 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     r.add_argument("mechanism", help="mechanism id to withdraw")
     r.add_argument("--reason", required=True, help="why the contribution is withdrawn")
     r.set_defaults(func=cmd_contribute)
+
+    i = leaves.add_parser("intake", help="validate a received bundle before accepting it")
+    i.add_argument("bundle", help="bundle directory written by export")
+    i.add_argument("--authorize", default="", help="who authorized a gate-surface change, and why")
+    i.set_defaults(func=cmd_contribute)
+
+    o = leaves.add_parser("outcome", help="record a k-anonymous deployment outcome")
+    o.add_argument("mechanism", help="mechanism id")
+    o.add_argument("--result", required=True, choices=("helped", "hurt", "none"))
+    o.add_argument("--deployments", required=True, type=int)
+    o.add_argument("--key", action="append", default=[], help="deployment public key hash")
+    o.set_defaults(func=cmd_contribute)
 
     leaves.add_parser("audit", help="list drafts and exports with a hash and date").set_defaults(
         func=cmd_contribute
