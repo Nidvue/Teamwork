@@ -3397,3 +3397,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_archive_mask_identity_rules.py tests/unit/test_personal_identity.py tests/unit/test_task_archive.py @19859e39 -> 24 passed; independent render: marker present, name absent, source field untouched, role mailbox byte-identical; fail-closed exit 1 names task+field, no traceback, no write; repro @90ce363d failed -> @19859e39 passed | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_archive_mask_identity_rules.py tests/unit/test_personal_identity.py tests/unit/test_task_archive.py
 - findings history: 
 - branch / merge: developer/t-0043-the-archive-render-must-refuse-a-forbidd / 0a03e07b
+
+## T-0044 · contribute intake refuses a non-dependency quoted list in pyproject when its table header is outside the hunk  (developer)
+- date: 2026-12-03
+- priority: P3
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: gates
+- self-check: [pass] Scope is the header-less fallback only: _entry_spec drops a quoted entry that matches ^[A-Z]{1,3}\d{2,4}$ (E701/F401/UP035/B008/SIM108), while a header-less package entry and a removed-bound downgrade still refuse; a known dependency table is unchanged, so finding 1 and the multi-line dependency coverage do not regress. The reviewer probe shape is the new allowed test; the same hunk with requests is refused with the exact message and no intake row. The preflight gate is red only on peer leftovers: merged branches/worktrees T-0036 and T-0042 and other lanes' open branches, which this task must not delete. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py @d35f47c6 -> 18 passed; ruff check + mypy @d35f47c6 -> clean | preflight: PF-e36e808815e6 @d35f47c660b4 (10 checks, 0 failed)
+- author evidence: reviewer probe [ruff-ignore-entry-not-a-dependency] reproduced pre-fix; pytest -q tests/unit/test_contribution_intake.py @d35f47c6 -> 18 passed; ruff check + mypy @d35f47c6 -> clean
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py @d35f47c6 -> 18 passed; 4 independent check_patch_text probes @d35f47c6: header-less E701 allowed, header-less requests refused unpinned, header-less requests>=2.0->requests refused removes a version bound, pinned multi-line allowed; diff main..branch = 3 src lines + tests only, known-table path untouched | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py
+- findings history: 
+- branch / merge: developer/t-0044-contribute-intake-refuses-a-non-dependen / pending
