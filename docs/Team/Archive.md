@@ -3436,3 +3436,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_p22_commit_gate.py tests/unit/test_audit_live_lanes.py @f8b681ae -> 11 passed; direct build_commit_message over 12 COMMIT_TYPES with area=40, deliverable=120 -> max subject 72 chars, all start with 'type(area): '; 6 short metas -> byte-identical whole messages vs main engine.py; over-long area=90 -> max 72, none end ': '; git diff c379cf07..f8b681ae -> 2 files (engine.py, test_p22_commit_gate.py); T-0036 parent patch-identical to main 76a8470b @f8b681ae -> 0 failed | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0042 && PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_p22_commit_gate.py tests/unit/test_audit_live_lanes.py
 - findings history: 
 - branch / merge: developer/t-0042-commit-subject-can-exceed-72-chars-the-c / 75d0c804
+
+## T-0045 · prose gate: detect AI tells on changed lines and preserve every fact  (developer)
+- date: 2026-12-03
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: --diff scans only added .md lines from git diff -U0 and skips fenced code, inline code, tables, frontmatter, raw HTML, URLs and headings; --before/--after reads only and never edits. Empty/duplicate/second call: an empty diff prints 0 findings; the modes are mutually exclusive; a repeat run is read-only. Contract surface: two CLI modes with exit 1 on a finding, make prose in ci-fast, one AGENTS.md rule, Research M34. Concurrency/shared writes: read-only git diff/show and local files; only the task record changed. Exact scope: 7 declared files. Authorization: the CEO task source requires the Makefile and ci-fast move; recorded. The weak punchy heuristic found 0 paragraphs in the 1.04M-word corpus, so it adds no current noise; a lone weak tell passes on a test. | test: pytest -q tests/unit/test_prose_lint.py @0f2e8864 -> 26 passed; make prose @0f2e8864 -> 0 findings in 354 added prose lines; make ci-fast @0f2e8864 -> exit 0 (3436 passed, 9 skipped); ruff, check_comments and mypy clean | artifacts: scripts/check_prose.py:f329e3bb01f79fbb:11033, tests/unit/test_prose_lint.py:c5857907ddddd4d0:5690 | baseline: at main ad382474: no scripts/check_prose.py, no make prose, no preservation check; 122 markdown files, 1,038,370 words, 53 em dashes, 82 not-X-but-Y | replay: pytest -q tests/unit/test_prose_lint.py && make prose | preflight: PF-ad47e8ccfb1b @0f2e88648efe (11 checks, 0 failed)
+- author evidence: K-0066..K-0072; baseline 1.04M words: 53 em dash, 82 not-X-but-Y; commit 792b6207; commit 0dc42f1c
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_prose_lint.py && make prose @0f2e8864 -> 26 passed; 0 findings in 354 added prose lines; planted probes 19/19 strong/split/em-dash/weak exit 1 naming file+tell, code/table/frontmatter/URL exit 0, preservation drop-number/changed-id exit 1 and clean rewrite exit 0; PYTHON=.venv/bin/python make ci-fast @0f2e8864 -> exit 0 | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_prose_lint.py && make prose
+- findings history: 
+- branch / merge: developer/t-0045-prose-gate-detect-ai-tells-on-changed-li / pending
