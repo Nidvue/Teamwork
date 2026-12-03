@@ -100,6 +100,7 @@ under two roles is two tasks.
 | ceo | T-0013 | records | done | P-0053 | ce890e82 |
 | ceo | T-0014 | records | done | P-0056 | f6484d19 |
 | ceo | T-0015 | records | done | P-0055 | fa56633d |
+| ceo | T-0016 | records | done | P-0062 | 8bfe0816 |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -139,7 +140,7 @@ under two roles is two tasks.
 | developer | T-0037 | gates | done | P-0057 | 5acf99d6 |
 | developer | T-0038 | gates | done | P-0058 | 3bb2a5fa |
 | developer | T-0039 | gates | done | P-0059 | 012f1a3b |
-| developer | T-0040 | gates | doing | P-0060 | - |
+| developer | T-0040 | gates | review | P-0060 | - |
 | developer | T-0041 | gates | done | P-0061 | d537ba19 |
 | developer | T-0042 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
@@ -173,7 +174,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0036 · Audit fails a second lane while a peer branch is still zero commits ahead | P2 | todo | - |
-| developer | T-0040 · Moderated registry intake and outcome measurement | P2 | doing | - |
+| developer | T-0040 · Moderated registry intake and outcome measurement | P2 | review | - |
 | developer | T-0042 · commit subject can exceed 72 chars: the cap is on the summary, not the line | P3 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
