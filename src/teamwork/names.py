@@ -188,6 +188,31 @@ def identity_string(role: str) -> str:
     return f"{name} <{email}>"
 
 
+_PERSONAL_GIVEN = "ping"
+_PERSONAL_FAMILY = "zhao"
+
+
+def personal_name_needles() -> tuple:
+    """The assembled personal-name shapes, never stored as one literal.
+
+    The name is the one identity this project must not publish: it appeared in 21
+    commits before the role-mailbox rule and in two archive entries published from
+    task evidence. A test that greps for a string must not contain it, so the
+    parts live separately here and the shapes are built at call time.
+    """
+    given, family = _PERSONAL_GIVEN, _PERSONAL_FAMILY
+    return (f"{given} {family}", f"{given}.{family}", f"{given}{family}")
+
+
+def personal_name_match(text: str) -> str:
+    """The first personal-name needle in ``text`` (lowercased), else ``""``."""
+    lowered = (text or "").lower()
+    for needle in personal_name_needles():
+        if needle in lowered:
+            return needle
+    return ""
+
+
 _RE_MAILBOX_SHAPE = re.compile(r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$")
 
 

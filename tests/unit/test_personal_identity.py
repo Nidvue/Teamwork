@@ -17,12 +17,12 @@ import re
 import subprocess
 from pathlib import Path
 
+from teamwork.names import personal_name_needles
+
 ROOT = Path(__file__).resolve().parents[2]
 
 _RE_ROLE_MAILBOX = re.compile(r"^[^<>]+ <[a-z][a-z0-9-]*@agents\.nidvue\.com>$")
 _RE_PERSONAL = re.compile(r"@(?!agents\.nidvue\.com)[a-z0-9.-]+\.[a-z]{2,}$")
-_PERSON = "ping"
-_PERSONAL_WORDS = (_PERSON + " zhao", _PERSON + ".zhao", _PERSON + "zhao")
 
 
 def _git(*args: str) -> str:
@@ -50,7 +50,7 @@ def test_no_raw_author_or_committer_is_a_personal_identity() -> None:
             assert not _RE_PERSONAL.search(identity), (
                 f"%{field} still stores a personal address: {identity}"
             )
-            assert not any(word in identity.lower() for word in _PERSONAL_WORDS), (
+            assert not any(word in identity.lower() for word in personal_name_needles()), (
                 f"%{field} still stores a personal name: {identity}"
             )
 
@@ -66,7 +66,7 @@ def test_every_author_and_committer_is_a_role_mailbox() -> None:
 
 def test_no_commit_message_names_a_person() -> None:
     bodies = _git("log", "--all", "--format=%B").lower()
-    for word in _PERSONAL_WORDS:
+    for word in personal_name_needles():
         assert word not in bodies, f"a commit message still names a person: {word}"
 
 
@@ -78,6 +78,6 @@ def test_no_tracked_file_names_a_person() -> None:
             text = (ROOT / rel).read_text(encoding="utf-8", errors="ignore").lower()
         except OSError:
             continue
-        if any(word in text for word in _PERSONAL_WORDS):
+        if any(word in text for word in personal_name_needles()):
             offenders.append(rel)
     assert offenders == [], f"tracked files name a person: {offenders}"

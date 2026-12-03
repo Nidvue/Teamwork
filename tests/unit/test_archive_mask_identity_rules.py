@@ -16,12 +16,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from teamwork import engine
+from teamwork.names import personal_name_match, personal_name_needles
 
 PRIVATE_DOMAIN = "zhao" + ".no"
 PRIVATE_LOCAL = "qxz7v2m9"
 PRIVATE_ADDRESS = PRIVATE_LOCAL + "@" + PRIVATE_DOMAIN
 ROLE_MAILBOX = "developer@" + engine._privacy_scan().IDENTITY_DOMAIN
+PERSONAL_NAME = "ping" + " " + "zhao"
 
 
 def _archive(tmp_path: Path, **fields: str) -> str:
@@ -144,3 +148,121 @@ def test_the_mask_rewrites_the_address_without_touching_the_finding(tmp_path: Pa
     assert masked == "the address <redacted-personal-email> was quoted"
     scanner = engine._privacy_scan()
     assert not list(scanner.scan_lines(masked, "", "archive", scanner.RULES, ()))
+
+
+@pytest.mark.parametrize("separator", [" ", ".", ""])
+def test_a_personal_name_in_the_evidence_is_named_and_redacted(
+    tmp_path: Path, separator: str
+) -> None:
+    """A name is published only as a visible marker, never as the name.
+
+    The task record is the author's evidence and stays as written; only the
+    rendered archive line is rewritten, so the reviewer can see that a name was
+    removed without reading it.
+    """
+    name = "ping" + separator + "zhao"
+    task = {
+        "id": "T-9999",
+        "title": "probe",
+        "priority": "P0",
+        "branch": "developer/t-0007-probe",
+        "self_note": "-",
+        "evidence": f"authored {name} first",
+        "review_evidence": "-",
+        "findings": "-",
+    }
+    engine.archive_append(tmp_path, "developer", task, repo=tmp_path)
+
+    text = (tmp_path / "docs" / "Team" / "Archive.md").read_text(encoding="utf-8")
+    assert engine.REDACTED_IDENTITY in text
+    assert name not in text.lower()
+    assert "authored " in text and " first" in text
+    assert task["evidence"] == f"authored {name} first", "the source field is untouched"
+
+
+def test_a_role_mailbox_survives_the_identity_mask_byte_identical(tmp_path: Path) -> None:
+    """Widening the mask to a name must still leave an accepted identity alone."""
+    quoted = f"author and committer are Developer <{ROLE_MAILBOX}>"
+    text = _archive(tmp_path, evidence=quoted)
+
+    assert quoted in text
+    assert engine.REDACTED_IDENTITY not in text
+
+
+def test_a_name_the_mask_cannot_reach_refuses_the_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Fail closed: a rendered record that still names a person is never written.
+
+    The failing render is simulated by disabling the mask, which is the shape of
+    a future rule the mask does not cover: the guard is what stops it reaching
+    the permanent record, and the message names the task and the field.
+    """
+    monkeypatch.setattr(engine, "mask_personal_names", lambda text: text)
+    (tmp_path / "docs" / "Team").mkdir(parents=True)
+    archive = tmp_path / "docs" / "Team" / "Archive.md"
+
+    with pytest.raises(SystemExit):
+        _archive(tmp_path, evidence=f"authored {PERSONAL_NAME} first")
+
+    captured = capsys.readouterr()
+    assert "T-9999" in captured.err
+    assert "author evidence" in captured.err
+    assert "review failure" in captured.err
+    assert "nothing was written" in captured.err
+    assert not archive.exists(), "a refused render writes nothing"
+
+
+def test_the_merge_render_surfaces_the_refusal_without_a_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`pr merge` reaches the guard through archive_ensure_entry, and exits clean."""
+    monkeypatch.setattr(engine, "mask_personal_names", lambda text: text)
+    task = {
+        "id": "T-9999",
+        "title": "probe",
+        "priority": "P0",
+        "branch": "developer/t-0007-probe",
+        "self_note": "-",
+        "evidence": f"authored {PERSONAL_NAME} first",
+        "review_evidence": "-",
+        "findings": "-",
+    }
+
+    with pytest.raises(SystemExit):
+        engine.archive_ensure_entry(tmp_path, "developer", task, repo=tmp_path)
+
+    captured = capsys.readouterr()
+    assert "review failure" in captured.err
+    assert "T-9999" in captured.err and "author evidence" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_a_refused_render_leaves_an_existing_archive_untouched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The guard runs before the append, so a clean archive keeps its bytes."""
+    _archive(tmp_path, evidence="a clean record")
+    archive = tmp_path / "docs" / "Team" / "Archive.md"
+    before = archive.read_bytes()
+    monkeypatch.setattr(engine, "mask_personal_names", lambda text: text)
+
+    with pytest.raises(SystemExit):
+        _archive(tmp_path, evidence=f"authored {PERSONAL_NAME} first")
+
+    assert archive.read_bytes() == before
+
+
+def test_the_rendered_archive_passes_the_identity_predicate(tmp_path: Path) -> None:
+    """The acceptance: the body the engine writes has no assembled name shape."""
+    text = _archive(
+        tmp_path,
+        self_note=f"the lane says {PERSONAL_NAME} ran the repro",
+        evidence=f"authored {PERSONAL_NAME} first",
+        review_evidence=f"the reviewer quoted {PERSONAL_NAME}",
+        findings=f"the finding names {PERSONAL_NAME}",
+    )
+
+    assert personal_name_match(text) == ""
+    lowered = text.lower()
+    assert not any(needle in lowered for needle in personal_name_needles())

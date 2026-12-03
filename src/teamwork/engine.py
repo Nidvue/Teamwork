@@ -302,6 +302,8 @@ from .names import (
     malformed_mailbox,
     one_line,
     pascal,
+    personal_name_match,
+    personal_name_needles,
     pinned_identity_env,
     preset_identity,
     resolve_role,
@@ -10866,14 +10868,33 @@ def mask_secret_shapes(text: str) -> str:
 install_mask(mask_secret_shapes)
 
 
+REDACTED_IDENTITY = "<redacted-identity>"
+
+
+def mask_personal_names(text: str) -> str:
+    """Rewrite the assembled personal-name shapes with a visible marker.
+
+    ``mask_secret_shapes`` covers the privacy gate's credential and address rules
+    but not a person's *name*, so an archive entry that quoted "authored <name>
+    first" published it and ``test_no_tracked_file_names_a_person`` failed on
+    ``main``. The shapes come from one place (``names.personal_name_needles``) so
+    the archive mask and the identity test cannot drift apart; a role mailbox and
+    every other string are left byte-identical.
+    """
+    for needle in personal_name_needles():
+        text = re.sub(re.escape(needle), REDACTED_IDENTITY, text, flags=re.IGNORECASE)
+    return text
+
+
 def _quoted(t: dict, field: str) -> str:
-    """One quoted field of an archive entry, credential shapes masked.
+    """One quoted field of an archive entry, credential and identity shapes masked.
 
     The value is NOT clipped: the archive is the evidence record and
     ``archive --full`` must reproduce it, so length is a view concern (see
-    ``archive_view_text``), not a storage one.
+    ``archive_view_text``), not a storage one. The mask applies to this rendered
+    copy only; the task record keeps what the author wrote.
     """
-    return mask_secret_shapes(t.get(field) or "")
+    return mask_personal_names(mask_secret_shapes(t.get(field) or ""))
 
 
 def archive_append(root: Path, owner: str, t: dict, repo: Path | None = None) -> str:
@@ -10885,20 +10906,41 @@ def archive_append(root: Path, owner: str, t: dict, repo: Path | None = None) ->
     """
     base_repo = repo or archive_write_repo(root, t)
     path = base_repo.joinpath(*DIR_DOCS) / "Archive.md"
+    title = mask_personal_names(mask_secret_shapes(t["title"]))
+    quoted = {
+        "title": title,
+        "self-check": _quoted(t, "self_note"),
+        "author evidence": _quoted(t, "evidence"),
+        "reviewer evidence": _quoted(t, "review_evidence"),
+        "findings history": _quoted(t, "findings"),
+        "owner": owner,
+        "claimed by": t.get("claimed_by") or owner,
+        "reviewer": t.get("reviewer") or "reviewer",
+        "task / issue": t.get("shared") or "-",
+        "area": t.get("area") or "-",
+        "branch": t.get("branch") or "-",
+    }
+    for label, value in quoted.items():
+        if personal_name_match(value):
+            die(
+                f"refusing to record {t['id']} (review failure): its {label} field "
+                "still names a person after masking; fix the task record - nothing "
+                "was written or committed"
+            )
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
-        f"## {t['id']} · {mask_secret_shapes(t['title'])}  ({owner})",
+        f"## {t['id']} · {quoted['title']}  ({owner})",
         f"- date: {today_iso()}",
         f"- priority: {t['priority']}",
-        f"- owner: {owner} role (work by: {t.get('claimed_by') or owner})",
-        f"- reviewer: {t.get('reviewer') or 'reviewer'}",
-        f"- task / issue: {t.get('shared') or '-'}",
-        f"- area: {t.get('area') or '-'}",
-        f"- self-check: {_quoted(t, 'self_note')}",
-        f"- author evidence: {_quoted(t, 'evidence')}",
-        f"- reviewer evidence: {_quoted(t, 'review_evidence')}",
-        f"- findings history: {_quoted(t, 'findings')}",
-        f"- branch / merge: {t.get('branch') or '-'} / pending",
+        f"- owner: {owner} role (work by: {quoted['claimed by']})",
+        f"- reviewer: {quoted['reviewer']}",
+        f"- task / issue: {quoted['task / issue']}",
+        f"- area: {quoted['area']}",
+        f"- self-check: {quoted['self-check']}",
+        f"- author evidence: {quoted['author evidence']}",
+        f"- reviewer evidence: {quoted['reviewer evidence']}",
+        f"- findings history: {quoted['findings history']}",
+        f"- branch / merge: {quoted['branch']} / pending",
         "",
     ]
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "archive.lock"):
