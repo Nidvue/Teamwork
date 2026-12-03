@@ -3448,4 +3448,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: K-0066..K-0072; baseline 1.04M words: 53 em dash, 82 not-X-but-Y; commit 792b6207; commit 0dc42f1c
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_prose_lint.py && make prose @0f2e8864 -> 26 passed; 0 findings in 354 added prose lines; planted probes 19/19 strong/split/em-dash/weak exit 1 naming file+tell, code/table/frontmatter/URL exit 0, preservation drop-number/changed-id exit 1 and clean rewrite exit 0; PYTHON=.venv/bin/python make ci-fast @0f2e8864 -> exit 0 | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_prose_lint.py && make prose
 - findings history: 
-- branch / merge: developer/t-0045-prose-gate-detect-ai-tells-on-changed-li / pending
+- branch / merge: developer/t-0045-prose-gate-detect-ai-tells-on-changed-li / b5e9dfc6
