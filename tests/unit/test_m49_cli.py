@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from teamwork import daemon, engine, mcp
-from teamwork.commands import daemoncmd, deploycmd, mcpcmd
+from teamwork.commands import contributecmd, daemoncmd, deploycmd, mcpcmd
 
 NEW_LEAVES = frozenset(
     {
@@ -27,6 +27,7 @@ NEW_LEAVES = frozenset(
         "deploy plan",
         "deploy apply",
         "deploy status",
+        "contribute propose",
     }
 )
 
@@ -252,6 +253,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
         scope.setattr(mcpcmd, "add_parsers", noop)
         scope.setattr(daemoncmd, "add_parsers", noop)
         scope.setattr(deploycmd, "add_parsers", noop)
+        scope.setattr(contributecmd, "add_parsers", noop)
         baseline = engine.build_parser()
 
     leaves = _leaf_commands(baseline)
@@ -282,6 +284,7 @@ def test_leaf_digest_changes_when_a_baseline_leaf_is_removed(
         scope.setattr(mcpcmd, "add_parsers", noop)
         scope.setattr(daemoncmd, "add_parsers", noop)
         scope.setattr(deploycmd, "add_parsers", noop)
+        scope.setattr(contributecmd, "add_parsers", noop)
         baseline = engine.build_parser()
 
     leaves = sorted(_leaf_commands(baseline))

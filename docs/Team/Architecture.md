@@ -47,6 +47,8 @@ Teamwork/
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
+│   ├── contribute.py         # the mechanism schema: canonical body, id, one-sentence draft, YAML render
+│   ├── contribute_gate.py    # export gate E1-E5: schema, vocabulary, rarity, containment, privacy
 │   ├── controlplane.py       # stdlib HTTP control plane: health, ready, metrics, signed webhook
 │   ├── costguard.py          # automatic cost circuit breaker decisions
 │   ├── ctxepoch.py           # context epoch: the compaction count of the session behind a claim

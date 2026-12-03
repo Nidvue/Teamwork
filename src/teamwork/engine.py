@@ -13714,6 +13714,7 @@ def build_parser() -> argparse.ArgumentParser:
     from .parsers import model as _model_parsers
 
     _model_parsers.add_parsers(sub, common)
+    from .commands import contributecmd as _contributecmd
     from .commands import daemoncmd as _daemoncmd
     from .commands import deploycmd as _deploycmd
     from .commands import enterprise as _enterprise_cmd
@@ -13723,6 +13724,7 @@ def build_parser() -> argparse.ArgumentParser:
     _mcpcmd.add_parsers(sub, common)
     _daemoncmd.add_parsers(sub, common)
     _deploycmd.add_parsers(sub, common)
+    _contributecmd.add_parsers(sub, common)
     return p
 
 

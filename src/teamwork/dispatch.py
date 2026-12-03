@@ -44,6 +44,7 @@ COMMAND_FAMILIES: dict[str, tuple[str, ...]] = {
         "identity",
         "hooks",
         "hook",
+        "contribute",
     ),
     "runtime": (
         "init",

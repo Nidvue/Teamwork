@@ -194,6 +194,33 @@ whose evidence names no command, path or dated source is refused at review.
 Never store a secret, credential, token or personal data. A decision cites the
 `K-` record **and its evidence**, never the record's authority.
 
+## Contributions
+
+A deployment exports a mechanism, never its project facts. `propose` validates a
+draft against the schema and the offline export gate, then writes
+`Runtime/Contributions/<mechanism_id>.yaml` only when E1, E2, E4 and E5 pass.
+
+### `contribute propose`
+
+```text
+teamwork contribute propose --draft PATH --vocab PATH --upstream-corpus PATH
+```
+
+`--draft` is a JSON object with exactly the mechanism fields (`invariant`,
+`trigger`, `check`, `preconditions`, `boundary`, `price`, `security`, `falsifier`,
+`observed_in`, `replaces`, `synthetic_repro`, `consent`); `mechanism_id` is
+computed from the canonical body. Every narrative field holds one sentence, no
+code block, and the whole draft is at most 4096 bytes.
+
+The gate runs in order and fails closed: E1 schema, E2 vocabulary closure against
+`--vocab` (one token per line, built from the project and the `.pi` stores), E3
+token rarity (a token in `--upstream-corpus` or seen in three consent records at
+`Runtime/Contributions/consent/*.json`), E4 containment (no 8-word shingle of
+`Knowledge.md`, `Lessons.md`, `docs/Team/*.md` or a role queue), and E5 the
+shipped `privacy_scan.py` rules. An empty corpus prints `E3 rarity: unverified`
+and writes the draft with `exportable: false`; the command never touches the
+network.
+
 ## Acceptance criteria
 
 ```text
