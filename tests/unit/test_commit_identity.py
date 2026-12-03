@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -879,7 +881,7 @@ def test_a_hostile_exported_identity_never_authors_the_commit(
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "wrapper@example.invalid")
 
     assert cli(*_commit_args(project)) == 0
-    expected = "Hostile Operator <hostile@example.invalid>"
+    expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
     assert _git(project, "log", "-1", "--format=%an <%ae>").stdout.strip() == expected
     assert _git(project, "log", "-1", "--format=%cn <%ce>").stdout.strip() == expected
     printed = capsys.readouterr().out
@@ -890,16 +892,15 @@ def test_the_role_mailbox_is_the_default_and_the_opt_in_agrees(
     tmp_path: Path, cli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``TEAMWORK_COMMIT_IDENTITY=role`` and no flag produce the same identity."""
+    expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
     for value in ("role", None):
         case = tmp_path / (value or "unset")
         case.mkdir()
         project = _committable(case)
         if value is None:
             monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
-            expected = "Hostile Operator <hostile@example.invalid>"
         else:
             monkeypatch.setenv("TEAMWORK_COMMIT_IDENTITY", value)
-            expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
         assert cli(*_commit_args(project)) == 0
         assert _git(project, "log", "-1", "--format=%an <%ae>").stdout.strip() == expected
         assert _git(project, "log", "-1", "--format=%cn <%ce>").stdout.strip() == expected
@@ -955,15 +956,28 @@ def test_a_field_with_nothing_recorded_says_so() -> None:
         assert f"{label}: not recorded at this revision" in block, (label, block)
 
 
-def test_the_declared_preset_pair_authors_the_commit(
+def test_the_declared_preset_pair_authors_only_under_the_ambient_override(
     tmp_path: Path, cli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A declared pair is config, so a task commit uses the role mailbox.
+
+    ``TEAMWORK_COMMIT_IDENTITY=ambient`` is the one escape back to the old
+    resolution, where the declared pair wins over the machine's config.
+    """
     project = _committable(tmp_path)
     _git(project, "config", "teamwork.identity.name", "Ops Person")
     _git(project, "config", "teamwork.identity.email", "ops@example.com")
     monkeypatch.setenv("GIT_AUTHOR_NAME", HOSTILE_IDENTITY[0])
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", HOSTILE_IDENTITY[1])
+    monkeypatch.delenv("TEAMWORK_COMMIT_IDENTITY", raising=False)
 
+    assert cli(*_commit_args(project)) == 0
+    assert _git(project, "log", "-1", "--format=%an <%ae>").stdout.strip() == (
+        f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
+    )
+
+    (project / "notes.txt").write_text("more\n", encoding="utf-8")
+    monkeypatch.setenv("TEAMWORK_COMMIT_IDENTITY", "ambient")
     assert cli(*_commit_args(project)) == 0
     assert _git(project, "log", "-1", "--format=%an <%ae>").stdout.strip() == (
         "Ops Person <ops@example.com>"
@@ -1005,3 +1019,115 @@ def test_the_host_account_may_be_the_committer_when_the_author_is_the_role(repo)
 
     _commit_as(repo, account, account, "feat(x): the account is not a role")
     assert engine.audit_commit_identities(repo, "HEAD~1..HEAD", strict_authors=True) == 1
+
+
+PERSONAL_IDENTITY = ("Personal Operator", "personal.operator@example.invalid")
+_RE_ROLE_MAILBOX = re.compile(r"^[^<>]+ <[a-z][a-z0-9-]*@agents\.nidvue\.com>$")
+_RE_PERSONAL = re.compile(r"@(?!agents\.nidvue\.com)[a-z0-9.-]+\.[a-z]{2,}$")
+
+
+def _personal_project(tmp_path: Path) -> Path:
+    """A repository whose local git config is a person, as a developer machine is."""
+    project = tmp_path / "Repo"
+    project.mkdir()
+    _git(project, "init", "-q", "-b", "main")
+    _git(project, "config", "user.name", PERSONAL_IDENTITY[0])
+    _git(project, "config", "user.email", PERSONAL_IDENTITY[1])
+    return project
+
+
+def _task_project(tmp_path: Path, cli) -> Path:
+    """A bootstrapped workspace with one developer task, ready for a task commit."""
+    project = _personal_project(tmp_path)
+    assert cli("--project", str(project), "init") == 0
+    assert (
+        cli(
+            "--project",
+            str(project),
+            "task",
+            "add",
+            "--mandate",
+            "explicit",
+            "developer",
+            "probe",
+        )
+        == 0
+    )
+    (project / "notes.txt").write_text("work\n", encoding="utf-8")
+    return project
+
+
+def _task_commit_args(project: Path) -> list:
+    return [*_commit_args(project), "--task", "T-0001", "--allow-main"]
+
+
+def _ledger_commit_rows(project: Path) -> list:
+    rows = []
+    for path in project.glob(".pi/**/Ledger.jsonl"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                if row.get("action") == "commit":
+                    rows.append(row)
+    return rows
+
+
+def _identity(project: Path, fmt: str) -> str:
+    return _git(project, "log", "-1", f"--format={fmt}").stdout.strip()
+
+
+def test_a_task_commit_carries_the_role_mailbox_not_the_personal_config(
+    tmp_path: Path, cli
+) -> None:
+    """The defect: a task commit authored as the operator and re-authored by hand.
+
+    The repository configures a personal pair, which ``commit --role`` used to
+    read; the commit then failed ``tests/unit/test_personal_identity.py``, the
+    lane re-authored it, and the append-only ledger kept the pre-amend SHA. The
+    role mailbox is the identity for both author and committer, and the ledger
+    row names the SHA git shows.
+    """
+    project = _task_project(tmp_path, cli)
+    assert cli(*_task_commit_args(project)) == 0
+
+    expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
+    author = _identity(project, "%an <%ae>")
+    committer = _identity(project, "%cn <%ce>")
+    assert author == committer == expected
+    assert _RE_ROLE_MAILBOX.match(author), author
+    assert not _RE_PERSONAL.search(author), author
+
+    head = _git(project, "rev-parse", "--short", "HEAD").stdout.strip()
+    rows = _ledger_commit_rows(project)
+    assert rows, "the commit row is recorded"
+    assert rows[-1]["rev"] == head
+    assert rows[-1]["actor"] == "Developer"
+
+
+def test_the_ambient_override_restores_the_personal_pair(
+    tmp_path: Path, cli, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``TEAMWORK_COMMIT_IDENTITY=ambient`` is the one escape to the old resolution."""
+    project = _task_project(tmp_path, cli)
+    monkeypatch.setenv("TEAMWORK_COMMIT_IDENTITY", "ambient")
+    assert cli(*_task_commit_args(project)) == 0
+
+    expected = f"{PERSONAL_IDENTITY[0]} <{PERSONAL_IDENTITY[1]}>"
+    assert _identity(project, "%an <%ae>") == expected
+    assert _identity(project, "%cn <%ce>") == expected
+
+
+def test_an_inherited_git_author_cannot_override_the_role(
+    tmp_path: Path, cli, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An exported pair wins over every git config scope; it must not win here."""
+    project = _task_project(tmp_path, cli)
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "Wrapper Person")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "wrapper@example.invalid")
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "Wrapper Person")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "wrapper@example.invalid")
+    assert cli(*_task_commit_args(project)) == 0
+
+    expected = f"Developer <developer@{engine.IDENTITY_DOMAIN}>"
+    assert _identity(project, "%an <%ae>") == expected
+    assert _identity(project, "%cn <%ce>") == expected

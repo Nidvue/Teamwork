@@ -302,11 +302,13 @@ from .names import (
     malformed_mailbox,
     one_line,
     pascal,
+    pinned_identity_env,
     preset_identity,
     resolve_role,
     role_identity,
     safe_component,
     slugify,
+    task_commit_identity,
     team_slug,
 )
 from .prompts import (
@@ -553,6 +555,8 @@ __all__ = [
     "identity_string",
     "git_identity_args",
     "git_identity_env",
+    "pinned_identity_env",
+    "task_commit_identity",
     "commit_identity",
     "declared_identity",
     "preset_identity",

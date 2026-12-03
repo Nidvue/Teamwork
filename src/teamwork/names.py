@@ -342,6 +342,50 @@ def commit_identity(role: str, project=None) -> tuple:
     return role_identity(role)
 
 
+AMBIENT_IDENTITY = "ambient"
+
+
+def ambient_identity_opted_in() -> bool:
+    """True when the actor asked for the machine's configured pair explicitly."""
+    return os.environ.get(IDENTITY_MODE_ENV, "").strip().lower() == AMBIENT_IDENTITY
+
+
+def task_commit_identity(role: str, project=None) -> tuple:
+    """(name, email) a ``commit --role`` commit is authored with.
+
+    A task commit carries the acting role's mailbox whatever the local or global
+    git config says. Reading the ambient pair authored every lane as the operator
+    (A-0012), which ``tests/unit/test_personal_identity.py`` then rejected: the
+    lane re-authored the commit and the ledger kept the pre-amend SHA. The old
+    resolution stays reachable with ``TEAMWORK_COMMIT_IDENTITY=ambient`` for the
+    rare case that genuinely needs it.
+    """
+    if ambient_identity_opted_in():
+        return commit_identity(role, project)
+    return role_identity(role)
+
+
+def pinned_identity_env(name: str, email: str) -> dict:
+    """The environment for a pinned commit, with no inherited identity left.
+
+    Environment variables win over every git config scope, so a ``GIT_AUTHOR_*``
+    left by a rebase or a wrapper shell would otherwise override the role. They
+    are dropped first and the pinned pair is set.
+    """
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))
+    }
+    env.update(
+        GIT_AUTHOR_NAME=name,
+        GIT_AUTHOR_EMAIL=email,
+        GIT_COMMITTER_NAME=name,
+        GIT_COMMITTER_EMAIL=email,
+    )
+    return env
+
+
 def git_identity_args(role: str, project=None) -> list:
     name, email = commit_identity(role, project)
     return ["-c", f"user.name={name}", "-c", f"user.email={email}"]

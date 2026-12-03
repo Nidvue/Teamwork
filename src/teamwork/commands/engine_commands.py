@@ -685,13 +685,10 @@ def cmd_commit(args) -> int:
         area_plan_note,
         build_commit_message,
         check_area,
-        commit_identity,
         current_branch,
         die,
         ensure_lfs,
         find_task,
-        git_identity_args,
-        git_identity_env,
         git_timeout,
         is_binary_content,
         is_git_repo,
@@ -701,14 +698,15 @@ def cmd_commit(args) -> int:
         list_roles,
         lock,
         one_line,
-        os,
         parse_tasks,
+        pinned_identity_env,
         project_of,
         project_root,
         resolve_role,
         run_git,
         slugify,
         subprocess,
+        task_commit_identity,
         task_file,
         task_worktree,
         today_iso,
@@ -786,8 +784,8 @@ def cmd_commit(args) -> int:
             2,
         )
 
-    name, email = commit_identity(role, project_of(root))
-    identity_env = dict(os.environ, **git_identity_env(role, project_of(root)))
+    name, email = task_commit_identity(role, project_of(root))
+    identity_env = pinned_identity_env(name, email)
     would_author = _git_author(project, identity_env)
     if would_author != (name, email):
         die(
@@ -887,7 +885,9 @@ def cmd_commit(args) -> int:
             )
 
     r = subprocess.run(
-        ["git", "-C", str(project)] + git_identity_args(role, project) + ["commit", "-F", "-"],
+        ["git", "-C", str(project)]
+        + ["-c", f"user.name={name}", "-c", f"user.email={email}"]
+        + ["commit", "-F", "-"],
         input=message,
         capture_output=True,
         text=True,
