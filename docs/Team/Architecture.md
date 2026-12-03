@@ -45,6 +45,7 @@ Teamwork/
 │   ├── board.py              # docs/Team/Board.md: render both task tables from the queues, check them
 │   ├── capabilities.py       # scoped HMAC capability tokens
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
+│   ├── claimbase.py          # claim-time base check: ledger, identity test and doctor before claiming
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
 │   ├── contribute.py         # the mechanism schema: canonical body, id, one-sentence draft, YAML render

@@ -505,6 +505,9 @@ def cmd_task_next(args) -> int:
         take = ready[:want] if want > 1 else ready[:1]
         best = take[0]
         if not args.peek:
+            from .. import claimbase
+
+            claimbase.require_green_base(root)
             claimant = check_claimant(root, args.agent, "claim", role)
             for item in take:
                 item["status"] = "doing"
@@ -575,6 +578,15 @@ def cmd_task_set(args) -> int:
         if idx is None:
             die(f"no task '{args.handle}' for {args.agent}")
         t = tasks[idx]
+        claims = bool(str(getattr(args, "claimed_by", None) or "").strip()) or (
+            args.status == "doing"
+            and pascal(args.agent) != pascal(role)
+            and not t.get("claimed_by")
+        )
+        if claims:
+            from .. import claimbase
+
+            claimbase.require_green_base(root)
         if args.force:
             t["forced"] = (t.get("forced", "") + f" | {args.force}").strip(" |")
         drop_blockers: list[str] = []

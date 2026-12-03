@@ -370,7 +370,9 @@ through the CEO.
 
 1. Read `<Team>/Roles/<YourRole>/Role.md`. 2. `teamwork load <your-name>`.
 3. `teamwork task next <your-name>` and start the highest-priority executable task
-immediately. 4. Before asking anyone: `teamwork recall "<topic>" --global`.
+immediately. The first `task next` runs a cheap base check (`ledger verify`, the
+identity test, `doctor`) and refuses a red revision, so fix it before claiming.
+4. Before asking anyone: `teamwork recall "<topic>" --global`.
 Never wait for another role before doing work you can do yourself.
 
 ## Task rules
