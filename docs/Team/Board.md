@@ -97,6 +97,7 @@ under two roles is two tasks.
 | ceo | T-0010 | - | done | - | - |
 | ceo | T-0011 | records | done | - | - |
 | ceo | T-0012 | records | done | - | - |
+| ceo | T-0013 | gates-research | done | P-0053 | ce890e82 |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -131,6 +132,7 @@ under two roles is two tasks.
 | developer | T-0032 | deploy | done | P-0042 | 2739b719 |
 | developer | T-0033 | deploy | done | P-0043 | be9c8536 |
 | developer | T-0034 | records | done | P-0050 | 45d153db |
+| developer | T-0035 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -161,6 +163,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0035 · Freeze the evaluator identity for the life of a task | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
