@@ -3409,4 +3409,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: reviewer probe [ruff-ignore-entry-not-a-dependency] reproduced pre-fix; pytest -q tests/unit/test_contribution_intake.py @d35f47c6 -> 18 passed; ruff check + mypy @d35f47c6 -> clean
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py @d35f47c6 -> 18 passed; 4 independent check_patch_text probes @d35f47c6: header-less E701 allowed, header-less requests refused unpinned, header-less requests>=2.0->requests refused removes a version bound, pinned multi-line allowed; diff main..branch = 3 src lines + tests only, known-table path untouched | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py
 - findings history: 
-- branch / merge: developer/t-0044-contribute-intake-refuses-a-non-dependen / pending
+- branch / merge: developer/t-0044-contribute-intake-refuses-a-non-dependen / c575ae5f
