@@ -3410,3 +3410,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py @d35f47c6 -> 18 passed; 4 independent check_patch_text probes @d35f47c6: header-less E701 allowed, header-less requests refused unpinned, header-less requests>=2.0->requests refused removes a version bound, pinned multi-line allowed; diff main..branch = 3 src lines + tests only, known-table path untouched | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_contribution_intake.py
 - findings history: 
 - branch / merge: developer/t-0044-contribute-intake-refuses-a-non-dependen / c575ae5f
+
+## T-0036 · Audit fails a second lane while a peer branch is still zero commits ahead  (developer)
+- date: 2026-12-03
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: gates
+- self-check: [pass] Fix: git leftovers skips the branch and worktree of a task in doing/selfcheck/review; deliverables awaiting review prints a non-blocking line and returns 0. Boundary: a done/dropped branch, an orphan branch with no task, a detached worktree and a stale remote ref are still counted (test 2 and the existing worktree audit pass). Empty/duplicate/second-call: no live tasks -> empty set, unchanged output; a repeated audit is read-only. Contract: section headers, bullet text and the problems count format unchanged. Concurrency/shared writes: reads queues and git refs only, no writes. Scope: 2 files. Proof: make ci-fast in this tree while T-0042 is a zero-commit live lane -> exit 0, problems 0; pre-fix the same tests are 3 failed. | test: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_audit_live_lanes.py @c379cf07 -> 4 passed; audit/worktree batch -> 23 passed; make ci-fast -> exit 0 (# problems found: 0); ruff + mypy clean; preflight PF-4e1bdfdd7a49 -> 10 checks, 0 failed | preflight: PF-4e1bdfdd7a49 @c379cf07c700 (10 checks, 0 failed)
+- author evidence: make ci-fast @c379cf07 with T-0042's zero-commit live branch present -> exit 0, # problems found: 0; the same audit flagged that branch and its worktree and counted a peer review before the fix
+- reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_audit_live_lanes.py @c379cf07 -> 4 passed; pytest -q tests/unit -k 'audit or worktree' @c379cf07 -> 107 passed; PATH=.venv/bin:$PATH make ci-fast @c379cf07 with live zero-commit developer/t-0045 present -> exit 0, '# problems found: 0'; CLI fixture init->task add->branch start (rev-list main..HEAD=0) audit --no-gates @c379cf07 -> exit 0, leftovers none, problems 0; same fixture status=done -> branch+worktree flagged (problems 5), status=dropped -> flagged; main engine @8ec5fb7b on the real repo -> '# problems found: 4' flagging T-0045's live zero-commit branch + worktree, so the two removed lines are exactly the two false positives; review fixture prints 'non-blocking: 1 deliverable(s)' and the section returns 0 (problems grew only from self-check/PR sections); merge-tree main+beta -> clean, main's T-0044 archive row survives | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_audit_live_lanes.py
+- findings history: 
+- branch / merge: developer/t-0036-audit-fails-a-second-lane-while-a-peer-b / pending
