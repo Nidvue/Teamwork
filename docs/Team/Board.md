@@ -134,7 +134,7 @@ under two roles is two tasks.
 | developer | T-0032 | deploy | done | P-0042 | 2739b719 |
 | developer | T-0033 | deploy | done | P-0043 | be9c8536 |
 | developer | T-0034 | records | done | P-0050 | 45d153db |
-| developer | T-0035 | gates | review | P-0054 | - |
+| developer | T-0035 | gates | done | P-0054 | 8b9d3292 |
 | developer | T-0036 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
@@ -167,7 +167,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0014 · tw-learn deep pass: adversarial probes on the Neon loop study | P2 | doing | - |
-| developer | T-0035 · Freeze the evaluator identity for the life of a task | P2 | review | - |
 | developer | T-0036 · Audit fails a second lane while a peer branch is still zero commits ahead | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
