@@ -4160,3 +4160,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: K-0066..K-0072; tally @main -> 122 files, 1,038,370 words, em_dash 53, not_x_but_y 82; humanizer SKILL.md@a32f244 step 3; stop-slop@8da1f03 Scoring; yotta@d82a16d CI exit 1
 - falsified by: A changed prose line that passes the gate and a reviewer still marks as AI-sounding, or a rewrite that changes a number, identifier or quote and passes preservation.
 - consequences: New scripts/check_prose.py, make prose in ci-fast, one AGENTS.md line, Research M34; existing prose grandfathered by the diff scope.
+
+## D-20261203-CEO-5 - Claim-time base check: refuse to start on a red revision
+
+- date: 2026-12-03
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0047
+- context: -
+- options considered: -
+- decision: Adapt one step from the harness curriculum: before claiming work, run ledger verify, the identity test and doctor; a red base refuses the claim with the failing command and the fix. Reject the harness scorecard and ECC's tool-event hooks: the first cannot fail for a real reason, the second belongs to the host.
+- why: All five harness subsystems are already present and state/verification exceed the sources. The measured gap is the start: main failed test_personal_identity from the T-0041 archive leak until 90ce363d, and no lane saw it before preflight. learn-harness-engineering's init step is that missing check.
+- evidence: K-0073..K-0078; pytest tests/unit/test_personal_identity.py @90ce363d^ -> 1 failed; teamwork.py doctor -> config/health/ledger only
+- falsified by: A lane claims and builds on a red base, or the check refuses a clean base.
+- consequences: One check at claim time; a red base halts the queue until a person fixes it, by design.
