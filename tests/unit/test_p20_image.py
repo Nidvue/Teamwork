@@ -46,6 +46,12 @@ def test_scan_gate_ignores_only_findings_with_no_upstream_fix() -> None:
     assert 'CMD ["teamwork", "serve", "--host", "0.0.0.0"' in dockerfile
 
 
+def test_openssl_security_updates_are_pinned() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    for package in ("openssl", "libssl3t64", "openssl-provider-legacy"):
+        assert f"{package}=3.5.10-1~deb13u1" in dockerfile
+
+
 def test_publish_is_restricted_to_version_tags() -> None:
     ghcr = (ROOT / ".github/workflows/ghcr.yml").read_text(encoding="utf-8")
     assert 'tags:\n      - "v*"' in ghcr
