@@ -36,7 +36,17 @@ SENSITIVE_ENV_PREFIXES = (
     "GPG_",
 )
 
-SENSITIVE_ENV_SUBSTRINGS = ("TOKEN", "SECRET", "PASSWORD", "API_KEY", "CREDENTIAL", "PRIVATE_KEY")
+SENSITIVE_ENV_SUBSTRINGS = (
+    "TOKEN",
+    "SECRET",
+    "PASSWORD",
+    "API_KEY",
+    "CREDENTIAL",
+    "PRIVATE_KEY",
+    "DSN",
+    "URL",
+    "URI",
+)
 
 
 def scrub_env(

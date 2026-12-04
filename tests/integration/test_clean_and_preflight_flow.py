@@ -89,6 +89,9 @@ def fixture_project(tmp_path: Path) -> Path:
     """A git repository with one commit, in a directory whose name has a space."""
     project = tmp_path / "Portable Space" / "Project"
     project.mkdir(parents=True)
+    (project / "teamwork.config.json").write_text(
+        json.dumps({"identity_domain": engine.IDENTITY_DOMAIN}) + "\n", encoding="utf-8"
+    )
     git(project, "init", "-b", "main", "--quiet")
     (project / "app.txt").write_text("hello\n", encoding="utf-8")
     git(project, "add", "app.txt")

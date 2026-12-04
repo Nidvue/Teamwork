@@ -206,7 +206,15 @@ def undo_class(entries) -> tuple:
         return "closed", f"{len(deleted)} deleted file(s): " + ", ".join(sorted(deleted)[:3])
     for path, _added, _gone, _is_delete in rows:
         low = path.lower()
-        marker = next((m for m in _CLOSED_MARKERS if m in low), "")
+        marker = ""
+        for candidate in _CLOSED_MARKERS:
+            if candidate == "makefile":
+                if low == "makefile" or low.endswith("/makefile"):
+                    marker = candidate
+                    break
+            elif candidate in low:
+                marker = candidate
+                break
         if marker:
             return "closed", f"{path} matches {marker!r}"
     for path, _added, _gone, _is_delete in rows:

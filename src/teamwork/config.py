@@ -94,14 +94,41 @@ F_REPO_CONFIG = "teamwork.config.json"
 DEFAULT_IDENTITY_DOMAIN = "agents.example.com"
 
 
-def _repo_config() -> dict[str, object]:
-    """Read repo-local overrides; no file, bad JSON or a non-object is a no-op."""
-    path = Path(__file__).resolve().parents[2] / F_REPO_CONFIG
+def project_root_for_config() -> Path:
+    """The project whose ``teamwork.config.json`` this process acts on.
+
+    A lane exports ``TEAMWORK_ROOT=<project>/.pi/Teamwork/Teams/<Team>``; a CLI
+    run uses the current checkout. Reading the package's own install directory
+    made every adopter inherit this repository's identity and scan route.
+    """
+    raw = (os.environ.get("TEAMWORK_ROOT") or "").strip()
+    if raw:
+        root = Path(raw)
+        project = root
+        if root.parent.name == "Teams" and root.parent.parent.name == "Teamwork":
+            project = root.parents[3]
+        try:
+            Path.cwd().resolve().relative_to(project.resolve())
+        except ValueError:
+            pass
+        else:
+            return project
+    return Path.cwd()
+
+
+def repo_config(project: str | Path | None = None) -> dict[str, object]:
+    """Read ``teamwork.config.json`` from ``project`` (or the acting project)."""
+    path = (Path(project) if project is not None else project_root_for_config()) / F_REPO_CONFIG
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _repo_config() -> dict[str, object]:
+    """Read repo-local overrides; no file, bad JSON or a non-object is a no-op."""
+    return repo_config()
 
 
 _REPO_CONFIG = _repo_config()

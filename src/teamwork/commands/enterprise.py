@@ -32,7 +32,7 @@ _INT_SETTINGS = (
     ("TEAMWORK_SLO_MERGE_STALL_HOURS", "TEAMWORK_SLO_MERGE_STALL_HOURS"),
 )
 
-_SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
+_SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "DSN", "URL", "URI")
 
 _KNOWN_CONFIG_KEYS = frozenset(
     [
@@ -91,6 +91,8 @@ def _config_report() -> dict:
 def _masked(name: str, value: str) -> str:
     upper = name.upper()
     if any(marker in upper for marker in _SECRET_MARKERS):
+        return "<set>"
+    if "://" in value and "@" in value:
         return "<set>"
     return value
 
@@ -491,8 +493,8 @@ def cmd_config_show(args: argparse.Namespace) -> int:
     env_values = {
         key: _masked(key, value) for key, value in os.environ.items() if key.startswith("TEAMWORK_")
     }
-    repo_values = {str(key): str(value) for key, value in config._repo_config().items()}
     project = Path(getattr(args, "project", None) or ".").resolve()
+    repo_values = {str(key): str(value) for key, value in config.repo_config(project).items()}
     try:
         loaded = policy.load_for(project)
     except (OSError, UnicodeError, ValueError) as exc:

@@ -112,6 +112,9 @@ def lint_tree(tmp_path: Path) -> Path:
     """A scratch tree ``make lint`` must accept, in a repository it must audit."""
     scratch = tmp_path / "LintTree"
     scratch.mkdir(parents=True)
+    (scratch / "teamwork.config.json").write_text(
+        '{"identity_domain": "' + ROLE_EMAIL.split("@", 1)[1] + '"}\n', encoding="utf-8"
+    )
     (scratch / "planted.py").write_text(
         '"""A deliberately plain fixture the whole lint target accepts."""\n\nVALUE = 1\n',
         encoding="utf-8",

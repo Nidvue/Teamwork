@@ -47,6 +47,9 @@ def workspace(tmp_path: Path) -> Path:
 def git_project(tmp_path: Path) -> Path:
     project = tmp_path / "GitProject"
     project.mkdir()
+    (project / "teamwork.config.json").write_text(
+        '{"identity_domain": "agents.nidvue.com"}\n', encoding="utf-8"
+    )
     env = {
         "GIT_AUTHOR_NAME": "Developer",
         "GIT_AUTHOR_EMAIL": "developer@agents.nidvue.com",

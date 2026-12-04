@@ -33,6 +33,7 @@ def _load(pythonpath: Path, cwd: Path, env: dict[str, str] | None = None) -> tup
     child_env["PYTHONPATH"] = str(pythonpath)
     if env:
         child_env.update(env)
+    child_env.pop("TEAMWORK_ROOT", None)
     child = subprocess.run(
         [
             sys.executable,
@@ -89,6 +90,25 @@ def test_absent_file_falls_back_to_shipped_defaults(tmp_path: Path) -> None:
     ]
     for pattern in ("scripts/privacy_scan.py", "docs/guide/**", "docs/Team/"):
         assert pattern not in " ".join(pair[0] for pair in route)
+
+
+def test_a_project_outside_the_checkout_reads_its_own_config(tmp_path: Path) -> None:
+    """The package directory is not the adopter's project (T-0067)."""
+    project = tmp_path / "adopter"
+    project.mkdir()
+    (project / "teamwork.config.json").write_text(
+        json.dumps(
+            {
+                "identity_domain": "corp.example",
+                "scan_route": [[".agents/**", "ceo"]],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    domain, route = _load(SRC, project)
+    assert domain == "corp.example"
+    assert route == [[".agents/**", "ceo"]]
 
 
 def test_generic_sources_have_no_nidvue_domain_literal() -> None:

@@ -34,6 +34,38 @@ def test_metrics_cli_exports_prometheus_and_otel(
     assert "resourceMetrics" in otel
 
 
+def test_config_show_redacts_credential_dsns_and_urls(
+    tmp_path: Path, capsys: object, monkeypatch: object
+) -> None:
+    monkeypatch.setenv(  # type: ignore[attr-defined]
+        "TEAMWORK_POSTGRES_DSN",
+        "postgresql://" + "audit:" + "supersecret" + "@db.internal/app",
+    )
+    monkeypatch.setenv(  # type: ignore[attr-defined]
+        "TEAMWORK_REDIS_URL",
+        "redis://:" + "redispw" + "@cache.internal:6379/0",
+    )
+    assert engine.main(["--project", str(tmp_path), "config", "show"]) == 0
+    out = capsys.readouterr().out  # type: ignore[attr-defined]
+    assert "supersecret" not in out
+    assert "redispw" not in out
+    assert "TEAMWORK_POSTGRES_DSN=<set>" in out
+    assert "TEAMWORK_REDIS_URL=<set>" in out
+
+
+def test_config_show_reads_the_project_config_not_the_package(
+    tmp_path: Path, capsys: object
+) -> None:
+    project = tmp_path / "adopter"
+    project.mkdir()
+    (project / "teamwork.config.json").write_text(
+        '{"identity_domain": "corp.example"}\n', encoding="utf-8"
+    )
+    assert engine.main(["--project", str(project), "config", "show"]) == 0
+    out = capsys.readouterr().out  # type: ignore[attr-defined]
+    assert "repo.identity_domain=corp.example" in out
+
+
 def test_policy_cli_evaluates_paths_and_budget(tmp_path: Path, capsys: object) -> None:
     assert engine.main(["policy", "--check-path", "docs/guide/cli.md"]) == 0
     out = capsys.readouterr().out  # type: ignore[attr-defined]
