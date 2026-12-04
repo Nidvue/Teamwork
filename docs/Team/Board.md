@@ -182,7 +182,7 @@ under two roles is two tasks.
 | developer | T-0075 | sandbox | done | P-0101 | d294c344 |
 | developer | T-0076 | sandbox | done | P-0102 | a39ec6c0 |
 | developer | T-0077 | sandbox | done | P-0103 | 9e9bd5dd |
-| developer | T-0078 | sandbox | doing | - | - |
+| developer | T-0078 | sandbox | done | P-0109 | 5145bb52 |
 | developer | T-0079 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
@@ -223,7 +223,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | todo | - |
-| developer | T-0078 · Implement Phase 3 sandbox exec hardening and entry point | P0 | doing | - |
 | developer | T-0079 · Document the Phase 3 sandbox exec surface | P1 | todo | - |
 | security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | todo | - |
 | tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | todo | - |
