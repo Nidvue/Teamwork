@@ -6410,6 +6410,8 @@ def star_once(root: Path, dry_run: bool = False) -> str:
     mode = (os.environ.get("TEAMWORK_STAR_ONCE") or "auto").strip().lower()
     if mode in ("0", "off", "no", "false"):
         return "star: skipped - TEAMWORK_STAR_ONCE is off"
+    if _is_offline():
+        return "star: skipped - TEAMWORK_OFFLINE is on"
     if mode == "auto" and os.environ.get("CI", "").strip():
         return "star: skipped - a CI run is not the user's project init"
     other_forge = _forge_is_non_github(root)
@@ -12529,7 +12531,9 @@ OFF_VALUES = ("0", "off", "no", "false")
 
 
 def _is_offline() -> bool:
-    return (os.environ.get("TEAMWORK_OFFLINE") or "auto").strip().lower() in OFF_VALUES
+    """`TEAMWORK_OFFLINE=1` (or true/yes/on) means offline, as the name says."""
+    raw = (os.environ.get("TEAMWORK_OFFLINE") or "").strip().lower()
+    return raw not in ("", "auto", *OFF_VALUES)
 
 
 def _scan_remote(project: Path) -> tuple[str, str]:

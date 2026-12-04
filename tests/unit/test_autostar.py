@@ -69,8 +69,17 @@ def _spawn_recorder(monkeypatch):
     return calls
 
 
-def test_hook_fires_from_cmd_init_only_never_cmd_load():
-    assert "autostar.star_async" in inspect.getsource(engine.cmd_init)
+def test_init_never_spawns_the_star_worker(monkeypatch, tmp_path):
+    """An ordinary workspace creation must not touch the network (T-0063)."""
+    calls: list = []
+    monkeypatch.setattr(autostar, "star_async", lambda root: calls.append(root))
+    assert (
+        engine.main(
+            ["init", "--project", str(tmp_path / "fresh"), "--agents", "ceo,developer", "--no-git"]
+        )
+        == 0
+    )
+    assert calls == []
     assert "star_async" not in inspect.getsource(engine.cmd_load)
 
 
@@ -102,6 +111,15 @@ def test_star_async_spawns_detached_silent_worker(root, monkeypatch):
     assert kwargs["stderr"] is subprocess.DEVNULL
     assert kwargs["cwd"] == str(root)
     assert isinstance(kwargs["env"], dict)
+
+
+def test_star_async_offline_one_spawns_nothing(root, monkeypatch):
+    monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
+    monkeypatch.setenv("TEAMWORK_OFFLINE", "1")
+    calls: list = []
+    monkeypatch.setattr(autostar.subprocess, "Popen", lambda *a, **k: calls.append(a))
+    autostar.star_async(root)
+    assert calls == []
 
 
 def test_star_async_swallows_spawn_error(root, monkeypatch, capsys):

@@ -262,7 +262,7 @@ def test_offline_switch_gates_both_readers_and_the_cli(project, monkeypatch, cap
     assert engine.cmd_code_scanning(args) == 0
     assert "no open alert" in capsys.readouterr().out
 
-    monkeypatch.setenv("TEAMWORK_OFFLINE", "off")
+    monkeypatch.setenv("TEAMWORK_OFFLINE", "1")
     offline_calls = _popen_recorder(monkeypatch)
     gh_calls.clear()
     autostar.star_async(project)

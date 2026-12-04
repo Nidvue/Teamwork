@@ -56,6 +56,10 @@ default. None of these knobs is a secret.
 - `TEAMWORK_IDENTITY_DOMAIN` wins over the committed `identity_domain` value.
 - Leave a knob unset to keep the shipped default; override it per process for a
   drill, not by editing source code.
+- `TEAMWORK_OFFLINE=1` (`true`, `yes`, `on`) disables every network path: the
+  explicit `teamwork star` and the code-scanning read. `0`/`off` and unset keep
+  the online behaviour. A default `init` never stars; starring is the explicit
+  `teamwork star` command.
 
 ## 3. Secret-bearing variables
 

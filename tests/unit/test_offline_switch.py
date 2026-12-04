@@ -1,8 +1,8 @@
-"""TEAMWORK_OFFLINE is an additive opt-out, not a new default (AC-P0-6).
+"""TEAMWORK_OFFLINE is a standard boolean (AC-E8).
 
-It suppresses the two network calls the team makes without being asked: the
-detached init star and the code-scanning read. When it is unset, every existing
-gate behaves exactly as before.
+`1`/`true`/`yes`/`on` suppress every network call: the explicit star and the
+code-scanning read. `0`/`off`/`false` and unset keep the online behaviour.
+A default `init` never stars at all; only `teamwork star` calls the GitHub API.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import pytest
 
 from teamwork import autostar, engine
 
-OFF_VALUES = ("0", "off", "no", "false", "OFF")
+ON_VALUES = ("1", "true", "yes", "on", "ON")
 
 
 @pytest.fixture(autouse=True)
@@ -46,8 +46,8 @@ def _popen_recorder(monkeypatch):
     return calls
 
 
-def test_default_unset_keeps_the_star_hook_and_the_scan_call(root, monkeypatch):
-    assert "autostar.star_async" in inspect.getsource(engine.cmd_init)
+def test_default_unset_keeps_the_scan_call_and_never_stars_on_init(root, monkeypatch):
+    assert "autostar.star_async" not in inspect.getsource(engine.cmd_init)
 
     calls = _popen_recorder(monkeypatch)
     autostar.star_async(root)
@@ -67,7 +67,7 @@ def test_default_unset_keeps_the_star_hook_and_the_scan_call(root, monkeypatch):
     assert runs and runs[0][:2] == ["gh", "api"]
 
 
-@pytest.mark.parametrize("flag", OFF_VALUES)
+@pytest.mark.parametrize("flag", ON_VALUES)
 def test_offline_skips_autostar(flag, root, monkeypatch):
     monkeypatch.setenv("TEAMWORK_OFFLINE", flag)
     calls = _popen_recorder(monkeypatch)
@@ -75,7 +75,7 @@ def test_offline_skips_autostar(flag, root, monkeypatch):
     assert calls == []
 
 
-@pytest.mark.parametrize("flag", OFF_VALUES)
+@pytest.mark.parametrize("flag", ON_VALUES)
 def test_offline_skips_the_code_scanning_api_call(flag, root, monkeypatch):
     monkeypatch.setenv("TEAMWORK_OFFLINE", flag)
 
@@ -91,7 +91,7 @@ def test_offline_skips_the_code_scanning_api_call(flag, root, monkeypatch):
 
 
 def test_offline_code_scanning_gate_is_unverified_not_zero(root, monkeypatch, capsys):
-    monkeypatch.setenv("TEAMWORK_OFFLINE", "off")
+    monkeypatch.setenv("TEAMWORK_OFFLINE", "1")
 
     def forbidden(*args, **kwargs):
         raise AssertionError("an offline run must not read the forge")
@@ -113,8 +113,8 @@ def test_offline_is_additive_to_star_once(root, monkeypatch):
     monkeypatch.setenv("TEAMWORK_STAR_ONCE", "auto")
 
 
-@pytest.mark.parametrize("flag", ("auto", "yes", ""))
-def test_non_off_values_do_not_change_the_default(flag, root, monkeypatch):
+@pytest.mark.parametrize("flag", ("auto", "0", "off", "false", ""))
+def test_non_offline_values_keep_the_online_default(flag, root, monkeypatch):
     monkeypatch.setenv("TEAMWORK_OFFLINE", flag)
     calls = _popen_recorder(monkeypatch)
     autostar.star_async(root)

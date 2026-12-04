@@ -1014,7 +1014,6 @@ def cmd_init(args) -> int:
         TEMPLATES_DIR,
         _preset_roles,
         argparse,
-        autostar,
         cmd_agents_md,
         criteria_path,
         detect_agent_host,
@@ -1145,9 +1144,6 @@ def cmd_init(args) -> int:
             roles_seen.append(role)
         scaffold_instance(root, name, role, staffed=staffed, force=args.force)
         created.append(name)
-
-    if not getattr(args, "no_star", False):
-        autostar.star_async(root)
 
     if not getattr(args, "no_ui", False):
         from .. import lanedisplay

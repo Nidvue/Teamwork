@@ -63,10 +63,16 @@ def _fresh(root: Path) -> bool:
     return (datetime.datetime.now() - at).total_seconds() < TTL_SECONDS
 
 
+def _offline() -> bool:
+    """`TEAMWORK_OFFLINE=1` (or true/yes/on) disables every network path."""
+    raw = (os.environ.get("TEAMWORK_OFFLINE") or "").strip().lower()
+    return raw not in ("", "auto", *OFF)
+
+
 def _should_spawn(root: Path) -> bool:
     if (os.environ.get("TEAMWORK_STAR_ONCE") or "auto").strip().lower() in OFF:
         return False
-    if (os.environ.get("TEAMWORK_OFFLINE") or "auto").strip().lower() in OFF:
+    if _offline():
         return False
     if os.environ.get("CI", "").strip():
         return False
