@@ -3799,4 +3799,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 47cffa61
 - reviewer evidence: Read the 3-file diff: Linux service_path is <home>/.config/systemd/user/<service>.service; cmd_deploy defaults to engine.team_slug(root) instead of literal Teamwork; the CLI test asserts the exact path and Proj3 team. pytest -q tests/unit/test_p20_deploy.py @47cffa61 -> 9 passed. Pre-fix: base.parent.parent produced .local/share/.config/systemd/user and the CLI used Teamwork. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: releaseengineer/t-0009-fix-the-linux-service-path-and-default-t / pending
+- branch / merge: releaseengineer/t-0009-fix-the-linux-service-path-and-default-t / 736354c5
