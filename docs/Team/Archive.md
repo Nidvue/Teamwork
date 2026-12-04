@@ -3669,4 +3669,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 19ba3c36
 - reviewer evidence: Read the 7-file diff: cmd_init no longer calls star_async; TEAMWORK_OFFLINE=1/true/yes/on disables star_once and code-scanning; 0/off/unset keep online; tests cover default init (no call) and offline. pytest -q tests/unit/test_autostar.py tests/unit/test_offline_switch.py tests/unit/test_code_scanning.py tests/integration/test_m32_p0.py @19ba3c36 -> 59 passed. Pre-fix: init spawned autostar and TEAMWORK_OFFLINE=1 still allowed the call. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0063-remove-the-silent-github-star-from-init / pending
+- branch / merge: developer/t-0063-remove-the-silent-github-star-from-init / 6983e231
