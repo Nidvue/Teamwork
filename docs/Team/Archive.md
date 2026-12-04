@@ -3696,3 +3696,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 4-file diff: authorize now parses/finds/writes under Runtime/Locks/role-<role>.lock; the auth marker only matches /auth/ or /auth.; tests hold the real lock and prove a test file named authorize is revert. pytest -q tests/unit/test_grades.py tests/unit/test_task_authorize.py @7b9f4e03 -> 46 passed. Pre-fix: authorize used <team>/Locks (not Runtime/Locks) and read before locking; the audit reproduced a lost task add. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0064-fix-the-authorize-lock-and-lost-update / eba83c01
+
+## T-0065 · make archive revision rewrites atomic and recoverable  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: only the pending branch/merge field is rewritten, last matching entry; a failure raises before rename and leaves the archive byte-identical. Contract: the return lines and commit_archive_merge_sha rollback are unchanged. Concurrency: archive.lock still held. Scope: engine.py and the new test. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_archive_atomic.py @e61fbb7b -> 2 passed; make ci-fast -> exit 0 | preflight: PF-87b1581e0055 @e61fbb7b96b3 (10 checks, 0 failed)
+- author evidence: commit e61fbb7b
+- reviewer evidence: Read the 2-file diff: archive_set_merge_sha now calls atomic_write instead of write_lf; the new test records the temp+rename call and a monkeypatched ENOSPC leaves the archive byte-identical. pytest -q tests/unit/test_archive_atomic.py @e61fbb7b -> 2 passed. Pre-fix: in-place write_lf; the durability audit truncated 50,000 entries to 14,215 under RLIMIT_FSIZE. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0065-make-archive-revision-rewrites-atomic-an / pending
