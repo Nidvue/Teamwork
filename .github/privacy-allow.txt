@@ -130,3 +130,11 @@
 ^postgresql://[^@]+@db\.internal/secret$
 ^postgresql://[^@]+@db\.internal:5432/teamwork$
 ^unit-test-secret$
+
+# T-0037 introduced the fabricated GitHub-token fixture in
+# tests/unit/test_contribute_gate.py; T-0049 assembles it from short runtime
+# parts so the full literal is gone from the tree. The only surviving copy is
+# the historical blob of 5acf99d6 (T-0037), which no fix can reword without
+# rewriting history, so the exact value is exempted and nothing else. One
+# character is written as a class so this file is not itself a finding.
+^(?:token )?(?:ghp_)?01234567[8]9abcdefghijABCDEFGHIJ012345$

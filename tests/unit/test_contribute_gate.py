@@ -163,7 +163,8 @@ def test_a_code_block_is_refused_by_the_schema(cli, project, capsys):
 def test_a_credential_is_refused_by_the_privacy_scan(cli, project, capsys):
     prepare(cli, project)
     draft = clean_draft()
-    draft["price"] = "one token ghp_0123456789abcdefghijABCDEFGHIJ012345"
+    token = "ghp_" + "0123456789" + "abcdefghij" + "ABCDEFGHIJ" + "012345"
+    draft["price"] = f"one token {token}"
 
     code = propose(project, draft, ["zzz-absent-token"], ["zzz-absent-token"], cli)
 
