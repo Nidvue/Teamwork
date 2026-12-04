@@ -162,7 +162,7 @@ under two roles is two tasks.
 | developer | T-0059 | - | done | P-0082 | d1399b88 |
 | developer | T-0060 | gates | done | P-0091 | ccbf7533 |
 | developer | T-0061 | gates | done | P-0092 | e0e96c98 |
-| developer | T-0062 | - | todo | - | - |
+| developer | T-0062 | gates | done | P-0093 | 64543398 |
 | developer | T-0063 | init | done | P-0083 | 6983e231 |
 | developer | T-0064 | gates | done | P-0086 | eba83c01 |
 | developer | T-0065 | gates | done | P-0087 | db66fccf |
@@ -203,7 +203,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0062 · make AuditManifest verification revision-correct | P1 | todo | - |
 | release-engineer | T-0009 · fix the Linux service path and default team | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
