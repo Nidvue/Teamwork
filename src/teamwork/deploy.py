@@ -88,7 +88,8 @@ def plan(
     log_dir = base / "logs"
 
     if system == "Linux":
-        service_path = base.parent.parent / ".config" / "systemd" / "user" / f"{service}.service"
+        home_dir = Path(home) if home is not None else Path.home()
+        service_path = home_dir / ".config" / "systemd" / "user" / f"{service}.service"
         service_text = "\n".join(
             [
                 "[Unit]",

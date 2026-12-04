@@ -12,9 +12,11 @@ from .. import deploy, engine
 def cmd_deploy(args: argparse.Namespace) -> int:
     root = engine.project_path(args)
     verb = str(getattr(args, "deploy_command", "") or "")
+    requested_team = str(getattr(args, "team", None) or "")
+    team = engine.team_slug(root, requested_team)
     plan = deploy.plan(
         root,
-        str(getattr(args, "team", None) or "Teamwork"),
+        team,
         home=argparse_home(args),
         system=str(getattr(args, "deploy_system", "auto") or "auto"),
         port=int(getattr(args, "port", 8765) or 8765),

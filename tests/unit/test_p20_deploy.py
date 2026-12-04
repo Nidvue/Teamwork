@@ -36,6 +36,41 @@ def test_plan_generates_a_native_service_definition(
     assert not Path(plan["key_path"]).exists(), "plan must not write anything"
 
 
+def test_the_linux_unit_is_under_the_users_config_tree(tmp_path: Path) -> None:
+    plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Linux")
+    expected = tmp_path / ".config" / "systemd" / "user" / "teamwork-Teamwork.service"
+    assert Path(plan["service_path"]) == expected
+    assert ".local/share/.config" not in plan["service_path"]
+
+
+def test_the_cli_default_team_is_the_projects_team(tmp_path: Path) -> None:
+    project = tmp_path / "Proj3"
+    project.mkdir()
+    done = subprocess.run(
+        [
+            sys.executable,
+            str(CLI),
+            "--project",
+            str(project),
+            "deploy",
+            "--deploy-system",
+            "Linux",
+            "--home",
+            str(tmp_path / "home"),
+            "plan",
+        ],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    plan = json.loads(done.stdout)
+    assert plan["team"] == "Proj3"
+    assert Path(plan["service_path"]).name == "teamwork-Proj3.service"
+
+
 def test_apply_creates_a_key_and_is_idempotent(tmp_path: Path) -> None:
     plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Linux", port=8765)
     verdict = deploy.apply(plan)
