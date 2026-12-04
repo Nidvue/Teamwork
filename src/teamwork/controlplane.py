@@ -43,6 +43,8 @@ class ControlPlaneState:
         self.team_root = Path(team_root) if team_root is not None else None
         self.db_path = Path(db_path) if db_path is not None else None
         self.sink = sink if sink is not None else telemetry.TelemetryCollector()
+        if bus is None and self.team_root is not None:
+            bus = events.EventBus(log_path=self.team_root / "Runtime" / "Events.jsonl")
         self.bus = bus if bus is not None else events.EventBus()
         self.signing_key = signing_key
         self.stopped = threading.Event()

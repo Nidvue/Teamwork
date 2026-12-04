@@ -74,7 +74,9 @@ $ teamwork serve --host 127.0.0.1 --port 8765 \
   time. Senders should use the prefix.
 - A JSON body may carry `event_type` and `payload`; without them the event type
   is `webhook.received` and the whole object becomes the payload.
-- Accepted events go to the event bus and can trigger SLO remediation events.
+- Accepted events are appended to `Runtime/Events.jsonl` on the team tree, so
+  `EventBus.replay()` can consume them after a restart; a registered subscriber
+  can still trigger SLO remediation events in the same process.
 
 ## 4. Health and readiness from the CLI
 

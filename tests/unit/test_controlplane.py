@@ -143,6 +143,27 @@ def test_webhook_accepts_valid_signature(tmp_path: Path) -> None:
     assert received[0]["payload"] == {"run": 42}
 
 
+def test_a_signed_webhook_is_persisted_for_replay(tmp_path: Path) -> None:
+    """An accepted event must survive the process that accepted it (T-0061)."""
+    secret = b"secret"
+    team = tmp_path / "team"
+    state = ControlPlaneState(repo=tmp_path, team_root=team, signing_key=secret)
+    payload = json.dumps({"event_type": "ci.completed", "payload": {"run": 43}}).encode("utf-8")
+    sig = "sha256=" + hmac.new(secret, payload, hashlib.sha256).hexdigest()
+    with _running_server(state) as base:
+        code, _body = _post(
+            base,
+            "/webhook",
+            payload,
+            {"Content-Type": "application/json", "X-Teamwork-Signature": sig},
+        )
+    assert code == 202
+    log = team / "Runtime" / "Events.jsonl"
+    assert log.is_file()
+    replayed = EventBus(log_path=log).replay()
+    assert [event["payload"] for event in replayed] == [{"run": 43}]
+
+
 def test_metrics_returns_200(tmp_path: Path) -> None:
     sink = TelemetryCollector()
     sink.record_gauge("teamwork_open_tasks", 3.0)
