@@ -3708,4 +3708,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e61fbb7b
 - reviewer evidence: Read the 2-file diff: archive_set_merge_sha now calls atomic_write instead of write_lf; the new test records the temp+rename call and a monkeypatched ENOSPC leaves the archive byte-identical. pytest -q tests/unit/test_archive_atomic.py @e61fbb7b -> 2 passed. Pre-fix: in-place write_lf; the durability audit truncated 50,000 entries to 14,215 under RLIMIT_FSIZE. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0065-make-archive-revision-rewrites-atomic-an / pending
+- branch / merge: developer/t-0065-make-archive-revision-rewrites-atomic-an / db66fccf
