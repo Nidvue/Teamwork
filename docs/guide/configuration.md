@@ -143,6 +143,29 @@ signing key named by `TEAMWORK_LEDGER_KEY_ENV` and the signature sidecar.
   reasons are printed as `budget_reason` lines.
 - An unsupported `sandbox_mode` is a policy failure, not a silent fallback.
 
+### 5.1 Lane sandbox mode
+
+`SandboxMode` selects how a lane runs. The first non-empty layer wins:
+
+| Layer | Key | Example |
+|---|---|---|
+| environment | `TEAMWORK_SANDBOX_MODE` | `TEAMWORK_SANDBOX_MODE=container` |
+| project settings | `SandboxMode` in `Settings.json` | `"SandboxMode": "container"` |
+| repository policy | `security.sandbox_mode` in `policy.toml` | `sandbox_mode = "container"` |
+
+| Mode | Behaviour |
+|---|---|
+| `local` | the default; run the wrapper directly on the host, no runtime call |
+| `container` | one hardened Podman or Docker session per lane; Podman first, Docker second |
+| `readonly` | the local launcher with a read-only, credential-scrubbed environment |
+
+Only `container` creates a session and writes the three lane keys
+(`sandbox_backend`, `sandbox_container`, `sandbox_state`). `local` and `readonly`
+lane records are unchanged. An unsupported policy value is a policy failure, and
+a configured `container` mode with no ready backend fails the lane closed: it
+never substitutes `local`. See [sandboxed execution](sandbox.md) for the
+lifecycle, mounts and hardening flags.
+
 ## 6. Config presets
 
 Presets are recipes, not hidden files. Start from a tier and add named instances

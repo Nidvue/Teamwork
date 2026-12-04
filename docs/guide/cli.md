@@ -1317,13 +1317,47 @@ $ teamwork sandbox status --lane <run-id> [--json]
 $ teamwork sandbox stop --lane <run-id> [--json]
 ```
 
-`status` reports the lane session state; `stop` removes it and is idempotent.
+`status` reads the lane record and reports its per-lane session; a lane started
+in `local` or `readonly` mode has none and is an error. `stop` removes the
+container by its deterministic name and is idempotent: a second call reports
+`absent` and still exits `0`.
+
+```console
+$ teamwork sandbox status --lane L-0171
+L-0171 podman teamwork-teamwork-l-0171 running
+$ teamwork sandbox status --lane L-0171 --json
+{"ok": true, "lane": "L-0171", "backend": "podman", "container": "teamwork-teamwork-l-0171", "state": "running", "exit_code": null, "state_dir": "/home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Lanes/L-0171/state"}
+$ teamwork sandbox stop --lane L-0171
+L-0171 teamwork-teamwork-l-0171 removed
+$ teamwork sandbox stop --lane L-0171 --json
+{"ok": true, "lane": "L-0171", "container": "teamwork-teamwork-l-0171", "stopped": true}
+```
+
+`status --json` has exactly `ok`, `lane`, `backend`, `container`, `state`,
+`exit_code` and `state_dir`; `state` is `created`, `running`, `exited` or
+`absent`, and `exit_code` is an integer or `null`. `stop --json` has exactly
+`ok`, `lane`, `container` and `stopped`; `stopped` is `true` when a container was
+removed and `false` when it was already absent. The text forms print one line and
+no other stdout.
+
+An unknown lane, a lane with no `sandbox_backend`, and a teardown failure exit
+`2` with one error object and no traceback. With `--json` that object is the only
+stdout; without it stdout is empty and the message goes to stderr:
+
+```console
+$ teamwork sandbox stop --lane L-9999 --json
+{"ok": false, "lane": "L-9999", "error": "unknown lane L-9999"}
+$ teamwork sandbox status --lane L-0171
+lane has no sandbox session
+```
 
 `probe` reports the selected backend, every alternative and its readiness (a
 stopped Docker daemon or Podman machine is unavailable, not silently skipped). The
-preference is Podman, then bubblewrap (Linux) and Docker on Linux; Apple
+one-shot preference is Podman, then bubblewrap (Linux) and Docker on Linux; Apple
 `container`, Podman and Docker on macOS; Podman and Docker on Windows. A
 requested backend that is unavailable is an error, never a silent local fallback.
+The Phase 2 lane session is narrower: Podman first, Docker second, on every
+platform, and no other backend.
 
 `run` mounts only the task worktree at `/workspace` and a lane state directory at
 `/state`; it never mounts the project root, `.pi`, `HOME`, SSH or the container
@@ -1331,10 +1365,18 @@ socket. The container plan is read-only-root, cap-drop-all, no-new-privileges,
 with CPU, memory and PID limits and `--network=none` by default. `--dry-run`
 prints the exact argv and starts nothing.
 
+With `SandboxMode=container`, lane start creates one session after the task
+worktree exists and writes `sandbox_backend`, `sandbox_container` and
+`sandbox_state` to the lane record. A create failure stops any partial container
+and fails the lane closed: no host wrapper starts and no command runs locally.
+Teardown runs on stop, normal finish, reap and supervisor timeout. The agent CLI
+and its model proxy stay on the host until Phase 4. See
+[sandboxed execution](sandbox.md) for the lifecycle, mount contract, hardening
+flags and bootstrap.
+
 Containers share the host kernel and are not a hard boundary for actively
 hostile code; use a microVM (Kata, gVisor, Firecracker) on Linux for that tier.
-See [sandboxed execution](sandbox.md) for the platform matrix, image policy and
-bootstrap. The migration plan is in the [agent isolation report](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/reports/agent-isolation-2026-12-04.md) (accessed 2026-12-04).
+The migration plan is in the [agent isolation report](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/reports/agent-isolation-2026-12-04.md) (accessed 2026-12-04).
 
 ## The rest of the reference
 
