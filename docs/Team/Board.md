@@ -104,6 +104,7 @@ under two roles is two tasks.
 | ceo | T-0014 | records | done | P-0056 | f6484d19 |
 | ceo | T-0015 | records | done | P-0055 | fa56633d |
 | ceo | T-0016 | records | done | P-0062 | 8bfe0816 |
+| ceo | T-0017 | - | todo | - | - |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -203,7 +204,7 @@ under two roles is two tasks.
 | tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
 | tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
 | tester | T-0009 | - | todo | - | - |
-| tester | T-0010 | - | doing | - | - |
+| tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -221,11 +222,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | todo | - |
 | developer | T-0078 · Implement Phase 3 sandbox exec hardening and entry point | P0 | doing | - |
 | developer | T-0079 · Document the Phase 3 sandbox exec surface | P1 | todo | - |
 | security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | todo | - |
 | tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | todo | - |
-| tester | T-0010 · Fix sandbox live-test shard and privacy paths | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
