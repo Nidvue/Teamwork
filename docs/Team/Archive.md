@@ -3787,3 +3787,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 2-file diff: how_to_verify and AuditManifest.md now hash each artifact with git show <git.head>:<path>; the export test edits a.txt after export and still matches every artifact at head, and the report no longer contains sha256sum -c. pytest -q tests/unit/test_ledger_export_worktree.py @115e6511 -> 7 passed. Pre-fix: sha256sum -c on the working tree failed after any tracked doc change. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0062-make-auditmanifest-verification-revision / 64543398
+
+## T-0009 · fix the Linux service path and default team  (release-engineer)
+- date: 2026-12-04
+- priority: P1
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: Linux unit goes to <home>/.config/systemd/user; a project with no --team uses its slug; explicit team still wins. Contract: plan/apply/status keys and service text are unchanged otherwise. Concurrency: plan writes nothing. Scope: deploy.py, deploycmd.py, test. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_p20_deploy.py @47cffa61 -> 9 passed; make ci-fast -> exit 0 | preflight: PF-656ff9f036be @47cffa61dc23 (10 checks, 0 failed)
+- author evidence: commit 47cffa61
+- reviewer evidence: Read the 3-file diff: Linux service_path is <home>/.config/systemd/user/<service>.service; cmd_deploy defaults to engine.team_slug(root) instead of literal Teamwork; the CLI test asserts the exact path and Proj3 team. pytest -q tests/unit/test_p20_deploy.py @47cffa61 -> 9 passed. Pre-fix: base.parent.parent produced .local/share/.config/systemd/user and the CLI used Teamwork. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: releaseengineer/t-0009-fix-the-linux-service-path-and-default-t / pending
