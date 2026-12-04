@@ -3735,3 +3735,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 10-file diff: config reads the acting project (TEAMWORK_ROOT only when cwd belongs to it), config show/check mask DSN/URL/URI names and URL userinfo, sandbox scrubs the same, fixtures declare their domain, and the makefile marker no longer closes a test file. pytest -q -n auto --dist worksteal tests -m 'not slow' @46efb272 -> 4080 passed, 21 skipped; privacy scan green. Pre-fix: config show printed Postgres/Redis passwords and adopters read the Teamwork repo config. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer-2/t-0067-read-project-config-and-redact-credentia / d12e8d0c
+
+## T-0058 · enforce and digest the configured project gate  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: a missing Settings is still a new workspace; an existing unreadable one is red; selfcheck runs the project gate only when configured; the digest now distinguishes measured from unmeasured. Contract: preflight --run and the gate command are unchanged; --force remains the honest exception. Concurrency: gate runs in the task worktree. Scope: 4 files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_preflight.py @fdec127d -> 41 passed; make ci-fast -> exit 0 | preflight: PF-fa900e81d48c @fdec127dd2d3 (11 checks, 0 failed)
+- author evidence: commit fdec127d
+- reviewer evidence: Read the 4-file diff: selfcheck calls run_preflight with run_gate=True when a PreflightCommand exists; PREFLIGHT_DIGEST_CHECKS includes gate; _settings_problem makes an unreadable Settings a red gate and gateid. pytest -q tests/unit/test_preflight.py @fdec127d -> 41 passed; selfcheck ran make ci-fast and passed. Pre-fix: selfcheck ran no gate and a corrupt Settings read as no gate (audit probes). Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0058-enforce-and-digest-the-configured-projec / pending
