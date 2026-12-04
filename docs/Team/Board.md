@@ -167,7 +167,7 @@ under two roles is two tasks.
 | developer | T-0064 | gates | done | P-0086 | eba83c01 |
 | developer | T-0065 | gates | done | P-0087 | db66fccf |
 | developer | T-0066 | gates | done | P-0088 | 2019ee69 |
-| developer | T-0067 | - | todo | - | - |
+| developer | T-0067 | gates | done | P-0089 | d12e8d0c |
 | developer | T-0068 | gates | done | P-0084 | e67690c4 |
 | developer | T-0069 | gates | done | P-0085 | d0d00575 |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
@@ -207,7 +207,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | developer | T-0060 · make config check know every TEAMWORK setting | P1 | todo | - |
 | developer | T-0061 · persist accepted webhook events | P1 | todo | - |
 | developer | T-0062 · make AuditManifest verification revision-correct | P1 | todo | - |
-| developer | T-0067 · read project config and redact credentials | P0 | todo | - |
 | release-engineer | T-0009 · fix the Linux service path and default team | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
