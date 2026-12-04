@@ -173,6 +173,7 @@ under two roles is two tasks.
 | developer | T-0070 | sandbox | done | P-0095 | 56767f2e |
 | developer | T-0071 | - | done | P-0096 | 4a5ed2a4 |
 | developer | T-0072 | sandbox | done | P-0097 | 3342ad55 |
+| developer | T-0073 | sandbox | done | P-0098 | fbc37037 |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
