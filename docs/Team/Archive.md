@@ -3748,3 +3748,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 4-file diff: selfcheck calls run_preflight with run_gate=True when a PreflightCommand exists; PREFLIGHT_DIGEST_CHECKS includes gate; _settings_problem makes an unreadable Settings a red gate and gateid. pytest -q tests/unit/test_preflight.py @fdec127d -> 41 passed; selfcheck ran make ci-fast and passed. Pre-fix: selfcheck ran no gate and a corrupt Settings read as no gate (audit probes). Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0058-enforce-and-digest-the-configured-projec / df3146e8
+
+## T-0060 · make config check know every TEAMWORK setting  (developer)
+- date: 2026-12-04
+- priority: P1
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: the registry covers every token in src/teamwork and scripts; a new token without an entry fails the source-scan test; masking still keeps secret values out. Contract: config show/check keys and exit codes unchanged; unknown is informational, invalid is exit 2. Concurrency: read-only. Scope: config.py, enterprise.py, p19 config test. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_p19_config.py @5c989da0 -> 61 passed; make ci-fast -> exit 0 | preflight: PF-5ebfcf8e8266 @5c989da0f472 (11 checks, 0 failed)
+- author evidence: commit 5c989da0
+- reviewer evidence: Read the 3-file diff: config.KNOWN_ENV lists the 72 TEAMWORK_ tokens the shipped src/ and scripts/ read; enterprise config check uses it; a source-scan test fails on a new unregistered token. pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_p19_config.py @5c989da0 -> 61 passed. Pre-fix: config check reported 45 legitimate variables as unknown. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer-2/t-0060-make-config-check-know-every-teamwork-se / pending
