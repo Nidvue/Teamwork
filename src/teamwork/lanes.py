@@ -46,12 +46,13 @@ import re
 import shlex
 import shutil
 import signal
+import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config, engine, gitutil, lanerun, messages, policy
+from . import config, engine, gitutil, lanerun, messages, policy, sandbox
 from .attention import new_attention, parse_attention, write_attention
 from .config import (
     DEFAULT_BASE,
@@ -599,6 +600,18 @@ def launcher_argv(
     return _builtin_argv(host, found, prompt, model, provider, session)
 
 
+def sandbox_mode(root: Path) -> str:
+    """The configured sandbox mode: env override, then Settings.json, then policy."""
+    override = str(_setting(root, "SandboxMode", "", "TEAMWORK_SANDBOX_MODE")).strip().lower()
+    if override:
+        return override
+    project = engine.project_of(root)
+    try:
+        return policy.load_for(project).sandbox_mode
+    except (OSError, UnicodeError, ValueError):
+        return "readonly"
+
+
 def sandbox_adapter(
     root: Path,
     *,
@@ -607,15 +620,7 @@ def sandbox_adapter(
 ) -> LauncherAdapter | None:
     """The launcher for a configured sandbox mode, or None for the direct path."""
     if mode is None:
-        override = str(_setting(root, "SandboxMode", "", "TEAMWORK_SANDBOX_MODE")).strip().lower()
-        if override:
-            mode = override
-        else:
-            project = engine.project_of(root)
-            try:
-                mode = policy.load_for(project).sandbox_mode
-            except (OSError, UnicodeError, ValueError):
-                mode = "readonly"
+        mode = sandbox_mode(root)
     if mode == "local" and launcher is None:
         return None
     return launcher_for_mode(mode, launcher=launcher)
@@ -1095,6 +1100,182 @@ def terminate(pid: int) -> bool:
     return True
 
 
+class LaneSandboxError(RuntimeError):
+    """The task has no worktree a container can mount; the lane must fail closed."""
+
+
+def _sandbox_session(run: dict, container: str = "") -> sandbox.SandboxSession:
+    backend = str(run.get("sandbox_backend") or "")
+    return sandbox.SandboxSession(
+        backend=backend,
+        isolation=sandbox.ISOLATION.get(backend, "container"),
+        container=container or str(run.get("sandbox_container") or ""),
+        lane=str(run.get("id") or ""),
+        worktree="",
+        state=str(run.get("sandbox_state") or ""),
+        image=sandbox.DEFAULT_IMAGE,
+        network=sandbox.DEFAULT_NETWORK,
+    )
+
+
+def _has_lane_sandbox(run: dict) -> bool:
+    return bool(
+        run.get("sandbox_container") or run.get("sandbox_backend") or run.get("sandbox_state")
+    )
+
+
+def _stop_lane_sandbox(root: Path, run: dict) -> bool:
+    """Stop the lane's container by its recorded name, deriving it when empty."""
+    container = str(run.get("sandbox_container") or "")
+    if not container:
+        if not _has_lane_sandbox(run):
+            return False
+        lane = str(run.get("id") or "")
+        if not lane:
+            return False
+        container = sandbox.container_name(root.name, lane)
+    try:
+        backend = sandbox.backend_for(str(run.get("sandbox_backend") or "auto"))
+    except sandbox.SandboxUnavailable:
+        return False
+    try:
+        return backend.stop(_sandbox_session(run, container))
+    except (sandbox.SandboxExecError, OSError):
+        return False
+
+
+def _task_branch(root: Path, owner: str, task_id: str) -> str:
+    for task in parse_tasks(task_file(root, owner)):
+        if task.get("id") == task_id:
+            return str(task.get("branch") or "")
+    return ""
+
+
+def _review_worktree(root: Path, owner: str, task_id: str) -> Path:
+    branch = _task_branch(root, owner, task_id)
+    if not branch:
+        raise LaneSandboxError(
+            f"{owner}/{task_id} has no branch, so there is no task worktree to mount"
+        )
+    tree = engine.branch_worktree(engine.project_of(root), branch)
+    if tree is None or not Path(tree).is_dir():
+        raise LaneSandboxError(
+            f"{owner}/{task_id} branch {branch} has no worktree; start it before the review lane"
+        )
+    return Path(tree)
+
+
+def _start_task_worktree(root: Path, agent: str, task_id: str):
+    project = engine.project_of(root)
+    script = Path(__file__).resolve().parents[2] / "scripts" / "teamwork.py"
+    command = [
+        sys.executable,
+        str(script),
+        "--project",
+        str(project),
+        "branch",
+        "start",
+        "--agent",
+        agent,
+        "--task",
+        task_id,
+    ]
+    try:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+            env=os.environ.copy(),
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return subprocess.CompletedProcess(command, 1, "", str(exc))
+
+
+def _ensure_lane_worktree(root: Path, run: dict) -> Path:
+    owner = str(run.get("review_owner") or "")
+    task_id = str(run.get("task") or "")
+    agent = str(run.get("agent") or "")
+    if owner:
+        return _review_worktree(root, owner, task_id)
+    if not task_id:
+        raise LaneSandboxError(
+            f"lane {run.get('id')} has no task, so container mode has no worktree to mount"
+        )
+    tree = engine.lane_worktree(root, agent, task_id)
+    if tree.is_dir():
+        return tree
+    done = _start_task_worktree(root, agent, task_id)
+    if done.returncode != 0 or not tree.is_dir():
+        detail = (done.stderr or done.stdout or "").strip().splitlines()
+        reason = detail[-1] if detail else f"exit {done.returncode}"
+        raise LaneSandboxError(
+            f"{task_id} has no worktree at {tree} for {agent}; branch start failed: {reason}"
+        )
+    return tree
+
+
+def _create_lane_sandbox(root: Path, run: dict) -> sandbox.SandboxSession:
+    """Write the three keys before create, then start the session, fail closed."""
+    lane = str(run.get("id") or "")
+    container = sandbox.container_name(root.name, lane)
+    state = sandbox.lane_state_dir(root, lane)
+    run["sandbox_backend"] = ""
+    run["sandbox_container"] = container
+    run["sandbox_state"] = str(state)
+    try:
+        backend = sandbox.backend_for("auto")
+    except sandbox.SandboxUnavailable:
+        write_run(root, run)
+        raise
+    run["sandbox_backend"] = backend.name
+    write_run(root, run)
+    worktree = _ensure_lane_worktree(root, run)
+    provisional = sandbox.SandboxSession(
+        backend=backend.name,
+        isolation=sandbox.ISOLATION.get(backend.name, "container"),
+        container=container,
+        lane=lane,
+        worktree=str(worktree),
+        state=str(state),
+        image=sandbox.DEFAULT_IMAGE,
+        network=sandbox.DEFAULT_NETWORK,
+    )
+    try:
+        return backend.create(
+            lane=lane,
+            worktree=worktree,
+            state=state,
+            team=root.name,
+        )
+    except sandbox.SandboxCreateError:
+        try:
+            backend.stop(provisional)
+        except (sandbox.SandboxExecError, OSError):
+            pass
+        raise
+
+
+def _fail_lane_sandbox(root: Path, run: dict, provider: str, exc: Exception) -> None:
+    agent = str(run.get("agent") or "")
+    run["state"] = FAILED
+    run["finished"] = _stamp()
+    run["error"] = str(exc)
+    write_run(root, run)
+    release_slot(root, provider, agent, time.time())
+    engine.ledger_append(
+        root,
+        "lane.sandbox.create-failed",
+        agent,
+        str(run.get("id") or ""),
+        one_line(str(exc))[:200],
+        "",
+        str(run.get("role") or ""),
+    )
+    die(f"lane {run.get('id')} ({agent}) failed closed in container mode: {exc}", 2)
+
+
 def spawn(
     root: Path,
     assignments: list,
@@ -1137,6 +1318,7 @@ def spawn(
         or "default"
     )
     session = f"teamwork-{root.name}-{agent}".lower() if resume else ""
+    mode = sandbox_mode(root)
     text = prompt or build_packet(
         root, assignments, run_id, attempt, attempts, minutes, tool_budget, host, model, provider
     )
@@ -1195,7 +1377,13 @@ def spawn(
     }
     write_run(root, run)
     log.parent.mkdir(parents=True, exist_ok=True)
-    adapter = sandbox_adapter(root)
+    if mode == "container":
+        try:
+            _create_lane_sandbox(root, run)
+        except (sandbox.SandboxUnavailable, LaneSandboxError, ValueError, OSError) as exc:
+            _fail_lane_sandbox(root, run, provider, exc)
+        write_run(root, run)
+    adapter = None if mode == "container" else sandbox_adapter(root, mode=mode)
     env = child_env(root, agent, run_id)
     cwd = project_of(root)
     handle = io.FileIO(log, "a")
@@ -1206,6 +1394,7 @@ def spawn(
             info = adapter.start(run_id, wrapper, cwd, env, float(minutes * 60))
             pid = int(info["pid"])
     except OSError as exc:
+        _stop_lane_sandbox(root, run)
         release_slot(root, provider, agent, time.time())
         run["state"] = FAILED
         run["finished"] = _stamp()
@@ -1392,6 +1581,8 @@ def refresh(root: Path, run: dict) -> dict:
                 run["silence"] = "not judgeable: this host has no per-process CPU time"
             write_run(root, run)
             return run
+    if _has_lane_sandbox(run):
+        _stop_lane_sandbox(root, run)
     run["result"] = read_result(Path(str(run.get("log") or "")))
     capture_short_layer(root, run)
     if release_slot(root, str(run.get("provider") or ""), str(run.get("agent") or ""), finished):
@@ -2292,6 +2483,7 @@ def cmd_lane(args) -> int:
         run = find_run(root, args.handle)
         refresh(root, run)
         if run.get("state") not in LIVE:
+            _stop_lane_sandbox(root, run)
             print(f"# {run['id']} already {run.get('state')}")
             return 0
         reason = (args.reason or "").strip()
@@ -2301,6 +2493,7 @@ def cmd_lane(args) -> int:
                 break
             time.sleep(0.05)
         run["state"] = STOPPED
+        _stop_lane_sandbox(root, run)
         run["finished"] = _stamp()
         run["stopped_by"] = args.by or "operator"
         run["reason"] = reason or "operator stop"
@@ -2322,6 +2515,8 @@ def cmd_lane(args) -> int:
         for run in load_runs(root):
             before = run.get("state")
             after = refresh(root, run).get("state")
+            if after not in LIVE and _has_lane_sandbox(run):
+                _stop_lane_sandbox(root, run)
             if before in LIVE and after not in LIVE:
                 touched += 1
                 print(f"- reaped {run['id']} ({run['agent']}) -> {after}")
@@ -2360,6 +2555,7 @@ def _lane_preempt(root: Path, args) -> int:
     agent = str(run.get("agent") or "")
     task_id = str(run.get("task") or "")
     if run.get("state") not in LIVE:
+        _stop_lane_sandbox(root, run)
         print(f"# {run['id']} already {run.get('state')}; nothing to preempt")
         return 0
     reason = (args.reason or "").strip() or f"urgent message {message_id or '(unnamed)'}"
@@ -2369,6 +2565,7 @@ def _lane_preempt(root: Path, args) -> int:
             break
         time.sleep(0.05)
     run["state"] = STOPPED
+    _stop_lane_sandbox(root, run)
     run["finished"] = _stamp()
     run["stopped_by"] = args.by or "supervisor"
     run["reason"] = reason

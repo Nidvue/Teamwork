@@ -2132,6 +2132,7 @@ LEDGER_ACTIONS = (
     "lane.cleanup",
     "lane.finish",
     "lane.preempt",
+    "lane.sandbox.create-failed",
     "lane.start",
     "lane.stop",
     "ledger.cut",

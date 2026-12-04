@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 from .. import sandbox
+from ..engine import project_root
+from ..names import safe_component
 
 
 def _selected(args: argparse.Namespace) -> sandbox.BackendInfo:
@@ -161,8 +163,113 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
         return cmd_run(args)
     if verb == "bootstrap":
         return cmd_bootstrap(args)
+    if verb == "status":
+        return cmd_lane_status(args)
+    if verb == "stop":
+        return cmd_lane_stop(args)
     print(f"teamwork: unknown sandbox command {verb!r}", file=sys.stderr)
     return 2
+
+
+def _lane_record(root: Path, lane: str) -> dict | None:
+    path = root / "Runtime" / "Lanes" / f"{safe_component(lane)}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _lane_error(args: argparse.Namespace, lane: str, message: str) -> int:
+    if getattr(args, "as_json", False):
+        print(json.dumps({"ok": False, "lane": lane, "error": message}))
+    else:
+        print(message, file=sys.stderr)
+    return 2
+
+
+def _lane_session(
+    args: argparse.Namespace, root: Path, lane: str
+) -> tuple[sandbox.SandboxBackend, sandbox.SandboxSession, dict] | int:
+    record = _lane_record(root, lane)
+    if record is None:
+        return _lane_error(args, lane, f"unknown lane {lane}")
+    backend_name = str(record.get("sandbox_backend") or "")
+    if not backend_name:
+        return _lane_error(args, lane, "lane has no sandbox session")
+    container = str(record.get("sandbox_container") or "")
+    if not container:
+        container = sandbox.container_name(root.name, lane)
+    try:
+        backend = sandbox.backend_for(backend_name)
+    except sandbox.SandboxUnavailable as exc:
+        return _lane_error(args, lane, str(exc))
+    session = sandbox.SandboxSession(
+        backend=backend.name,
+        isolation=sandbox.ISOLATION.get(backend.name, "container"),
+        container=container,
+        lane=lane,
+        worktree="",
+        state=str(record.get("sandbox_state") or ""),
+        image="",
+        network=sandbox.DEFAULT_NETWORK,
+    )
+    return backend, session, record
+
+
+def cmd_lane_status(args: argparse.Namespace) -> int:
+    lane = str(getattr(args, "lane", "") or "")
+    resolved = _lane_session(args, project_root(args), lane)
+    if isinstance(resolved, int):
+        return resolved
+    backend, session, record = resolved
+    try:
+        status = backend.status(session)
+    except (sandbox.SandboxExecError, ValueError, OSError) as exc:
+        return _lane_error(args, lane, str(exc))
+    if getattr(args, "as_json", False):
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "lane": lane,
+                    "backend": backend.name,
+                    "container": session.container,
+                    "state": status.state,
+                    "exit_code": status.exit_code,
+                    "state_dir": str(record.get("sandbox_state") or ""),
+                }
+            )
+        )
+        return 0
+    print(f"{lane} {backend.name} {session.container} {status.state}")
+    return 0
+
+
+def cmd_lane_stop(args: argparse.Namespace) -> int:
+    lane = str(getattr(args, "lane", "") or "")
+    resolved = _lane_session(args, project_root(args), lane)
+    if isinstance(resolved, int):
+        return resolved
+    backend, session, _record = resolved
+    try:
+        stopped = backend.stop(session)
+    except (sandbox.SandboxExecError, ValueError, OSError) as exc:
+        return _lane_error(args, lane, str(exc))
+    if getattr(args, "as_json", False):
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "lane": lane,
+                    "container": session.container,
+                    "stopped": stopped,
+                }
+            )
+        )
+        return 0
+    print(f"{lane} {session.container} {'removed' if stopped else 'absent'}")
+    return 0
 
 
 def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
@@ -223,3 +330,13 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     consent.add_argument("--yes", action="store_true", help="execute the printed commands")
     bootstrap.add_argument("--json", dest="as_json", action="store_true")
     bootstrap.set_defaults(func=cmd_sandbox)
+
+    status = sub_s.add_parser("status", help="report the lane's sandbox session")
+    status.add_argument("--lane", required=True, metavar="RUN_ID")
+    status.add_argument("--json", dest="as_json", action="store_true")
+    status.set_defaults(func=cmd_sandbox)
+
+    stop = sub_s.add_parser("stop", help="remove the lane's sandbox session")
+    stop.add_argument("--lane", required=True, metavar="RUN_ID")
+    stop.add_argument("--json", dest="as_json", action="store_true")
+    stop.set_defaults(func=cmd_sandbox)

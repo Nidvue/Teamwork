@@ -1313,7 +1313,11 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
     [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--allow-env NAME] \
     [--dry-run] -- CMD...
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
+$ teamwork sandbox status --lane <run-id> [--json]
+$ teamwork sandbox stop --lane <run-id> [--json]
 ```
+
+`status` reports the lane session state; `stop` removes it and is idempotent.
 
 `probe` reports the selected backend, every alternative and its readiness (a
 stopped Docker daemon or Podman machine is unavailable, not silently skipped). The

@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import subprocess
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from .protocols import LauncherAdapter
 
@@ -908,3 +910,581 @@ def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> 
     if resolved in ("local", "docker"):
         return SandboxLauncher(sandbox_mode=resolved)
     raise ValueError(f"unknown sandbox mode: {mode!r}; expected one of {VALID_MODES}")
+
+
+DEFAULT_NOFILE = 1024
+SESSION_STATE_CREATED = "created"
+SESSION_STATE_RUNNING = "running"
+SESSION_STATE_EXITED = "exited"
+SESSION_STATE_ABSENT = "absent"
+PHASE2_BACKENDS: tuple[str, ...] = ("podman", "docker")
+CREATE_TIMEOUT = 30.0
+NAME_LIMIT = 63
+TEAM_PART_LIMIT = 20
+
+
+@dataclass(frozen=True)
+class SandboxSession:
+    backend: str
+    isolation: str
+    container: str
+    lane: str
+    worktree: str
+    state: str
+    image: str
+    network: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "backend": self.backend,
+            "isolation": self.isolation,
+            "container": self.container,
+            "lane": self.lane,
+            "worktree": self.worktree,
+            "state": self.state,
+            "image": self.image,
+            "network": self.network,
+        }
+
+
+@dataclass(frozen=True)
+class ExecResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+    duration_ms: int
+    timed_out: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "exit_code": self.exit_code,
+            "stdout": self.stdout,
+            "stderr": self.stderr,
+            "duration_ms": self.duration_ms,
+            "timed_out": self.timed_out,
+        }
+
+
+@dataclass(frozen=True)
+class SessionStatus:
+    backend: str
+    container: str
+    lane: str
+    state: str
+    exit_code: int | None
+    started_at: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "backend": self.backend,
+            "container": self.container,
+            "lane": self.lane,
+            "state": self.state,
+            "exit_code": self.exit_code,
+            "started_at": self.started_at,
+        }
+
+
+class SandboxCreateError(SandboxUnavailable):
+    backend: str
+    container: str
+    stderr: str
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        backend: str = "",
+        container: str = "",
+        stderr: str = "",
+    ) -> None:
+        super().__init__(message)
+        self.backend = backend
+        self.container = container
+        self.stderr = stderr
+
+
+class SandboxExecError(RuntimeError):
+    container: str
+    exit_code: int
+    stderr: str
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        container: str = "",
+        exit_code: int = -1,
+        stderr: str = "",
+    ) -> None:
+        super().__init__(message)
+        self.container = container
+        self.exit_code = exit_code
+        self.stderr = stderr
+
+
+class SandboxSessionMissing(LookupError):
+    container: str
+
+    def __init__(self, message: str, *, container: str = "") -> None:
+        super().__init__(message)
+        self.container = container
+
+
+class SandboxBackend(Protocol):
+    name: str
+
+    def probe(self) -> BackendInfo: ...
+
+    def create(
+        self,
+        *,
+        lane: str,
+        worktree: Path,
+        state: Path,
+        team: str,
+        image: str = DEFAULT_IMAGE,
+        network: str = DEFAULT_NETWORK,
+        memory: str = DEFAULT_MEMORY,
+        cpus: str = DEFAULT_CPUS,
+        pids: int = DEFAULT_PIDS,
+        nofile: int = DEFAULT_NOFILE,
+        env_allowlist: Sequence[str] = (),
+    ) -> SandboxSession: ...
+
+    def exec(
+        self,
+        session: SandboxSession,
+        argv: Sequence[str],
+        *,
+        timeout: float = 60.0,
+        env: Mapping[str, str] | None = None,
+    ) -> ExecResult: ...
+
+    def status(self, session: SandboxSession) -> SessionStatus: ...
+
+    def stop(self, session: SandboxSession) -> bool: ...
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(value).lower()).strip("-")
+
+
+def container_name(team: str, lane: str) -> str:
+    team_part = _slug(team)[:TEAM_PART_LIMIT].strip("-") or "team"
+    prefix = f"teamwork-{team_part}-"
+    lane_part = _slug(lane)
+    if not lane_part:
+        lane_part = "lane"
+    room = NAME_LIMIT - len(prefix)
+    if room < 1:
+        prefix = prefix[: NAME_LIMIT - 1]
+        room = 1
+    name = (prefix + lane_part[:room]).rstrip("-")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*[a-z0-9]", name):
+        raise ValueError(f"cannot build a valid container name from {team!r} and {lane!r}")
+    return name
+
+
+def lane_state_dir(team_root: Path, lane: str) -> Path:
+    lane_id = str(lane)
+    if not lane_id or lane_id in (".", "..") or "/" in lane_id or "\\" in lane_id:
+        raise ValueError(f"invalid lane id for a state directory: {lane!r}")
+    state = Path(team_root).resolve() / "Runtime" / "Lanes" / lane_id / "state"
+    state.mkdir(parents=True, exist_ok=True)
+    os.chmod(state, 0o700)
+    return state
+
+
+def _session_paths(lane: str, worktree: Path, state: Path) -> tuple[Path, Path]:
+    worktree_path = Path(worktree).expanduser().resolve()
+    state_path = Path(state).expanduser().resolve()
+    if state_path.name != "state" or state_path.parent.name != str(lane):
+        raise ValueError(f"state {state_path} is not {lane}'s Runtime/Lanes state directory")
+    if (
+        state_path.parent.parent.name != "Lanes"
+        or state_path.parent.parent.parent.name != "Runtime"
+    ):
+        raise ValueError(f"state {state_path} is outside the team Runtime/Lanes tree")
+    team_root = state_path.parent.parent.parent.parent
+    worktrees = team_root / "Runtime" / "Worktrees"
+    try:
+        worktree_path.relative_to(worktrees)
+    except ValueError:
+        raise ValueError(f"worktree {worktree_path} is outside {worktrees}") from None
+    if not worktree_path.is_dir():
+        raise ValueError(f"worktree {worktree_path} does not exist")
+    return worktree_path, state_path
+
+
+def _session_env(allowlist: Sequence[str]) -> dict[str, str]:
+    env = {
+        "HOME": "/state/home",
+        "TMPDIR": "/tmp",
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TEAMWORK_SANDBOX": "1",
+    }
+    for name in allowlist:
+        if name in env:
+            continue
+        value = os.environ.get(name)
+        if value is not None:
+            env[name] = value
+    return env
+
+
+def _text(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode(errors="replace")
+    return str(value)
+
+
+class _OciBackend:
+    name = ""
+    runtime = ""
+
+    def __init__(self, runner=None, which=None) -> None:
+        self._runner = runner or subprocess.run
+        self._which = which or shutil.which
+
+    def probe(self) -> BackendInfo:
+        infos = probe_backends(which=self._which, runner=self._runner)
+        for info in infos:
+            if info.name == self.name:
+                return info
+        return BackendInfo(
+            name=self.name,
+            isolation="container",
+            available=False,
+            reason=f"{self.runtime} is not on PATH",
+        )
+
+    def _identity(self) -> list[str]:
+        if self.name == "podman":
+            return ["--userns=keep-id"]
+        if hasattr(os, "getuid"):
+            return ["--user", f"{os.getuid()}:{os.getgid()}"]
+        return []
+
+    def _create_argv(
+        self,
+        *,
+        lane: str,
+        worktree: Path,
+        state: Path,
+        team: str,
+        image: str,
+        network: str,
+        memory: str,
+        cpus: str,
+        pids: int,
+        nofile: int,
+        env_allowlist: Sequence[str],
+    ) -> tuple[str, list[str]]:
+        if network != "none":
+            raise ValueError(f"Phase 2 only allows --network=none, not {network!r}")
+        container = container_name(team, lane)
+        argv = [
+            self.runtime,
+            "run",
+            "-d",
+            "--name",
+            container,
+            "--read-only",
+            "--tmpfs",
+            "/tmp",
+            "--tmpfs",
+            "/run",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            *self._identity(),
+        ]
+        if self.name == "docker":
+            argv.append("--init")
+        argv += [
+            "--cpus",
+            cpus,
+            "--memory",
+            memory,
+            "--pids-limit",
+            str(pids),
+            "--ulimit",
+            f"nofile={nofile}:{nofile}",
+            f"--network={network}",
+            "--mount",
+            f"type=bind,source={worktree},target=/workspace",
+            "--mount",
+            f"type=bind,source={state},target=/state",
+            "-w",
+            "/workspace",
+        ]
+        env = _session_env(env_allowlist)
+        for key in sorted(env):
+            argv += ["-e", f"{key}={env[key]}"]
+        argv += [image, "sleep", "infinity"]
+        return container, argv
+
+    def _run(self, argv: Sequence[str], *, timeout: float):
+        return self._runner(
+            list(argv),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+
+    def create(
+        self,
+        *,
+        lane: str,
+        worktree: Path,
+        state: Path,
+        team: str,
+        image: str = DEFAULT_IMAGE,
+        network: str = DEFAULT_NETWORK,
+        memory: str = DEFAULT_MEMORY,
+        cpus: str = DEFAULT_CPUS,
+        pids: int = DEFAULT_PIDS,
+        nofile: int = DEFAULT_NOFILE,
+        env_allowlist: Sequence[str] = (),
+    ) -> SandboxSession:
+        worktree_path, state_path = _session_paths(lane, worktree, state)
+        state_path.mkdir(parents=True, exist_ok=True)
+        os.chmod(state_path, 0o700)
+        container, argv = self._create_argv(
+            lane=lane,
+            worktree=worktree_path,
+            state=state_path,
+            team=team,
+            image=image,
+            network=network,
+            memory=memory,
+            cpus=cpus,
+            pids=pids,
+            nofile=nofile,
+            env_allowlist=env_allowlist,
+        )
+        session = SandboxSession(
+            backend=self.name,
+            isolation=ISOLATION.get(self.name, "container"),
+            container=container,
+            lane=str(lane),
+            worktree=str(worktree_path),
+            state=str(state_path),
+            image=image,
+            network=network,
+        )
+        try:
+            done = self._run(argv, timeout=CREATE_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise SandboxCreateError(
+                f"{self.name} create timed out after {CREATE_TIMEOUT:.0f}s for {container}",
+                backend=self.name,
+                container=container,
+                stderr="timed out",
+            ) from None
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SandboxCreateError(
+                f"{self.name} create failed for {container}: {exc}",
+                backend=self.name,
+                container=container,
+                stderr=str(exc),
+            ) from None
+        code = int(getattr(done, "returncode", 1))
+        stderr = _text(getattr(done, "stderr", "")).strip()
+        if code != 0:
+            raise SandboxCreateError(
+                f"{self.name} create failed for {container} (exit {code}): {stderr or 'no stderr'}",
+                backend=self.name,
+                container=container,
+                stderr=stderr,
+            )
+        for _ in range(40):
+            if self.status(session).state == SESSION_STATE_RUNNING:
+                return session
+            time.sleep(0.05)
+        raise SandboxCreateError(
+            f"{self.name} container {container} did not reach running",
+            backend=self.name,
+            container=container,
+            stderr=stderr,
+        )
+
+    def exec(
+        self,
+        session: SandboxSession,
+        argv: Sequence[str],
+        *,
+        timeout: float = 60.0,
+        env: Mapping[str, str] | None = None,
+    ) -> ExecResult:
+        if not argv:
+            raise ValueError("exec needs a non-empty argv")
+        current = self.status(session)
+        if current.state != SESSION_STATE_RUNNING:
+            raise SandboxExecError(
+                f"container {session.container} is {current.state}",
+                container=session.container,
+                exit_code=-1,
+                stderr=f"container {session.container} is {current.state}",
+            )
+        command = [self.runtime, "exec", "-w", "/workspace"]
+        flag = "-e" if self.name == "podman" else "--env"
+        pairs = env or {}
+        for key in sorted(pairs):
+            command += [flag, f"{key}={pairs[key]}"]
+        command.append(session.container)
+        command.extend(str(part) for part in argv)
+        started = time.monotonic()
+        try:
+            done = self._run(command, timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            return ExecResult(
+                exit_code=-1,
+                stdout=_text(getattr(exc, "stdout", "")),
+                stderr=_text(getattr(exc, "stderr", "")),
+                duration_ms=int((time.monotonic() - started) * 1000),
+                timed_out=True,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SandboxExecError(
+                f"{self.name} exec failed for {session.container}: {exc}",
+                container=session.container,
+                exit_code=-1,
+                stderr=str(exc),
+            ) from None
+        return ExecResult(
+            exit_code=int(getattr(done, "returncode", 1)),
+            stdout=_text(getattr(done, "stdout", "")),
+            stderr=_text(getattr(done, "stderr", "")),
+            duration_ms=int((time.monotonic() - started) * 1000),
+            timed_out=False,
+        )
+
+    def status(self, session: SandboxSession) -> SessionStatus:
+        argv = [
+            self.runtime,
+            "inspect",
+            "--format",
+            "{{.State.Status}}|{{.State.ExitCode}}|{{.State.StartedAt}}",
+            session.container,
+        ]
+        try:
+            done = self._run(argv, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return self._absent(session)
+        if int(getattr(done, "returncode", 1)) != 0:
+            return self._absent(session)
+        line = _text(getattr(done, "stdout", "")).strip().splitlines()
+        if not line:
+            return self._absent(session)
+        parts = line[0].split("|")
+        raw = parts[0].strip().lower()
+        if not raw or raw in ("absent", "missing", "removed"):
+            return self._absent(session)
+        if raw in ("running", "up"):
+            state = SESSION_STATE_RUNNING
+        elif raw in ("created", "configured", "initialized", "paused"):
+            state = SESSION_STATE_CREATED
+        else:
+            state = SESSION_STATE_EXITED
+        exit_code: int | None = None
+        if state == SESSION_STATE_EXITED and len(parts) > 1:
+            try:
+                exit_code = int(parts[1].strip())
+            except (TypeError, ValueError):
+                exit_code = None
+        started_at = ""
+        if len(parts) > 2:
+            started_at = parts[2].strip()
+            if not re.match(r"^\d{4}-\d{2}-\d{2}T", started_at):
+                started_at = ""
+        return SessionStatus(
+            backend=self.name,
+            container=session.container,
+            lane=session.lane,
+            state=state,
+            exit_code=exit_code,
+            started_at=started_at,
+        )
+
+    def _absent(self, session: SandboxSession) -> SessionStatus:
+        return SessionStatus(
+            backend=self.name,
+            container=session.container,
+            lane=session.lane,
+            state=SESSION_STATE_ABSENT,
+            exit_code=None,
+            started_at="",
+        )
+
+    def stop(self, session: SandboxSession) -> bool:
+        argv = [self.runtime, "rm", "-f", session.container]
+        try:
+            done = self._run(argv, timeout=30)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SandboxExecError(
+                f"{self.name} stop failed for {session.container}: {exc}",
+                container=session.container,
+                exit_code=-1,
+                stderr=str(exc),
+            ) from None
+        code = int(getattr(done, "returncode", 1))
+        if code == 0:
+            return True
+        stderr = _text(getattr(done, "stderr", "")).strip()
+        lowered = stderr.lower()
+        if any(
+            marker in lowered
+            for marker in (
+                "no such container",
+                "no container with",
+                "not found",
+                "does not exist",
+            )
+        ):
+            return False
+        raise SandboxExecError(
+            f"{self.name} stop failed for {session.container} (exit {code}): {stderr or 'no stderr'}",
+            container=session.container,
+            exit_code=code,
+            stderr=stderr,
+        )
+
+
+class PodmanBackend(_OciBackend):
+    name = "podman"
+    runtime = "podman"
+
+
+class DockerBackend(_OciBackend):
+    name = "docker"
+    runtime = "docker"
+
+
+def backend_for(backend: str = "auto") -> SandboxBackend:
+    requested = str(backend or "auto").strip().lower()
+    infos = probe_backends()
+    by_name = {info.name: info for info in infos}
+    if requested == "auto":
+        reasons: list[str] = []
+        for name in PHASE2_BACKENDS:
+            info = by_name.get(name)
+            if info is not None and info.available:
+                return PodmanBackend() if name == "podman" else DockerBackend()
+            reason = info.reason if info is not None else "not probed"
+            reasons.append(f"{name}: {reason}")
+        raise SandboxUnavailable("no Phase 2 backend is ready: " + "; ".join(reasons))
+    if requested not in PHASE2_BACKENDS:
+        raise SandboxUnavailable(
+            f"requested sandbox backend {requested!r} is unavailable: "
+            f"it is not one of {', '.join(PHASE2_BACKENDS)}"
+        )
+    info = by_name.get(requested)
+    if info is None or not info.available:
+        reason = info.reason if info is not None else f"{requested} is not on PATH"
+        raise SandboxUnavailable(
+            f"requested sandbox backend {requested!r} is unavailable: {reason}"
+        )
+    return PodmanBackend() if requested == "podman" else DockerBackend()

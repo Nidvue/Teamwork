@@ -139,3 +139,172 @@ def test_probe_prints_the_reason_instead_of_the_version_when_unavailable(
 
     assert "docker is installed but not ready" in out
     assert "Docker version 29.5.3" not in out
+
+
+ROSTER = "ceo,developer-1,tester-1,reviewer-1"
+
+
+def team_root(project: Path) -> Path:
+    return (
+        project / engine.TEAM_ROOT_DIR / engine.TEAMS_SUBDIR / engine.team_slug(project)
+    ).resolve()
+
+
+def init(cli, project: Path) -> Path:
+    assert cli("--project", str(project), "init", "--agents", ROSTER, "--no-git") == 0
+    return team_root(project)
+
+
+def write_lane(root: Path, lane: str = "L-0001", **extra) -> Path:
+    record = {
+        "id": lane,
+        "agent": "Developer-1",
+        "role": "developer",
+        "task": "T-0075",
+        "state": "running",
+        "sandbox_backend": "podman",
+        "sandbox_container": "teamwork-teamwork-l-0001",
+        "sandbox_state": str(root / "Runtime" / "Lanes" / lane / "state"),
+    }
+    record.update(extra)
+    path = root / "Runtime" / "Lanes" / f"{lane}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record), encoding="utf-8")
+    return path
+
+
+class CliBackend:
+    name = "podman"
+    isolation = "container"
+
+    def __init__(self, stopped: bool = True, error: Exception | None = None) -> None:
+        self.stopped = stopped
+        self.error = error
+        self.stops = 0
+
+    def status(self, session: sandbox.SandboxSession) -> sandbox.SessionStatus:
+        return sandbox.SessionStatus(
+            backend="podman",
+            container=session.container,
+            lane=session.lane,
+            state=sandbox.SESSION_STATE_RUNNING,
+            exit_code=None,
+            started_at="2026-12-04T10:00:00Z",
+        )
+
+    def stop(self, session: sandbox.SandboxSession) -> bool:
+        self.stops += 1
+        if self.error is not None:
+            raise self.error
+        return self.stopped
+
+
+def test_sandbox_status_json_has_the_seven_frozen_keys(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    root = init(cli, project)
+    capsys.readouterr()
+    write_lane(root)
+    monkeypatch.setattr(sandbox, "backend_for", lambda *a, **k: CliBackend())
+
+    assert (
+        engine.main(["--project", str(project), "sandbox", "status", "--lane", "L-0001", "--json"])
+        == 0
+    )
+    out = capsys.readouterr().out
+    payload = json.loads(out)
+    assert set(payload) == {"ok", "lane", "backend", "container", "state", "exit_code", "state_dir"}
+    assert payload["ok"] is True
+    assert payload["lane"] == "L-0001"
+    assert payload["backend"] == "podman"
+    assert payload["container"] == "teamwork-teamwork-l-0001"
+    assert payload["state"] == "running"
+    assert payload["exit_code"] is None
+    assert payload["state_dir"] == str(root / "Runtime" / "Lanes" / "L-0001" / "state")
+    assert len(out.strip().splitlines()) == 1
+
+
+def test_sandbox_status_text_is_one_line(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    root = init(cli, project)
+    capsys.readouterr()
+    write_lane(root)
+    monkeypatch.setattr(sandbox, "backend_for", lambda *a, **k: CliBackend())
+    assert engine.main(["--project", str(project), "sandbox", "status", "--lane", "L-0001"]) == 0
+    assert capsys.readouterr().out == "L-0001 podman teamwork-teamwork-l-0001 running\n"
+
+
+@pytest.mark.parametrize("as_json", [True, False])
+def test_sandbox_status_unknown_lane_is_exit_2(cli, project: Path, as_json: bool, capsys) -> None:
+    init(cli, project)
+    capsys.readouterr()
+    argv = ["--project", str(project), "sandbox", "status", "--lane", "L-9999"]
+    if as_json:
+        argv.append("--json")
+    assert engine.main(argv) == 2
+    captured = capsys.readouterr()
+    if as_json:
+        payload = json.loads(captured.out)
+        assert set(payload) == {"ok", "lane", "error"}
+        assert payload == {"ok": False, "lane": "L-9999", "error": "unknown lane L-9999"}
+        assert captured.err == ""
+    else:
+        assert captured.out == ""
+        assert "unknown lane" in captured.err
+        assert "Traceback" not in captured.err
+
+
+def test_sandbox_status_lane_without_a_session_is_exit_2(cli, project: Path, capsys) -> None:
+    root = init(cli, project)
+    capsys.readouterr()
+    write_lane(root, sandbox_backend="", sandbox_container="")
+    assert engine.main(["--project", str(project), "sandbox", "status", "--lane", "L-0001"]) == 2
+    assert capsys.readouterr().err.strip() == "lane has no sandbox session"
+
+
+def test_sandbox_stop_json_reports_removed_then_absent(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    root = init(cli, project)
+    capsys.readouterr()
+    write_lane(root)
+    backend = CliBackend(stopped=True)
+    monkeypatch.setattr(sandbox, "backend_for", lambda *a, **k: backend)
+    assert (
+        engine.main(["--project", str(project), "sandbox", "stop", "--lane", "L-0001", "--json"])
+        == 0
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert payload == {
+        "ok": True,
+        "lane": "L-0001",
+        "container": "teamwork-teamwork-l-0001",
+        "stopped": True,
+    }
+
+    backend.stopped = False
+    assert engine.main(["--project", str(project), "sandbox", "stop", "--lane", "L-0001"]) == 0
+    assert capsys.readouterr().out == "L-0001 teamwork-teamwork-l-0001 absent\n"
+    assert backend.stops == 2
+
+
+def test_sandbox_stop_teardown_failure_is_exit_2_and_leaves_the_record(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    root = init(cli, project)
+    capsys.readouterr()
+    path = write_lane(root)
+    before = path.read_bytes()
+    error = sandbox.SandboxExecError("podman stop failed", container="teamwork-teamwork-l-0001")
+    monkeypatch.setattr(sandbox, "backend_for", lambda *a, **k: CliBackend(error=error))
+
+    assert (
+        engine.main(["--project", str(project), "sandbox", "stop", "--lane", "L-0001", "--json"])
+        == 2
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert payload["lane"] == "L-0001"
+    assert "podman stop failed" in payload["error"]
+    assert path.read_bytes() == before
