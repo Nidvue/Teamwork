@@ -54,10 +54,10 @@ Five more ship inside the skill - engine commands, no plugin, no daemon:
 | Capability | What you get | Command |
 |---|---|---|
 | Memory that persists | Captured at each lane exit, promoted to long-term, shared per role, verified against cited revisions. | `teamwork memory` |
-| Live agent state | Every instance's state, task, time and progress, plus recent lanes; a stable `--json` feed the bundled widget renders. | `teamwork status` |
-| Real parallel lanes | `swarm run` sizes the wave from the work, dispatches it and returns; each lane is detached. | `teamwork swarm run` |
+| Live agent state | Every instance's state, task, time and progress, plus recent lanes; a stable `--json` feed. | `teamwork status` |
+| Real parallel lanes | `swarm run` sizes the wave, dispatches it and returns; each lane is detached. | `teamwork swarm run` |
 | Agents that talk | A prioritised mailbox in the next packet; `urgent` preempts it and pauses its task. | `teamwork message send` |
-| Token economy | A measured startup read against a 104 KiB cap, a memory index and read-by-id commands. | `teamwork harness budget` |
+| Token economy | A measured startup read, a memory index and read-by-id. | `teamwork harness budget` |
 
 ## Install the skill
 
@@ -127,6 +127,7 @@ switches it: `model auto --apply --allow-switch --reason '<who asked>'`.
 | [Configuration](docs/guide/configuration.md) | Layers, knobs, defaults. |
 | [Enterprise](docs/guide/enterprise.md) | M47 ops runbook. |
 | [Container deployment](docs/guide/container.md) | OCI or zero-install on 3 hosts. |
+| [Sandboxed execution](docs/guide/sandbox.md) | Platform matrix, limits, bootstrap. |
 | [How it works](docs/guide/how-it-works.md) | The loop, the gate, the tree. |
 | [Features](docs/guide/features.md) | Capabilities and refusals. |
 | [Architecture](docs/guide/architecture.md) | Package layout, resolution, format. |

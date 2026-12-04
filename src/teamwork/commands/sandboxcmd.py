@@ -117,12 +117,49 @@ def cmd_run(args: argparse.Namespace) -> int:
     return int(done.returncode)
 
 
+def cmd_bootstrap(args: argparse.Namespace) -> int:
+    plan = sandbox.bootstrap_plan(
+        str(getattr(args, "backend", "auto") or "auto"),
+        offline=str(getattr(args, "offline", "") or ""),
+        vm_image=str(getattr(args, "vm_image", "") or ""),
+    )
+    if getattr(args, "as_json", False):
+        print(json.dumps(plan.to_dict(), sort_keys=True))
+    else:
+        print(
+            f"system={plan.system} backend={plan.backend} requires_admin={str(plan.requires_admin).lower()}"
+        )
+        for command in plan.commands:
+            print("  " + " ".join(shlex.quote(part) for part in command))
+        for note in plan.notes:
+            print(f"# {note}")
+        if plan.manual_url:
+            print(f"# manual installer: {plan.manual_url}")
+    if not getattr(args, "yes", False):
+        print(
+            "# dry run: nothing was installed. Re-run with --yes to execute these commands.",
+            file=sys.stderr,
+        )
+        return 0
+    verdict = sandbox.run_bootstrap(plan)
+    if getattr(args, "as_json", False):
+        print(json.dumps(verdict, sort_keys=True))
+    else:
+        for row in verdict["results"]:
+            print(f"# {row['code']}: {' '.join(shlex.quote(part) for part in row['argv'])}")
+            if row.get("output"):
+                print(f"  {row['output']}")
+    return 0 if verdict["ok"] else 2
+
+
 def cmd_sandbox(args: argparse.Namespace) -> int:
     verb = str(getattr(args, "sandbox_command", "") or "")
     if verb == "probe":
         return cmd_probe(args)
     if verb == "run":
         return cmd_run(args)
+    if verb == "bootstrap":
+        return cmd_bootstrap(args)
     print(f"teamwork: unknown sandbox command {verb!r}", file=sys.stderr)
     return 2
 
@@ -159,3 +196,16 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     run.add_argument("command", nargs=argparse.REMAINDER, help="command after `--`")
     run.set_defaults(func=cmd_sandbox)
+
+    bootstrap = sub_s.add_parser(
+        "bootstrap",
+        help="print or execute the official Podman/Apple container install path",
+    )
+    bootstrap.add_argument(
+        "--backend", default="auto", help="auto, podman, bwrap, docker or apple-container"
+    )
+    bootstrap.add_argument("--offline", default="", help="local installer path; no network command")
+    bootstrap.add_argument("--vm-image", default="", help="local podman machine image path")
+    bootstrap.add_argument("--yes", action="store_true", help="execute the printed commands")
+    bootstrap.add_argument("--json", dest="as_json", action="store_true")
+    bootstrap.set_defaults(func=cmd_sandbox)

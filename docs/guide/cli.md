@@ -1311,6 +1311,7 @@ command never does it for you. The container path stays documented in
 $ teamwork sandbox probe [--backend auto|podman|docker|bwrap|apple-container] [--json]
 $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--image IMAGE] \
     [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--dry-run] -- CMD...
+$ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--yes] [--json]
 ```
 
 `probe` reports the selected backend and every alternative on this host. The
@@ -1326,7 +1327,8 @@ prints the exact argv and starts nothing.
 
 Containers share the host kernel and are not a hard boundary for actively
 hostile code; use a microVM (Kata, gVisor, Firecracker) on Linux for that tier.
-The per-platform matrix and migration plan are in the [agent isolation report](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/reports/agent-isolation-2026-12-04.md) (accessed 2026-12-04).
+See [sandboxed execution](sandbox.md) for the platform matrix, image policy and
+bootstrap. The migration plan is in the [agent isolation report](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/reports/agent-isolation-2026-12-04.md) (accessed 2026-12-04).
 
 ## The rest of the reference
 

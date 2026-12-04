@@ -477,6 +477,183 @@ def plan_for(
     raise SandboxUnavailable(f"{backend!r} is not a sandbox backend")
 
 
+@dataclass(frozen=True)
+class BootstrapPlan:
+    """The exact per-OS commands an operator may run to install a backend."""
+
+    system: str
+    backend: str
+    commands: tuple[tuple[str, ...], ...]
+    notes: tuple[str, ...] = ()
+    requires_admin: bool = False
+    manual_url: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "system": self.system,
+            "backend": self.backend,
+            "commands": [list(command) for command in self.commands],
+            "notes": list(self.notes),
+            "requires_admin": self.requires_admin,
+            "manual_url": self.manual_url,
+        }
+
+
+def _linux_package_manager(which) -> tuple[str, list[str]]:
+    choices = (
+        ("apt-get", ["sudo", "-n", "apt-get", "install", "-y", "podman"]),
+        ("dnf", ["sudo", "-n", "dnf", "install", "-y", "podman"]),
+        ("pacman", ["sudo", "-n", "pacman", "-S", "--noconfirm", "podman"]),
+        ("apk", ["sudo", "-n", "apk", "add", "podman"]),
+        ("zypper", ["sudo", "-n", "zypper", "--non-interactive", "install", "podman"]),
+    )
+    for binary, command in choices:
+        if which(binary):
+            return binary, command
+    return "", []
+
+
+def bootstrap_plan(
+    backend: str = "auto",
+    *,
+    system: str | None = None,
+    which=None,
+    offline: str = "",
+    vm_image: str = "",
+) -> BootstrapPlan:
+    """Plan the official install commands; never execute them here."""
+    system = system or platform.system()
+    which = which or shutil.which
+    wanted = (backend or "auto").strip()
+    if wanted in ("auto", "container"):
+        wanted = "podman"
+    notes: list[str] = []
+    commands: list[tuple[str, ...]] = []
+    requires_admin = False
+    manual_url = ""
+
+    if offline:
+        commands.append((offline,))
+        notes.append("offline installer: no network command is planned")
+    elif wanted == "apple-container":
+        manual_url = "https://github.com/apple/container/releases"
+        notes.append(
+            "Apple container is installed from Apple's signed package; macOS 26 Apple silicon only"
+        )
+    elif wanted == "docker":
+        notes.append(
+            "Docker Desktop may need a commercial subscription; install it from docker.com if licensed"
+        )
+        manual_url = "https://www.docker.com/products/docker-desktop/"
+    elif wanted == "bwrap":
+        if system != "Linux":
+            notes.append("bubblewrap is Linux-only")
+        else:
+            manager, command = _linux_package_manager(which)
+            if command:
+                commands.append(tuple(command))
+                requires_admin = True
+            else:
+                notes.append(
+                    "no supported Linux package manager found; install bubblewrap manually"
+                )
+    elif wanted == "podman":
+        installed = bool(which("podman"))
+        if not installed:
+            if system == "Linux":
+                manager, command = _linux_package_manager(which)
+                if command:
+                    commands.append(tuple(command))
+                    requires_admin = True
+                else:
+                    notes.append(
+                        "no supported Linux package manager found; install podman manually"
+                    )
+            elif system == "Darwin":
+                if which("brew"):
+                    commands.append(("brew", "install", "podman"))
+                else:
+                    manual_url = "https://podman-desktop.io/"
+                    notes.append("install Homebrew or Podman Desktop, then run this command again")
+            elif system == "Windows":
+                if which("winget"):
+                    commands.append(
+                        (
+                            "winget",
+                            "install",
+                            "--id",
+                            "RedHat.Podman",
+                            "-e",
+                            "--accept-source-agreements",
+                        )
+                    )
+                else:
+                    manual_url = "https://podman-desktop.io/"
+                    notes.append("install winget or Podman Desktop, then run this command again")
+            else:
+                notes.append(f"no automatic install path for {system}")
+        if system in ("Darwin", "Windows") and (installed or commands):
+            init = ["podman", "machine", "init"]
+            if vm_image:
+                init += ["--image-path", vm_image]
+            commands.append(tuple(init))
+            commands.append(("podman", "machine", "start"))
+            notes.append(
+                "podman machine is one shared Linux VM; its first start downloads the VM image"
+            )
+    else:
+        notes.append(
+            f"unknown backend {wanted!r}; expected podman, bwrap, docker or apple-container"
+        )
+
+    return BootstrapPlan(
+        system=system,
+        backend=wanted,
+        commands=tuple(commands),
+        notes=tuple(notes),
+        requires_admin=requires_admin,
+        manual_url=manual_url,
+    )
+
+
+def run_bootstrap(
+    plan: BootstrapPlan,
+    *,
+    runner=None,
+) -> dict[str, Any]:
+    """Execute a bootstrap plan only after the caller has explicit consent."""
+    runner = runner or subprocess.run
+    results: list[dict[str, Any]] = []
+    ok = True
+    for command in plan.commands:
+        try:
+            done = runner(
+                list(command),
+                capture_output=True,
+                text=True,
+                timeout=1800,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            results.append({"argv": list(command), "code": 1, "error": str(exc)})
+            ok = False
+            break
+        code = int(getattr(done, "returncode", 1))
+        output = (getattr(done, "stdout", "") or getattr(done, "stderr", "") or "").strip()
+        if (
+            code != 0
+            and tuple(command[:3]) == ("podman", "machine", "init")
+            and "already" in output.lower()
+        ):
+            code = 0
+            output = "machine already exists; continuing"
+        results.append({"argv": list(command), "code": code, "output": output[-500:]})
+        if code != 0:
+            ok = False
+            break
+    return {"ok": ok, "results": results}
+
+
 def build_docker_argv(
     image: str,
     command: Sequence[str],
