@@ -3683,3 +3683,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 8-file diff: bind_caller is applied to review/claim/next, merge, task add/set and message send; lane child_env sets TEAMWORK_AGENT and drops TEAMWORK_LEDGER_KEY_ENV plus the named key, webhook key and backend DSNs; tests prove a Developer lane cannot pass a review or change the tester queue. pytest -q tests/unit/test_caller_identity.py tests/unit/test_task_authorize.py tests/unit/test_review_merges_on_pass.py tests/unit/test_lanes.py @ac45122b -> 93 passed. Pre-fix: a Developer process passed and merged as Reviewer-1 in the security audit. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer-2/t-0068-bind-the-caller-identity-on-review-merge / e67690c4
+
+## T-0064 · fix the authorize lock and lost update  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: authorize parses and writes under the same Runtime role lock as task add/set; a held lock times out with exit 4 and writes nothing. The auth marker now matches /auth/ or /auth. paths, so authorize/author paths are not closed. Contract: ledger task.authorize remains the only authorization; CEO-only rule unchanged. Concurrency: the regression holds the real lock. Scope: 4 files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_grades.py tests/unit/test_task_authorize.py @7b9f4e03 -> 46 passed; make ci-fast -> exit 0 | preflight: PF-e6b09de3f76e @7b9f4e035377 (11 checks, 0 failed)
+- author evidence: commit d708eb0c
+- reviewer evidence: Read the 4-file diff: authorize now parses/finds/writes under Runtime/Locks/role-<role>.lock; the auth marker only matches /auth/ or /auth.; tests hold the real lock and prove a test file named authorize is revert. pytest -q tests/unit/test_grades.py tests/unit/test_task_authorize.py @7b9f4e03 -> 46 passed. Pre-fix: authorize used <team>/Locks (not Runtime/Locks) and read before locking; the audit reproduced a lost task add. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0064-fix-the-authorize-lock-and-lost-update / pending
