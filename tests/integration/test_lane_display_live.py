@@ -32,6 +32,29 @@ REPO = Path(
 ).parent
 STUB = "sh -c 'sleep 30'"
 AGENTS = ("Developer", "Developer-2")
+LEDGER_KEYS = ("TEAMWORK_LEDGER_KEY_ENV", "TEAMWORK_TEST_LEDGER_KEY")
+LIVE_SKIP_REASON = "live lane proof; set TEAMWORK_LIVE=1 on a staffed checkout"
+
+
+def live_enabled(env: dict[str, str] | None = None) -> bool:
+    return (env or os.environ).get("TEAMWORK_LIVE") == "1"
+
+
+def live_env(**extra: str) -> dict[str, str]:
+    """The calling process env without the fixture signing key.
+
+    ``tests/conftest.py`` exports ``TEAMWORK_LEDGER_KEY_ENV=TEAMWORK_TEST_LEDGER_KEY``
+    so fixture ledgers can be signed. This probe runs against the live team root,
+    so inheriting that pair appends ``lane.start``/``lane.stop`` rows signed with
+    ``test-ledger-key`` and breaks the operator's keyed ``ledger verify``. Dropping
+    both names leaves the live rows unsigned legacy rows.
+    """
+    env = {name: value for name, value in os.environ.items() if name not in LEDGER_KEYS}
+    env.update(extra)
+    return env
+
+
+pytestmark = pytest.mark.skipif(not live_enabled(), reason=LIVE_SKIP_REASON)
 
 
 def cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
@@ -40,7 +63,7 @@ def cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedPr
         capture_output=True,
         text=True,
         timeout=180,
-        env=env,
+        env=env if env is not None else live_env(),
     )
 
 
@@ -59,7 +82,7 @@ def test_two_real_lanes_render_live() -> None:
             "this checkout staffs no Developer/Developer-2 seat, so there is no workspace "
             "to start a real lane in (CI has no gitignored .pi/ team tree)"
         )
-    env = dict(os.environ, TEAMWORK_LANE_CMD=STUB)
+    env = live_env(TEAMWORK_LANE_CMD=STUB)
     started: list[str] = []
     try:
         for agent in AGENTS:
