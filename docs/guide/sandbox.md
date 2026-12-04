@@ -34,7 +34,7 @@ back to a local process silently.
 $ teamwork sandbox probe [--backend auto|podman|docker|bwrap|apple-container] [--json]
 $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--image IMAGE] \
     [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--dry-run] -- CMD...
-$ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--yes] [--json]
+$ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 ```
 
 `probe` reads `--version` only; it starts no container. `run --dry-run` prints

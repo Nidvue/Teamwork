@@ -105,11 +105,18 @@ def test_cli_dry_run_never_executes(monkeypatch: pytest.MonkeyPatch, capsys) -> 
         raise AssertionError("dry-run must not execute the bootstrap")
 
     monkeypatch.setattr(sandbox, "run_bootstrap", forbidden)
-    code = engine.main(["sandbox", "bootstrap", "--backend", "podman", "--json"])
+    code = engine.main(["sandbox", "bootstrap", "--backend", "podman", "--dry-run", "--json"])
 
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["backend"] == "podman"
+
+
+def test_yes_and_dry_run_cannot_be_combined(capsys) -> None:
+    with pytest.raises(SystemExit) as exc:
+        engine.main(["sandbox", "bootstrap", "--yes", "--dry-run"])
+    assert exc.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
 
 
 def test_cli_yes_executes_only_with_consent(monkeypatch: pytest.MonkeyPatch, capsys) -> None:

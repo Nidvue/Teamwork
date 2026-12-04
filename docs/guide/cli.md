@@ -1311,7 +1311,7 @@ command never does it for you. The container path stays documented in
 $ teamwork sandbox probe [--backend auto|podman|docker|bwrap|apple-container] [--json]
 $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--image IMAGE] \
     [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--dry-run] -- CMD...
-$ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--yes] [--json]
+$ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 ```
 
 `probe` reports the selected backend and every alternative on this host. The

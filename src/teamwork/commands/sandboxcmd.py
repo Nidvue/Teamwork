@@ -206,6 +206,12 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     bootstrap.add_argument("--offline", default="", help="local installer path; no network command")
     bootstrap.add_argument("--vm-image", default="", help="local podman machine image path")
-    bootstrap.add_argument("--yes", action="store_true", help="execute the printed commands")
+    consent = bootstrap.add_mutually_exclusive_group()
+    consent.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the plan and install nothing (the default)",
+    )
+    consent.add_argument("--yes", action="store_true", help="execute the printed commands")
     bootstrap.add_argument("--json", dest="as_json", action="store_true")
     bootstrap.set_defaults(func=cmd_sandbox)
