@@ -11,14 +11,9 @@ effect in K deployments.
 
 from __future__ import annotations
 
-import io
 import json
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
-from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -28,11 +23,10 @@ from .contribute import MECHANISM_ID_RE
 from .contribute_consent import (
     CONTRIBUTIONS_DIR,
     Refused,
-    _git_env,
-    audit_orphan,
     load_policy,
     sha256_file,
 )
+from .names import ROLE_DISPLAY, role_identity
 
 INTAKE_DIR = "intake"
 OUTCOMES_DIR = "outcomes"
@@ -41,7 +35,12 @@ RESULTS = ("helped", "hurt", "none")
 _KEY_RE = re.compile(r"^[0-9a-f]{64}$")
 _DELETE_MODE_RE = re.compile(r"^(?:deleted file mode|delete mode) \d+ (.+)$")
 _DIFF_RE = re.compile(r"^diff --git a/(.+) b/(.+)$")
-_FROM_RE = re.compile(r"^From: (?P<name>.+) <(?P<email>[^<>]+)>\s*$")
+_FROM_RE = re.compile(r"^(?:From|Author): (?P<name>.+) <(?P<email>[^<>]+)>\s*$")
+_MBOX_RE = re.compile(r"^From [0-9a-f]{40} .*$", re.MULTILINE)
+_CHANGE_RE = re.compile(
+    r"^(?:@@ |Binary files |GIT binary patch|deleted file mode |delete mode "
+    r"|new file mode |old mode |new mode |rename from |rename to )"
+)
 _NETWORK_RE = re.compile(r"\b(?:socket|urllib|requests|httpx)\b")
 _ARRAY_START_RE = re.compile(r"^(?P<key>[A-Za-z0-9_.\"'-]+)\s*=\s*\[(?P<rest>.*)$")
 _TABLE_RE = re.compile(r"^\[(?P<table>[^\]]+)\]$")
@@ -98,14 +97,38 @@ def verify_manifest(bundle: Path) -> tuple:
 
 
 def patch_sections(patch_text: str) -> list:
+    """The facts intake needs, parsed from the unified diff itself.
+
+    ``git apply`` is not consulted: its line-ending handling differs between
+    platforms, and a CRLF or unterminated patch made Windows report ``corrupt
+    patch`` where Linux parsed the same bytes. Counting the ``+`` and ``-`` lines
+    of each ``diff --git`` section gives what ``--numstat`` gave, and the
+    ``deleted file mode`` header gives what ``--summary`` gave.
+    """
     sections: list = []
     current: dict | None = None
-    for line in patch_text.splitlines():
+    for line in _lf(patch_text).splitlines():
         match = _DIFF_RE.match(line)
         if match is not None:
-            current = {"path": match.group(2), "added": [], "removed": [], "lines": []}
+            current = {
+                "path": match.group(2),
+                "added": [],
+                "removed": [],
+                "lines": [],
+                "deleted": False,
+                "readable": False,
+            }
             sections.append(current)
         elif current is not None:
+            if line == "-- ":
+                current = None
+                continue
+            if _CHANGE_RE.match(line) is not None:
+                current["readable"] = True
+            if _DELETE_MODE_RE.match(line.strip()) is not None:
+                current["deleted"] = True
+            elif line.startswith("+++ /dev/null"):
+                current["deleted"] = True
             if line.startswith("@@"):
                 current["lines"].append(("hunk", line))
             elif line.startswith("\\"):
@@ -124,57 +147,24 @@ def patch_sections(patch_text: str) -> list:
 
 
 def _lf(text: str) -> str:
-    return text.replace("\r\n", "\n")
-
-
-def _apply(patch_text: str, *argv: str) -> subprocess.CompletedProcess:
-    """Hand git a binary file, never text-mode stdin, so no newline translation."""
-    with tempfile.NamedTemporaryFile("wb", suffix=".patch", delete=False) as handle:
-        handle.write(_lf(patch_text).encode("utf-8"))
-        patch_path = Path(handle.name)
-    try:
-        return subprocess.run(
-            ["git", "apply", *argv, str(patch_path)],
-            capture_output=True,
-            cwd=tempfile.gettempdir(),
-            env=_git_env(),
-        )
-    finally:
-        patch_path.unlink(missing_ok=True)
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def deleted_files(patch_text: str) -> list:
-    done = _apply(_lf(patch_text), "--summary")
-    if done.returncode != 0:
-        raise Refused(
-            "the patch could not be read: " + done.stderr.decode("utf-8", "replace").strip()
-        )
-    return [
-        match.group(1)
-        for line in done.stdout.decode("utf-8", "replace").splitlines()
-        if (match := _DELETE_MODE_RE.match(line.strip())) is not None
-    ]
+    return [section["path"] for section in patch_sections(patch_text) if section["deleted"]]
 
 
 def changed_rows(patch_text: str, deleted: list) -> list:
-    done = _apply(_lf(patch_text), "--numstat")
-    if done.returncode != 0:
-        raise Refused(
-            "the patch could not be read: " + done.stderr.decode("utf-8", "replace").strip()
-        )
     gone = set(deleted)
-    rows = []
-    for line in done.stdout.decode("utf-8", "replace").splitlines():
-        added, removed, path = (line.split("\t", 2) + ["", ""])[:3]
-        rows.append(
-            (
-                path,
-                added if added == "-" else int(added),
-                removed if removed == "-" else int(removed),
-                path in gone,
-            )
+    return [
+        (
+            section["path"],
+            len(section["added"]),
+            len(section["removed"]),
+            section["path"] in gone,
         )
-    return rows
+        for section in patch_sections(patch_text)
+    ]
 
 
 def _package(spec: str) -> str:
@@ -300,10 +290,13 @@ def check_pyproject(lines: list) -> None:
 def check_patch_text(patch_text: str, authorization: str) -> str:
     """Return the applied authorization (empty when none was needed), or raise."""
     patch_text = _lf(patch_text)
+    sections = patch_sections(patch_text)
+    if not sections or any(not section["readable"] for section in sections):
+        raise Refused("the patch could not be read: no unified diff in the patch")
     gone = deleted_files(patch_text)
     if gone:
         raise Refused(f"the patch deletes a file: {gone[0]}")
-    for section in patch_sections(patch_text):
+    for section in sections:
         removed = set(re.findall(r"\bdef (test_\w+)", "\n".join(section["removed"])))
         added = set(re.findall(r"\bdef (test_\w+)", "\n".join(section["added"])))
         lost = sorted(removed - added)
@@ -330,54 +323,58 @@ def check_patch_text(patch_text: str, authorization: str) -> str:
     return ""
 
 
-def patch_repo(patch_text: str) -> Path:
-    patch_text = _lf(patch_text)
-    repo = Path(tempfile.mkdtemp(prefix="tw-intake-"))
-    header = next(
-        (match for line in patch_text.splitlines() if (match := _FROM_RE.match(line))), None
-    )
-    if header is None:
-        raise Refused("the patch names no author")
-    init = subprocess.run(
-        ["git", "-C", str(repo), "init", "-q"], capture_output=True, text=True, env=_git_env()
-    )
-    if init.returncode != 0:
-        raise Refused("cannot create a repository for the identity audit")
-    patch_file = repo / "contribution.patch"
-    patch_file.write_bytes(patch_text.encode("utf-8"))
-    applied = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(repo),
-            "-c",
-            f"user.name={header.group('name')}",
-            "-c",
-            f"user.email={header.group('email')}",
-            "-c",
-            "commit.gpgsign=false",
-            "am",
-            "--quiet",
-            str(patch_file),
-        ],
-        capture_output=True,
-        env=_git_env(),
-    )
-    if applied.returncode != 0:
-        reason = applied.stderr.decode("utf-8", "replace").strip()
-        raise Refused("the patch does not apply cleanly: " + reason)
-    return repo
+def _patch_authors(patch_text: str) -> list:
+    """``(display name, email, commit body)`` for every commit in the patch.
+
+    ``format-patch`` writes one ``From <sha>`` separator per commit and the author
+    in the ``From:``/``Author:`` header below it; the message body runs from the
+    ``Subject:`` line to the ``---`` separator. Reading the header keeps E8 on the
+    bytes the contributor sent - ``git am`` only added a platform-dependent way
+    for the patch to fail before the identity was even looked at.
+    """
+    authors: list = []
+    for chunk in _MBOX_RE.split(_lf(patch_text)):
+        lines = chunk.splitlines()
+        cut = next(
+            (index for index, line in enumerate(lines) if line.startswith("diff --git ")),
+            len(lines),
+        )
+        header = next((match for line in lines[:cut] if (match := _FROM_RE.match(line))), None)
+        if header is None:
+            continue
+        body_start = next(
+            (index + 1 for index, line in enumerate(lines[:cut]) if line.startswith("Subject:")),
+            0,
+        )
+        body = "\n".join(line for line in lines[body_start:cut] if line != "---").strip("\n")
+        authors.append((header.group("name").strip(), header.group("email").strip(), body))
+    return authors
+
+
+def _role_mailboxes() -> dict:
+    return {role_identity(role)[1]: role_identity(role)[0] for role in ROLE_DISPLAY}
 
 
 def check_identity(patch_text: str) -> None:
-    repo = patch_repo(patch_text)
-    try:
-        with redirect_stdout(io.StringIO()):
-            clean = audit_orphan(repo)
-    finally:
-        shutil.rmtree(repo, ignore_errors=True)
-    if not clean:
-        raise Refused("E8: the patch author or committer is not a role mailbox")
+    """E8 on the patch headers: every commit author is the acting role mailbox."""
+    from . import engine
+
+    canonical = _role_mailboxes()
+    authors = _patch_authors(patch_text)
+    if not authors:
+        raise Refused("the patch names no author")
+    for name, email, body in authors:
+        if email not in canonical:
+            raise Refused("E8: the patch author or committer is not a role mailbox")
+        if not engine._matches_role_display(name, canonical[email]):
+            raise Refused("E8: the patch author or committer is not a role mailbox")
+        match = engine._RE_ACTING_ROLE.search(body)
+        if match is None:
+            match = engine._RE_ROLE_FIELD.search(body)
+        if match is not None:
+            declared = role_identity(engine.resolve_role(match.group(1)))
+            if not engine._matches_role_display(name, declared[0]):
+                raise Refused("E8: the patch author or committer is not a role mailbox")
 
 
 def intake(root: Path, bundle: Path, authorization: str) -> int:

@@ -554,7 +554,90 @@ def test_a_crlf_patch_is_refused_with_the_normal_message(cli, project, tmp_path,
     assert_no_row(root)
 
 
-def test_check_patch_text_normalises_crlf_before_git_apply(tmp_path):
+def no_signature(patch: str) -> str:
+    """``format-patch --no-signature``: the patch ends on a hunk line, not ``2.40.0``."""
+    return patch.rstrip("\n").rsplit("\n-- \n", 1)[0] + "\n"
+
+
+PATCH_SHAPES = {
+    "lf": lambda patch: patch,
+    "crlf": lambda patch: patch.replace("\n", "\r\n"),
+    "lf-no-final-newline": lambda patch: patch.rstrip("\n"),
+    "crlf-no-final-newline": lambda patch: patch.replace("\n", "\r\n").rstrip("\r\n"),
+}
+
+
+@pytest.mark.parametrize("shape", PATCH_SHAPES)
+def test_a_dependency_rule_survives_every_patch_shape(cli, project, tmp_path, capsys, shape):
+    root = prepare(cli, project)
+    patch = make_patch(
+        tmp_path,
+        [{"pyproject.toml": '[project]\nname = "x"\ndependencies = ["requests"]\n'}],
+    )
+    bundle = make_bundle(root, PATCH_SHAPES[shape](no_signature(patch)))
+
+    code = intake(cli, project, bundle)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "the patch adds an unpinned dependency: requests" in err
+    assert "corrupt patch" not in err
+    assert_no_row(root)
+
+
+@pytest.mark.parametrize("shape", PATCH_SHAPES)
+def test_a_deleted_file_is_read_from_the_diff_in_every_patch_shape(
+    cli, project, tmp_path, capsys, shape
+):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/old.py": "x = 1\n"}, {"src/old.py": None}])
+    bundle = make_bundle(root, PATCH_SHAPES[shape](no_signature(patch)))
+
+    code = intake(cli, project, bundle)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "the patch deletes a file: src/old.py" in err
+    assert "corrupt patch" not in err
+    assert_no_row(root)
+
+
+def test_a_crlf_patch_author_is_judged_by_the_headers(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(
+        tmp_path,
+        [{"src/mechanism_guard.py": "def check():\n    return True\n"}],
+        identity=("Operator", "operator@example.com"),
+    )
+    bundle = make_bundle(root, PATCH_SHAPES["crlf-no-final-newline"](no_signature(patch)))
+
+    code = intake(cli, project, bundle)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "E8: the patch author or committer is not a role mailbox" in err
+    assert "corrupt patch" not in err
+    assert_no_row(root)
+
+
+def test_changed_rows_are_counted_from_the_diff_not_git(tmp_path):
+    patch = make_patch(
+        tmp_path,
+        [
+            {"src/keep.py": "a = 1\nb = 2\n"},
+            {"src/keep.py": "a = 1\nc = 3\n"},
+        ],
+    )
+    shape = PATCH_SHAPES["crlf-no-final-newline"](no_signature(patch))
+
+    gone = contribute_intake.deleted_files(shape)
+    rows = contribute_intake.changed_rows(shape, gone)
+
+    assert gone == []
+    assert rows == [("src/keep.py", 2, 0, False), ("src/keep.py", 1, 1, False)]
+
+
+def test_check_patch_text_reads_a_crlf_patch_without_git(tmp_path):
     patch = make_patch(
         tmp_path,
         [
@@ -567,7 +650,9 @@ def test_check_patch_text_normalises_crlf_before_git_apply(tmp_path):
         ],
     )
 
-    with pytest.raises(contribute_intake.Refused) as caught:
-        contribute_intake.check_patch_text(patch.replace("\n", "\r\n"), "")
+    for shape in ("crlf", "crlf-no-final-newline"):
+        with pytest.raises(contribute_intake.Refused) as caught:
+            contribute_intake.check_patch_text(PATCH_SHAPES[shape](patch), "")
 
-    assert "deletes a test function without a replacement: test_gone" in str(caught.value)
+        assert "deletes a test function without a replacement: test_gone" in str(caught.value)
+        assert "corrupt patch" not in str(caught.value)
