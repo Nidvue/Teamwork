@@ -3800,3 +3800,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 3-file diff: Linux service_path is <home>/.config/systemd/user/<service>.service; cmd_deploy defaults to engine.team_slug(root) instead of literal Teamwork; the CLI test asserts the exact path and Proj3 team. pytest -q tests/unit/test_p20_deploy.py @47cffa61 -> 9 passed. Pre-fix: base.parent.parent produced .local/share/.config/systemd/user and the CLI used Teamwork. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: releaseengineer/t-0009-fix-the-linux-service-path-and-default-t / 736354c5
+
+## T-0070 · sandbox backends: probe and hardened plan  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: sandbox
+- self-check: [pass] One coherent slice despite 14 files: backend model, probe, plans and CLI are the same contract; splitting them would leave a callable command without a probe or a plan without tests. Boundary: unavailable backend fails closed; no runtime starts on probe/dry-run; only worktree+state mounted. Contract: existing sandbox mode mapping and help surface are pinned; new command added to the dispatch registry and CLI docs. Concurrency: probe reads; run is one child. Scope: 14 declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q -n auto --dist worksteal tests -m 'not slow' @6f591a1d -> 4105 passed, 21 skipped; make ci-fast -> exit 0 | preflight: PF-34581f308b0f @6f591a1d1c06 (11 checks, 0 failed)
+- author evidence: commit eb4e9150
+- reviewer evidence: Read the 14-file diff: BackendInfo probe picks podman/bwrap/docker on Linux, apple-container/podman/docker on macOS 26 arm64 with fallback, podman/docker on Windows; plans mount only worktree/state, read-only root, cap-drop, limits, network none; sandbox probe/run CLI; tests and CLI reference. pytest -q -n auto tests -m 'not slow' @6f591a1d -> 4105 passed, 21 skipped. Live runtime absent locally: fake podman tests prove probe/dry-run/exit-code and no runtime start. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0070-sandbox-backends-probe-and-hardened-plan / pending
