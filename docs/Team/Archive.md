@@ -3851,4 +3851,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2e2cd32f
 - reviewer evidence: The security repro is decisive: at afdf22e789 the dry-run argv carried TEAMWORK_LEDGER_KEY, BW_SESSION, AWS_SECRET_ACCESS_KEY, GITHUB_TOKEN, ATLASSIAN_EMAIL and NIDVUE_FTP_USER; at 008478c6 the allowlist-only _container_env and bwrap path forward only HOME/TMPDIR/PATH/TEAMWORK_SANDBOX plus --allow-env names. Read the diff: no secret literals (privacy_scan --tree -> PASS), docs match the flag, 6 regression tests across four backends and the CLI. pytest -q -n auto tests -m 'not slow' @008478c6 -> 4121 passed, 21 skipped; make ci-fast -> exit 0. Limitation: live runtime absent; the test proves argv, not kernel isolation.
 - findings history: 
-- branch / merge: developer/t-0073-sandbox-plans-forward-the-whole-host-env / pending
+- branch / merge: developer/t-0073-sandbox-plans-forward-the-whole-host-env / fbc37037
