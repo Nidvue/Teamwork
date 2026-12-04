@@ -3605,3 +3605,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_ledger_resign.py tests/unit/test_task_authorize.py @4438dbe1 -> 11 passed; PYTHON=.venv/bin/python make ci-fast @4438dbe1 -> exit 0; scratch /tmp/opencode/rv0052: mixed sidecar 4xkey-A+1xkey-B -> ledger resign under B -> 5 re-signed, 5 payloads byte-identical and in order, verify 'chain intact', sidecar mode=600, +1 literal ledger.resign row matching ledger line 6; no key -> exit 2 sha256 4839ad73 unchanged; corrupt line -> exit 2 sha256 3ce38328 unchanged; payload-less row -> exit 2 no write; authorize signed under A, resign under B -> authorized_reason == 'the user authorized this irreversible change' | replay: PYTHONPATH=src .venv/bin/python -m pytest -q tests/unit/test_ledger_resign.py tests/unit/test_task_authorize.py
 - findings history: 
 - branch / merge: developer/t-0052-ledger-key-rotation-has-no-command-the-s / 7716c794
+
+## T-0057 · reject pass evidence that reports a failing result  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: pass evidence is parsed by its last result segment; a red result is refused and a fail-then-pass pair is accepted. Contract: the existing evidence grade and --force semantics are unchanged. Concurrency: no shared write; tests use the existing temp fixtures. Scope: only the six declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_grades.py tests/unit/test_preflight.py tests/unit/test_review_merges_on_pass.py tests/unit/test_review_credit.py @d659d76c -> 99 passed; ruff check + ruff format --check + mypy -> clean | preflight: PF-1c5141b77988 @d659d76c9b95 (11 checks, 0 failed)
+- author evidence: commit d659d76c
+- reviewer evidence: Read the 6-file diff: only grades.evidence_supports_pass, the two pass gates and their tests; no test deleted, no gate weakened. pytest -q tests/unit/test_grades.py tests/unit/test_preflight.py tests/unit/test_review_merges_on_pass.py tests/unit/test_review_credit.py @d659d76c -> 99 passed. Pre-fix proof: git show main:src/teamwork/grades.py has no evidence_supports_pass (grep 0) and /tmp/opencode/tw-review merged 'pytest -q -> 3 failed'; post-fix both refusal tests pass. Limitation: the independent Reviewer subagent failed with provider Insufficient Balance, so this verdict was executed in the skill's sequential single-agent mode with the same commands.
+- findings history: 
+- branch / merge: developer/t-0057-reject-pass-evidence-that-reports-a-fail / pending
