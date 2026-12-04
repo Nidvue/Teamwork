@@ -3826,3 +3826,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 8-file diff at fa4fc0f471: bootstrap_plan is argv-only and dry-run by default, --yes is the only execution path, a failed command stops the sequence, an existing podman machine is tolerated, offline/vm-image are explicit, Apple container is a manual signed installer. Docs guide matches the code, README/site links resolve, per-platform matrix and microVM limitation are stated. pytest -q -n auto tests -m 'not slow' @fa4fc0f4 -> 4114 passed, 21 skipped; make ci-fast -> exit 0. Limitation: live runtime absent locally; probe/bootstrap prove with fakes; kernel isolation unproven here.
 - findings history: 
 - branch / merge: developer/t-0071-sandbox-bootstrap-and-guide / 4a5ed2a4
+
+## T-0072 · Accept bootstrap --dry-run as an explicit flag  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: sandbox
+- self-check: [pass] The flag is the contract: --dry-run is a mutually exclusive synonym for the default, --yes stays the only execution path, and the conflict is an argparse error before any plan runs. Empty/duplicate: repeated --dry-run is idempotent; --yes --dry-run never executes. Concurrency/shared writes: none; parsing only. Scope: 4 declared files; help surface and existing probe/run unchanged. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q -n auto --dist worksteal tests -m 'not slow' @b1004ffd -> 4115 passed, 21 skipped; make ci-fast -> exit 0 | preflight: PF-d9a9e571c891 @b1004ffdc8c5 (10 checks, 0 failed)
+- author evidence: commit 5fb6bec6
+- reviewer evidence: AC-S4 literal check: teamwork sandbox bootstrap --dry-run now parses, prints the plan and calls no runner; --yes remains the only execution path; --yes --dry-run exits 2. Diff is 4 files; docs examples match the parser. pytest -q -n auto tests -m 'not slow' @b1004ffd -> 4115 passed, 21 skipped; make ci-fast -> exit 0.
+- findings history: 
+- branch / merge: developer/t-0072-accept-bootstrap-dry-run-as-an-explicit / pending
