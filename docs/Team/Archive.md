@@ -3617,4 +3617,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit d659d76c
 - reviewer evidence: Read the 6-file diff: only grades.evidence_supports_pass, the two pass gates and their tests; no test deleted, no gate weakened. pytest -q tests/unit/test_grades.py tests/unit/test_preflight.py tests/unit/test_review_merges_on_pass.py tests/unit/test_review_credit.py @d659d76c -> 99 passed. Pre-fix proof: git show main:src/teamwork/grades.py has no evidence_supports_pass (grep 0) and /tmp/opencode/tw-review merged 'pytest -q -> 3 failed'; post-fix both refusal tests pass. Limitation: the independent Reviewer subagent failed with provider Insufficient Balance, so this verdict was executed in the skill's sequential single-agent mode with the same commands.
 - findings history: 
-- branch / merge: developer/t-0057-reject-pass-evidence-that-reports-a-fail / pending
+- branch / merge: developer/t-0057-reject-pass-evidence-that-reports-a-fail / 14b995df
