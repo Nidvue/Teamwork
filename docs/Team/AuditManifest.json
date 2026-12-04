@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-04T19:25:42",
+  "generated_at": "2026-12-04T19:52:11",
   "team": "Teamwork",
   "team_id": "d2552cb86ffb4022b08793e4bc0138c7",
   "project": "Teamwork",
   "ledger": {
-    "records": 2375,
-    "checkpoint_n": 2375,
-    "head": "244430ad07b5aa176d257f5046a5d27a14c02e3cb19055e9ab3627b0e931de98",
+    "records": 2402,
+    "checkpoint_n": 2402,
+    "head": "4d4f18af341fd5e72ca4cf7a7022f8b8c5c2e8ea3bdaf656bcf1f34c2fd0241b",
     "verified": true,
     "problems": []
   },
   "git": {
-    "head": "5fadfa15b9af32e6399156058763ef080270045a",
+    "head": "581afab0660aa05eddd24592aed66c2af5120dab",
     "branch": "main",
     "dirty": false,
     "lfs_files": 0
@@ -41,8 +41,8 @@
   "local_state": [
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Criteria.md",
-      "sha256": "57c06e6f32aa285e356f930c4a856bc793f2e0e218c1cd7d132e01d28743f383",
-      "bytes": 28619
+      "sha256": "b08d82c79bd7684182a2cedf58f27721b9e1fa87a5b1b68aa976eb4de917d3c8",
+      "bytes": 29864
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Disputes.md",
@@ -56,8 +56,8 @@
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Reviews.md",
-      "sha256": "550e5d437caed01f561fe34d1ea9b324d2594a9cd215295df5dd14176bf90882",
-      "bytes": 209950
+      "sha256": "669b70bbd77029a0703c2c26d70a07ea6433ee409b298eca4285f55130fe8a8a",
+      "bytes": 212220
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Roles/Architect/ArchivedMemory.md",
@@ -116,8 +116,8 @@
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Roles/Developer/TaskQueue.md",
-      "sha256": "e5b80512d5a02f02e840898aa7d840d084671411b1a0da1633047a8eb432a161",
-      "bytes": 290864
+      "sha256": "458b6b538625a3605e289869ff433970eee2dcf034aa8c3782cfaa0051e38755",
+      "bytes": 294742
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Roles/ReleaseEngineer/ArchivedMemory.md",
@@ -206,13 +206,13 @@
     },
     {
       "path": ".pi/Teamwork/Teams/Teamwork/Tests.md",
-      "sha256": "92689208e17802e8bf78395b9154b96856499086e700f912cb75f324fb62c2a7",
-      "bytes": 46065
+      "sha256": "8a61c5ba7d3cf1fca7bc4d6437d55aae67c47e91e430e17cc948270dac1c94ee",
+      "bytes": 46248
     }
   ],
   "how_to_verify": [
     "1. teamwork.py ledger verify   # recompute the sha256 chain over Ledger.jsonl",
-    "2. take record #2375 (the ledger.export event) and compare its hash with ledger.head above: the chain up to this checkpoint must reproduce, and any record after it is work that happened later (a rebuilt or truncated trail cannot reproduce the checkpoint)",
+    "2. take record #2402 (the ledger.export event) and compare its hash with ledger.head above: the chain up to this checkpoint must reproduce, and any record after it is work that happened later (a rebuilt or truncated trail cannot reproduce the checkpoint)",
     "3. for each artifact, `git show <git.head>:<path> | sha256sum` and compare with this manifest's sha256; the working-tree copy at a later revision is current output, not this snapshot",
     "4. git cat-file -t <git.head>   # the reviewed revision still exists",
     "5. teamwork.py trace <T-id|AC-id|P-id>   # follow any single claim",
