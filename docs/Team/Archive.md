@@ -3760,4 +3760,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 5c989da0
 - reviewer evidence: Read the 3-file diff: config.KNOWN_ENV lists the 72 TEAMWORK_ tokens the shipped src/ and scripts/ read; enterprise config check uses it; a source-scan test fails on a new unregistered token. pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_p19_config.py @5c989da0 -> 61 passed. Pre-fix: config check reported 45 legitimate variables as unknown. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer-2/t-0060-make-config-check-know-every-teamwork-se / pending
+- branch / merge: developer-2/t-0060-make-config-check-know-every-teamwork-se / ccbf7533
