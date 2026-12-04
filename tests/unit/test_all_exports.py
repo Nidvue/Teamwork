@@ -128,6 +128,7 @@ DOCUMENTED_MISSING_EXPORTS = frozenset(
         "cmd_ledger",
         "cmd_ledger_cut",
         "cmd_ledger_repair",
+        "cmd_ledger_resign",
         "cmd_links",
         "cmd_load",
         "cmd_loop",

@@ -39,7 +39,7 @@ NEW_LEAVES = frozenset(
     }
 )
 
-FROZEN_LEAF_DIGEST = "a6883ea7bc48dec9ddd0b578c969acbd76a4e8597aac1df748f02e1528ddf38b"
+FROZEN_LEAF_DIGEST = "7ffd17e2edce31fbe30ada7f99fc779743e88d575793d9c20ac32a3fb394c08f"
 FROZEN_HELP_DIGEST = "29ef3a945624bfbd6cad9849767e401913f641104d292f0c40589cdcd4d71b36"
 
 
@@ -242,7 +242,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
     """Disabling only the two new hooks reproduces the post-M50 frozen CLI.
 
     The leaf walk and help text come from the cli-contract helpers. The leaf
-    digest is the post-M50 baseline: 188 leaves with the M49-B3-4 `mcp serve`
+    digest is the post-M50 baseline: 189 leaves with the M49-B3-4 `mcp serve`
     and `daemon` hooks disabled. The help digest was re-frozen at the current
     HEAD under COLUMNS=80 because the old value was recorded under a terminal
     width that a clean checkout cannot reproduce; the help text itself is
@@ -266,7 +266,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
         baseline = engine.build_parser()
 
     leaves = _leaf_commands(baseline)
-    assert len(leaves) == 188
+    assert len(leaves) == 189
     assert hashlib.sha256("\n".join(sorted(leaves)).encode("utf-8")).hexdigest() == (
         FROZEN_LEAF_DIGEST
     )

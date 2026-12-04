@@ -14,7 +14,7 @@ This page is one part of the [CLI reference](cli.md) set; the overview lists eve
 ### `ledger`
 
 ```text
-teamwork ledger {show,verify,repair,export} ...
+teamwork ledger {show,verify,repair,export,resign} ...
 ```
 
 The append-only, hash-chained audit trail.
@@ -50,6 +50,19 @@ teamwork ledger export [--dry-run] [--by BY]
 ```
 
 Write an externally verifiable audit manifest (`docs/Team/AuditManifest.json`).
+
+#### `ledger resign`
+
+```text
+teamwork ledger resign [--by BY]
+```
+
+Re-sign every signature in `Ledger.signatures.jsonl` under the key named by
+`TEAMWORK_LEDGER_KEY_ENV`, preserving each payload and its order, then append a
+`ledger.resign` event and verify. Use it after rotating the key: run it with the
+new key exported, delete the old key from the shell, and run `ledger verify`. The
+command refuses without a configured key and leaves the sidecar byte-identical on
+an unreadable line.
 
 ### `trace`
 

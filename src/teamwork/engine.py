@@ -2095,6 +2095,7 @@ LEDGER_ACTIONS = (
     "ledger.cut",
     "ledger.export",
     "ledger.repair",
+    "ledger.resign",
     "lesson.add",
     "lesson.fix",
     "memory.add",
@@ -15461,6 +15462,13 @@ def _parsers_audit(sub, common) -> None:
     s.add_argument("--force", default="", metavar="REASON")
     s.set_defaults(func=cmd_ledger)
     s = lsub.add_parser(
+        "resign",
+        parents=[common],
+        help="re-sign every sidecar signature under the configured key after a rotation",
+    )
+    s.add_argument("--by", default="", help="who re-signed it (provenance)")
+    s.set_defaults(func=cmd_ledger)
+    s = lsub.add_parser(
         "export", parents=[common], help="write an externally verifiable audit manifest"
     )
     s.add_argument("--dry-run", action="store_true")
@@ -15668,6 +15676,7 @@ from .commands.engine_commands import (  # noqa: E402, F401
     cmd_ledger,
     cmd_ledger_cut,
     cmd_ledger_repair,
+    cmd_ledger_resign,
     cmd_links,
     cmd_load,
     cmd_loop,

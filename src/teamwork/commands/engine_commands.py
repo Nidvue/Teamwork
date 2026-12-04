@@ -1255,6 +1255,8 @@ def cmd_ledger(args) -> int:
         return cmd_ledger_cut(args)
     if args.ledger_cmd == "repair":
         return cmd_ledger_repair(args)
+    if args.ledger_cmd == "resign":
+        return cmd_ledger_resign(args)
 
     if args.ledger_cmd == "verify":
         problems = ledger_verify(
@@ -1397,6 +1399,99 @@ def cmd_ledger_repair(args) -> int:
         die("no ledger to repair")
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
         return _ledger_repair_locked(args, root, actor)
+
+
+def _resign_entries(path) -> list[dict]:
+    import json
+
+    from ..engine import die
+
+    if not path.is_file():
+        die(f"no signature sidecar at {path}: there is nothing to re-sign", 2)
+    entries = []
+    for number, line in enumerate(
+        path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+    ):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            die(f"signed ledger sidecar line {number} is unreadable; nothing was re-signed", 2)
+        if not isinstance(entry, dict) or not isinstance(entry.get("payload"), str):
+            die(f"signed ledger sidecar line {number} has no payload; nothing was re-signed", 2)
+        entries.append(entry)
+    return entries
+
+
+def cmd_ledger_resign(args) -> int:
+    """Re-sign every signature in the sidecar under the configured key.
+
+    A rotated key leaves the old signatures unverifiable, so `ledger verify`
+    refuses the trail. This rewrites only `sig`/`alg` over the payloads already
+    recorded, in place, and appends the `ledger.resign` event so the rotation is
+    auditable. Payloads are never changed, so a prior authorization keeps its reason.
+    """
+    import json
+    import os
+
+    from .. import ledgersign
+    from ..engine import (
+        DIR_LOCKS,
+        DIR_RUNTIME,
+        _ledger_key,
+        atomic_write,
+        die,
+        ledger_append,
+        ledger_signatures_path,
+        ledger_verify,
+        lock,
+        project_root,
+        validate_actor,
+    )
+
+    root = project_root(args)
+    key = _ledger_key()
+    if key is None:
+        die(
+            "teamwork.py ledger resign needs a signing key: export the variable named by "
+            "TEAMWORK_LEDGER_KEY_ENV in the shell; never commit it",
+            2,
+        )
+    actor = "system"
+    if getattr(args, "by", ""):
+        actor, _role = validate_actor(root, args.by, "resigner")
+    path = ledger_signatures_path(root)
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
+        entries = _resign_entries(path)
+        text = "".join(
+            json.dumps(
+                ledgersign.sign_line(entry["payload"], key), ensure_ascii=False, sort_keys=True
+            )
+            + "\n"
+            for entry in entries
+        )
+        atomic_write(path, text)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        ledger_append(
+            root,
+            "ledger.resign",
+            actor,
+            "",
+            f"re-signed {len(entries)} signature(s)",
+            _locked=True,
+        )
+        problems = ledger_verify(root, _locked=True)
+    if problems:
+        for problem in problems:
+            print(f"- PROBLEM {problem}")
+        print("# the trail has been altered or truncated")
+        return 1
+    print(f"# ledger resign: re-signed {len(entries)} signature(s); verification passed")
+    return 0
 
 
 def cmd_links(args) -> int:
