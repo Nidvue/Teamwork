@@ -3839,3 +3839,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: AC-S4 literal check: teamwork sandbox bootstrap --dry-run now parses, prints the plan and calls no runner; --yes remains the only execution path; --yes --dry-run exits 2. Diff is 4 files; docs examples match the parser. pytest -q -n auto tests -m 'not slow' @b1004ffd -> 4115 passed, 21 skipped; make ci-fast -> exit 0.
 - findings history: 
 - branch / merge: developer/t-0072-accept-bootstrap-dry-run-as-an-explicit / 3342ad55
+
+## T-0073 · Sandbox plans forward the whole host environment, including ledger and session secrets  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: sandbox
+- self-check: [pass] The regression is the boundary: an unlisted host variable never reaches an OCI -e flag, a bwrap --setenv, the plan env or the CLI dry-run JSON; --allow-env NAME is the only forwarding path and is covered for podman, docker, apple-container and bwrap. The repro failed at afdf22e789 (test file renamed from test_sandbox_secrets.py during the fix) and passes at 008478c6. Empty case: an empty allowlist yields only HOME/TMPDIR/PATH/TEAMWORK_SANDBOX. Concurrency: plan construction is pure. Scope: 6 declared files; no runtime started. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q -n auto --dist worksteal tests -m 'not slow' @008478c6 -> 4121 passed, 21 skipped; make ci-fast -> exit 0; privacy_scan --tree -> PASS | preflight: PF-ba3146b09563 @008478c6064b (10 checks, 0 failed)
+- author evidence: commit 2e2cd32f
+- reviewer evidence: The security repro is decisive: at afdf22e789 the dry-run argv carried TEAMWORK_LEDGER_KEY, BW_SESSION, AWS_SECRET_ACCESS_KEY, GITHUB_TOKEN, ATLASSIAN_EMAIL and NIDVUE_FTP_USER; at 008478c6 the allowlist-only _container_env and bwrap path forward only HOME/TMPDIR/PATH/TEAMWORK_SANDBOX plus --allow-env names. Read the diff: no secret literals (privacy_scan --tree -> PASS), docs match the flag, 6 regression tests across four backends and the CLI. pytest -q -n auto tests -m 'not slow' @008478c6 -> 4121 passed, 21 skipped; make ci-fast -> exit 0. Limitation: live runtime absent; the test proves argv, not kernel isolation.
+- findings history: 
+- branch / merge: developer/t-0073-sandbox-plans-forward-the-whole-host-env / pending
