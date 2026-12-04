@@ -3643,4 +3643,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 79b62c80
 - reviewer evidence: Read the 3-file diff: _merge_commit_env calls task_commit_identity (role mailbox default, ambient only on explicit TEAMWORK_COMMIT_IDENTITY=ambient), two tests cover the pin and the landing. pytest -q tests/unit/test_merge_commit_env.py tests/unit/test_merge_identity.py tests/unit/test_review_merges_on_pass.py @db734742 -> 28 passed (focused). Pre-fix: the audit found merge/board/archive commits on main committed by the ambient pair. Post-fix identity is checked after this merge. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0069-keep-role-mailboxes-on-merge-and-records / pending
+- branch / merge: developer/t-0069-keep-role-mailboxes-on-merge-and-records / d0d00575
