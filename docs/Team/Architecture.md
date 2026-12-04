@@ -3693,6 +3693,7 @@ class ExecResult:
     stderr: str
     duration_ms: int
     timed_out: bool
+    cleanup: str = "none"
 
     def to_dict(self) -> dict[str, Any]: ...
 
@@ -3711,8 +3712,8 @@ class SessionStatus:
 
 `SandboxSession.to_dict()` returns exactly `backend`, `isolation`,
 `container`, `lane`, `worktree`, `state`, `image`, `network`. `ExecResult`
-returns exactly `exit_code`, `stdout`, `stderr`, `duration_ms`, `timed_out`.
-`SessionStatus` returns exactly `backend`, `container`, `lane`, `state`,
+returns exactly `exit_code`, `stdout`, `stderr`, `duration_ms`, `timed_out`,
+`cleanup`. `SessionStatus` returns exactly `backend`, `container`, `lane`, `state`,
 `exit_code`, `started_at`. `state` is one of the four `SESSION_STATE_*`
 constants. `started_at` is ISO-8601 UTC or `""`.
 
@@ -3999,6 +4000,258 @@ Every exit-2 path prints exactly one error object, with no other stdout:
   material, the runtime socket and the host environment are absent.
 - This contract adds no production code in T-0005. It does not weaken a gate,
   a test or an existing sandbox check.
+
+### 24.9 Phase 3 tool-command and exec-hardening contract (frozen)
+
+This section freezes Phase 3 from
+[agent-isolation-2026-12-04](reports/agent-isolation-2026-12-04.md) section 9:
+repository and tool commands run inside the Phase 2 per-lane container while
+the agent host stays outside. It closes the Phase 2 security audit findings F-4
+(exec environment had no allowlist) and F-5 (a timed-out exec could leave the
+in-container process). It builds on 24.8 and changes none of its signatures,
+mounts, limits, lane keys or lifecycle.
+
+#### 24.9.1 Entry point and phase boundary
+
+```text
+teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECONDS] [--json] -- <command> [args...]
+```
+
+- The `teamwork` CLI runs on the host, reads the lane record, and calls
+  `SandboxBackend.exec` on the lane's `SandboxSession`. The command runs with
+  `cwd=/workspace`; the agent host, the agent CLI and the model client never
+  enter the container.
+- `<run-id>` is the lane id, for example `L-0171`. The container name comes from
+  the record's `sandbox_container`, or from `container_name(team, lane)` when
+  that key is empty.
+- `<command>` is passed verbatim after `--`; the list is not shell-joined on the
+  host. A shell runs only when the command itself names one, for example
+  `-- sh -c 'pytest -q'`.
+- The lane packet adds one line in `SandboxMode=container` only, after the
+  host/model line:
+  `Sandbox: container <container>. Run every repository command through: teamwork sandbox exec --lane <run-id> -- <command>`
+  A `local` or `readonly` packet is byte-identical to today.
+- Phase 3 runs commands, not an agent. The agent CLI, a model proxy, a host
+  control-plane socket and an in-container `teamwork` engine are Phase 4 and
+  must not be enabled here.
+
+#### 24.9.2 Exec environment contract
+
+There are two separate environments:
+
+| Layer | Source | Lifetime |
+|---|---|---|
+| create-time `env_allowlist` | named host variables, read once at `create` (24.8.5) | the container's base environment |
+| exec-time `--env NAME=VALUE` | literal CLI arguments, never the host environment | one `exec` call |
+
+- The host environment is never inherited. The CLI reads only the literal
+  argument text; `NAME` must match `^[A-Za-z_][A-Za-z0-9_]*$` and the pair must
+  contain `=`. The value is used verbatim: no `$VAR` expansion, no shell
+  evaluation, no lookup in the host environment.
+- Exec names pass an allowlist. The fixed default is
+  `EXEC_ENV_ALLOWLIST = ("CI", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "NO_COLOR",
+  "PYTHONHASHSEED", "PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE")`. A project
+  adds names with `Settings.json` -> `SandboxExecEnvAllowlist` (list) or
+  `TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST` (comma-separated). The allowed set is
+  the union of the fixed tuple and the project list.
+- Denial wins over the union: a denied name fails even when the project lists
+  it. Denied covers `SENSITIVE_ENV_PREFIXES` and `SENSITIVE_ENV_SUBSTRINGS`
+  from `src/teamwork/sandbox.py` and the explicit names `HOME`, `PATH`,
+  `SHELL`, `USER`, `LOGNAME`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `PYTHONPATH`,
+  `SSH_AUTH_SOCK`, `DOCKER_HOST`, `CONTAINER_HOST` and any `TEAMWORK_*` name.
+  The internal `TEAMWORK_EXEC_TOKEN` is host-generated and can never be set by
+  a caller.
+- Validation path, in order:
+  1. the CLI (or lane helper) loads the project list from
+     `SandboxExecEnvAllowlist` / `TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST`;
+  2. it calls `validate_exec_env(pairs, project_allowlist)`; the helper unions
+     the fixed tuple with the project list, applies denial first, and raises
+     `SandboxEnvDenied(name, reason)` on a denied or unknown name;
+  3. it passes only the returned literal mapping to
+     `SandboxBackend.exec(..., allowlist=project_allowlist)`;
+  4. `exec` calls `validate_exec_env` again with the same union before the
+     runtime call, so a direct API caller cannot bypass validation.
+- Direct API: `exec(env=...)` without `allowlist` validates against the fixed
+  tuple only. A caller that needs a project name passes
+  `allowlist=("NAME", ...)`; denial always wins. The container's create-time
+  `env_allowlist` (24.8.5) is never reused as an exec allowlist.
+- The Python API is extended, not replaced:
+
+```python
+EXEC_ENV_ALLOWLIST: tuple[str, ...] = ...
+
+
+class SandboxEnvDenied(ValueError):
+    name: str
+    reason: str
+
+
+def validate_exec_env(
+    pairs: Mapping[str, str],
+    allowlist: Sequence[str] = (),
+) -> dict[str, str]: ...
+```
+
+`SandboxBackend.exec` keeps its Phase 2 arguments and adds one keyword:
+
+```python
+def exec(
+    self,
+    session: SandboxSession,
+    argv: Sequence[str],
+    *,
+    timeout: float = 60.0,
+    env: Mapping[str, str] | None = None,
+    allowlist: Sequence[str] = (),
+) -> ExecResult: ...
+```
+
+The validated mapping is passed as one `-e NAME=VALUE` per pair (Podman) or
+`--env NAME=VALUE` (Docker). `env=None` adds nothing. Values are never logged,
+echoed in JSON or written to the lane record.
+
+#### 24.9.3 Timeout cleanup and no-leftover invariant
+
+The container PID 1 is `sleep infinity`. Killing the host `podman exec` client
+does not kill the command inside the container, and a bounded process scan
+cannot prove that a fork after the final scan is gone. Phase 3 therefore
+serializes execs and makes a timeout remove the whole container.
+
+1. The host takes an exclusive `fcntl.flock` on
+   `<team_root>/Runtime/Lanes/<lane>/.exec.lock`. That path is the parent of
+   `lane_state_dir`, not `/state`, so the mounted container cannot see, unlink
+   or hold it. The CLI process holds the lock from before the lane record is
+   read until after `exec` returns; a `finally` block releases it. A second
+   exec waits up to 5 s, then exits 2 with `another exec is running`.
+   A killed process releases its `flock` at exit, so a stale file is harmless.
+2. The host starts `podman exec`/`docker exec` and waits up to `timeout`
+   seconds. On timeout it sends `SIGTERM` to the client, waits 2 s, then sends
+   `SIGKILL`.
+3. On every timeout the host then calls `stop(session)` unconditionally. The
+   Phase 2 stop removes the container and every process in it; there is no
+   cleanup exec and therefore no cleanup-exec timeout to trust. If the
+   container is already absent, stop is a success.
+4. A stop that returns without error is `cleanup="container-stopped"`: the
+   container is gone, so no process from the timed-out command can remain. If
+   `stop` raises, or a follow-up `status` still reports `running`, the result
+   is `cleanup="container-stop-failed"` and the backend raises
+   `SandboxExecError(container, exit_code=-1, stderr=<reason>)`; the CLI
+   reports the 24.8.8 error object and exits 2. A timed-out exec never reports
+   success.
+
+Race and failure behaviour:
+
+- A timeout before the command starts still removes the container; nothing is
+  left to race.
+- A fork after the client dies is irrelevant: the container is removed, and
+  the process namespace dies with it.
+- A fork after `stop` returns cannot exist, because the container is gone.
+- The timeout path has no in-container helper whose exit code could be
+  mistaken for proof. The only success condition is a successful stop.
+- PID 1 is removed with the container. After a timeout the lane has no
+  session; the next repo command exits 2 until the lane is stopped or reaped.
+
+Return values:
+
+- `ExecResult.exit_code` stays `-1` on timeout and `timed_out=True`.
+- The additive field is `cleanup: str` with default `"none"` for a command
+  that ran to completion. The values are `none`, `container-stopped` and
+  `container-stop-failed`; `to_dict()` includes `cleanup`.
+- The CLI maps a `container-stopped` timeout to process exit 124; a
+  `container-stop-failed` timeout is the error path: exit 2, error object.
+  A normal command maps to its own exit code.
+- Invariant: after any timeout there is no process and no container for that
+  session. A stop failure is reported as an error, never as a successful
+  cleanup.
+
+#### 24.9.4 Lane integration
+
+- With `SandboxMode=container`, the lane's repo and tool commands use
+  `teamwork sandbox exec --lane <run-id> -- ...`. The lane wrapper still starts
+  on the host exactly as in Phase 2, with the same environment and lane record.
+- `SandboxMode=local` (the default) and `readonly` are byte-identical: no new
+  runtime call, no new packet line, no new record key and no new stdout.
+- The lane record schema and the Phase 2 lifecycle are unchanged: no new keys,
+  no new state, no new teardown path. `lane stop`, normal finish, reap and
+  supervisor timeout still call `stop` and remove the container.
+- The CLI writes no lane record. Every timeout removes the container, so
+  `sandbox status` reports `absent`; the next `sandbox exec` exits 2 with
+  "container ... is absent", and the lane fails closed.
+
+#### 24.9.5 CLI, JSON and exit semantics
+
+| Input | Rule |
+|---|---|
+| `--lane` | required; unknown lane or a lane with no `sandbox_backend` exits 2 |
+| `--env` | repeatable; `NAME=VALUE`; validated by 24.9.2 before any runtime call |
+| `--timeout` | integer seconds, `1..3600`, default `900`; outside the range exits 2 |
+| `--json` | one JSON object on stdout; no other stdout |
+| `--` and command | required; empty argv exits 2 |
+
+- Without `--json`, the command's captured stdout goes to stdout and its
+  stderr to stderr after the exec returns; success adds no header. A timeout
+  adds one stderr line, `teamwork: exec timed out after <seconds>s`. A
+  validation or backend error prints one line to stderr and exits 2.
+- With `--json`, a command that ran prints exactly:
+
+```json
+{"ok": true, "lane": "L-0171", "exit_code": 0, "timed_out": false, "stdout": "", "stderr": "", "duration_ms": 12, "cleanup": "none"}
+```
+
+  `ok` is true only when `exit_code` is 0 and `timed_out` is false;
+  `cleanup` is `none`, `container-stopped` or `container-stop-failed`; and
+  `duration_ms` is the wall time from spawn to cleanup end.
+- A timeout with a successful stop prints the same object with
+  `"ok": false, "exit_code": -1, "timed_out": true, "cleanup":
+  "container-stopped"` and exits 124:
+
+```json
+{"ok": false, "lane": "L-0171", "exit_code": -1, "timed_out": true, "stdout": "", "stderr": "", "duration_ms": 1002, "cleanup": "container-stopped"}
+```
+
+- A normal command exits 0 when `ok` is true, otherwise its own exit code
+  (1..255). A validation or backend error, including
+  `cleanup="container-stop-failed"`, prints exactly
+  `{"ok": false, "lane": "<run-id>", "error": "<one line>"}` and exits 2, the
+  same object as 24.8.8. No traceback is printed in either mode.
+- `SandboxExecError` remains the transport/container-absent error and the
+  stop-failure error; `SandboxEnvDenied` is the pre-runtime environment error.
+  Both are caught by the CLI; neither changes another command's output.
+
+#### 24.9.6 Tests the implementation must pass
+
+| Layer | Test | Proof |
+|---|---|---|
+| unit | `tests/unit/test_sandbox_exec_env.py` | fixed and project allowlists allow their names; `HOME`, `AWS_SECRET_ACCESS_KEY` and an unknown name raise before any runtime call (fail before, pass after); denied wins even when project-listed; direct API without `allowlist` rejects a project name |
+| unit | `tests/unit/test_sandbox_exec_timeout.py` | fake runtime hangs; client is killed; `stop` is called on every timeout and no cleanup exec runs; success -> `container-stopped`; stop failure -> `container-stop-failed` and `SandboxExecError`; second stop is idempotent; `rm -f /state/.exec.lock` inside does not touch `<team>/Runtime/Lanes/<lane>/.exec.lock`; `sleep 300 &` timeout leaves no container |
+| unit | `tests/unit/test_sandbox_cli.py` | exact text/JSON keys, exit 0/2/124, `--env` parsing, `--timeout` range, missing `--` and empty command |
+| integration | `tests/integration/test_sandbox_exec_live.py` with `TEAMWORK_LIVE=1` | host sentinel absent inside; `--env SAFE=value` present; network none; `sleep 300` with `--timeout 1` returns in under 5 s, `podman ps -a` shows no container and no `sleep` process; `sandbox stop`/reap leaves no container in `podman ps -a` |
+| security | the delta recorded by its owner, not TS-0077 | F-4 closed: no host variable and no denied name reaches `podman exec`; F-5 closed: every timeout removes the container, a stop failure is an error, and the host-only lock cannot be unlinked from inside |
+
+A defect is proved with the failing run first: the unit test must fail against
+the Phase 2 `exec` (denied env forwarded, timeout only kills the client) and
+pass after the Phase 3 change. The live test skips with a named reason when
+rootless Podman is unavailable; a skip is not a pass.
+
+#### 24.9.7 Invariants
+
+- Default `local` and `readonly` are byte-identical; only a configured
+  `container` lane gets the exec surface and the packet line.
+- No existing command name, flag, output string or record schema changes. The
+  `sandbox exec` command, the `cleanup` key, `validate_exec_env`,
+  `SandboxEnvDenied`, the `exec` allowlist keyword and the packet line are
+  additive.
+- The exec lock is `<team_root>/Runtime/Lanes/<lane>/.exec.lock`, outside every
+  mount. An in-container command cannot unlink or hold it; a crashed holder
+  releases the flock at exit.
+- The mount set, hardening flags, image, network `none`, lane keys and
+  create/stop/reap lifecycle from 24.8 are unchanged.
+- No host environment variable crosses into `exec`; no `--env` value is logged,
+  stored in the lane record or echoed by the JSON envelope.
+- Phase 4 remains closed: no agent CLI, no model proxy, no control-plane
+  socket, no in-container `teamwork` engine, no network.
+- This contract adds no production code in T-0006 and does not weaken a gate,
+  test or existing sandbox check.
 
 ## 25. M49 B3 new surfaces (frozen)
 
