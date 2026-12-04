@@ -3591,4 +3591,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: live ledger rows 1905-1908 lane.start L-0167/L-0168 signed with test-ledger-key at 10:33:08 during make ci-fast; commit 4d1b11dc
 - reviewer evidence: make ci-fast @4d1b11dc -> exit 0, 3468 passed 9 skipped 0 failed (ruff/format/comments/mypy/prose/links/docs-contract/ledger verify/audit green; toolchain assembled in /tmp: ruff 0.14.6, mypy 1.17.1, pytest-xdist 3.8.0, build 1.6.1, PYTHONPATH=~/.local + nix env); unset TEAMWORK_LIVE pytest -q tests/integration/test_lane_display_live.py @4d1b11dc -> 1 skipped, live Ledger.jsonl 1977 -> 1977 lines; pytest -q tests/unit/test_lane_display_live_guard.py -> 2 passed; teamwork.py ledger verify @4d1b11dc -> 1977 records, chain intact, head 89116867b88f05ca | replay: cd /home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0056 && make ci-fast
 - findings history: 
-- branch / merge: developer/t-0056-a-test-dispatches-lanes-into-the-live-ro / pending
+- branch / merge: developer/t-0056-a-test-dispatches-lanes-into-the-live-ro / f2b105b2
