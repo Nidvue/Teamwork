@@ -157,6 +157,18 @@ under two roles is two tasks.
 | developer | T-0054 | gates | done | P-0076 | 14275489 |
 | developer | T-0055 | gates | done | P-0075 | bc4e4e24 |
 | developer | T-0056 | gates | done | P-0078 | f2b105b2 |
+| developer | T-0057 | gates | done | P-0080 | 14b995df |
+| developer | T-0058 | - | todo | - | - |
+| developer | T-0059 | - | review | P-0082 | - |
+| developer | T-0060 | - | todo | - | - |
+| developer | T-0061 | - | todo | - | - |
+| developer | T-0062 | - | todo | - | - |
+| developer | T-0063 | init | review | P-0083 | - |
+| developer | T-0064 | - | doing | - | - |
+| developer | T-0065 | - | todo | - | - |
+| developer | T-0066 | - | todo | - | - |
+| developer | T-0067 | - | todo | - | - |
+| developer | T-0068 | gates | review | P-0084 | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -165,12 +177,14 @@ under two roles is two tasks.
 | release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
 | release-engineer | T-0007 | release-gates | done | P-0052 | f22fb326 |
 | release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
+| release-engineer | T-0009 | - | todo | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
 | tester | T-0004 | tests | done | P-0045 | 59e9a806 |
 | tester | T-0005 | tests | done | P-0047 | da37b526 |
 | tester | T-0006 | probes | done | P-0051 | 6edc2117 |
+| tester | T-0007 | ci-gates | review | P-0081 | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -188,6 +202,19 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0058 · enforce and digest the configured project gate | P0 | todo | - |
+| developer | T-0059 · make repository policy.toml discoverable and binding | P0 | review | - |
+| developer | T-0060 · make config check know every TEAMWORK setting | P1 | todo | - |
+| developer | T-0061 · persist accepted webhook events | P1 | todo | - |
+| developer | T-0062 · make AuditManifest verification revision-correct | P1 | todo | - |
+| developer | T-0063 · remove the silent GitHub star from init | P0 | review | - |
+| developer | T-0064 · fix the authorize lock and lost update | P0 | doing | - |
+| developer | T-0065 · make archive revision rewrites atomic and recoverable | P0 | todo | - |
+| developer | T-0066 · fail closed when the ledger file is deleted | P0 | todo | - |
+| developer | T-0067 · read project config and redact credentials | P0 | todo | - |
+| developer | T-0068 · bind the caller identity on review, merge and task writes | P0 | review | - |
+| release-engineer | T-0009 · fix the Linux service path and default team | P1 | todo | - |
+| tester | T-0007 · map ci-fast tests to the change set and raise the coverage floor | P0 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
