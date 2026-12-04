@@ -11094,7 +11094,7 @@ def archive_set_merge_sha(root: Path, branch: str, sha: str, repo: Path | None =
             index = pending_lines[-1]
             lines[index] = f"{prefix}{branch}{separator}{sha}"
             rewritten.append(index)
-            write_lf(path, "\n".join(lines))
+            atomic_write(path, "\n".join(lines))
     if not matched:
         return (
             f"# archive: no entry names branch {branch}, so nothing points at {sha} "
