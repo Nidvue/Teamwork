@@ -122,6 +122,25 @@ def test_verify_detects_truncated_tail(tmp_path: Path) -> None:
     assert any("records were removed" in p or "truncated" in p for p in problems)
 
 
+def test_a_repo_policy_can_require_a_signed_ledger(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "project"
+    root = project / ".pi" / "Teamwork" / "Teams" / "T"
+    root.mkdir(parents=True)
+    (root / "Settings.json").write_text('{"TeamId": "team-a"}\n', encoding="utf-8")
+    monkeypatch.delenv("TEAMWORK_LEDGER_KEY_ENV", raising=False)
+    _seed(root)
+    (project / "policy.toml").write_text(
+        "[security]\nrequire_signed_ledger = true\n", encoding="utf-8"
+    )
+    assert any("requires a signed ledger" in p for p in engine.ledger_verify(root))
+
+    monkeypatch.setenv("TEAMWORK_LEDGER_KEY_ENV", "T0059_KEY")
+    monkeypatch.setenv("T0059_KEY", "secret")
+    assert any("Ledger.signatures.jsonl is missing" in p for p in engine.ledger_verify(root))
+
+
 def test_verify_detects_unreadable_line(tmp_path: Path) -> None:
     root = _seed(tmp_path / "team")
     path = engine.ledger_path(root)

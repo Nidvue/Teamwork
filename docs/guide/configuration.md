@@ -110,6 +110,16 @@ $ teamwork policy --tokens N [--usd AMOUNT]
 org baseline (`--org`), then the repo override (`--repo`). A later layer wins per
 key; nested tables merge rather than replace.
 
+A repository `policy.toml` at the project root is discovered automatically by
+`policy`, `health`, the cost guard, `preflight` and `review`. `Policy.toml` is
+accepted as a compatibility spelling; the lowercase name wins when both exist.
+An explicit `--repo`/`--repo-policy` path or `TEAMWORK_POLICY_REPO` overrides
+discovery. A file that exists but cannot be parsed fail-closes the gate that
+reads it. When a repository policy is present, its `protected_paths` close a
+lane in `preflight`, its `review_profiles` replace the built-in path lists, and
+`security.require_signed_ledger = true` makes `ledger verify` require the
+signing key named by `TEAMWORK_LEDGER_KEY_ENV` and the signature sidecar.
+
 | Key | Default | Meaning |
 |---|---|---|
 | `policy_version` | `1` | version stamp of the resolved policy |

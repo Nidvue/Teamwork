@@ -112,6 +112,28 @@ def test_cost_optin_breaker_refuses_lane_and_records_event(
     assert engine._model_for({}, "developer", "developer", root=tmp_path) == ("", "")
 
 
+def test_cost_policy_is_discovered_at_the_project_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("TEAMWORK_COST_GUARD", "TEAMWORK_POLICY", "TEAMWORK_POLICY_REPO"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "policy.toml").write_text("[budget]\nmax_tokens_per_task = 1\n", encoding="utf-8")
+    monkeypatch.setenv("TEAMWORK_COST_TOKENS", "100")
+    assert engine._cost_caps_configured(tmp_path) is True
+    assert engine._cost_gate(tmp_path) is False
+
+
+def test_a_malformed_repo_policy_fails_the_cost_guard_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("TEAMWORK_COST_GUARD", "TEAMWORK_POLICY", "TEAMWORK_POLICY_REPO"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "policy.toml").write_text("[budget\n", encoding="utf-8")
+    monkeypatch.setenv("TEAMWORK_COST_TOKENS", "100")
+    assert engine._cost_caps_configured(tmp_path) is True
+    assert engine._cost_gate(tmp_path) is False
+
+
 def test_cost_guard_switch_without_policy_file_uses_builtin_policy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

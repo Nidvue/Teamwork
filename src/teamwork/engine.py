@@ -801,19 +801,29 @@ def _forge_is_non_github(repo: Path) -> str:
     return "" if name == "github" else name
 
 
+def _policy_project(root: Path) -> Path:
+    """The repository that owns ``root``: the team tree's project, or a bare path."""
+    path = Path(root)
+    if path.parent.name == "Teams" and path.parent.parent.name == "Teamwork":
+        return path.parents[3]
+    return path
+
+
 def _cost_policy_paths(root: Path) -> tuple[Path | None, Path | None]:
-    """Explicit org and repo policy TOML paths, when the caller named them."""
-    org = _env_value("TEAMWORK_POLICY_ORG")
-    repo_raw = _env_value("TEAMWORK_POLICY_REPO") or _env_value("TEAMWORK_POLICY")
-    default_repo = root / "Policy.toml"
-    return (
-        Path(org) if org else None,
-        Path(repo_raw) if repo_raw else (default_repo if default_repo.is_file() else None),
-    )
+    """The org and repository policy files, discovered from the project root."""
+    from . import policy
+
+    project = _policy_project(root)
+    return policy.org_policy_path(), policy.repo_policy_path(project)
 
 
 def _cost_caps_configured(root: Path) -> bool:
-    """True only for an explicit cap or the guard switch, never for defaults."""
+    """True only for an explicit cap or the guard switch, never for defaults.
+
+    A policy file that exists but cannot be parsed counts as configured so the
+    guard evaluates it and fails closed; skipping it would let a malformed file
+    disable the spend cap.
+    """
     if _env_value("TEAMWORK_COST_GUARD").lower() in ("1", "true", "yes", "on"):
         return True
     for path in _cost_policy_paths(root):
@@ -822,7 +832,7 @@ def _cost_caps_configured(root: Path) -> bool:
         try:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, ValueError):
-            continue
+            return True
         budget = data.get("budget")
         if isinstance(budget, dict) and any(key in budget for key in COST_CAP_KEYS):
             return True
@@ -842,9 +852,18 @@ def _cost_gate(root: Path) -> bool:
         return True
     from . import costguard, policy
 
-    org, repo = _cost_policy_paths(root)
+    project = _policy_project(root)
+    try:
+        loaded = policy.load_for(project)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(
+            f"teamwork: cost guard: repository policy is unreadable ({exc}); "
+            "failing closed until it is fixed",
+            file=sys.stderr,
+        )
+        return False
     decision = costguard.evaluate_spend(
-        policy.load_policy(org, repo),
+        loaded,
         tokens=_env_int("TEAMWORK_COST_TOKENS"),
         usd=_env_float("TEAMWORK_COST_USD"),
         bus=_cost_bus(root),
@@ -2668,6 +2687,26 @@ def ledger_verify(
             problems.append(f"record {i} ({r.get('action')}): digest mismatch (record altered)")
         prev = r.get("hash", "")
     key = _ledger_key()
+    from . import policy
+
+    project = _policy_project(root)
+    if policy.repo_policy_path(project) is not None:
+        try:
+            loaded_policy = policy.load_for(project)
+        except (OSError, UnicodeError, ValueError) as exc:
+            problems.append(f"repository policy is unreadable: {exc}")
+        else:
+            if loaded_policy.require_signed_ledger:
+                if key is None:
+                    problems.append(
+                        "repository policy requires a signed ledger but "
+                        "TEAMWORK_LEDGER_KEY_ENV is not set"
+                    )
+                elif not ledger_signatures_path(root).is_file():
+                    problems.append(
+                        "repository policy requires a signed ledger but "
+                        "Ledger.signatures.jsonl is missing"
+                    )
     if key is not None:
         problems.extend(_verify_signed_ledger(root, key))
     head = ledger_head_path(root)
@@ -7721,6 +7760,18 @@ def review_profile_for(root: Path, role: str, task: dict) -> tuple:
         diff = run_git(project, "diff", "--no-renames", "--name-only", f"{base}...{branch}")
         files = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
         if files:
+            from . import policy
+
+            policy_path = policy.repo_policy_path(project)
+            if policy_path is not None:
+                try:
+                    loaded = policy.load_for(project)
+                except (OSError, UnicodeError, ValueError):
+                    return "deep", "repository policy is unreadable"
+                return (
+                    policy.review_profile_for_paths(loaded, files),
+                    f"repository policy ({policy_path.name})",
+                )
             if all(_is_prose_review_path(path) for path in files):
                 return "fast", f"{len(files)} prose file(s)"
             deep = [p for p in files if _is_deep_review_path(p)]
@@ -11701,7 +11752,22 @@ def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
     entries = _undo_entries(project, base, (task.get("branch") or "").strip())
     if not entries:
         return "", ""
-    return grades.undo_class(entries)
+    cls, reason = grades.undo_class(entries)
+    from . import policy
+
+    if policy.repo_policy_path(project) is not None:
+        try:
+            loaded = policy.load_for(project)
+        except (OSError, UnicodeError, ValueError):
+            return cls, reason
+        protected = sorted(
+            path
+            for path, _added, _gone, _deleted in entries
+            if policy.is_protected_path(loaded, path)
+        )
+        if protected:
+            return "closed", "policy protected path(s): " + ", ".join(protected[:3])
+    return cls, reason
 
 
 def authorized_reason(root: Path, task: dict) -> str:
@@ -11779,6 +11845,26 @@ def _preflight_undo(
     if not entries:
         return None
     cls, reason = grades.undo_class(entries)
+    from . import policy
+
+    if policy.repo_policy_path(project) is not None:
+        try:
+            loaded = policy.load_for(project)
+        except (OSError, UnicodeError, ValueError) as exc:
+            return PreflightCheck(
+                "undo",
+                PREFLIGHT_FAIL,
+                f"the repository policy is unreadable: {exc}",
+                "fix policy.toml or remove it; a policy that cannot be parsed fail-closes",
+            )
+        protected = sorted(
+            path
+            for path, _added, _gone, _deleted in entries
+            if policy.is_protected_path(loaded, path)
+        )
+        if protected:
+            cls = "closed"
+            reason = "policy protected path(s): " + ", ".join(protected[:3])
     if (task.get("undo") or "") in grades.UNDO_CLASSES and task.get("undo") != cls:
         cls, reason = task["undo"], task.get("undo_reason") or reason
     if cls == "revert":

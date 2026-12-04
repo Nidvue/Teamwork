@@ -156,7 +156,12 @@ def cmd_metrics(args: argparse.Namespace) -> int:
 def cmd_policy(args: argparse.Namespace) -> int:
     org_path = Path(args.org) if getattr(args, "org", None) else None
     repo_path = Path(args.repo) if getattr(args, "repo", None) else None
-    pol = policy.load_policy(org_path, repo_path)
+    project = Path(getattr(args, "project", None) or ".").resolve()
+    try:
+        pol = policy.load_for(project, org=org_path, repo=repo_path)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"teamwork: repository policy is unreadable: {exc}", file=sys.stderr)
+        return 2
 
     exit_code = 0
     check_paths = list(getattr(args, "check_paths", None) or [])
@@ -332,12 +337,15 @@ def cmd_health(args: argparse.Namespace) -> int:
         team_root = engine.project_root(args)
     except SystemExit:
         team_root = None
+    repo_policy = Path(args.repo_policy) if getattr(args, "repo_policy", None) else None
+    if repo_policy is None:
+        repo_policy = policy.repo_policy_path(repo)
     report = health.run_health_check(
         repo=repo,
         team_root=team_root,
         db_path=Path(args.db) if getattr(args, "db", None) else None,
         org_policy=Path(args.org) if getattr(args, "org", None) else None,
-        repo_policy=Path(args.repo_policy) if getattr(args, "repo_policy", None) else None,
+        repo_policy=repo_policy,
         skip_git_check=bool(getattr(args, "skip_git_check", False)),
     )
     if getattr(args, "as_json", False):
@@ -484,7 +492,12 @@ def cmd_config_show(args: argparse.Namespace) -> int:
         key: _masked(key, value) for key, value in os.environ.items() if key.startswith("TEAMWORK_")
     }
     repo_values = {str(key): str(value) for key, value in config._repo_config().items()}
-    loaded = policy.load_policy()
+    project = Path(getattr(args, "project", None) or ".").resolve()
+    try:
+        loaded = policy.load_for(project)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"teamwork: repository policy is unreadable: {exc}", file=sys.stderr)
+        return 2
     policy_values = {
         "policy_version": str(loaded.policy_version),
         "sandbox_mode": loaded.sandbox_mode,

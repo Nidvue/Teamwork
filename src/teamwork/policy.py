@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import os
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -32,6 +33,54 @@ DEFAULT_POLICY: dict[str, Any] = {
 }
 
 VALID_SANDBOX_MODES = frozenset({"local", "container", "readonly"})
+
+POLICY_FILE = "policy.toml"
+
+_POLICY_NAMES = (POLICY_FILE, "Policy.toml")
+
+
+def org_policy_path(explicit: str | Path | None = None) -> Path | None:
+    """The org baseline named by the caller or ``TEAMWORK_POLICY_ORG``."""
+    raw = str(explicit or os.environ.get("TEAMWORK_POLICY_ORG", "")).strip()
+    return Path(raw) if raw else None
+
+
+def repo_policy_path(project: str | Path, explicit: str | Path | None = None) -> Path | None:
+    """The repository policy: explicit path, env override, then ``policy.toml``.
+
+    The documented name is lowercase. ``Policy.toml`` is accepted as a
+    compatibility spelling for a case-sensitive host where an older checkout
+    still has the capitalised name; the first existing file wins.
+    """
+    raw = str(explicit or "").strip()
+    if not raw:
+        raw = (
+            os.environ.get("TEAMWORK_POLICY_REPO", "").strip()
+            or os.environ.get("TEAMWORK_POLICY", "").strip()
+        )
+    if raw:
+        return Path(raw)
+    root = Path(project)
+    for name in _POLICY_NAMES:
+        candidate = root / name
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def load_for(
+    project: str | Path,
+    *,
+    org: str | Path | None = None,
+    repo: str | Path | None = None,
+) -> Policy:
+    """Load the effective policy for ``project`` with repository discovery.
+
+    A policy file that exists but cannot be parsed raises ``ValueError`` naming
+    the file; a caller that gates on policy must fail closed rather than fall
+    back to the permissive defaults.
+    """
+    return load_policy(org_policy_path(org), repo_policy_path(project, repo))
 
 
 @dataclass(frozen=True)

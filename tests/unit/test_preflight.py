@@ -723,6 +723,38 @@ def test_a_passing_selfcheck_refuses_a_red_test_result(cli, project, capsys):
     assert code == 0
 
 
+def test_a_repo_policy_protected_path_closes_the_lane(cli, project, capsys):
+    """A repository policy is a gate, not a suggestion (T-0059)."""
+    init_team(cli, project)
+    start_branch(cli, project)
+    commit_as_author(cli, project)
+    (lane_tree(project) / "policy.toml").write_text(
+        'protected_paths = ["feat.txt"]\n', encoding="utf-8"
+    )
+
+    code, out = preflight(cli, capsys, project)
+
+    assert code == 1, out
+    assert "policy protected path" in out
+    assert "feat.txt" in out
+
+
+def test_a_repo_policy_sets_the_review_profile(cli, project):
+    init_team(cli, project)
+    start_branch(cli, project)
+    commit_as_author(cli, project)
+    (project / "policy.toml").write_text(
+        '[review_profiles]\ndeep = ["feat.txt"]\n', encoding="utf-8"
+    )
+    root = team_root(project)
+    task = engine.parse_tasks(engine.task_file(root, "developer"))[0]
+
+    profile, why = engine.review_profile_for(root, "developer", task)
+
+    assert profile == "deep"
+    assert "repository policy" in why
+
+
 def test_a_selfcheck_test_line_naming_an_unknown_revision_is_refused(cli, project, capsys):
     """The `--test` text is evidence, so the gate has to read it before it is stored.
 

@@ -597,7 +597,14 @@ def sandbox_adapter(
     """The launcher for a configured sandbox mode, or None for the direct path."""
     if mode is None:
         override = str(_setting(root, "SandboxMode", "", "TEAMWORK_SANDBOX_MODE")).strip().lower()
-        mode = override or policy.load_policy().sandbox_mode
+        if override:
+            mode = override
+        else:
+            project = engine.project_of(root)
+            try:
+                mode = policy.load_for(project).sandbox_mode
+            except (OSError, UnicodeError, ValueError):
+                mode = "readonly"
     if mode == "local" and launcher is None:
         return None
     return launcher_for_mode(mode, launcher=launcher)
