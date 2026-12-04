@@ -3825,4 +3825,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: 
 - reviewer evidence: Read the 8-file diff at fa4fc0f471: bootstrap_plan is argv-only and dry-run by default, --yes is the only execution path, a failed command stops the sequence, an existing podman machine is tolerated, offline/vm-image are explicit, Apple container is a manual signed installer. Docs guide matches the code, README/site links resolve, per-platform matrix and microVM limitation are stated. pytest -q -n auto tests -m 'not slow' @fa4fc0f4 -> 4114 passed, 21 skipped; make ci-fast -> exit 0. Limitation: live runtime absent locally; probe/bootstrap prove with fakes; kernel isolation unproven here.
 - findings history: 
-- branch / merge: developer/t-0071-sandbox-bootstrap-and-guide / pending
+- branch / merge: developer/t-0071-sandbox-bootstrap-and-guide / 4a5ed2a4
