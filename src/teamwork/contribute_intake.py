@@ -128,13 +128,19 @@ def _lf(text: str) -> str:
 
 
 def _apply(patch_text: str, *argv: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", "apply", *argv],
-        input=patch_text.encode("utf-8"),
-        capture_output=True,
-        cwd=tempfile.gettempdir(),
-        env=_git_env(),
-    )
+    """Hand git a binary file, never text-mode stdin, so no newline translation."""
+    with tempfile.NamedTemporaryFile("wb", suffix=".patch", delete=False) as handle:
+        handle.write(_lf(patch_text).encode("utf-8"))
+        patch_path = Path(handle.name)
+    try:
+        return subprocess.run(
+            ["git", "apply", *argv, str(patch_path)],
+            capture_output=True,
+            cwd=tempfile.gettempdir(),
+            env=_git_env(),
+        )
+    finally:
+        patch_path.unlink(missing_ok=True)
 
 
 def deleted_files(patch_text: str) -> list:
@@ -355,11 +361,11 @@ def patch_repo(patch_text: str) -> Path:
             str(patch_file),
         ],
         capture_output=True,
-        text=True,
         env=_git_env(),
     )
     if applied.returncode != 0:
-        raise Refused("the patch does not apply cleanly: " + applied.stderr.strip())
+        reason = applied.stderr.decode("utf-8", "replace").strip()
+        raise Refused("the patch does not apply cleanly: " + reason)
     return repo
 
 

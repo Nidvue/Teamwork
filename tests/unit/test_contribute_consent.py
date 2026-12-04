@@ -12,6 +12,7 @@ Owner: developer. Layer: unit. Area: gates.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import stat
 from pathlib import Path
@@ -196,7 +197,9 @@ def test_keygen_signs_and_ssh_keygen_verifies(cli, project):
     root = prepare(cli, project)
     assert cli("--project", project, "contribute", "keygen") == 0
     key, public = contribute_consent.key_paths(root)
-    assert stat.S_IMODE(key.stat().st_mode) == 0o600
+    assert key.is_file()
+    if os.name != "nt":
+        assert stat.S_IMODE(key.stat().st_mode) == 0o600
 
     sample = project / "sample.txt"
     sample.write_text("a mechanism for the upstream\n", encoding="utf-8")

@@ -12,16 +12,16 @@ naming the pre-rewrite shas. ``git cat-file`` answered ``fatal: Not a valid obje
 name`` for two entries and ``merge-base --is-ancestor`` failed for nine more, and
 nothing in the suite noticed because the archive is never parsed for its shas.
 
-Reachability is deliberately measured against the default branch rather than
-against HEAD: the archive is committed on the default branch, so a revision only
-counts as merged once it is on that branch.
+Reachability is deliberately measured against HEAD, the branch under test: on
+``main`` that is the default branch, and on a ``pull_request`` checkout it is the
+candidate branch, so an archive row a PR adds is verifiable instead of failing
+because its commit has not landed on ``main`` yet. A push and a PR that share a
+revision therefore measure the same tree, and a revision a rewrite dropped still
+fails here.
 
-The default branch is resolved, not assumed. A push build has a local ``main``; a
-``pull_request`` build is detached at the merge ref and has only ``origin/main``,
-so hard-coding ``main`` made every archived revision look unreachable on a PR -
-sixty false failures, and a guard that is red on every contribution measures
-nothing. What is asserted is the ref that was actually used, so an unmeasurable
-checkout fails with its reason instead of passing quietly.
+The checkout's default-branch ref is still resolved for diagnostics, never
+assumed: a ``pull_request`` build is detached at the merge ref and may have only
+``origin/main``. Reachability itself does not depend on it.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ DEFAULT_BRANCH_REFS = ("refs/heads/main", "refs/remotes/origin/main")
 
 
 def default_branch_ref(root: Path = REPO_ROOT) -> str:
-    """The ref reachability is measured against: resolved, never assumed.
+    """The checkout's default-branch ref, resolved and never assumed.
 
     Reading ``main`` alone is what made this guard report sixty unreachable
     revisions on the repository's first ``pull_request`` build - a detached
@@ -121,9 +121,7 @@ def default_branch_ref(root: Path = REPO_ROOT) -> str:
 def reachable(rev: str, root: Path = REPO_ROOT) -> bool:
     if not resolves(rev, root):
         return False
-    return (
-        git("merge-base", "--is-ancestor", rev, default_branch_ref(root), root=root).returncode == 0
-    )
+    return git("merge-base", "--is-ancestor", rev, "HEAD", root=root).returncode == 0
 
 
 def test_every_archive_merge_revision_resolves() -> None:
@@ -137,15 +135,15 @@ def test_every_archive_merge_revision_resolves() -> None:
     )
 
 
-def test_every_archive_merge_revision_is_on_main() -> None:
-    """A merge that landed on the default branch must be reachable from it."""
+def test_every_archive_merge_revision_is_on_head() -> None:
+    """A merge the archive records must be reachable from the branch under test."""
     if shallow():
         pytest.skip("shallow clone: ancestry is not walkable, fetch the full history")
-    base = default_branch_ref()
+    base = "HEAD"
     unreachable = [f"{branch} / {rev}" for branch, rev in filled_fields() if not reachable(rev)]
     assert unreachable == [], (
         "the archive records these branches as merged, but their revision is not "
-        f"an ancestor of {base}: {unreachable}"
+        f"an ancestor of {base} (the branch under test): {unreachable}"
     )
 
 
