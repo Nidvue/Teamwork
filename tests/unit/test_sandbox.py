@@ -526,9 +526,34 @@ def test_status_absent_and_stop_is_idempotent(tmp_path: Path) -> None:
     assert absent.exit_code is None
     assert absent.started_at == ""
 
+    runtime.statuses = ["running"]
     assert backend.stop(session) is True
+    runtime.statuses = ["absent"]
+    assert backend.stop(session) is False
+
+
+def test_stop_checks_existence_before_rm_on_podman_5_7(tmp_path: Path) -> None:
+    _team, worktree, state = session_paths(tmp_path)
+    runtime = FakeRuntime()
+    backend = PodmanBackend(runner=runtime)
+    session = backend.create(lane="L-0171", worktree=worktree, state=state, team="Teamwork")
+
+    runtime.statuses = ["absent"]
+    runtime.remove_code = 0
+    before = len(runtime.calls)
+    assert backend.stop(session) is False
+    assert not any(call[1] == "rm" for call in runtime.calls[before:])
+
+    runtime.statuses = ["running"]
+    assert backend.stop(session) is True
+    assert runtime.calls[-1][:4] == ["podman", "rm", "-f", session.container]
+
+    runtime.statuses = ["absent"]
+    assert backend.stop(session) is False
+
+    runtime.statuses = ["running"]
     runtime.remove_code = 1
-    runtime.remove_stderr = "Error: no such container: teamwork-teamwork-l-0171"
+    runtime.remove_stderr = "Error: no such container: " + session.container
     assert backend.stop(session) is False
 
 

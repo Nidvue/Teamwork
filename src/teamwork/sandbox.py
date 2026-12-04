@@ -1362,7 +1362,7 @@ class _OciBackend:
             timed_out=False,
         )
 
-    def status(self, session: SandboxSession) -> SessionStatus:
+    def _inspect(self, session: SandboxSession) -> tuple[SessionStatus, str]:
         argv = [
             self.runtime,
             "inspect",
@@ -1372,17 +1372,17 @@ class _OciBackend:
         ]
         try:
             done = self._run(argv, timeout=10)
-        except (OSError, subprocess.SubprocessError):
-            return self._absent(session)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return self._absent(session), str(exc)
         if int(getattr(done, "returncode", 1)) != 0:
-            return self._absent(session)
+            return self._absent(session), _text(getattr(done, "stderr", "")).strip()
         line = _text(getattr(done, "stdout", "")).strip().splitlines()
         if not line:
-            return self._absent(session)
+            return self._absent(session), "empty inspect output"
         parts = line[0].split("|")
         raw = parts[0].strip().lower()
         if not raw or raw in ("absent", "missing", "removed"):
-            return self._absent(session)
+            return self._absent(session), ""
         if raw in ("running", "up"):
             state = SESSION_STATE_RUNNING
         elif raw in ("created", "configured", "initialized", "paused"):
@@ -1400,14 +1400,20 @@ class _OciBackend:
             started_at = parts[2].strip()
             if not re.match(r"^\d{4}-\d{2}-\d{2}T", started_at):
                 started_at = ""
-        return SessionStatus(
-            backend=self.name,
-            container=session.container,
-            lane=session.lane,
-            state=state,
-            exit_code=exit_code,
-            started_at=started_at,
+        return (
+            SessionStatus(
+                backend=self.name,
+                container=session.container,
+                lane=session.lane,
+                state=state,
+                exit_code=exit_code,
+                started_at=started_at,
+            ),
+            "",
         )
+
+    def status(self, session: SandboxSession) -> SessionStatus:
+        return self._inspect(session)[0]
 
     def _absent(self, session: SandboxSession) -> SessionStatus:
         return SessionStatus(
@@ -1420,6 +1426,26 @@ class _OciBackend:
         )
 
     def stop(self, session: SandboxSession) -> bool:
+        current, detail = self._inspect(session)
+        if current.state == SESSION_STATE_ABSENT:
+            lowered = detail.lower()
+            if not lowered or any(
+                marker in lowered
+                for marker in (
+                    "no such container",
+                    "no such object",
+                    "no container with",
+                    "not found",
+                    "does not exist",
+                )
+            ):
+                return False
+            raise SandboxExecError(
+                f"{self.name} could not inspect {session.container}: {detail}",
+                container=session.container,
+                exit_code=-1,
+                stderr=detail,
+            )
         argv = [self.runtime, "rm", "-f", session.container]
         try:
             done = self._run(argv, timeout=30)
