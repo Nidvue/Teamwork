@@ -3682,4 +3682,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 67fe58b3
 - reviewer evidence: Read the 8-file diff: bind_caller is applied to review/claim/next, merge, task add/set and message send; lane child_env sets TEAMWORK_AGENT and drops TEAMWORK_LEDGER_KEY_ENV plus the named key, webhook key and backend DSNs; tests prove a Developer lane cannot pass a review or change the tester queue. pytest -q tests/unit/test_caller_identity.py tests/unit/test_task_authorize.py tests/unit/test_review_merges_on_pass.py tests/unit/test_lanes.py @ac45122b -> 93 passed. Pre-fix: a Developer process passed and merged as Reviewer-1 in the security audit. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer-2/t-0068-bind-the-caller-identity-on-review-merge / pending
+- branch / merge: developer-2/t-0068-bind-the-caller-identity-on-review-merge / e67690c4
