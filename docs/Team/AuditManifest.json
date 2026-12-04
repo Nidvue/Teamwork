@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-04T17:57:41",
+  "generated_at": "2026-12-04T18:21:28",
   "team": "Teamwork",
   "team_id": "d2552cb86ffb4022b08793e4bc0138c7",
   "project": "Teamwork",
   "ledger": {
-    "records": 2265,
-    "checkpoint_n": 2265,
-    "head": "bfe819427f2da96cfad0c2aed8fe3d3e9da370c5ad8e0e99824a9a93ef25943b",
+    "records": 2269,
+    "checkpoint_n": 2269,
+    "head": "e0fa233f962c8a14876412b7deefcf14ebe80ee048c4ef499b7c52f48cc2b004",
     "verified": true,
     "problems": []
   },
   "git": {
-    "head": "8b18806e69e28f8eed270ee27ee0f7b674a8d866",
+    "head": "fcba99f331347ed087ec536d2d4858eb4a7ef644",
     "branch": "main",
-    "dirty": true,
+    "dirty": false,
     "lfs_files": 0
   },
   "artifacts": [
     {
       "path": "docs/Team/Architecture.md",
-      "sha256": "3d22cf2c24bba38b8a186dc293e14ab023db84a8a386bcda11827df9ff504ff5",
-      "bytes": 247636
+      "sha256": "b066734c6d822df7b4463f615df28ebfb29a88a97d9d202ac907579f56ca5ab6",
+      "bytes": 247696
     },
     {
       "path": "docs/Team/Decisions.md",
-      "sha256": "32645b7bc3f1d2eb35bbf6df0312cb32cd0743eb09d456180ca1ea397006a82d",
-      "bytes": 540921
+      "sha256": "b5adce97744f9c5e6663dabcb8974ffa33b931c12244d4dffcbd11a92f3257f2",
+      "bytes": 543424
     },
     {
       "path": "docs/Team/Plan.md",
@@ -212,7 +212,7 @@
   ],
   "how_to_verify": [
     "1. teamwork.py ledger verify   # recompute the sha256 chain over Ledger.jsonl",
-    "2. take record #2265 (the ledger.export event) and compare its hash with ledger.head above: the chain up to this checkpoint must reproduce, and any record after it is work that happened later (a rebuilt or truncated trail cannot reproduce the checkpoint)",
+    "2. take record #2269 (the ledger.export event) and compare its hash with ledger.head above: the chain up to this checkpoint must reproduce, and any record after it is work that happened later (a rebuilt or truncated trail cannot reproduce the checkpoint)",
     "3. for each artifact, `git show <git.head>:<path> | sha256sum` and compare with this manifest's sha256; the working-tree copy at a later revision is current output, not this snapshot",
     "4. git cat-file -t <git.head>   # the reviewed revision still exists",
     "5. teamwork.py trace <T-id|AC-id|P-id>   # follow any single claim",
