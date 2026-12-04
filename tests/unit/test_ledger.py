@@ -141,6 +141,25 @@ def test_a_repo_policy_can_require_a_signed_ledger(
     assert any("Ledger.signatures.jsonl is missing" in p for p in engine.ledger_verify(root))
 
 
+def test_deleting_the_ledger_is_refused_while_the_head_names_records(
+    tmp_path: Path, capsys
+) -> None:
+    """A truncation must not be auto-healed as a fresh store (T-0066)."""
+    root = _seed(tmp_path / "team")
+    engine.ledger_path(root).unlink()
+
+    with pytest.raises(SystemExit) as exc:
+        engine.ledger_append(root, "task.add", "developer", "T-0009", "after deletion")
+
+    assert exc.value.code == 1
+    assert "refusing to re-seed" in capsys.readouterr().err
+    assert not engine.ledger_path(root).exists(), "a refused append writes nothing"
+
+    engine.ledger_head_path(root).unlink()
+    engine.ledger_append(root, "task.add", "developer", "T-0009", "explicit fresh store")
+    assert len(engine.ledger_read(root)) == 1
+
+
 def test_verify_detects_unreadable_line(tmp_path: Path) -> None:
     root = _seed(tmp_path / "team")
     path = engine.ledger_path(root)

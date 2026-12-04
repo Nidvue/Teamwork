@@ -64,6 +64,7 @@ def test_the_token_commands_run_end_to_end(project: Path) -> None:
 
     ledger = root / "Ledger.jsonl"
     ledger.write_text("", encoding="utf-8")
+    (root / "Runtime" / "LedgerHead.json").unlink(missing_ok=True)
     report = json.loads(assert_ok(cli(project, ["throughput", "--json"])).stdout)
     assert report["ledger_records"] == 0
     assert report["review"]["count"] == 0

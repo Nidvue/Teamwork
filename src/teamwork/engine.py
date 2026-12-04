@@ -2336,13 +2336,14 @@ def _head_confirms_tail(root: Path, prev: str, n: int) -> None:
     if cached_n == n and cached_hash == prev:
         return
     if n == 0 and cached_n > 0:
-        print(
-            f"teamwork: NOTE the ledger file is empty while the head cache names record "
-            f"{cached_n}: treating this as a fresh store and re-seeding the head "
-            "(nothing is chained onto, and the cache is rewritten by this append)",
-            file=sys.stderr,
+        die(
+            _refused_append(
+                f"the ledger file is empty while the head cache names {cached_n} "
+                "record(s); refusing to re-seed over a trail that was there. "
+                "Restore Ledger.jsonl, or remove Runtime/LedgerHead.json "
+                "deliberately to start a new store"
+            )
         )
-        return
     if 0 <= cached_n < n and cached_hash == _ledger_until(root, cached_n):
         print(
             f"teamwork: NOTE the head cache named record {cached_n} while the "
