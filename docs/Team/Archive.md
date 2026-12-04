@@ -3722,3 +3722,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 3-file diff: _head_confirms_tail now refuses an empty Ledger.jsonl while the head cache names records; explicit head removal starts a fresh store; ledger and acceptance tests cover both. pytest -q tests/unit/test_ledger.py tests/acceptance/test_token_commands.py @34d4d0a6 -> 47 passed. Pre-fix: rm Ledger.jsonl + append produced a clean 1-record chain (durability audit). Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0066-fail-closed-when-the-ledger-file-is-dele / 2019ee69
+
+## T-0067 · read project config and redact credentials  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: config reads the acting project, falling back to cwd when TEAMWORK_ROOT belongs to another project; DSN/URL/URI names and URL userinfo are redacted; sandbox scrub drops the same. Contract: defaults unchanged for a project with no config; config show/check keep their keys. Concurrency: read-only. Scope: config, enterprise, sandbox, grades marker precision, and fixtures. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q -n auto --dist worksteal tests -m 'not slow' @46efb272 -> 4080 passed, 21 skipped; make ci-fast -> exit 0 | preflight: PF-55d978b29625 @46efb272f0a6 (11 checks, 0 failed)
+- author evidence: commit 028f10f1
+- reviewer evidence: Read the 10-file diff: config reads the acting project (TEAMWORK_ROOT only when cwd belongs to it), config show/check mask DSN/URL/URI names and URL userinfo, sandbox scrubs the same, fixtures declare their domain, and the makefile marker no longer closes a test file. pytest -q -n auto --dist worksteal tests -m 'not slow' @46efb272 -> 4080 passed, 21 skipped; privacy scan green. Pre-fix: config show printed Postgres/Redis passwords and adopters read the Teamwork repo config. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer-2/t-0067-read-project-config-and-redact-credentia / pending
