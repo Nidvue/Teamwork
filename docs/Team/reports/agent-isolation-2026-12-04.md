@@ -161,7 +161,31 @@ isolated".
 The existing `readonly` mode is not a security boundary; it should be removed or
 renamed before anyone relies on it.
 
-## 8. Migration plan
+## 8. Live validation (2026-12-04)
+
+Host: NixOS Linux x86_64, rootless Podman 5.7.0, bubblewrap 0.11.0 and Docker CLI
+29.5.3 with no running daemon. Image: `docker.io/library/python:3.12-slim`
+(digest `d497f3e5689c`).
+
+| Check | Podman | bubblewrap |
+|---|---|---|
+| Mounts | only worktree `/workspace`, state `/state` | same |
+| Host project root | absent | absent |
+| Root filesystem | `--read-only` | tmpfs root remounted read-only |
+| Environment | host secret absent; fixed `HOME`/`TMPDIR`/`PATH`/`TEAMWORK_SANDBOX` | same |
+| Network | `--network=none`, connection failed | `--unshare-all`, no network |
+| Identity | host uid/gid via `--userns=keep-id` | host uid/gid |
+| Resources | `cpu.max=200000 100000`, `memory.max=2147483648`, `pids.max=512` | host cgroups |
+| Capabilities | `CapEff=0000000000000000` | not applicable |
+| Exit code | command `exit 42` returned `42` | `0` |
+
+Docker was reported unavailable with the daemon reason and was not selected.
+Reproduce with `TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_flow.py`
+after pulling the image. The run proves namespace and cgroup isolation on this
+host; it does not prove a kernel boundary, so the microVM tier stays the answer
+for hostile code.
+
+## 9. Migration plan
 
 | Phase | Deliverable | Verification |
 |---|---|---|
@@ -172,10 +196,11 @@ renamed before anyone relies on it.
 | 5 | Optional backends: bwrap (Linux), Apple `container` (macOS 26), Kata/gVisor tier | Per-OS CI jobs or documented skip with a named reason |
 | 6 | Default for enterprise profiles; keep `local` for a single developer | `teamwork doctor` and `loop` fail closed when the requested backend is unavailable |
 
-Phase 1 and 2 are useful on their own; phase 4 is the one that actually isolates
-the agent process, and it is the larger design.
+Phase 1 landed in T-0070 through T-0074, including live Podman and bubblewrap
+validation. Phase 2 is next; phase 4 is the one that actually isolates the agent
+process, and it is the larger design.
 
-## 9. Rejected alternatives
+## 10. Rejected alternatives
 
 - **Docker Desktop as the required runtime** - heavy, a daemon, and a paid
   licence for large organisations. Keep it only as a detected fallback.
@@ -191,7 +216,7 @@ the agent process, and it is the larger design.
 - **Calling containers a hard security boundary** - false; use a microVM when
   the threat model is hostile code.
 
-## 10. Sources
+## 11. Sources
 
 - [Podman machine init](https://docs.podman.io/en/latest/markdown/podman-machine-init.1.html) - accessed 2026-12-04
 - [Podman Desktop: rootless, daemonless](https://podman-desktop.io/blog/networks-pods-kube-play-going-rootless) - accessed 2026-12-04

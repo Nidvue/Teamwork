@@ -118,6 +118,7 @@ def test_bwrap_plan_has_a_clean_environment_and_no_network(tmp_path: Path) -> No
     assert "--unshare-all" in joined
     assert "--clearenv" in joined
     assert "--share-net" not in joined
+    assert "--remount-ro /" in joined
     assert "--bind" in joined and plan.worktree in joined
     assert "--setenv" in joined
     assert "API_TOKEN" not in joined
@@ -143,3 +144,51 @@ def test_the_legacy_docker_argv_keeps_its_contract(tmp_path: Path) -> None:
     assert "--read-only" in argv
     assert "--cap-drop=ALL" in argv
     assert argv[-3:] == ["python:3.13-slim", "pytest", "-q"]
+
+
+def test_a_docker_cli_without_a_daemon_is_unavailable() -> None:
+    def runner(argv, **_kwargs):
+        if argv[1] == "info":
+            return SimpleNamespace(
+                returncode=1,
+                stdout="",
+                stderr="failed to connect to the docker API at unix:///var/run/docker.sock",
+            )
+        return SimpleNamespace(returncode=0, stdout="Docker version 29.5.3", stderr="")
+
+    infos = sandbox.probe_backends(
+        "Linux", "x86_64", which=_which({"docker": "/usr/bin/docker"}), runner=runner
+    )
+    docker = next(info for info in infos if info.name == "docker")
+
+    assert docker.available is False
+    assert "not ready" in docker.reason
+    assert "docker.sock" in docker.reason
+
+
+def test_a_stopped_podman_machine_is_unavailable() -> None:
+    def runner(argv, **_kwargs):
+        if argv[1] == "info":
+            return SimpleNamespace(returncode=125, stdout="", stderr="machine not running")
+        return SimpleNamespace(returncode=0, stdout="podman version 5.7.0", stderr="")
+
+    infos = sandbox.probe_backends(
+        "Darwin", "arm64", which=_which({"podman": "/opt/homebrew/bin/podman"}), runner=runner
+    )
+    podman = next(info for info in infos if info.name == "podman")
+
+    assert podman.available is False
+    assert "machine not running" in podman.reason
+
+
+def test_bwrap_uses_the_nixos_toolchain_and_skips_home_paths() -> None:
+    def exists(path: str) -> bool:
+        return path in {"/nix/store", "/run/current-system/sw", "/bin"}
+
+    env = {"PATH": "/run/current-system/sw/bin:/opt/example/bin"}
+    roots = sandbox._bwrap_roots(env, exists=exists)
+
+    assert roots == ["/bin", "/nix/store", "/run/current-system/sw"]
+    path = sandbox._bwrap_path(env, roots)
+    assert path.startswith("/run/current-system/sw/bin")
+    assert "/opt/example" not in path

@@ -38,8 +38,10 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 ```
 
-`probe` reads `--version` only; it starts no container. `run --dry-run` prints
-the exact argv and starts nothing. `run` returns the command's exit code.
+`probe` reads the version and asks each OCI runtime for readiness (`podman info`,
+`docker info`); a CLI with a stopped daemon or machine is reported unavailable
+with the reason. It starts no container. `run --dry-run` prints the exact argv
+and starts nothing. `run` returns the command's exit code.
 
 `bootstrap` is a dry run by default. `--yes` is the explicit consent that
 executes the printed commands. `init` never installs a runtime.
@@ -62,12 +64,16 @@ Podman adds `--userns=keep-id`; Docker adds `--init` and an explicit user.
 Apple `container` adds a VM boundary.
 
 The bubblewrap plan uses `--unshare-all`, `--die-with-parent`, `--clearenv`, a
-read-only host toolchain bind and only the worktree/state writable binds. It is
-Linux-only and does not provide a reproducible image.
+read-only host toolchain bind, a private tmpfs root remounted read-only and only
+the worktree/state writable binds. It binds `/usr`, `/bin`, `/lib`, `/lib64`,
+`/sbin`, `/nix/store`, `/nix/var/nix/profiles/default`, `/run/current-system/sw`
+and `/run/wrappers` when they exist, and sets a `PATH` that resolves inside the
+jail. It is Linux-only and does not provide a reproducible image.
 
 ## 5. Images
 
-The default image is `python:3.12-slim` only for a smoke run. A real project
+The default image is `docker.io/library/python:3.12-slim` only for a smoke run;
+the fully qualified name avoids Podman short-name resolution. A real project
 should use its own dev image with the toolchain the project needs, pinned by
 digest:
 
@@ -85,6 +91,7 @@ a digest-pinned base; the sandbox does not build images.
 | Linux | The available package manager (`apt-get`, `dnf`, `pacman`, `apk`, `zypper`) with `sudo -n` |
 | macOS | `brew install podman`, then `podman machine init` and `podman machine start`; Apple `container` from Apple's signed package |
 | Windows | `winget install RedHat.Podman`, then `podman machine init` and `start` on WSL2 |
+| NixOS | `virtualisation.podman = true;` in `configuration.nix` provides `policy.json` and `registries.conf` before the first pull |
 | Offline | `--offline <installer>`; `--vm-image <path>` for a local machine image |
 
 The first `podman machine start` downloads the VM image. The machine is shared
@@ -110,8 +117,16 @@ cannot provide that same tier locally.
 This is the Phase 1 implementation: probe, per-platform selection, hardened
 plan, one-command run and explicit bootstrap. A long-lived per-lane container
 lifecycle and an agent-inside-container control-plane socket are the next
-phases. A live runtime is required for integration; this checkout's own CI can
-fake the runtime but cannot prove kernel isolation.
+phases.
+
+Live validation on NixOS Linux x86_64 with rootless Podman 5.7.0, bubblewrap
+0.11.0 and Docker CLI 29.5.3 measured: only `/workspace` and `/state` mounted,
+host project root absent, root read-only, no unlisted environment variable,
+`--network=none`, zero effective capabilities, `cpu.max=200000 100000`,
+`memory.max=2147483648`, `pids.max=512`, and the command exit code returned.
+Docker was reported unavailable because its daemon was not running. The live
+tests run with `TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_flow.py`
+and are skipped by default; they prove runtime isolation, not a kernel boundary.
 
 ## 9. References
 

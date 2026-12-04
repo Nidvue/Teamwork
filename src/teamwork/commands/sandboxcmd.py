@@ -54,7 +54,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
         print("best=none")
     for info in infos:
         state = "available" if info.available else "unavailable"
-        detail = info.version or info.reason
+        detail = (info.version if info.available else info.reason) or info.reason or info.version
         print(f"- {info.name:16s} {info.isolation:9s} {state:11s} {detail}")
     print(
         "# containers share the host kernel; use a microVM (Kata/gVisor) for hostile code",

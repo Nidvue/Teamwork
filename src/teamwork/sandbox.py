@@ -76,7 +76,7 @@ ISOLATION = {
 }
 
 RUNTIMES = {"podman": "podman", "docker": "docker", "apple-container": "container"}
-DEFAULT_IMAGE = "python:3.12-slim"
+DEFAULT_IMAGE = "docker.io/library/python:3.12-slim"
 DEFAULT_NETWORK = "none"
 DEFAULT_MEMORY = "2g"
 DEFAULT_CPUS = "2"
@@ -154,6 +154,33 @@ def _mac_version_at_least(version: str, major: int) -> bool:
         return False
 
 
+READINESS_ARGS = {
+    "podman": ("info", "--format", "{{.Host.Security.Rootless}}"),
+    "docker": ("info", "--format", "{{.ServerVersion}}"),
+}
+
+
+def _readiness(name: str, executable: str, runner) -> tuple[bool, str]:
+    args = READINESS_ARGS.get(name)
+    if args is None:
+        return True, ""
+    try:
+        done = runner(
+            [executable, *args],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"{name} is installed but not reachable: {exc}"[:200]
+    code = int(getattr(done, "returncode", 1))
+    if code == 0:
+        return True, ""
+    detail = (getattr(done, "stderr", "") or getattr(done, "stdout", "") or "").strip()
+    tail = detail.splitlines()[-1] if detail else f"exit {code}"
+    return False, f"{name} is installed but not ready: {tail}"[:200]
+
+
 def probe_backends(
     system: str | None = None,
     machine: str | None = None,
@@ -184,6 +211,8 @@ def probe_backends(
         path = which(exe) or ""
         available = bool(path)
         reason = "" if available else f"{exe} is not on PATH"
+        if available:
+            available, reason = _readiness(name, path, runner)
         if name == "apple-container":
             version = platform.mac_ver()[0] if mac_version is None else mac_version
             if machine.lower() not in ("arm64", "aarch64"):
@@ -384,6 +413,43 @@ def _existing(paths: Sequence[str]) -> list[str]:
     return [path for path in paths if Path(path).exists()]
 
 
+def _bwrap_roots(env: Mapping[str, str], exists=None) -> list[str]:
+    probe = exists or (lambda path: Path(path).exists())
+    candidates = (
+        "/usr",
+        "/bin",
+        "/lib",
+        "/lib64",
+        "/sbin",
+        "/nix/store",
+        "/nix/var/nix/profiles/default",
+        "/run/current-system/sw",
+        "/run/wrappers",
+    )
+    return [path for path in candidates if probe(path)]
+
+
+def _bwrap_path(env: Mapping[str, str], roots: Sequence[str]) -> str:
+    host = [entry for entry in str(env.get("PATH", "")).split(os.pathsep) if entry.startswith("/")]
+    defaults = (
+        "/run/current-system/sw/bin",
+        "/run/wrappers/bin",
+        "/usr/local/sbin",
+        "/usr/local/bin",
+        "/usr/sbin",
+        "/usr/bin",
+        "/sbin",
+        "/bin",
+    )
+    ordered: list[str] = []
+    for entry in (*host, *defaults):
+        if entry in ordered:
+            continue
+        if any(entry == root or entry.startswith(root + "/") for root in roots):
+            ordered.append(entry)
+    return os.pathsep.join(ordered) or "/usr/bin:/bin"
+
+
 def build_bwrap_argv(
     worktree: Path,
     state: Path,
@@ -395,10 +461,11 @@ def build_bwrap_argv(
 ) -> SandboxPlan:
     """A no-daemon Linux process jail; the host toolchain is read-only bound."""
     bwrap = shutil.which("bwrap") or "bwrap"
+    roots = _bwrap_roots(env)
     argv = [bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]
     if network != "none":
         argv.append("--share-net")
-    for path in _existing(("/usr", "/bin", "/lib", "/lib64", "/sbin")):
+    for path in roots:
         argv += ["--ro-bind", path, path]
     for path in _existing(
         (
@@ -411,19 +478,15 @@ def build_bwrap_argv(
             "/etc/ld.so.cache",
             "/etc/ld.so.conf",
             "/etc/ld.so.conf.d",
+            "/etc/alternatives",
         )
     ):
         argv += ["--ro-bind", path, path]
     argv += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
     argv += ["--bind", str(worktree), "/workspace", "--bind", str(state), "/state"]
-    argv += ["--chdir", "/workspace"]
-    safe_env = {
-        "HOME": "/state/home",
-        "TMPDIR": "/tmp",
-        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-        "TEAMWORK_SANDBOX": "1",
-    }
-    safe_env.update(_container_env(env, allow_env))
+    argv += ["--remount-ro", "/", "--chdir", "/workspace"]
+    safe_env = _container_env(env, allow_env)
+    safe_env["PATH"] = _bwrap_path(env, roots)
     for key in sorted(safe_env):
         argv += ["--setenv", key, safe_env[key]]
     argv.extend(command)
@@ -605,6 +668,11 @@ def bootstrap_plan(
             commands.append(("podman", "machine", "start"))
             notes.append(
                 "podman machine is one shared Linux VM; its first start downloads the VM image"
+            )
+        if system == "Linux" and Path("/etc/NIXOS").exists():
+            notes.append(
+                "NixOS: enable `virtualisation.podman = true;` in configuration.nix "
+                "so policy.json and registries.conf exist before the first pull"
             )
     else:
         notes.append(

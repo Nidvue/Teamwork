@@ -1315,7 +1315,8 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 ```
 
-`probe` reports the selected backend and every alternative on this host. The
+`probe` reports the selected backend, every alternative and its readiness (a
+stopped Docker daemon or Podman machine is unavailable, not silently skipped). The
 preference is Podman, then bubblewrap (Linux) and Docker on Linux; Apple
 `container`, Podman and Docker on macOS; Podman and Docker on Windows. A
 requested backend that is unavailable is an error, never a silent local fallback.

@@ -117,3 +117,25 @@ def test_run_executes_the_selected_backend_and_returns_its_exit(
 
     assert code == 7
     assert (state / "home").is_dir()
+
+
+def test_probe_prints_the_reason_instead_of_the_version_when_unavailable(
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    podman = _info("podman")
+    docker = sandbox.BackendInfo(
+        name="docker",
+        isolation="container",
+        available=False,
+        executable="/usr/bin/docker",
+        version="Docker version 29.5.3",
+        reason="docker is installed but not ready: cannot connect to the daemon",
+    )
+    monkeypatch.setattr(sandbox, "probe_backends", lambda *a, **k: [podman, docker])
+    monkeypatch.setattr(sandbox, "select_backend", lambda *a, **k: podman)
+
+    assert engine.main(["sandbox", "probe"]) == 0
+    out = capsys.readouterr().out
+
+    assert "docker is installed but not ready" in out
+    assert "Docker version 29.5.3" not in out
