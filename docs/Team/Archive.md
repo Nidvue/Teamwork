@@ -3774,3 +3774,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 3-file diff: ControlPlaneState with a team_root creates an EventBus log at Runtime/Events.jsonl; the signed-POST test reads the log and replays the event after the server closes; the guide says events persist. pytest -q tests/unit/test_controlplane.py @b0590c79 -> 11 passed. Pre-fix: webhook events went to an in-memory bus with no log and were discarded. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0061-persist-accepted-webhook-events / e0e96c98
+
+## T-0062 · make AuditManifest verification revision-correct  (developer)
+- date: 2026-12-04
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: hashes are a snapshot at git.head; a later working-tree edit neither changes nor invalidates them; the recipe reads objects, not paths. Contract: manifest schema and artifact list are unchanged; only the instructions and the report block change. Concurrency: export remains read-only except the manifest writes. Scope: engine instructions and the export test. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_ledger_export_worktree.py @115e6511 -> 7 passed; make ci-fast -> exit 0 | preflight: PF-649c4eeaf4b1 @115e65110da3 (10 checks, 0 failed)
+- author evidence: commit 115e6511
+- reviewer evidence: Read the 2-file diff: how_to_verify and AuditManifest.md now hash each artifact with git show <git.head>:<path>; the export test edits a.txt after export and still matches every artifact at head, and the report no longer contains sha256sum -c. pytest -q tests/unit/test_ledger_export_worktree.py @115e6511 -> 7 passed. Pre-fix: sha256sum -c on the working tree failed after any tracked doc change. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0062-make-auditmanifest-verification-revision / pending
