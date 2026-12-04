@@ -164,7 +164,7 @@ under two roles is two tasks.
 | developer | T-0061 | - | todo | - | - |
 | developer | T-0062 | - | todo | - | - |
 | developer | T-0063 | init | done | P-0083 | 6983e231 |
-| developer | T-0064 | - | doing | - | - |
+| developer | T-0064 | gates | done | P-0086 | eba83c01 |
 | developer | T-0065 | - | todo | - | - |
 | developer | T-0066 | - | todo | - | - |
 | developer | T-0067 | - | todo | - | - |
@@ -207,7 +207,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | developer | T-0060 · make config check know every TEAMWORK setting | P1 | todo | - |
 | developer | T-0061 · persist accepted webhook events | P1 | todo | - |
 | developer | T-0062 · make AuditManifest verification revision-correct | P1 | todo | - |
-| developer | T-0064 · fix the authorize lock and lost update | P0 | doing | - |
 | developer | T-0065 · make archive revision rewrites atomic and recoverable | P0 | todo | - |
 | developer | T-0066 · fail closed when the ledger file is deleted | P0 | todo | - |
 | developer | T-0067 · read project config and redact credentials | P0 | todo | - |
