@@ -168,7 +168,7 @@ under two roles is two tasks.
 | developer | T-0065 | - | todo | - | - |
 | developer | T-0066 | - | todo | - | - |
 | developer | T-0067 | - | todo | - | - |
-| developer | T-0068 | gates | review | P-0084 | - |
+| developer | T-0068 | gates | done | P-0084 | e67690c4 |
 | developer | T-0069 | gates | done | P-0085 | d0d00575 |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
@@ -211,7 +211,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | developer | T-0065 · make archive revision rewrites atomic and recoverable | P0 | todo | - |
 | developer | T-0066 · fail closed when the ledger file is deleted | P0 | todo | - |
 | developer | T-0067 · read project config and redact credentials | P0 | todo | - |
-| developer | T-0068 · bind the caller identity on review, merge and task writes | P0 | review | - |
 | release-engineer | T-0009 · fix the Linux service path and default team | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
