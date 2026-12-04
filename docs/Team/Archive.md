@@ -3670,3 +3670,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 7-file diff: cmd_init no longer calls star_async; TEAMWORK_OFFLINE=1/true/yes/on disables star_once and code-scanning; 0/off/unset keep online; tests cover default init (no call) and offline. pytest -q tests/unit/test_autostar.py tests/unit/test_offline_switch.py tests/unit/test_code_scanning.py tests/integration/test_m32_p0.py @19ba3c36 -> 59 passed. Pre-fix: init spawned autostar and TEAMWORK_OFFLINE=1 still allowed the call. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0063-remove-the-silent-github-star-from-init / 6983e231
+
+## T-0068 · bind the caller identity on review, merge and task writes  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: bind_caller applies only when TEAMWORK_AGENT/LANE_AGENT names a lane; a human shell keeps --by. A Reviewer may still set a verdict on another role's task by design; a Developer cannot. Lane env sets the agent and drops the ledger, webhook and backend secrets. Contract: review/merge/task add/set and message send signatures are unchanged for an unbound shell. Concurrency: no shared write. Scope: 7 tracked files plus the new test. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_caller_identity.py tests/unit/test_task_authorize.py tests/unit/test_review_merges_on_pass.py tests/unit/test_lanes.py @67fe58b3 -> 92 passed; make ci-fast -> exit 0 | preflight: PF-9c61f1230d5a @67fe58b3e5d0 (11 checks, 0 failed) || [pass] Rebased onto current main; bind_caller applies only when TEAMWORK_AGENT/LANE_AGENT names a lane, a human shell keeps --by. A Developer cannot review/merge/close as Reviewer or CEO; a Reviewer may still record a verdict. Lane env sets TEAMWORK_AGENT and strips ledger/webhook/DB secrets. Scope: 7 tracked files plus the new test. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_caller_identity.py tests/unit/test_task_authorize.py tests/unit/test_review_merges_on_pass.py tests/unit/test_lanes.py @ac45122b -> 93 passed; make ci-fast -> exit 0 | preflight: PF-5dc51498975d @ac45122b4a08 (11 checks, 0 failed)
+- author evidence: commit 67fe58b3
+- reviewer evidence: Read the 8-file diff: bind_caller is applied to review/claim/next, merge, task add/set and message send; lane child_env sets TEAMWORK_AGENT and drops TEAMWORK_LEDGER_KEY_ENV plus the named key, webhook key and backend DSNs; tests prove a Developer lane cannot pass a review or change the tester queue. pytest -q tests/unit/test_caller_identity.py tests/unit/test_task_authorize.py tests/unit/test_review_merges_on_pass.py tests/unit/test_lanes.py @ac45122b -> 93 passed. Pre-fix: a Developer process passed and merged as Reviewer-1 in the security audit. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer-2/t-0068-bind-the-caller-identity-on-review-merge / pending
