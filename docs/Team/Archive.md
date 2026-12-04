@@ -3734,4 +3734,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 028f10f1
 - reviewer evidence: Read the 10-file diff: config reads the acting project (TEAMWORK_ROOT only when cwd belongs to it), config show/check mask DSN/URL/URI names and URL userinfo, sandbox scrubs the same, fixtures declare their domain, and the makefile marker no longer closes a test file. pytest -q -n auto --dist worksteal tests -m 'not slow' @46efb272 -> 4080 passed, 21 skipped; privacy scan green. Pre-fix: config show printed Postgres/Redis passwords and adopters read the Teamwork repo config. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer-2/t-0067-read-project-config-and-redact-credentia / pending
+- branch / merge: developer-2/t-0067-read-project-config-and-redact-credentia / d12e8d0c
