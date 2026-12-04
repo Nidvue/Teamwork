@@ -85,6 +85,7 @@ under two roles is two tasks.
 | architect | T-0002 | install-docs | done | P-0015 | 1b3f4577 |
 | architect | T-0003 | display-docs | done | P-0019 | 00085661 |
 | architect | T-0004 | status-display | done | P-0029 | d7f06346 |
+| architect | T-0005 | sandbox | done | P-0100 | ac2a38d6 |
 | ceo | T-0001 | team-records | done | P-0001 | 8cc5ac7e |
 | ceo | T-0002 | records | done | P-0014 | 64ed98d9 |
 | ceo | T-0003 | records | done | P-0017 | 563ba6a9 |
@@ -175,6 +176,8 @@ under two roles is two tasks.
 | developer | T-0072 | sandbox | done | P-0097 | 3342ad55 |
 | developer | T-0073 | sandbox | done | P-0098 | fbc37037 |
 | developer | T-0074 | sandbox | done | P-0099 | 10aa3f41 |
+| developer | T-0075 | - | todo | - | - |
+| developer | T-0076 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -184,6 +187,7 @@ under two roles is two tasks.
 | release-engineer | T-0007 | release-gates | done | P-0052 | f22fb326 |
 | release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
 | release-engineer | T-0009 | gates | done | P-0094 | 736354c5 |
+| security-auditor | T-0001 | - | todo | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -191,6 +195,7 @@ under two roles is two tasks.
 | tester | T-0005 | tests | done | P-0047 | da37b526 |
 | tester | T-0006 | probes | done | P-0051 | 6edc2117 |
 | tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
+| tester | T-0008 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -208,6 +213,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0075 · Implement the Phase 2 per-lane sandbox session lifecycle | P0 | todo | - |
+| developer | T-0076 · Document the Phase 2 sandbox session lifecycle | P1 | todo | - |
+| security-auditor | T-0001 · Audit the Phase 2 sandbox session security boundary | P0 | todo | - |
+| tester | T-0008 · Prove the Phase 2 sandbox session with a live Podman integration test | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
