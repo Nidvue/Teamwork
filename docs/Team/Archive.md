@@ -3656,4 +3656,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit ce331633
 - reviewer evidence: Rebased 9-file diff read: project-root policy discovery (policy.toml/Policy.toml fallback, env override), cost guard project-rooted and fail-closed, protected paths close preflight, policy review profiles, signed-ledger enforcement, docs and tests. pytest -q tests/unit/test_policy.py tests/unit/test_m48_integration.py tests/unit/test_ledger.py tests/unit/test_preflight.py @ce331633 -> 107 passed. Independent probe: 1-token policy.toml + TEAMWORK_COST_TOKENS=100 -> caps=True/gate=False (pre-fix False/True). No gate weakened. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer-2/t-0059-make-repository-policy-toml-discoverable / pending
+- branch / merge: developer-2/t-0059-make-repository-policy-toml-discoverable / d1399b88
