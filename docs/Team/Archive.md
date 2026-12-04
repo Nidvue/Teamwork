@@ -3709,3 +3709,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 2-file diff: archive_set_merge_sha now calls atomic_write instead of write_lf; the new test records the temp+rename call and a monkeypatched ENOSPC leaves the archive byte-identical. pytest -q tests/unit/test_archive_atomic.py @e61fbb7b -> 2 passed. Pre-fix: in-place write_lf; the durability audit truncated 50,000 entries to 14,215 under RLIMIT_FSIZE. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0065-make-archive-revision-rewrites-atomic-an / db66fccf
+
+## T-0066 · fail closed when the ledger file is deleted  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: empty file + live head cache refuses; removing the head is the explicit fresh-store path; a head cache merely behind a non-empty file still reconciles. Contract: ledger_append refusal message and exit code are the existing append-refusal shape. Concurrency: refusal happens inside the append lock. Scope: engine.py, ledger test, acceptance fixture. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_ledger.py tests/acceptance/test_token_commands.py @34d4d0a6 -> 47 passed; make ci-fast -> exit 0 | preflight: PF-0f51fe98bb8e @34d4d0a6b479 (10 checks, 0 failed)
+- author evidence: commit bf829768
+- reviewer evidence: Read the 3-file diff: _head_confirms_tail now refuses an empty Ledger.jsonl while the head cache names records; explicit head removal starts a fresh store; ledger and acceptance tests cover both. pytest -q tests/unit/test_ledger.py tests/acceptance/test_token_commands.py @34d4d0a6 -> 47 passed. Pre-fix: rm Ledger.jsonl + append produced a clean 1-record chain (durability audit). Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0066-fail-closed-when-the-ledger-file-is-dele / pending
