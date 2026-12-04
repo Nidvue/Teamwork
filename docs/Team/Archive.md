@@ -3721,4 +3721,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit bf829768
 - reviewer evidence: Read the 3-file diff: _head_confirms_tail now refuses an empty Ledger.jsonl while the head cache names records; explicit head removal starts a fresh store; ledger and acceptance tests cover both. pytest -q tests/unit/test_ledger.py tests/acceptance/test_token_commands.py @34d4d0a6 -> 47 passed. Pre-fix: rm Ledger.jsonl + append produced a clean 1-record chain (durability audit). Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0066-fail-closed-when-the-ledger-file-is-dele / pending
+- branch / merge: developer/t-0066-fail-closed-when-the-ledger-file-is-dele / 2019ee69
