@@ -23,7 +23,6 @@ from ..engine import (
     branch_worktree,
     build_commit_message,
     commit_archive_merge_sha,
-    commit_identity,
     current_branch,
     die,
     find_pr,
@@ -51,6 +50,7 @@ from ..engine import (
     review_profile_for,
     reviews_path,
     run_git,
+    task_commit_identity,
     task_file,
     today_iso,
     validate_actor,
@@ -609,12 +609,13 @@ def _merge_commit_env(project=None, role: str = "reviewer") -> dict:
     are the one exception the rule names, so they carry the marker explicitly
     instead of depending on whoever ran the command to export it.
 
-    The identity is pinned here using ``commit_identity(role, project)`` (local
-    project config, then global git config, then the acting role's mailbox) so
-    an exported ``GIT_AUTHOR_NAME`` left by a rebase, a forge runner or a
-    wrapper shell cannot override it.
+    The identity is pinned here using ``task_commit_identity(role, project)``
+    (the role mailbox unless ``TEAMWORK_COMMIT_IDENTITY=ambient`` is explicitly
+    requested) so an exported ``GIT_AUTHOR_NAME`` left by a rebase, a forge
+    runner or a wrapper shell cannot override it, and a merge never lands
+    authored by the operator's ambient pair.
     """
-    name, email = commit_identity(role, project)
+    name, email = task_commit_identity(role, project)
     return dict(
         os.environ,
         TEAMWORK_ALLOW_MAIN="1",
