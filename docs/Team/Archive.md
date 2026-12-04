@@ -3761,3 +3761,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 3-file diff: config.KNOWN_ENV lists the 72 TEAMWORK_ tokens the shipped src/ and scripts/ read; enterprise config check uses it; a source-scan test fails on a new unregistered token. pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_p19_config.py @5c989da0 -> 61 passed. Pre-fix: config check reported 45 legitimate variables as unknown. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer-2/t-0060-make-config-check-know-every-teamwork-se / ccbf7533
+
+## T-0061 · persist accepted webhook events  (developer)
+- date: 2026-12-04
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: gates
+- self-check: [pass] Boundary: a state with a team root persists to Runtime/Events.jsonl; a bare state without a team root keeps the in-memory bus; a caller-supplied bus is unchanged. Contract: the webhook status codes and payload are unchanged. Concurrency: EventBus append is the existing single write. Scope: controlplane, test, guide. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_controlplane.py @b0590c79 -> 11 passed; make ci-fast -> exit 0 | preflight: PF-ca21892e029e @b0590c7992b1 (10 checks, 0 failed)
+- author evidence: commit b0590c79
+- reviewer evidence: Read the 3-file diff: ControlPlaneState with a team_root creates an EventBus log at Runtime/Events.jsonl; the signed-POST test reads the log and replays the event after the server closes; the guide says events persist. pytest -q tests/unit/test_controlplane.py @b0590c79 -> 11 passed. Pre-fix: webhook events went to an in-memory bus with no log and were discarded. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0061-persist-accepted-webhook-events / pending
