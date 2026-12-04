@@ -11219,6 +11219,27 @@ def _settings_string(root: Path, key: str) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def _settings_problem(root: Path) -> str:
+    """Why the team Settings.json cannot be trusted, or "" when it is fine.
+
+    A missing file is a new workspace; an existing file that does not parse is a
+    merge marker, a partial write or a crash, and treating it as "no gate" turns
+    the evaluator off for every lane silently.
+    """
+    import json
+
+    path = providers_path(root)
+    if not path.exists():
+        return ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return f"the settings file {path} is unreadable: {exc}"
+    if not isinstance(data, dict):
+        return f"the settings file {path} is not a JSON object"
+    return ""
+
+
 GATE_SURFACES = (
     "Makefile",
     "pyproject.toml",
@@ -12078,6 +12099,15 @@ def _preflight_gate(
     tree = _gate_tree(root, project, task or {})
     where = _gate_tree_label(project, tree)
     name = "gate"
+    problem = _settings_problem(root)
+    if problem:
+        return PreflightCheck(
+            name,
+            PREFLIGHT_FAIL,
+            problem,
+            "fix or remove Settings.json; a settings file that cannot be parsed "
+            "must never turn the gate off",
+        )
     command = _settings_string(root, PREFLIGHT_SETTINGS_KEY)
     if not command:
         return PreflightCheck(
@@ -12172,6 +12202,15 @@ def _preflight_gateid(root: Path, project: Path, task: dict) -> PreflightCheck:
     """
     name = "gateid"
     tree = _gate_tree(root, project, task)
+    problem = _settings_problem(root)
+    if problem:
+        return PreflightCheck(
+            name,
+            PREFLIGHT_FAIL,
+            problem,
+            "fix or remove Settings.json; a settings file that cannot be parsed "
+            "must never turn the evaluator off",
+        )
     frozen = _ledger_gate(root, str(task.get("id") or "")) or (task.get("gate") or "").strip()
     current, command = gate_identity(root, tree)
     if not frozen and not current:

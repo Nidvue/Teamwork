@@ -2707,6 +2707,8 @@ def cmd_selfcheck(args) -> int:
     from ..engine import (
         DIR_LOCKS,
         DIR_RUNTIME,
+        PREFLIGHT_SETTINGS_KEY,
+        _settings_string,
         _task_undo_class,
         artifact_digests,
         die,
@@ -2825,7 +2827,13 @@ def cmd_selfcheck(args) -> int:
             note += f" | baseline: {args.baseline.strip()}"
         if (getattr(args, "replay", "") or "").strip():
             note += f" | replay: {args.replay.strip()}"
-        preflight = run_preflight(root, role, t, extra_text=note)
+        preflight = run_preflight(
+            root,
+            role,
+            t,
+            run_gate=bool(_settings_string(root, PREFLIGHT_SETTINGS_KEY)),
+            extra_text=note,
+        )
         if args.result == "pass" and preflight.failed and not args.force:
             missing = "\n".join(
                 f"  - {check.name}: {check.detail}"

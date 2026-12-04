@@ -860,7 +860,7 @@ SLICE_BUDGETS = {
     "deep": (24, 1200),
 }
 
-PREFLIGHT_DIGEST_CHECKS = tuple(name for name in PREFLIGHT_ORDER if name != "gate")
+PREFLIGHT_DIGEST_CHECKS = tuple(PREFLIGHT_ORDER)
 
 
 class PreflightCheck:

@@ -475,6 +475,53 @@ def test_the_project_gate_is_unverified_until_run_asks_for_it(cli, project, caps
     assert "(gate)" in out
 
 
+def test_selfcheck_runs_the_configured_gate_and_refuses_a_red_one(cli, project, capsys):
+    """A configured gate is not advisory at submission time (T-0058)."""
+    root = init_team(cli, project)
+    start_branch(cli, project)
+    commit_as_author(cli, project)
+    (root / engine.F_SETTINGS).write_text(
+        json.dumps({"PreflightCommand": portable_failing_gate()}) + "\n", encoding="utf-8"
+    )
+
+    code = selfcheck(cli, project, "--note", "re-read the diff", "--test", "pytest -q -> 12 passed")
+    refused = capsys.readouterr().err
+    assert code == 2, refused
+    assert "preflight is red" in refused
+    assert "gate" in refused
+    queue = (root / "Roles" / "Developer" / "TaskQueue.md").read_text(encoding="utf-8")
+    assert "self_check: pending" in queue
+
+
+def test_a_corrupt_settings_file_is_a_red_gate(cli, project, capsys):
+    root = init_team(cli, project)
+    start_branch(cli, project)
+    commit_as_author(cli, project)
+    (root / engine.F_SETTINGS).write_text("{ not json\n", encoding="utf-8")
+
+    code, out = preflight(cli, capsys, project, "--run")
+
+    assert code == 1, out
+    assert "settings file" in out and "unreadable" in out
+
+
+def test_the_digest_moves_when_the_gate_is_measured(cli, project, capsys):
+    root = init_team(cli, project)
+    start_branch(cli, project)
+    commit_as_author(cli, project)
+    green = f'"{sys.executable}" -c "print(1)"'
+    (root / engine.F_SETTINGS).write_text(
+        json.dumps({"PreflightCommand": green}) + "\n", encoding="utf-8"
+    )
+
+    _, measured = preflight(cli, capsys, project, "--run")
+    _, unmeasured = preflight(cli, capsys, project)
+    first, second = DIGEST.search(measured), DIGEST.search(unmeasured)
+
+    assert first and second
+    assert first.group(1) != second.group(1), "the digest must distinguish a green gate from no run"
+
+
 def test_the_posix_false_gate_reports_its_exit_where_the_host_has_a_sh(cli, project, capsys):
     """The original red-gate command, kept everywhere it can actually run.
 
