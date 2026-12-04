@@ -3695,4 +3695,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit d708eb0c
 - reviewer evidence: Read the 4-file diff: authorize now parses/finds/writes under Runtime/Locks/role-<role>.lock; the auth marker only matches /auth/ or /auth.; tests hold the real lock and prove a test file named authorize is revert. pytest -q tests/unit/test_grades.py tests/unit/test_task_authorize.py @7b9f4e03 -> 46 passed. Pre-fix: authorize used <team>/Locks (not Runtime/Locks) and read before locking; the audit reproduced a lost task add. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0064-fix-the-authorize-lock-and-lost-update / pending
+- branch / merge: developer/t-0064-fix-the-authorize-lock-and-lost-update / eba83c01
