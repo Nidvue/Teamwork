@@ -159,7 +159,7 @@ under two roles is two tasks.
 | developer | T-0056 | gates | done | P-0078 | f2b105b2 |
 | developer | T-0057 | gates | done | P-0080 | fd9357451b91 |
 | developer | T-0058 | - | todo | - | - |
-| developer | T-0059 | - | review | P-0082 | - |
+| developer | T-0059 | - | done | P-0082 | d1399b88 |
 | developer | T-0060 | - | todo | - | - |
 | developer | T-0061 | - | todo | - | - |
 | developer | T-0062 | - | todo | - | - |
@@ -204,7 +204,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0058 · enforce and digest the configured project gate | P0 | todo | - |
-| developer | T-0059 · make repository policy.toml discoverable and binding | P0 | review | - |
 | developer | T-0060 · make config check know every TEAMWORK setting | P1 | todo | - |
 | developer | T-0061 · persist accepted webhook events | P1 | todo | - |
 | developer | T-0062 · make AuditManifest verification revision-correct | P1 | todo | - |
