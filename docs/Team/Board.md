@@ -153,6 +153,10 @@ under two roles is two tasks.
 | developer | T-0050 | gates | done | P-0072 | ed11156a |
 | developer | T-0051 | gates | done | P-0073 | c26ed05a |
 | developer | T-0052 | - | todo | - | - |
+| developer | T-0053 | gates | selfcheck | - | - |
+| developer | T-0054 | gates | review | P-0076 | - |
+| developer | T-0055 | gates | review | P-0075 | - |
+| developer | T-0056 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -160,6 +164,7 @@ under two roles is two tasks.
 | release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
 | release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
 | release-engineer | T-0007 | release-gates | done | P-0052 | f22fb326 |
+| release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -184,6 +189,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0052 · ledger key rotation has no command: the sidecar must be re-signed by hand | P3 | todo | - |
+| developer | T-0053 · committer guard cannot read the PR head: github.sha is the unfetched merge ref | P1 | selfcheck | - |
+| developer | T-0054 · Windows intake still reports corrupt patch with a binary temp file | P1 | review | - |
+| developer | T-0055 · acceptance tests refuse a live signed ledger under the fixture key | P2 | review | - |
+| developer | T-0056 · a test dispatches lanes into the live root and writes the live ledger | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
