@@ -178,7 +178,7 @@ under two roles is two tasks.
 | developer | T-0074 | sandbox | done | P-0099 | 10aa3f41 |
 | developer | T-0075 | sandbox | done | P-0101 | d294c344 |
 | developer | T-0076 | sandbox | done | P-0102 | a39ec6c0 |
-| developer | T-0077 | sandbox | doing | - | - |
+| developer | T-0077 | sandbox | done | P-0103 | 9e9bd5dd |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -196,7 +196,7 @@ under two roles is two tasks.
 | tester | T-0005 | tests | done | P-0047 | da37b526 |
 | tester | T-0006 | probes | done | P-0051 | 6edc2117 |
 | tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
-| tester | T-0008 | sandbox | blocked | - | - |
+| tester | T-0008 | sandbox | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -214,9 +214,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0077 · Podman sandbox stop is not idempotent: second stop returns True | P0 | doing | - |
 | security-auditor | T-0001 · Audit the Phase 2 sandbox session security boundary | P0 | todo | - |
-| tester | T-0008 · Prove the Phase 2 sandbox session with a live Podman integration test | P0 | blocked | - |
+| tester | T-0008 · Prove the Phase 2 sandbox session with a live Podman integration test | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
