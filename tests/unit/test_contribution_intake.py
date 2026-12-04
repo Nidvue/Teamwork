@@ -16,7 +16,9 @@ import os
 import subprocess
 from pathlib import Path
 
-from teamwork import engine
+import pytest
+
+from teamwork import contribute_intake, engine
 
 ROLE = ("Developer", "developer@agents.nidvue.com")
 MECHANISM = "tw-m-aaaaaaaaaaaa"
@@ -526,3 +528,46 @@ def test_a_headerless_ruff_hunk_with_a_package_is_still_refused(cli, project, tm
     assert code == 1
     assert "the patch adds an unpinned dependency: requests" in capsys.readouterr().err
     assert_no_row(root)
+
+
+def test_a_crlf_patch_is_refused_with_the_normal_message(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(
+        tmp_path,
+        [
+            {
+                "tests/test_x.py": (
+                    "def test_keep():\n    assert True\n\n\ndef test_gone():\n    assert True\n"
+                )
+            },
+            {"tests/test_x.py": "def test_keep():\n    assert True\n"},
+        ],
+    )
+    bundle = make_bundle(root, patch.replace("\n", "\r\n"))
+
+    code = intake(cli, project, bundle)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "deletes a test function without a replacement: test_gone" in err
+    assert "corrupt patch" not in err
+    assert_no_row(root)
+
+
+def test_check_patch_text_normalises_crlf_before_git_apply(tmp_path):
+    patch = make_patch(
+        tmp_path,
+        [
+            {
+                "tests/test_x.py": (
+                    "def test_keep():\n    assert True\n\n\ndef test_gone():\n    assert True\n"
+                )
+            },
+            {"tests/test_x.py": "def test_keep():\n    assert True\n"},
+        ],
+    )
+
+    with pytest.raises(contribute_intake.Refused) as caught:
+        contribute_intake.check_patch_text(patch.replace("\n", "\r\n"), "")
+
+    assert "deletes a test function without a replacement: test_gone" in str(caught.value)

@@ -258,22 +258,25 @@ def sha256_file(path: Path) -> str:
 
 
 def sign_file(key: Path, path: Path) -> Path:
+    """Sign LF-normalised bytes so Windows and Linux sign the same content."""
+    payload = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    Path(path).write_bytes(payload)
     done = subprocess.run(
         ["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", SIGN_NAMESPACE, str(path)],
         capture_output=True,
-        text=True,
     )
     signature = Path(str(path) + ".sig")
     if done.returncode != 0 or not signature.is_file():
-        raise Refused(
-            "ssh-keygen signing failed: " + (done.stderr.strip() or f"exit {done.returncode}")
-        )
+        reason = done.stderr.decode("utf-8", "replace").strip() or f"exit {done.returncode}"
+        raise Refused("ssh-keygen signing failed: " + reason)
+    signature.write_bytes(signature.read_bytes().replace(b"\r\n", b"\n"))
     return signature
 
 
 def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bool:
-    with tempfile.NamedTemporaryFile("w", suffix=".allowed", delete=False) as handle:
-        handle.write(f"{principal} {public.read_text(encoding='utf-8').strip()}\n")
+    line = f"{principal} {public.read_text(encoding='utf-8').strip()}\n"
+    with tempfile.NamedTemporaryFile("wb", suffix=".allowed", delete=False) as handle:
+        handle.write(line.encode("utf-8"))
         allowed = Path(handle.name)
     try:
         with path.open("rb") as handle:
@@ -293,7 +296,6 @@ def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bo
                 ],
                 stdin=handle,
                 capture_output=True,
-                text=True,
             )
     finally:
         allowed.unlink(missing_ok=True)

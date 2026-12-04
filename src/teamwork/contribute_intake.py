@@ -123,38 +123,42 @@ def patch_sections(patch_text: str) -> list:
     return sections
 
 
-def deleted_files(patch_text: str) -> list:
-    done = subprocess.run(
-        ["git", "apply", "--summary"],
-        input=patch_text,
+def _lf(text: str) -> str:
+    return text.replace("\r\n", "\n")
+
+
+def _apply(patch_text: str, *argv: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", "apply", *argv],
+        input=patch_text.encode("utf-8"),
         capture_output=True,
-        text=True,
         cwd=tempfile.gettempdir(),
         env=_git_env(),
     )
+
+
+def deleted_files(patch_text: str) -> list:
+    done = _apply(_lf(patch_text), "--summary")
     if done.returncode != 0:
-        raise Refused("the patch could not be read: " + done.stderr.strip())
+        raise Refused(
+            "the patch could not be read: " + done.stderr.decode("utf-8", "replace").strip()
+        )
     return [
         match.group(1)
-        for line in done.stdout.splitlines()
+        for line in done.stdout.decode("utf-8", "replace").splitlines()
         if (match := _DELETE_MODE_RE.match(line.strip())) is not None
     ]
 
 
 def changed_rows(patch_text: str, deleted: list) -> list:
-    done = subprocess.run(
-        ["git", "apply", "--numstat"],
-        input=patch_text,
-        capture_output=True,
-        text=True,
-        cwd=tempfile.gettempdir(),
-        env=_git_env(),
-    )
+    done = _apply(_lf(patch_text), "--numstat")
     if done.returncode != 0:
-        raise Refused("the patch could not be read: " + done.stderr.strip())
+        raise Refused(
+            "the patch could not be read: " + done.stderr.decode("utf-8", "replace").strip()
+        )
     gone = set(deleted)
     rows = []
-    for line in done.stdout.splitlines():
+    for line in done.stdout.decode("utf-8", "replace").splitlines():
         added, removed, path = (line.split("\t", 2) + ["", ""])[:3]
         rows.append(
             (
@@ -289,6 +293,7 @@ def check_pyproject(lines: list) -> None:
 
 def check_patch_text(patch_text: str, authorization: str) -> str:
     """Return the applied authorization (empty when none was needed), or raise."""
+    patch_text = _lf(patch_text)
     gone = deleted_files(patch_text)
     if gone:
         raise Refused(f"the patch deletes a file: {gone[0]}")
@@ -320,6 +325,7 @@ def check_patch_text(patch_text: str, authorization: str) -> str:
 
 
 def patch_repo(patch_text: str) -> Path:
+    patch_text = _lf(patch_text)
     repo = Path(tempfile.mkdtemp(prefix="tw-intake-"))
     header = next(
         (match for line in patch_text.splitlines() if (match := _FROM_RE.match(line))), None
@@ -332,7 +338,7 @@ def patch_repo(patch_text: str) -> Path:
     if init.returncode != 0:
         raise Refused("cannot create a repository for the identity audit")
     patch_file = repo / "contribution.patch"
-    patch_file.write_text(patch_text, encoding="utf-8")
+    patch_file.write_bytes(patch_text.encode("utf-8"))
     applied = subprocess.run(
         [
             "git",

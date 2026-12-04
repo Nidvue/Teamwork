@@ -207,6 +207,21 @@ def test_keygen_signs_and_ssh_keygen_verifies(cli, project):
 
 
 @requires_ssh
+def test_keygen_signs_a_crlf_payload(cli, project):
+    root = prepare(cli, project)
+    assert cli("--project", project, "contribute", "keygen") == 0
+    key, public = contribute_consent.key_paths(root)
+    sample = project / "sample-crlf.txt"
+    sample.write_bytes(b"a mechanism\r\nfor the upstream\r\n")
+
+    signature = contribute_consent.sign_file(key, sample)
+
+    assert b"\r\n" not in sample.read_bytes()
+    principal = contribute_consent.role_identity("developer")[1]
+    assert contribute_consent.verify_file(public, sample, signature, principal) is True
+
+
+@requires_ssh
 def test_audit_lists_an_export_with_its_hash(cli, project, monkeypatch, capsys):
     root = prepare(cli, project)
     mechanism = propose(cli, project)

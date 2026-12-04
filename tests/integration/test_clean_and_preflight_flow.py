@@ -214,7 +214,7 @@ def test_the_lifecycle_runs_end_to_end_on_a_real_repository(fixture_project: Pat
 
     committed = commit_widget(fixture_project)
     assert committed.returncode == 0, output(committed)
-    who = engine.commit_identity("developer", fixture_project)
+    who = engine.task_commit_identity("developer", fixture_project)
     expected = f"{who[0]} <{who[1]}>"
     assert expected in committed.stdout
     log = git(lane_tree(fixture_project, "T-0001"), "log", "-1", "--format=%an <%ae>|%s")
