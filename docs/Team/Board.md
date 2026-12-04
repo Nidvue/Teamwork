@@ -157,7 +157,7 @@ under two roles is two tasks.
 | developer | T-0054 | gates | done | P-0076 | 14275489 |
 | developer | T-0055 | gates | done | P-0075 | bc4e4e24 |
 | developer | T-0056 | gates | done | P-0078 | f2b105b2 |
-| developer | T-0057 | gates | done | P-0080 | 14b995df |
+| developer | T-0057 | gates | done | P-0080 | fd9357451b91 |
 | developer | T-0058 | - | todo | - | - |
 | developer | T-0059 | - | review | P-0082 | - |
 | developer | T-0060 | - | todo | - | - |
@@ -184,7 +184,7 @@ under two roles is two tasks.
 | tester | T-0004 | tests | done | P-0045 | 59e9a806 |
 | tester | T-0005 | tests | done | P-0047 | da37b526 |
 | tester | T-0006 | probes | done | P-0051 | 6edc2117 |
-| tester | T-0007 | ci-gates | done | P-0081 | 323a9161 |
+| tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
