@@ -24,6 +24,7 @@ from ..engine import (
     _print_mode_refusals,
     _task_has_execution_evidence,
     area_plan_note,
+    bind_caller,
     branch_merged,
     check_area,
     check_claimant,
@@ -69,6 +70,20 @@ def cmd_task_add(args) -> int:
     root = project_root(args)
     role = resolve_role(args.agent)
     path = task_file(root, role)
+    caller = (
+        os.environ.get("TEAMWORK_AGENT") or os.environ.get("TEAMWORK_LANE_AGENT") or ""
+    ).strip()
+    if caller:
+        actor, arole = validate_actor(root, caller, "task author")
+        bind_caller(actor, "task author")
+        if arole != role and arole != "ceo":
+            die(
+                f"{actor} cannot add work to the {role} queue; add it to your own queue "
+                "or ask the CEO to assign it.",
+                2,
+            )
+    else:
+        actor = args.agent
     mandate = (getattr(args, "mandate", "") or "explicit").strip().lower()
     basis = one_line(getattr(args, "basis", "") or "")
     key = one_line(getattr(args, "key", "") or "")
@@ -136,7 +151,7 @@ def cmd_task_add(args) -> int:
         ledger_append(
             root,
             "task.duplicate",
-            args.agent,
+            actor,
             duplicate["id"],
             f"intake key {key} repeated: {duplicate['title']}",
             "",
@@ -150,7 +165,7 @@ def cmd_task_add(args) -> int:
     ledger_append(
         root,
         "task.add",
-        args.agent,
+        actor,
         t["id"],
         f"[{t['priority']}] {t['title']}" + (f" ({mandate})" if mandate == "inferred" else ""),
         "",
@@ -572,6 +587,31 @@ def cmd_task_set(args) -> int:
     role = resolve_role(args.agent)
     if not (args.handle or "").strip():
         die("a task handle must not be blank", 2)
+    claimed = (
+        os.environ.get("TEAMWORK_AGENT") or os.environ.get("TEAMWORK_LANE_AGENT") or args.by or ""
+    ).strip()
+    if claimed:
+        actor, arole = validate_actor(root, claimed, "task set actor")
+        bind_caller(actor, "task set actor")
+        if arole not in (role, "ceo", "reviewer") and not args.force:
+            die(
+                f"{actor} ({arole}) cannot change the {role} queue; only the owning role, "
+                "a Reviewer for a verdict, or the CEO may. Use --force <reason> only for "
+                "a deliberate handover.",
+                2,
+            )
+    else:
+        actor, arole = args.agent, role
+    if (
+        getattr(args, "review_status", "") == "passed"
+        and arole not in ("reviewer", "ceo")
+        and not args.force
+    ):
+        die(
+            "only a Reviewer or the CEO records a passing verdict; use the review command "
+            "so the evidence and the independent check are recorded.",
+            2,
+        )
     path = task_file(root, role)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
@@ -712,7 +752,7 @@ def cmd_task_set(args) -> int:
     ledger_append(
         root,
         "task.status",
-        args.agent,
+        actor,
         t["id"],
         f"{t['status']} [{t['priority']}] {t['title']}"
         + (f" area={t['area']}" if t.get("area") else "")

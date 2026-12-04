@@ -434,6 +434,17 @@ def child_env(root: Path, agent: str, run_id: str) -> dict:
     env["TEAMWORK_TEAM"] = root.name
     env["TEAMWORK_LANE"] = run_id
     env["TEAMWORK_LANE_AGENT"] = agent
+    env["TEAMWORK_AGENT"] = agent
+    key_name = env.get("TEAMWORK_LEDGER_KEY_ENV", "")
+    for secret in (
+        "TEAMWORK_LEDGER_KEY_ENV",
+        "TEAMWORK_WEBHOOK_KEY",
+        "TEAMWORK_POSTGRES_DSN",
+        "TEAMWORK_REDIS_URL",
+    ):
+        env.pop(secret, None)
+    if key_name:
+        env.pop(key_name, None)
     src = Path(__file__).resolve().parents[1]
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = str(src) + (os.pathsep + existing if existing else "")

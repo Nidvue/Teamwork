@@ -1035,6 +1035,29 @@ def validate_actor(
     return pascal(raw), role
 
 
+def bind_caller(claimed: str, kind: str = "actor") -> str:
+    """Refuse an identity the running lane is not.
+
+    ``TEAMWORK_AGENT`` is set by the lane supervisor and names the only identity
+    a child process may act as. A human shell has no such variable and keeps the
+    ``--by`` fallback. The check is about the caller, not the account: a process
+    that runs as Developer cannot pass a review as Reviewer-1 merely by naming it.
+    """
+    env = (os.environ.get("TEAMWORK_AGENT") or os.environ.get("TEAMWORK_LANE_AGENT") or "").strip()
+    raw = (claimed or "").strip()
+    if not env:
+        return raw
+    if not raw:
+        return env
+    if pascal(env) != pascal(raw):
+        die(
+            f"{kind}: this process runs as {env}, not {raw}. One lane cannot act as "
+            "another identity; run the command in the lane that owns the role.",
+            2,
+        )
+    return raw
+
+
 def check_claimant(root: Path, value: str, kind: str = "claim", role: str = "") -> str:
     """A holder must be a real instance (and, where relevant, of this role).
 

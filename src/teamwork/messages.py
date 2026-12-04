@@ -630,6 +630,7 @@ def cmd_message(args) -> int:
     if verb == "send":
         known = {pascal(name) for name in list_agents(root)}
         sender = pascal(args.sender)
+        engine.bind_caller(sender, "message sender")
         try:
             scope, value = parse_address(args.to)
         except ValueError as exc:

@@ -27,6 +27,7 @@ from ..engine import (
     artifact_digests,
     authorized_reason,
     awaiting_review,
+    bind_caller,
     boardlib,
     branch_exists,
     branch_worktree,
@@ -102,6 +103,7 @@ def _review_claim(root: Path, args) -> int:
         )
     role = resolve_role(args.agent)
     reviewer, rrole = validate_actor(root, args.by or "reviewer", "reviewer", allow_role=False)
+    bind_caller(reviewer, "reviewer")
     if rrole != "reviewer":
         die(f"only the Reviewer role may hold a review (you passed {reviewer}).", 2)
     verb = "renew" if renew else ("claim" if claim else "release")
@@ -260,6 +262,7 @@ def _review_next(root: Path, args) -> int:
     the same item cannot both win it.
     """
     reviewer, rrole = validate_actor(root, args.by or "reviewer", "reviewer", allow_role=False)
+    bind_caller(reviewer, "reviewer")
     if rrole != "reviewer":
         die(f"only the Reviewer role may claim a review (you passed {reviewer}).", 2)
     for _owner, t, lane, _age in held_review_items(root):
@@ -379,6 +382,7 @@ def cmd_review(args) -> int:
     role = resolve_role(args.agent)
     path = task_file(root, role)
     reviewer, rrole = validate_actor(root, args.by or "reviewer", "reviewer", allow_role=False)
+    bind_caller(reviewer, "reviewer")
     if rrole != "reviewer":
         die(f"only the Reviewer role may review a deliverable (you passed {reviewer}).")
     if args.result not in ("pass", "fail"):

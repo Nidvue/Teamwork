@@ -19,6 +19,7 @@ from ..engine import (
     _rebase_branch_onto_base,
     _settings_string,
     archive_ensure_entry,
+    bind_caller,
     branch_exists,
     branch_worktree,
     build_commit_message,
@@ -636,6 +637,7 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
                 die(f"no PR '{args.pr}'")
             pr = prs[idx]
         merger, mrole = validate_actor(root, args.by or "reviewer", "merger", allow_role=False)
+        bind_caller(merger, "merger")
         if mrole != "reviewer":
             die(
                 f"only the Reviewer may merge into {pr['base']} (you passed "
