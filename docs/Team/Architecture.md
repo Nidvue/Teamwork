@@ -3633,6 +3633,373 @@ def scan_fingerprint(path: Path) -> dict: ...
 - No existing command name, flag, output string or record schema changes.
 - Invariant: default behaviour is byte-identical.
 
+### 24.8 Per-lane sandbox session contract (frozen for Phase 2)
+
+This section freezes the Phase 2 container lifecycle from
+[agent-isolation-2026-12-04](reports/agent-isolation-2026-12-04.md) section 9
+and ADR `D-20261204-Architect`. Phase 2 creates, inspects and removes one
+container per lane, with the exact mounts and limits below. It does not move a
+lane command or the agent CLI into the container. The signatures, keys, errors
+and invariants here are normative; implementation and its unit tests belong to
+the Developer lane, integration tests to the Tester lane.
+
+#### 24.8.1 Phase boundary
+
+| Phase | Runs in the container | Status here |
+|---|---|---|
+| 2 | Nothing but lifecycle health checks; the lane wrapper stays on the host | This contract |
+| 3 | Tool commands, through `exec`; the agent host stays outside | Not frozen here |
+| 4 | The agent CLI and its model proxy | Not frozen here; the CLI must not run inside before Phase 4 |
+
+- Phase 2 must not start the agent CLI, a model client or a shell for the lane
+  inside the container. `create` starts `sleep infinity`; `exec` is called only
+  by `sandbox status` and the lifecycle tests in this phase.
+- The container is a namespace and cgroup boundary, not a kernel boundary.
+  Section 5.1 of the report and this section both stay true.
+
+#### 24.8.2 Module and types
+
+All names live in `src/teamwork/sandbox.py`. Existing `BackendInfo`,
+`SandboxUnavailable`, `SandboxPlan`, `probe_backends`, `select_backend`,
+`build_container_argv`, `plan_for` and `launcher_for_mode` keep their current
+signatures and output.
+
+```python
+DEFAULT_NOFILE = 1024
+SESSION_STATE_CREATED = "created"
+SESSION_STATE_RUNNING = "running"
+SESSION_STATE_EXITED = "exited"
+SESSION_STATE_ABSENT = "absent"
+
+
+@dataclass(frozen=True)
+class SandboxSession:
+    backend: str
+    isolation: str
+    container: str
+    lane: str
+    worktree: str
+    state: str
+    image: str
+    network: str
+
+    def to_dict(self) -> dict[str, Any]: ...
+
+
+@dataclass(frozen=True)
+class ExecResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+    duration_ms: int
+    timed_out: bool
+
+    def to_dict(self) -> dict[str, Any]: ...
+
+
+@dataclass(frozen=True)
+class SessionStatus:
+    backend: str
+    container: str
+    lane: str
+    state: str
+    exit_code: int | None
+    started_at: str
+
+    def to_dict(self) -> dict[str, Any]: ...
+```
+
+`SandboxSession.to_dict()` returns exactly `backend`, `isolation`,
+`container`, `lane`, `worktree`, `state`, `image`, `network`. `ExecResult`
+returns exactly `exit_code`, `stdout`, `stderr`, `duration_ms`, `timed_out`.
+`SessionStatus` returns exactly `backend`, `container`, `lane`, `state`,
+`exit_code`, `started_at`. `state` is one of the four `SESSION_STATE_*`
+constants. `started_at` is ISO-8601 UTC or `""`.
+
+#### 24.8.3 Backend protocol
+
+```python
+class SandboxBackend(Protocol):
+    name: str
+
+    def probe(self) -> BackendInfo: ...
+
+    def create(
+        self,
+        *,
+        lane: str,
+        worktree: Path,
+        state: Path,
+        team: str,
+        image: str = DEFAULT_IMAGE,
+        network: str = DEFAULT_NETWORK,
+        memory: str = DEFAULT_MEMORY,
+        cpus: str = DEFAULT_CPUS,
+        pids: int = DEFAULT_PIDS,
+        nofile: int = DEFAULT_NOFILE,
+        env_allowlist: Sequence[str] = (),
+    ) -> SandboxSession: ...
+
+    def exec(
+        self,
+        session: SandboxSession,
+        argv: Sequence[str],
+        *,
+        timeout: float = 60.0,
+        env: Mapping[str, str] | None = None,
+    ) -> ExecResult: ...
+
+    def status(self, session: SandboxSession) -> SessionStatus: ...
+
+    def stop(self, session: SandboxSession) -> bool: ...
+
+
+def backend_for(backend: str = "auto") -> SandboxBackend: ...
+def container_name(team: str, lane: str) -> str: ...
+def lane_state_dir(team_root: Path, lane: str) -> Path: ...
+
+
+PHASE2_BACKENDS: tuple[str, ...] = ("podman", "docker")
+```
+
+- `backend_for("auto")` probes the host with `probe_backends()` and returns the
+  first available backend in `PHASE2_BACKENDS` order, `podman` then `docker`,
+  on every platform. It does not call `select_backend`, whose platform order
+  also contains `bwrap` and `apple-container`. When neither is available it
+  raises `SandboxUnavailable` with every probed reason, for example
+  `no Phase 2 backend is ready: podman: ...; docker: ...`.
+- `backend_for(name)` resolves exactly `podman` or `docker`. An unavailable,
+  unknown or non-Phase-2 name raises `SandboxUnavailable` with the host reason.
+  It never falls back. `select_backend` keeps its current behaviour for
+  `sandbox probe` and `sandbox run`. Phase 2 implements those two OCI backends
+  only; `bwrap` and `apple-container` keep their Phase 1 plans and are Phase 5
+  lifecycle work.
+- `create` returns only after the container is started and `status` reports
+  `running`. The session name is `container_name(team, lane)`.
+- `exec` runs `argv` with `cwd=/workspace`. A non-zero exit is an `ExecResult`,
+  not an exception. A timeout kills that exec, sets `exit_code=-1` and
+  `timed_out=True`, and raises nothing. Transport failure (runtime gone,
+  container absent) raises `SandboxExecError`.
+- `exec(env=...)` is a literal mapping of variable name to value. Each pair is
+  passed to that exec as `-e name=value` (Podman) or `--env name=value`
+  (Docker); values are used verbatim and are never read from, expanded from or
+  merged with the host environment. `None` adds nothing. The create-time
+  `env_allowlist` in 24.8.5 is separate and unchanged.
+- `status` never raises for an absent container: it returns
+  `SessionStatus(state=SESSION_STATE_ABSENT, exit_code=None, started_at="")`.
+- `stop` removes the container by name. It returns `True` when it removed a
+  container and `False` when none existed; both are success. A second call on
+  the same session returns `False` and raises nothing.
+
+Error classes:
+
+```python
+class SandboxCreateError(SandboxUnavailable):
+    backend: str
+    container: str
+    stderr: str
+
+
+class SandboxExecError(RuntimeError):
+    container: str
+    exit_code: int
+    stderr: str
+
+
+class SandboxSessionMissing(LookupError):
+    container: str
+```
+
+`SandboxUnavailable` stays the base for "no usable backend". `create` wraps a
+runtime failure in `SandboxCreateError`. No error is swallowed into a local
+run; see 24.8.7.
+
+#### 24.8.4 Naming and state
+
+- `container_name(team, lane)` is
+  `"teamwork-" + slug(team) + "-" + lane.lower()`, where `slug` lowercases,
+  maps every run of characters outside `[a-z0-9]` to `-`, trims `-`, and both
+  parts are truncated so the whole name is at most 63 characters and matches
+  `^[a-z0-9][a-z0-9-]*[a-z0-9]$`. Example: team `Teamwork`, lane `L-0171`
+  gives `teamwork-teamwork-l-0171`. The name is deterministic, so reap can
+  stop a container from the lane record after a supervisor restart.
+- `lane_state_dir(team_root, lane)` is
+  `<team_root>/Runtime/Lanes/<lane>/state`, created with mode `0700` before
+  the mount. `<team_root>` is the team directory, for example
+  `.pi/Teamwork/Teams/Teamwork`. The lane record stays at
+  `<team_root>/Runtime/Lanes/<lane>.json`; the state directory is a sibling
+  directory with the lane id as its name.
+- The lane record gains exactly three optional keys, written only when
+  `SandboxMode=container`:
+
+| Key | Type | Value |
+|---|---|---|
+| `sandbox_backend` | string | selected backend (`podman` or `docker`), written before create |
+| `sandbox_container` | string | `container_name(team, lane)`, written before create and kept after failure |
+| `sandbox_state` | string | absolute `lane_state_dir` path, written before create |
+
+- Before `create`, the lane record is written with the three keys: the resolved
+  backend, the deterministic container name and the state path. A crash after
+  the runtime starts therefore leaves the name for reap.
+- A successful create keeps the keys, sets lane `state` to `running`, and then
+  appends the ledger `lane.start` record. A failed create calls
+  `stop(session)` to remove any partial container, keeps `sandbox_container`
+  in the failed record for audit, sets lane `state` to `failed` with `error`,
+  and stops. This version never writes `sandbox_container=""`; a record with
+  an empty value (written by an older build) is resolved by reap with
+  `container_name(team, lane)`.
+- The keys are additive: a `local` or `readonly` lane record is byte-identical
+  to today and carries none of them.
+
+#### 24.8.5 Mount, environment and image contract
+
+Exactly two host paths are mounted:
+
+| Host source | Container target | Mode |
+|---|---|---|
+| task worktree | `/workspace` | read-write |
+| `lane_state_dir` | `/state` | read-write |
+
+- The root filesystem is read-only. Exactly four paths are writable:
+  `/workspace`, `/state`, `/tmp` and `/run`; `/tmp` and `/run` are writable
+  tmpfs. A write to `/etc`, `/`, `/home` or any other path fails. No other
+  bind mount, named volume, device or socket is allowed.
+- Forbidden sources: the project root, `.pi`, `$HOME`, `~/.ssh`, `~/.gnupg`,
+  the git common directory, the Podman or Docker socket (`/run/user/<uid>/podman/podman.sock`,
+  `/var/run/docker.sock`), `/proc`, `/sys` and any host environment file.
+- The container environment is an allowlist, never a filtered host environment:
+  `HOME=/state/home`, `TMPDIR=/tmp`, a fixed
+  `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, and
+  `TEAMWORK_SANDBOX=1`. `env_allowlist` may add a name explicitly; Phase 2
+  passes no provider credential, token or key. A host variable is never copied
+  by default.
+- Image: `DEFAULT_IMAGE` unless the caller passes `--image`. The image is an
+  input, not a credential. Phase 2 does not build an image.
+- The worktree path must resolve inside the repository's
+  `Runtime/Worktrees/` tree. The state path must resolve inside the team
+  `Runtime/Lanes/` tree. A path outside its tree raises `ValueError` before any
+  runtime call.
+
+#### 24.8.6 Hardening flags
+
+`create` passes these flags, and a unit test pins the argv per backend:
+
+| Control | Podman | Docker |
+|---|---|---|
+| root filesystem | `--read-only` | `--read-only` |
+| tmpfs | `--tmpfs /tmp`, `--tmpfs /run` | same |
+| capabilities | `--cap-drop=ALL` | `--cap-drop=ALL` |
+| privilege escalation | `--security-opt=no-new-privileges` | same |
+| identity | `--userns=keep-id` | `--user <uid>:<gid>` |
+| CPU | `--cpus 2` | same |
+| memory | `--memory 2g` | same |
+| PIDs | `--pids-limit 512` | same |
+| open files | `--ulimit nofile=1024:1024` | same |
+| network | `--network=none` | same |
+| init | none | `--init` |
+| name | `--name <container_name>` | same |
+
+- The four numbers (`2` CPUs, `2g`, `512`, `1024`) are the frozen defaults.
+  A caller may override them; the argv reflects the override.
+- `--network=none` is the only Phase 2 policy. Host networking, a published
+  port or a proxy endpoint is Phase 4 work and is refused in Phase 2.
+- The container command is `sleep infinity`; the container has no entrypoint
+  script of its own.
+
+#### 24.8.7 Lifecycle and fail-closed rule
+
+| Event | Action |
+|---|---|
+| lane start with `SandboxMode=container` | resolve backend, write state dir, the three lane keys and the container name, `create`, then spawn the host wrapper |
+| lane start create failure | `stop(session)` removes any partial container, keep `sandbox_container` in the failed record, release the slot, set lane `failed`, ledger `lane.sandbox.create-failed`, exit 2; no host wrapper, no local run |
+| lane stop or normal finish | `stop(session)`, then the existing stop path; second stop is a no-op |
+| reap of a dead or timed-out lane | read `sandbox_container`; if it is empty use `container_name(team, lane)`; `stop` by that name |
+| supervisor timeout | kill the wrapper, then `stop`; the container is not left running |
+
+- The name is written before create, so a create that exits non-zero, times
+  out or dies mid-start is still removed by `stop` and still reapable.
+- Fail-closed: when `SandboxMode=container` is configured and no backend is
+  ready, lane start fails. `local` is never substituted, and the error names
+  the backend reason. The same rule applies to a create that exits non-zero or
+  times out (30 s default).
+- Teardown is idempotent by container name and uses `podman rm -f <name>` or
+  `docker rm -f <name>`. A missing container is success. Teardown runs on every
+  terminal lane state, including failed and timeout.
+- The lane record keeps the three keys after teardown for audit; only `status`
+  reports `absent`.
+
+#### 24.8.8 CLI surface
+
+- `teamwork sandbox probe [--json]` keeps its Phase 1 output and exit codes.
+- New, additive commands:
+
+```text
+teamwork sandbox status --lane <run-id> [--json]
+teamwork sandbox stop --lane <run-id> [--json]
+```
+
+| Command | Exit 0 | Exit 2 |
+|---|---|---|
+| `status` | known lane | unknown lane, or a lane record with no `sandbox_backend` |
+| `stop` | container removed, or already absent | unknown lane, or teardown failure |
+
+`status --json` prints exactly one object with these seven keys:
+
+```json
+{"ok": true, "lane": "L-0171", "backend": "podman", "container": "teamwork-teamwork-l-0171", "state": "running", "exit_code": null, "state_dir": "/.../Runtime/Lanes/L-0171/state"}
+```
+
+- `state` is `created`, `running`, `exited` or `absent`; `exit_code` is an
+  integer or `null`; `state_dir` is the absolute path from the record.
+- Without `--json`, `status` prints one line and nothing else:
+  `<lane> <backend> <container> <state>`, for example
+  `L-0171 podman teamwork-teamwork-l-0171 running`. `ok`, `exit_code` and
+  `state_dir` are JSON-only fields.
+
+`stop --json` prints exactly one object with these four keys:
+
+```json
+{"ok": true, "lane": "L-0171", "container": "teamwork-teamwork-l-0171", "stopped": true}
+```
+
+- `stopped` is `true` when a container was removed and `false` when it was
+  already absent; both exit 0.
+- Without `--json`, `stop` prints one line:
+  `<lane> <container> removed` or `<lane> <container> absent`. `ok` and
+  `stopped` are JSON-only fields.
+
+Every exit-2 path prints exactly one error object, with no other stdout:
+
+```json
+{"ok": false, "lane": "L-0171", "error": "lane has no sandbox session"}
+```
+
+- With `--json` the object is the only stdout line. Without `--json` stdout is
+  empty and the same one-line message goes to stderr. The exit code is 2 in
+  both forms and no traceback is printed.
+- Unknown lane, a lane with no `sandbox_backend`, and a teardown failure all
+  use that object. A teardown failure also leaves the record unchanged.
+- No new flag is added to `lane start`, `lane stop` or `sandbox probe`. The
+  existing `SandboxMode` setting and `TEAMWORK_SANDBOX_MODE` environment key
+  select the mode.
+- Errors never change another command's output.
+
+#### 24.8.9 Invariants
+
+- Default `local` is byte-identical: no runtime call, no environment change,
+  no new lane-record key, no new stdout line. The `readonly` launcher is
+  unchanged.
+- `container` mode is the only caller of `create`; it resolves Podman first,
+  then Docker, and fails closed when neither is ready.
+- No existing command name, flag, output string or record schema changes. The
+  three lane keys and the two `sandbox` subcommands are additive.
+- The container sees only the task worktree and the lane state. Exactly
+  `/workspace`, `/state`, `/tmp` and `/run` are writable; a write to `/etc`,
+  `/`, `/home` or any other path fails. The project root, `.pi`, `HOME`, SSH
+  material, the runtime socket and the host environment are absent.
+- This contract adds no production code in T-0005. It does not weaken a gate,
+  a test or an existing sandbox check.
+
 ## 25. M49 B3 new surfaces (frozen)
 
 This section ratifies the public contracts the M49 B3 implementation lanes build

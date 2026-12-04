@@ -190,15 +190,19 @@ for hostile code.
 | Phase | Deliverable | Verification |
 |---|---|---|
 | 1 | `SandboxBackend` probe and `teamwork sandbox probe`; Podman/Docker detection; fail-closed policy | Unit tests for argv and missing runtime; `doctor` reports backend |
-| 2 | Per-lane container lifecycle; mount only the task worktree and lane state; resource limits; stop/rm | Integration with Podman on Linux; attempts to write outside `/workspace` fail; signal/process tests |
+| 2 | Per-lane container lifecycle; mount only the task worktree and lane state; resource limits; stop/rm. Contract frozen at [Architecture 24.8](../Architecture.md#248-per-lane-sandbox-session-contract-frozen-for-phase-2) | Integration with Podman on Linux; attempts to write to `/etc`, `/` or `/home` fail while `/workspace`, `/state`, `/tmp` and `/run` stay writable; signal/process tests; fail-closed test with no ready backend |
 | 3 | Tool-command execution inside the container while the agent host stays outside | Existing lane tests run with `SandboxMode=container`; no host env leak; network blocked |
 | 4 | Agent-in-container with a host control-plane socket and a model proxy | A lane completes a task, returns a commit, and cannot read `.pi` or the ledger |
 | 5 | Optional backends: bwrap (Linux), Apple `container` (macOS 26), Kata/gVisor tier | Per-OS CI jobs or documented skip with a named reason |
 | 6 | Default for enterprise profiles; keep `local` for a single developer | `teamwork doctor` and `loop` fail closed when the requested backend is unavailable |
 
 Phase 1 landed in T-0070 through T-0074, including live Podman and bubblewrap
-validation. Phase 2 is next; phase 4 is the one that actually isolates the agent
-process, and it is the larger design.
+validation. Phase 2's contract is frozen at
+[Architecture 24.8](../Architecture.md#248-per-lane-sandbox-session-contract-frozen-for-phase-2)
+(T-0005); implementation runs against it. Phase 2 creates and removes the
+container only: the lane wrapper and the agent CLI stay on the host. Phase 4 is
+the one that runs the agent inside and adds the model proxy, and it is the
+larger design.
 
 ## 10. Rejected alternatives
 
