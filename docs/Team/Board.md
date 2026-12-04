@@ -87,6 +87,7 @@ under two roles is two tasks.
 | architect | T-0004 | status-display | done | P-0029 | d7f06346 |
 | architect | T-0005 | sandbox | done | P-0100 | ac2a38d6 |
 | architect | T-0006 | sandbox | done | P-0106 | a208c7b9 |
+| architect | T-0007 | sandbox | done | P-0107 | f11684ba |
 | ceo | T-0001 | team-records | done | P-0001 | 8cc5ac7e |
 | ceo | T-0002 | records | done | P-0014 | 64ed98d9 |
 | ceo | T-0003 | records | done | P-0017 | 563ba6a9 |
@@ -180,7 +181,7 @@ under two roles is two tasks.
 | developer | T-0075 | sandbox | done | P-0101 | d294c344 |
 | developer | T-0076 | sandbox | done | P-0102 | a39ec6c0 |
 | developer | T-0077 | sandbox | done | P-0103 | 9e9bd5dd |
-| developer | T-0078 | - | todo | - | - |
+| developer | T-0078 | sandbox | doing | - | - |
 | developer | T-0079 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
@@ -202,6 +203,7 @@ under two roles is two tasks.
 | tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
 | tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
 | tester | T-0009 | - | todo | - | - |
+| tester | T-0010 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -219,10 +221,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0078 · Implement Phase 3 sandbox exec hardening and entry point | P0 | todo | - |
+| developer | T-0078 · Implement Phase 3 sandbox exec hardening and entry point | P0 | doing | - |
 | developer | T-0079 · Document the Phase 3 sandbox exec surface | P1 | todo | - |
 | security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | todo | - |
 | tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | todo | - |
+| tester | T-0010 · Fix sandbox live-test shard and privacy paths | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
