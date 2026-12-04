@@ -169,6 +169,7 @@ under two roles is two tasks.
 | developer | T-0066 | - | todo | - | - |
 | developer | T-0067 | - | todo | - | - |
 | developer | T-0068 | gates | review | P-0084 | - |
+| developer | T-0069 | gates | done | P-0085 | d0d00575 |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
