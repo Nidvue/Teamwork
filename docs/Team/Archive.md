@@ -3786,4 +3786,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 115e6511
 - reviewer evidence: Read the 2-file diff: how_to_verify and AuditManifest.md now hash each artifact with git show <git.head>:<path>; the export test edits a.txt after export and still matches every artifact at head, and the report no longer contains sha256sum -c. pytest -q tests/unit/test_ledger_export_worktree.py @115e6511 -> 7 passed. Pre-fix: sha256sum -c on the working tree failed after any tracked doc change. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0062-make-auditmanifest-verification-revision / pending
+- branch / merge: developer/t-0062-make-auditmanifest-verification-revision / 64543398
