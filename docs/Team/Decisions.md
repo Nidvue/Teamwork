@@ -4176,3 +4176,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: K-0073..K-0078; pytest tests/unit/test_personal_identity.py @90ce363d^ -> 1 failed; teamwork.py doctor -> config/health/ledger only
 - falsified by: A lane claims and builds on a red base, or the check refuses a clean base.
 - consequences: One check at claim time; a red base halts the queue until a person fixes it, by design.
+
+## D-20261204-Architect - Execution isolation: Podman-first OCI sandbox, worktrees stay the workspace
+
+- date: 2026-12-04
+- kind: technical
+- status: accepted
+- deciders: Architect (architect)
+- decided by: Architect
+- task: -
+- context: -
+- options considered: Podman-first OCI (selected); native OS sandboxes only; Docker Desktop first; one VM per agent; microVM only
+- decision: Adopt a Podman-first, OCI-compatible per-lane execution sandbox; keep git worktrees as the workspace unit. Use Docker as a compatible fallback, bubblewrap as an optional Linux fast path, Apple container as an optional macOS 26 fast path, and a Kata/gVisor/Firecracker microVM tier only for hostile-code workloads. The host teamwork engine stays the control plane (tasks, reviews, ledger, merge); the container is the data plane.
+- why: Worktrees are not a security boundary and the current container path is not usable for agent lanes: it calls docker only, runs one command with --rm, mounts the project root instead of the task worktree, sets --network=none and scrubs provider credentials, so an agent CLI cannot reach its model API. Podman is rootless and daemonless on Linux, uses one shared lightweight VM on macOS/Windows, is Apache-2.0, and avoids making Docker Desktop's commercial licence the enterprise prerequisite.
+- evidence: docs/Team/reports/agent-isolation-2026-12-04.md (sections 2-10); src/teamwork/sandbox.py:14-90 (docker-only argv, no limits, project-root mount); src/teamwork/lanes.py:602-621,1198-1207; https://docs.podman.io/en/latest/markdown/podman-machine-init.1.html accessed 2026-12-04; https://www.docker.com/legal/docker-subscription-service-agreement/ accessed 2026-12-04; https://github.com/apple/container accessed 2026-12-04; https://github.com/containers/bubblewrap accessed 2026-12-04
+- falsified by: A required lane workflow cannot run in the sandbox without mounting the host repo, .pi, HOME or provider credentials; or a target OS has no supported backend and a configured sandbox silently falls back to local; or an isolation probe shows a write outside /workspace or a host process visible from the container.
+- consequences: Phase 1 adds SandboxBackend probe and fail-closed doctor; phase 2 adds per-lane container lifecycle; phase 4 runs the agent host CLI inside with a host control-plane socket and model proxy. local remains a development-only mode. Containers are not a hard kernel boundary; microVM is the hostile-code tier. No existing worktree/merge contract changes.
