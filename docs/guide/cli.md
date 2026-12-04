@@ -1305,6 +1305,29 @@ bind port. Apply the generated `apply_hint` yourself when you are ready; the
 command never does it for you. The container path stays documented in
 [Installation](install.md).
 
+## Sandboxed execution
+
+```console
+$ teamwork sandbox probe [--backend auto|podman|docker|bwrap|apple-container] [--json]
+$ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--image IMAGE] \
+    [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--dry-run] -- CMD...
+```
+
+`probe` reports the selected backend and every alternative on this host. The
+preference is Podman, then bubblewrap (Linux) and Docker on Linux; Apple
+`container`, Podman and Docker on macOS; Podman and Docker on Windows. A
+requested backend that is unavailable is an error, never a silent local fallback.
+
+`run` mounts only the task worktree at `/workspace` and a lane state directory at
+`/state`; it never mounts the project root, `.pi`, `HOME`, SSH or the container
+socket. The container plan is read-only-root, cap-drop-all, no-new-privileges,
+with CPU, memory and PID limits and `--network=none` by default. `--dry-run`
+prints the exact argv and starts nothing.
+
+Containers share the host kernel and are not a hard boundary for actively
+hostile code; use a microVM (Kata, gVisor, Firecracker) on Linux for that tier.
+The per-platform matrix and migration plan are in the [agent isolation report](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/reports/agent-isolation-2026-12-04.md) (accessed 2026-12-04).
+
 ## The rest of the reference
 
 - [CLI reference (this page)](cli.md) - every command, grouped by job.

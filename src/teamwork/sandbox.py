@@ -1,20 +1,34 @@
-"""Production sandbox LauncherAdapter with credential scrubbing and Docker/local isolation."""
+"""Sandbox backends: per-platform probe, hardened OCI plans and the local launcher.
+
+The lane workspace stays a git worktree. This module decides *where the commands
+run*: a rootless OCI container (Podman preferred, Docker compatible), a
+bubblewrap process jail on Linux, or an Apple container lightweight VM on macOS
+26 Apple silicon. The host engine remains the control plane; a sandbox only ever
+sees the task worktree and a per-lane state directory.
+
+Containers isolate namespaces, mounts, PIDs and network; they share the host
+kernel and are not a hard security boundary for actively hostile multi-tenant
+code. The plan says so; a microVM (Kata/gVisor) is the hostile-code tier.
+"""
 
 from __future__ import annotations
 
 import os
+import platform
+import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .policy import VALID_SANDBOX_MODES
 from .protocols import LauncherAdapter
 
 VALID_MODES: tuple[str, ...] = (
     "local",
     "docker",
-    *sorted(VALID_SANDBOX_MODES - {"local", "docker"}),
+    "container",
+    "readonly",
 )
 
 READONLY_ENV = {"PYTHONDONTWRITEBYTECODE": "1", "GIT_OPTIONAL_LOCKS": "0"}
@@ -48,6 +62,26 @@ SENSITIVE_ENV_SUBSTRINGS = (
     "URI",
 )
 
+BACKEND_ORDER = {
+    "Linux": ("podman", "bwrap", "docker"),
+    "Darwin": ("apple-container", "podman", "docker"),
+    "Windows": ("podman", "docker"),
+}
+
+ISOLATION = {
+    "podman": "container",
+    "docker": "container",
+    "bwrap": "process",
+    "apple-container": "vm",
+}
+
+RUNTIMES = {"podman": "podman", "docker": "docker", "apple-container": "container"}
+DEFAULT_IMAGE = "python:3.12-slim"
+DEFAULT_NETWORK = "none"
+DEFAULT_MEMORY = "2g"
+DEFAULT_CPUS = "2"
+DEFAULT_PIDS = 512
+
 
 def scrub_env(
     env: Mapping[str, str],
@@ -69,6 +103,380 @@ def scrub_env(
     return cleaned
 
 
+@dataclass(frozen=True)
+class BackendInfo:
+    """One runtime candidate on this host."""
+
+    name: str
+    isolation: str
+    available: bool
+    executable: str = ""
+    version: str = ""
+    rootless: bool = False
+    requires_admin: bool = False
+    reason: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "isolation": self.isolation,
+            "available": self.available,
+            "executable": self.executable,
+            "version": self.version,
+            "rootless": self.rootless,
+            "requires_admin": self.requires_admin,
+            "reason": self.reason,
+        }
+
+
+class SandboxUnavailable(RuntimeError):
+    """The requested or best backend cannot be used on this host."""
+
+
+def _version(executable: str, runner) -> str:
+    try:
+        done = runner(
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    text = (getattr(done, "stdout", "") or getattr(done, "stderr", "") or "").strip()
+    return text.splitlines()[0][:120] if text else ""
+
+
+def _mac_version_at_least(version: str, major: int) -> bool:
+    try:
+        return int(str(version).split(".", 1)[0]) >= major
+    except (TypeError, ValueError):
+        return False
+
+
+def probe_backends(
+    system: str | None = None,
+    machine: str | None = None,
+    *,
+    which=None,
+    runner=None,
+    mac_version: str | None = None,
+) -> list[BackendInfo]:
+    """Every runtime candidate for ``system``, including the unavailable ones."""
+    system = system or platform.system()
+    machine = machine or platform.machine()
+    which = which or shutil.which
+    runner = runner or subprocess.run
+    found: list[BackendInfo] = []
+
+    names: tuple[str, ...]
+    if system == "Linux":
+        names = ("podman", "bwrap", "docker")
+    elif system == "Darwin":
+        names = ("apple-container", "podman", "docker")
+    elif system == "Windows":
+        names = ("podman", "docker")
+    else:
+        names = ("podman", "docker")
+
+    for name in names:
+        exe = RUNTIMES.get(name, name)
+        path = which(exe) or ""
+        available = bool(path)
+        reason = "" if available else f"{exe} is not on PATH"
+        if name == "apple-container":
+            version = platform.mac_ver()[0] if mac_version is None else mac_version
+            if machine.lower() not in ("arm64", "aarch64"):
+                available = False
+                reason = "Apple container requires Apple silicon"
+            elif not _mac_version_at_least(version, 26):
+                available = False
+                reason = "Apple container requires macOS 26 or later"
+        elif name == "bwrap" and system != "Linux":
+            available = False
+            reason = "bubblewrap is Linux-only"
+        found.append(
+            BackendInfo(
+                name=name,
+                isolation=ISOLATION.get(name, "container"),
+                available=available,
+                executable=path,
+                version=_version(path, runner) if path else "",
+                rootless=name in ("podman", "bwrap", "apple-container"),
+                requires_admin=name in ("podman", "docker") and system in ("Darwin", "Windows"),
+                reason=reason,
+            )
+        )
+    return found
+
+
+def best_backend(infos: Sequence[BackendInfo], system: str | None = None) -> BackendInfo:
+    """The first available backend in the platform's preference order."""
+    system = system or platform.system()
+    order = BACKEND_ORDER.get(system, BACKEND_ORDER["Linux"])
+    by_name = {info.name: info for info in infos}
+    for name in order:
+        info = by_name.get(name)
+        if info is not None and info.available:
+            return info
+    raise SandboxUnavailable(
+        "no sandbox backend is available; run `teamwork sandbox bootstrap --dry-run`"
+    )
+
+
+def select_backend(
+    preferred: str = "auto",
+    *,
+    system: str | None = None,
+    machine: str | None = None,
+    which=None,
+    runner=None,
+    mac_version: str | None = None,
+) -> BackendInfo:
+    """Resolve ``auto`` or an explicit backend, fail-closed when unavailable."""
+    system = system or platform.system()
+    infos = probe_backends(system, machine, which=which, runner=runner, mac_version=mac_version)
+    by_name = {info.name: info for info in infos}
+    if preferred and preferred != "auto":
+        wanted = "apple-container" if preferred in ("apple", "container-vm") else preferred
+        info = by_name.get(wanted)
+        if info is None or not info.available:
+            reason = info.reason if info is not None else f"{wanted} is not a backend"
+            raise SandboxUnavailable(
+                f"requested sandbox backend {wanted!r} is unavailable: {reason}"
+            )
+        return info
+    return best_backend(infos, system)
+
+
+@dataclass(frozen=True)
+class SandboxPlan:
+    """The exact command and environment a backend will run."""
+
+    backend: str
+    isolation: str
+    argv: tuple[str, ...]
+    env: dict[str, str] = field(default_factory=dict)
+    worktree: str = ""
+    state: str = ""
+    image: str = ""
+    network: str = DEFAULT_NETWORK
+    notes: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "backend": self.backend,
+            "isolation": self.isolation,
+            "argv": list(self.argv),
+            "env": dict(self.env),
+            "worktree": self.worktree,
+            "state": self.state,
+            "image": self.image,
+            "network": self.network,
+            "notes": list(self.notes),
+        }
+
+
+def _safe_name(value: str) -> str:
+    clean = "".join(char if char.isalnum() or char in "._-" else "-" for char in value)
+    return clean.strip(".-")[:80] or "teamwork-sandbox"
+
+
+def _container_env(env: Mapping[str, str], allowlist: Sequence[str] = ()) -> dict[str, str]:
+    safe = {
+        "HOME": "/state/home",
+        "TMPDIR": "/tmp",
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TEAMWORK_SANDBOX": "1",
+    }
+    for key, value in scrub_env(env, allowlist).items():
+        if key not in safe:
+            safe[key] = value
+    return safe
+
+
+def _user_flag() -> list[str]:
+    if not hasattr(os, "getuid"):
+        return []
+    return ["--user", f"{os.getuid()}:{os.getgid()}"]
+
+
+def build_container_argv(
+    backend: str,
+    worktree: Path,
+    state: Path,
+    image: str,
+    command: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    name: str = "teamwork-sandbox",
+    network: str = DEFAULT_NETWORK,
+    memory: str = DEFAULT_MEMORY,
+    cpus: str = DEFAULT_CPUS,
+    pids: int = DEFAULT_PIDS,
+    readonly_root: bool = True,
+) -> SandboxPlan:
+    """Hardened Podman/Docker/Apple-container argv: only worktree and state are mounted."""
+    runtime = RUNTIMES.get(backend)
+    if runtime is None:
+        raise SandboxUnavailable(f"{backend!r} is not an OCI backend")
+    safe_name = _safe_name(name)
+    safe_env = _container_env(env)
+    argv = [
+        runtime,
+        "run",
+        "--rm",
+        "--name",
+        safe_name,
+        f"--network={network}",
+        "--pids-limit",
+        str(pids),
+        "--memory",
+        memory,
+        "--cpus",
+        cpus,
+    ]
+    if backend == "podman":
+        argv += ["--userns=keep-id", "--security-opt=no-new-privileges", "--cap-drop=ALL"]
+    elif backend == "docker":
+        argv += ["--init", "--security-opt=no-new-privileges", "--cap-drop=ALL"]
+        argv += _user_flag()
+    else:
+        argv += ["--init"]
+    if readonly_root:
+        argv += ["--read-only", "--tmpfs", "/tmp", "--tmpfs", "/run"]
+    if backend == "apple-container":
+        argv += ["-v", f"{worktree}:/workspace", "-v", f"{state}:/state"]
+    else:
+        argv += [
+            "--mount",
+            f"type=bind,source={worktree},target=/workspace",
+            "--mount",
+            f"type=bind,source={state},target=/state",
+        ]
+    argv += ["-w", "/workspace"]
+    for key in sorted(safe_env):
+        argv += ["-e", f"{key}={safe_env[key]}"]
+    argv.append(image)
+    argv.extend(command)
+    notes = [
+        "OCI containers share the host kernel; use Kata/gVisor for hostile code.",
+        "Only the task worktree and lane state are mounted; .pi, HOME and sockets are not.",
+    ]
+    if backend == "apple-container":
+        notes.append("Apple container is a lightweight VM per container (macOS 26, Apple silicon).")
+    return SandboxPlan(
+        backend=backend,
+        isolation=ISOLATION.get(backend, "container"),
+        argv=tuple(argv),
+        env=safe_env,
+        worktree=str(worktree),
+        state=str(state),
+        image=image,
+        network=network,
+        notes=tuple(notes),
+    )
+
+
+def _existing(paths: Sequence[str]) -> list[str]:
+    return [path for path in paths if Path(path).exists()]
+
+
+def build_bwrap_argv(
+    worktree: Path,
+    state: Path,
+    command: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    network: str = DEFAULT_NETWORK,
+) -> SandboxPlan:
+    """A no-daemon Linux process jail; the host toolchain is read-only bound."""
+    bwrap = shutil.which("bwrap") or "bwrap"
+    argv = [bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]
+    if network != "none":
+        argv.append("--share-net")
+    for path in _existing(("/usr", "/bin", "/lib", "/lib64", "/sbin")):
+        argv += ["--ro-bind", path, path]
+    for path in _existing(
+        (
+            "/etc/ssl",
+            "/etc/resolv.conf",
+            "/etc/passwd",
+            "/etc/group",
+            "/etc/nsswitch.conf",
+            "/etc/hosts",
+            "/etc/ld.so.cache",
+            "/etc/ld.so.conf",
+            "/etc/ld.so.conf.d",
+        )
+    ):
+        argv += ["--ro-bind", path, path]
+    argv += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    argv += ["--bind", str(worktree), "/workspace", "--bind", str(state), "/state"]
+    argv += ["--chdir", "/workspace"]
+    safe_env = {
+        "HOME": "/state/home",
+        "TMPDIR": "/tmp",
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TEAMWORK_SANDBOX": "1",
+    }
+    for key, value in scrub_env(env).items():
+        if key not in safe_env:
+            safe_env[key] = value
+    for key in sorted(safe_env):
+        argv += ["--setenv", key, safe_env[key]]
+    argv.extend(command)
+    return SandboxPlan(
+        backend="bwrap",
+        isolation="process",
+        argv=tuple(argv),
+        env=safe_env,
+        worktree=str(worktree),
+        state=str(state),
+        network=network,
+        notes=(
+            "bubblewrap is Linux-only and shares the host kernel.",
+            "The host toolchain is read-only bound; it is not a reproducible image.",
+        ),
+    )
+
+
+def plan_for(
+    backend: str,
+    worktree: Path,
+    state: Path,
+    command: Sequence[str],
+    *,
+    image: str = DEFAULT_IMAGE,
+    env: Mapping[str, str] | None = None,
+    network: str = DEFAULT_NETWORK,
+    name: str = "teamwork-sandbox",
+    memory: str = DEFAULT_MEMORY,
+    cpus: str = DEFAULT_CPUS,
+    pids: int = DEFAULT_PIDS,
+    readonly_root: bool = True,
+) -> SandboxPlan:
+    """Build the plan for one backend, without starting anything."""
+    if backend in ("podman", "docker", "apple-container"):
+        return build_container_argv(
+            backend,
+            worktree,
+            state,
+            image,
+            command,
+            env or {},
+            name=name,
+            network=network,
+            memory=memory,
+            cpus=cpus,
+            pids=pids,
+            readonly_root=readonly_root,
+        )
+    if backend == "bwrap":
+        return build_bwrap_argv(worktree, state, command, env or {}, network=network)
+    raise SandboxUnavailable(f"{backend!r} is not a sandbox backend")
+
+
 def build_docker_argv(
     image: str,
     command: Sequence[str],
@@ -77,27 +485,22 @@ def build_docker_argv(
     readonly_root: bool = True,
     network: str = "none",
 ) -> list[str]:
-    """Build a hardened, deterministic `docker run` argv for isolated lane execution."""
-    argv = [
+    """Backward-compatible Docker argv used by the existing launcher tests."""
+    plan = build_container_argv(
         "docker",
-        "run",
-        "--rm",
-        f"--network={network}",
-        "--cap-drop=ALL",
-        "--security-opt=no-new-privileges",
-    ]
-    if readonly_root:
-        argv.append("--read-only")
-    argv.extend(["-v", f"{cwd}:/workspace", "-w", "/workspace"])
-    for key in sorted(env):
-        argv.extend(["-e", f"{key}={env[key]}"])
-    argv.append(image)
-    argv.extend(command)
-    return argv
+        Path(cwd),
+        Path(cwd) / ".sandbox-state",
+        image,
+        command,
+        env,
+        network=network,
+        readonly_root=readonly_root,
+    )
+    return list(plan.argv)
 
 
 class SandboxLauncher:
-    """Credential-scrubbing LauncherAdapter supporting local and Docker sandbox modes."""
+    """Credential-scrubbing LauncherAdapter over a selected backend."""
 
     def __init__(
         self,
@@ -106,15 +509,30 @@ class SandboxLauncher:
         allow_env: Sequence[str] = (),
         network: str = "none",
         readonly: bool = False,
+        *,
+        backend: str = "",
+        worktree: Path | None = None,
+        state: Path | None = None,
+        memory: str = DEFAULT_MEMORY,
+        cpus: str = DEFAULT_CPUS,
+        pids: int = DEFAULT_PIDS,
     ) -> None:
-        if sandbox_mode not in ("local", "docker"):
-            raise ValueError(f"unsupported sandbox_mode: {sandbox_mode!r}")
-        self._mode = sandbox_mode
+        resolved = backend or ("docker" if sandbox_mode == "docker" else "local")
+        if resolved not in ("local", "docker", "podman", "apple-container", "bwrap"):
+            raise ValueError(f"unsupported sandbox backend: {resolved!r}")
+        self._backend = resolved
+        self._mode = "docker" if resolved == "docker" else resolved
         self.readonly = readonly
         self.docker_image = docker_image
         self.allow_env = tuple(allow_env)
         self.network = network
+        self.worktree = worktree
+        self.state = state
+        self.memory = memory
+        self.cpus = cpus
+        self.pids = pids
         self._procs: dict[str, subprocess.Popen[str]] = {}
+        self._plans: dict[str, SandboxPlan] = {}
 
     def mode(self) -> str:
         return self._mode
@@ -128,17 +546,25 @@ class SandboxLauncher:
         safe_env = scrub_env(env, self.allow_env)
         if self.readonly:
             safe_env.update(READONLY_ENV)
-        if self._mode == "docker":
-            argv = build_docker_argv(
-                image=self.docker_image,
-                command=command,
-                cwd=cwd,
-                env=safe_env,
-                readonly_root=True,
-                network=self.network,
-            )
-            return argv, safe_env
-        return list(command), safe_env
+        if self._backend == "local":
+            return list(command), safe_env
+        worktree = self.worktree or cwd
+        state = self.state or (cwd / ".sandbox-state")
+        plan = plan_for(
+            self._backend,
+            worktree,
+            state,
+            command,
+            image=self.docker_image,
+            env=self.allow_env and {k: safe_env[k] for k in self.allow_env} or safe_env,
+            network=self.network,
+            memory=self.memory,
+            cpus=self.cpus,
+            pids=self.pids,
+            readonly_root=self.readonly or self._backend in ("podman", "docker"),
+        )
+        self._plans["__prepared__"] = plan
+        return list(plan.argv), dict(plan.env)
 
     def start(
         self,
@@ -151,10 +577,13 @@ class SandboxLauncher:
         merged_env = dict(os.environ)
         merged_env.update(env)
         argv, safe_env = self.prepare_command(command, cwd, merged_env)
+        plan = self._plans.pop("__prepared__", None)
+        if plan is not None:
+            self._plans[lane_id] = plan
         proc = subprocess.Popen(
             argv,
             cwd=str(cwd),
-            env=safe_env if self._mode == "local" else None,
+            env=safe_env if self._backend == "local" else None,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -178,6 +607,28 @@ class SandboxLauncher:
         return {"lane_id": lane_id, "pid": proc.pid, "state": "exited", "exit_code": code}
 
     def stop(self, lane_id: str) -> bool:
+        plan = self._plans.get(lane_id)
+        if plan is not None and plan.backend in ("podman", "docker", "apple-container"):
+            runtime = RUNTIMES[plan.backend]
+            with_name = next(
+                (
+                    plan.argv[index + 1]
+                    for index, token in enumerate(plan.argv[:-1])
+                    if token == "--name"
+                ),
+                "",
+            )
+            if with_name:
+                try:
+                    subprocess.run(
+                        [runtime, "stop", with_name],
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                        check=False,
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    pass
         proc = self._procs.get(lane_id)
         if proc is None:
             return False

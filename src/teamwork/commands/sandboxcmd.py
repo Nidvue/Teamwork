@@ -1,0 +1,161 @@
+"""The `sandbox` command family: probe runtimes and run one command in a jail."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+from .. import sandbox
+
+
+def _selected(args: argparse.Namespace) -> sandbox.BackendInfo:
+    try:
+        return sandbox.select_backend(str(getattr(args, "backend", "auto") or "auto"))
+    except sandbox.SandboxUnavailable as exc:
+        print(f"teamwork: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+
+
+def cmd_probe(args: argparse.Namespace) -> int:
+    infos = sandbox.probe_backends()
+    try:
+        best = sandbox.select_backend(str(getattr(args, "backend", "auto") or "auto"))
+        best_name = best.name
+        exit_code = 0
+    except sandbox.SandboxUnavailable as exc:
+        best_name = ""
+        exit_code = 2
+        if getattr(args, "backend", "auto") not in ("", "auto"):
+            print(f"teamwork: {exc}", file=sys.stderr)
+        else:
+            print(f"teamwork: {exc}", file=sys.stderr)
+    if getattr(args, "as_json", False):
+        print(
+            json.dumps(
+                {
+                    "best": best_name,
+                    "backends": [info.to_dict() for info in infos],
+                },
+                sort_keys=True,
+            )
+        )
+        return exit_code
+    if best_name:
+        chosen = next(info for info in infos if info.name == best_name)
+        print(
+            f"best={chosen.name} isolation={chosen.isolation} rootless={str(chosen.rootless).lower()}"
+        )
+    else:
+        print("best=none")
+    for info in infos:
+        state = "available" if info.available else "unavailable"
+        detail = info.version or info.reason
+        print(f"- {info.name:16s} {info.isolation:9s} {state:11s} {detail}")
+    print(
+        "# containers share the host kernel; use a microVM (Kata/gVisor) for hostile code",
+        file=sys.stderr,
+    )
+    return exit_code
+
+
+def _plan(args: argparse.Namespace) -> sandbox.SandboxPlan:
+    backend = _selected(args)
+    worktree = Path(getattr(args, "worktree", "") or Path.cwd()).resolve()
+    if not worktree.is_dir():
+        print(f"teamwork: worktree not found: {worktree}", file=sys.stderr)
+        raise SystemExit(2)
+    state = Path(
+        getattr(args, "state", "") or (worktree.parent / f".{worktree.name}.sandbox")
+    ).resolve()
+    command = list(getattr(args, "command", []) or [])
+    if command and command[0] == "--":
+        command = command[1:]
+    if not command:
+        print("teamwork: sandbox run needs a command after `--`", file=sys.stderr)
+        raise SystemExit(2)
+    return sandbox.plan_for(
+        backend.name,
+        worktree,
+        state,
+        command,
+        image=str(getattr(args, "image", "") or sandbox.DEFAULT_IMAGE),
+        env=dict(os.environ),
+        network=str(getattr(args, "network", "") or sandbox.DEFAULT_NETWORK),
+        name=f"teamwork-{worktree.name}",
+        memory=str(getattr(args, "memory", "") or sandbox.DEFAULT_MEMORY),
+        cpus=str(getattr(args, "cpus", "") or sandbox.DEFAULT_CPUS),
+        pids=int(getattr(args, "pids", 0) or sandbox.DEFAULT_PIDS),
+    )
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    plan = _plan(args)
+    if getattr(args, "dry_run", False):
+        if getattr(args, "as_json", False):
+            print(json.dumps(plan.to_dict(), sort_keys=True))
+        else:
+            print(" ".join(shlex.quote(part) for part in plan.argv))
+            for note in plan.notes:
+                print(f"# {note}", file=sys.stderr)
+        return 0
+    state = Path(plan.state)
+    (state / "home").mkdir(parents=True, exist_ok=True)
+    try:
+        done = subprocess.run(
+            list(plan.argv),
+            cwd=plan.worktree,
+            check=False,
+        )
+    except OSError as exc:
+        print(f"teamwork: could not start {plan.backend}: {exc}", file=sys.stderr)
+        return 2
+    return int(done.returncode)
+
+
+def cmd_sandbox(args: argparse.Namespace) -> int:
+    verb = str(getattr(args, "sandbox_command", "") or "")
+    if verb == "probe":
+        return cmd_probe(args)
+    if verb == "run":
+        return cmd_run(args)
+    print(f"teamwork: unknown sandbox command {verb!r}", file=sys.stderr)
+    return 2
+
+
+def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
+    s = sub.add_parser(
+        "sandbox",
+        parents=[common],
+        help="probe the host sandbox backends and run one command inside the selected jail",
+    )
+    sub_s = s.add_subparsers(dest="sandbox_command", required=True)
+
+    probe = sub_s.add_parser("probe", help="report the best backend and every alternative")
+    probe.add_argument(
+        "--backend", default="auto", help="auto, podman, docker, bwrap or apple-container"
+    )
+    probe.add_argument("--json", dest="as_json", action="store_true")
+    probe.set_defaults(func=cmd_sandbox)
+
+    run = sub_s.add_parser("run", help="run one command inside the selected sandbox")
+    run.add_argument(
+        "--backend", default="auto", help="auto, podman, docker, bwrap or apple-container"
+    )
+    run.add_argument("--worktree", default="", help="tree to mount at /workspace (default: cwd)")
+    run.add_argument("--state", default="", help="lane state to mount at /state (default: sibling)")
+    run.add_argument("--image", default="", help=f"OCI image (default: {sandbox.DEFAULT_IMAGE})")
+    run.add_argument("--network", default="none", help="none or bridge (default: none)")
+    run.add_argument("--memory", default="", help="container memory limit (default: 2g)")
+    run.add_argument("--cpus", default="", help="container CPU limit (default: 2)")
+    run.add_argument("--pids", type=int, default=0, help="PID limit (default: 512)")
+    run.add_argument("--dry-run", action="store_true", help="print the exact argv; run nothing")
+    run.add_argument(
+        "--json", dest="as_json", action="store_true", help="with --dry-run, print JSON"
+    )
+    run.add_argument("command", nargs=argparse.REMAINDER, help="command after `--`")
+    run.set_defaults(func=cmd_sandbox)

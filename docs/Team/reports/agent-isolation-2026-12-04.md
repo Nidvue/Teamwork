@@ -1,6 +1,7 @@
 # Agent isolation: Docker-like execution without Docker Desktop
 
-Owner: Architect. Date: 2026-12-04. Related: [Architecture](../Architecture.md).
+Owner: Architect. Date: 2026-12-04.
+Related: [Architecture](../Architecture.md).
 
 ## 1. The question
 

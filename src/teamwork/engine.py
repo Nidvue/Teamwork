@@ -14031,12 +14031,14 @@ def build_parser() -> argparse.ArgumentParser:
     from .commands import deploycmd as _deploycmd
     from .commands import enterprise as _enterprise_cmd
     from .commands import mcpcmd as _mcpcmd
+    from .commands import sandboxcmd as _sandboxcmd
 
     _enterprise_cmd.add_parsers(sub, common)
     _mcpcmd.add_parsers(sub, common)
     _daemoncmd.add_parsers(sub, common)
     _deploycmd.add_parsers(sub, common)
     _contributecmd.add_parsers(sub, common)
+    _sandboxcmd.add_parsers(sub, common)
     return p
 
 

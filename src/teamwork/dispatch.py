@@ -104,6 +104,7 @@ COMMAND_FAMILIES: dict[str, tuple[str, ...]] = {
         "check",
         "throughput",
         "deploy",
+        "sandbox",
         "docs",
         "build",
         "install",
