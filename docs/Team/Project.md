@@ -1207,3 +1207,16 @@ machine criteria `AC-P20-01`..`AC-P20-08` are the ground truth.
 | 8 | Lanes | W0 wheel, W1 image, W2 bootstrap, W3 guide, W4 tester; phased because several waves touch workflows and docs. |
 | 9 | Unknowns and assumptions | Docker is absent locally, so image facts are asserted statically and proven in CI; an OCI runtime cannot satisfy no-extra-software on Windows/macOS, hence the dual path (owner: ceo). |
 | 10 | Evidence plan | Unit/integration/acceptance runs by owning roles; Reviewer verdicts; CEO verifies criteria, `loop`, `audit` and the final report. |
+
+## Brief (M45 - evidence gates and enterprise operability, P-0016)
+
+Owner: CEO. Intake P-0016 is the ground truth: a systematic review asked for
+enterprise maturity, not a restatement of the green gates. The 15 machine
+criteria `AC-E1`..`AC-E15` and 16 reviewed tasks are the record; the review
+report is [reports/enterprise-review-2026-12-04.md](reports/enterprise-review-2026-12-04.md).
+
+The engagement fixed four classes the baseline gates missed: a pass could carry
+a red result, the project gate was advisory, identity was a string rather than a
+binding, and several advertised enterprise controls (policy, config, webhook,
+manifest) were inert or leaked credentials. The residual findings in the report
+are tracked, not silently closed.
