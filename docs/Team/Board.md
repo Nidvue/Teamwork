@@ -153,7 +153,7 @@ under two roles is two tasks.
 | developer | T-0050 | gates | done | P-0072 | ed11156a |
 | developer | T-0051 | gates | done | P-0073 | c26ed05a |
 | developer | T-0052 | - | todo | - | - |
-| developer | T-0053 | gates | doing | - | - |
+| developer | T-0053 | gates | done | P-0077 | 0c3c685f |
 | developer | T-0054 | gates | review | P-0076 | - |
 | developer | T-0055 | gates | done | P-0075 | bc4e4e24 |
 | developer | T-0056 | - | todo | - | - |
@@ -189,7 +189,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0052 · ledger key rotation has no command: the sidecar must be re-signed by hand | P3 | todo | - |
-| developer | T-0053 · committer guard cannot read the PR head: github.sha is the unfetched merge ref | P1 | doing | - |
 | developer | T-0054 · Windows intake still reports corrupt patch with a binary temp file | P1 | review | - |
 | developer | T-0056 · a test dispatches lanes into the live root and writes the live ledger | P1 | todo | - |
 
