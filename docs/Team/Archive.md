@@ -3552,4 +3552,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: 2 failed at d87837b9 and 407ff5e0: live Ledger.signatures.jsonl signed with the operator key, fixture TEAMWORK_TEST_LEDGER_KEY cannot verify; commit 0597daad
 - reviewer evidence: source ~/.bashrc; pytest -q tests/acceptance/test_acceptance_memory_pi_package.py @0597daad -> 6 passed; with TEAMWORK_LEDGER_KEY_ENV, TEAMWORK_LEDGER_KEY, TEAMWORK_TEST_LEDGER_KEY unset -> 6 passed; two live-load tests keyed -> 2 passed, unkeyed -> 2 passed; clean clone of 0597daad -> 4 passed, 2 skipped; temp signed ledger: ledger line edited after signing -> ledger verify exit 1 (digest + signed payload mismatch), signature edited -> exit 1 (invalid signature), unsigned on the same intact chain -> exit 0; live tree ledger verify @0597daad -> exit 0; PATH=.venv/bin:$PATH make ci-fast @0597daad -> exit 0 | replay: source ~/.bashrc; .venv/bin/python -m pytest -q tests/acceptance/test_acceptance_memory_pi_package.py
 - findings history: 
-- branch / merge: developer/t-0055-acceptance-tests-refuse-a-live-signed-le / pending
+- branch / merge: developer/t-0055-acceptance-tests-refuse-a-live-signed-le / bc4e4e24
