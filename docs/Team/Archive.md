@@ -3838,4 +3838,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 5fb6bec6
 - reviewer evidence: AC-S4 literal check: teamwork sandbox bootstrap --dry-run now parses, prints the plan and calls no runner; --yes remains the only execution path; --yes --dry-run exits 2. Diff is 4 files; docs examples match the parser. pytest -q -n auto tests -m 'not slow' @b1004ffd -> 4115 passed, 21 skipped; make ci-fast -> exit 0.
 - findings history: 
-- branch / merge: developer/t-0072-accept-bootstrap-dry-run-as-an-explicit / pending
+- branch / merge: developer/t-0072-accept-bootstrap-dry-run-as-an-explicit / 3342ad55
