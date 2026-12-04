@@ -3644,3 +3644,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 3-file diff: _merge_commit_env calls task_commit_identity (role mailbox default, ambient only on explicit TEAMWORK_COMMIT_IDENTITY=ambient), two tests cover the pin and the landing. pytest -q tests/unit/test_merge_commit_env.py tests/unit/test_merge_identity.py tests/unit/test_review_merges_on_pass.py @db734742 -> 28 passed (focused). Pre-fix: the audit found merge/board/archive commits on main committed by the ambient pair. Post-fix identity is checked after this merge. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0069-keep-role-mailboxes-on-merge-and-records / d0d00575
+
+## T-0059 · make repository policy.toml discoverable and binding  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: -
+- self-check: [pass] Boundary: discovery covers policy.toml and Policy.toml, explicit path/env wins, malformed policy fails closed, no policy keeps current defaults. Contract: policy command, health, config show, cost guard, preflight, review and lane sandbox all read the project policy; no CLI flag changed. Concurrency: policy is read-only; no shared write. Scope: 9 declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_policy.py tests/unit/test_m48_integration.py tests/unit/test_ledger.py tests/unit/test_preflight.py @b276d082 -> 106 passed; ruff check/format + mypy -> clean; make ci-fast -> exit 0 | preflight: PF-91d2d69abfa2 @b276d0824dce (10 checks, 0 failed) || [pass] Rebased onto the T-0007 CI-gate main after the identity repair; policy discovery and enforcement are unchanged. Boundary: discovery both spellings, explicit/env override, malformed fail-closed. Contract: policy/health/config/cost/preflight/review/sandbox read the repo policy; no CLI change. Concurrency: read-only policy. Scope: 9 declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_policy.py tests/unit/test_m48_integration.py tests/unit/test_ledger.py tests/unit/test_preflight.py @ce331633 -> 107 passed; make ci-fast -> exit 0 | preflight: PF-8eac5e7bcd80 @ce3316334692 (10 checks, 0 failed)
+- author evidence: commit ce331633
+- reviewer evidence: Rebased 9-file diff read: project-root policy discovery (policy.toml/Policy.toml fallback, env override), cost guard project-rooted and fail-closed, protected paths close preflight, policy review profiles, signed-ledger enforcement, docs and tests. pytest -q tests/unit/test_policy.py tests/unit/test_m48_integration.py tests/unit/test_ledger.py tests/unit/test_preflight.py @ce331633 -> 107 passed. Independent probe: 1-token policy.toml + TEAMWORK_COST_TOKENS=100 -> caps=True/gate=False (pre-fix False/True). No gate weakened. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer-2/t-0059-make-repository-policy-toml-discoverable / pending
