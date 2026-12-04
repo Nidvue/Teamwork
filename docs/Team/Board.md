@@ -160,7 +160,7 @@ under two roles is two tasks.
 | developer | T-0057 | gates | done | P-0080 | fd9357451b91 |
 | developer | T-0058 | gates | done | P-0090 | df3146e8 |
 | developer | T-0059 | - | done | P-0082 | d1399b88 |
-| developer | T-0060 | - | todo | - | - |
+| developer | T-0060 | gates | done | P-0091 | ccbf7533 |
 | developer | T-0061 | - | todo | - | - |
 | developer | T-0062 | - | todo | - | - |
 | developer | T-0063 | init | done | P-0083 | 6983e231 |
@@ -203,7 +203,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0060 · make config check know every TEAMWORK setting | P1 | todo | - |
 | developer | T-0061 · persist accepted webhook events | P1 | todo | - |
 | developer | T-0062 · make AuditManifest verification revision-correct | P1 | todo | - |
 | release-engineer | T-0009 · fix the Linux service path and default team | P1 | todo | - |
