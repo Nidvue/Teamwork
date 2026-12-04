@@ -3034,7 +3034,9 @@ def ledger_export(root: Path, args) -> int:
             "hash with ledger.head above: the chain up to this checkpoint must "
             "reproduce, and any record after it is work that happened later "
             "(a rebuilt or truncated trail cannot reproduce the checkpoint)",
-            "3. sha256sum each artifact in this manifest",
+            "3. for each artifact, `git show <git.head>:<path> | sha256sum` and compare "
+            "with this manifest's sha256; the working-tree copy at a later revision is "
+            "current output, not this snapshot",
             "4. git cat-file -t <git.head>   # the reviewed revision still exists",
             "5. teamwork.py trace <T-id|AC-id|P-id>   # follow any single claim",
             "note: artifacts are committed project output and are checkable by "
@@ -3072,10 +3074,17 @@ def ledger_export(root: Path, args) -> int:
         "",
         "```sh",
         "teamwork.py ledger verify    # recompute sha256 chain over Ledger.jsonl",
-        "sha256sum -c <(jq -r '.artifacts[] | \"\\(.sha256)  \\(.path)\"' "
-        "docs/Team/AuditManifest.json)",
+        "head=$(jq -r '.git.head' docs/Team/AuditManifest.json)",
+        "jq -r '.artifacts[] | \"\\(.sha256)  \\(.path)\"' docs/Team/AuditManifest.json \\",
+        "  | while read -r want path; do",
+        "      got=$(git show \"$head:$path\" | sha256sum | cut -d' ' -f1)",
+        '      test "$got" = "$want" || { echo "$path: $got != $want"; exit 1; }',
+        "    done",
         "teamwork.py trace <T-id>     # follow any claim end to end",
         "```",
+        "",
+        "The hashes are a snapshot at `git.head`; a later edit to the working tree is",
+        "current output and does not change this snapshot.",
         "",
         "## Artifacts",
         "",

@@ -75,6 +75,32 @@ def test_the_export_leaves_the_main_checkout_untouched(cli, project: Path, monke
     assert not (project / "docs" / "Team" / engine.F_MANIFEST).exists()
 
 
+def test_the_manifest_recipe_verifies_artifacts_at_its_own_head(
+    cli, project: Path, monkeypatch
+) -> None:
+    """A later working-tree edit must not make the documented recipe false (T-0062)."""
+    import hashlib
+
+    _seed_repo(cli, project)
+    monkeypatch.chdir(project)
+    assert cli("ledger", "export") == 0
+    manifest = _manifest(project)
+    head = manifest["git"]["head"]
+    assert head, manifest["git"]
+    assert any("git show" in step for step in manifest["how_to_verify"])
+
+    (project / "a.txt").write_text("edited after export\n", encoding="utf-8")
+    for artifact in manifest["artifacts"]:
+        shown = engine.run_git(project, "show", f"{head}:{artifact['path']}")
+        assert shown.returncode == 0, shown.stderr
+        got = hashlib.sha256(shown.stdout.encode("utf-8")).hexdigest()
+        assert got == artifact["sha256"], artifact["path"]
+
+    report = (project / "docs" / "Team" / engine.F_AUDITREPORT).read_text(encoding="utf-8")
+    assert "git show" in report
+    assert "sha256sum -c" not in report
+
+
 def test_the_manifest_names_the_work_tree_revision(cli, project: Path, monkeypatch) -> None:
     """The manifest pins the revision of the tree it was exported from."""
     root = _seed_repo(cli, project)
