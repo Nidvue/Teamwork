@@ -35,6 +35,32 @@ BUILD = ROOT / "scripts" / "build_pi_package.py"
 INDEX_CAP = 800
 INDEX_LINES = 8
 PACK_CAP = 4000
+KEY_ENV = "TEAMWORK_LEDGER_KEY_ENV"
+FIXTURE_KEY_ENV = "TEAMWORK_TEST_LEDGER_KEY"
+FIXTURE_KEY = "test-ledger-key"
+
+
+def live_env() -> dict[str, str]:
+    """The live ledger is signed with the operator's key on a developer checkout.
+
+    The suite's session fixture swaps ``TEAMWORK_LEDGER_KEY_ENV`` for the fixture
+    key, which cannot verify the operator's signatures, so ``load`` refuses to
+    render. Keep the fixture key only when it verifies the live ledger; when it
+    differs, check the unsigned chain here and prove the signed path on a temp
+    ledger in ``test_a_signed_ledger_refuses_a_corrupted_line``.
+    """
+    env = dict(os.environ)
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "teamwork.py"), "ledger", "verify"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if done.returncode != 0:
+        env.pop(KEY_ENV, None)
+        env.pop(FIXTURE_KEY_ENV, None)
+    return env
 
 
 def cli(*args: str) -> subprocess.CompletedProcess[str]:
@@ -43,6 +69,7 @@ def cli(*args: str) -> subprocess.CompletedProcess[str]:
         cwd=ROOT,
         capture_output=True,
         text=True,
+        env=live_env(),
     )
 
 
@@ -127,6 +154,40 @@ def test_load_is_deterministic(project: Path) -> None:
     assert first.returncode == 0, first.output
     assert first.stdout == second.stdout
     assert "Determinism fixture" in first.stdout, first.stdout
+
+
+def test_a_signed_ledger_refuses_a_corrupted_line(project: Path) -> None:
+    """The live loads fall back to the unsigned chain, so prove the signed path here.
+
+    This ledger is signed with the fixture key: ``ledger verify`` accepts it, a
+    signature edited after signing is refused even though the chain is intact, and
+    a corrupted line is still refused under the matching key.
+    """
+    keyed = {KEY_ENV: FIXTURE_KEY_ENV, FIXTURE_KEY_ENV: FIXTURE_KEY}
+    unsigned = {KEY_ENV: "", FIXTURE_KEY_ENV: ""}
+    assert fixture_cli(project, ["init", "--agents", ROSTER, "--no-git"], env=keyed).returncode == 0
+    root = project / ".pi" / "Teamwork" / "Teams" / "Acceptance"
+    sidecar = root / "Ledger.signatures.jsonl"
+    ledger = root / "Ledger.jsonl"
+    assert sidecar.is_file()
+    assert fixture_cli(project, ["ledger", "verify"], env=keyed).returncode == 0
+
+    original = sidecar.read_text(encoding="utf-8")
+    entries = original.splitlines()
+    entry = json.loads(entries[-1])
+    entry["sig"] = ("0" if entry["sig"][0] != "0" else "1") + entry["sig"][1:]
+    entries[-1] = json.dumps(entry, ensure_ascii=False, sort_keys=True)
+    sidecar.write_text("\n".join(entries) + "\n", encoding="utf-8")
+    assert fixture_cli(project, ["ledger", "verify"], env=keyed).returncode != 0
+    assert fixture_cli(project, ["ledger", "verify"], env=unsigned).returncode == 0
+
+    sidecar.write_text(original, encoding="utf-8")
+    lines = ledger.read_text(encoding="utf-8").splitlines()
+    record = json.loads(lines[-1])
+    record["detail"] = record.get("detail", "") + " (corrupted after signing)"
+    lines[-1] = json.dumps(record, ensure_ascii=False, sort_keys=True)
+    ledger.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert fixture_cli(project, ["ledger", "verify"], env=keyed).returncode != 0
 
 
 def build(tmp_path: Path) -> Path:
