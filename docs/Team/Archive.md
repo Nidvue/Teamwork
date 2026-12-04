@@ -3630,4 +3630,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit acf37c27
 - reviewer evidence: Read the 8-file diff: Makefile test-scope now consumes scripts/ci_scope.py --local --tests and fails closed to tests; pyproject fail_under=84 and ci.yml --cov-fail-under=84; contract tests updated, none deleted. pytest -q tests/unit/test_ci_contracts.py tests/unit/test_makefile_contracts.py tests/unit/test_ci_scope.py tests/integration/test_ci_release_flow.py tests/integration/test_m33_runtime.py @b7e720bc -> 178 passed, 1 skipped. python scripts/ci_scope.py --tests --file tests/integration/test_workspace_flow.py -> that file. Pre-fix Makefile hardcoded tests/unit and the floor was 55. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode with the same commands.
 - findings history: 
-- branch / merge: tester/t-0007-map-ci-fast-tests-to-the-change-set-and / pending
+- branch / merge: tester/t-0007-map-ci-fast-tests-to-the-change-set-and / 323a9161
