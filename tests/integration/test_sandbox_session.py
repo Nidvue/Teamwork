@@ -284,13 +284,13 @@ def test_live_podman_session_mounts_env_identity_limits_and_writes(
         workspace_write = _exec(backend, session, ["sh", "-c", "echo ok > /workspace/live-write"])
         assert workspace_write.exit_code == 0, workspace_write.stderr
         assert (worktree / "live-write").read_text(encoding="utf-8") == "ok\n"
-        for target in ("/etc/live-probe", "/live-probe", "/home/live-probe"):
+        for target in ("/etc/live-probe", "/live-probe", "/opt/live-probe"):
             denied = _exec(backend, session, ["sh", "-c", f"echo nope > {target}"])
             assert denied.exit_code != 0, f"{target} was writable"
         denied_absent = _exec(
             backend,
             session,
-            ["sh", "-c", "test -e /etc/live-probe -o -e /live-probe -o -e /home/live-probe"],
+            ["sh", "-c", "test -e /etc/live-probe -o -e /live-probe -o -e /opt/live-probe"],
         )
         assert denied_absent.exit_code != 0
 
