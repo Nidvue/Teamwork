@@ -3812,4 +3812,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit eb4e9150
 - reviewer evidence: Read the 14-file diff: BackendInfo probe picks podman/bwrap/docker on Linux, apple-container/podman/docker on macOS 26 arm64 with fallback, podman/docker on Windows; plans mount only worktree/state, read-only root, cap-drop, limits, network none; sandbox probe/run CLI; tests and CLI reference. pytest -q -n auto tests -m 'not slow' @6f591a1d -> 4105 passed, 21 skipped. Live runtime absent locally: fake podman tests prove probe/dry-run/exit-code and no runtime start. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0070-sandbox-backends-probe-and-hardened-plan / pending
+- branch / merge: developer/t-0070-sandbox-backends-probe-and-hardened-plan / 56767f2e
