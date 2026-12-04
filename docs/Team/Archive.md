@@ -3852,3 +3852,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: The security repro is decisive: at afdf22e789 the dry-run argv carried TEAMWORK_LEDGER_KEY, BW_SESSION, AWS_SECRET_ACCESS_KEY, GITHUB_TOKEN, ATLASSIAN_EMAIL and NIDVUE_FTP_USER; at 008478c6 the allowlist-only _container_env and bwrap path forward only HOME/TMPDIR/PATH/TEAMWORK_SANDBOX plus --allow-env names. Read the diff: no secret literals (privacy_scan --tree -> PASS), docs match the flag, 6 regression tests across four backends and the CLI. pytest -q -n auto tests -m 'not slow' @008478c6 -> 4121 passed, 21 skipped; make ci-fast -> exit 0. Limitation: live runtime absent; the test proves argv, not kernel isolation.
 - findings history: 
 - branch / merge: developer/t-0073-sandbox-plans-forward-the-whole-host-env / fbc37037
+
+## T-0074 · Live sandbox validation and portability fixes for podman, bwrap and docker  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Boundary: probe now separates installed from ready (podman info, docker info), so a stopped daemon is unavailable with its reason; bwrap binds the host toolchain roots and a PATH that resolves on NixOS, and remounts the private tmpfs root read-only after creating /workspace and /state; the default image is fully qualified so Podman resolves it without registries.conf. Empty/duplicate/second call: repeated dry-run is idempotent; a missing image skips the live test with a reason; Docker with no daemon is never selected. Concurrency: plan construction is pure; live runs use distinct names. Scope: 8 declared files; live runs prove podman and bwrap, not a kernel boundary. | test: TEAMWORK_LIVE=1 PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/integration/test_sandbox_flow.py @f09e5341 -> 4 passed; full suite -> 4125 passed, 23 skipped; make ci-fast -> exit 0 | preflight: PF-8a477218e7c1 @f09e5341928a (10 checks, 0 failed)
+- author evidence: commit f09e5341
+- reviewer evidence: Read the 8-file diff at f09e5341928a. Probe now runs podman info and docker info, so a CLI with a stopped daemon is unavailable with the reason; default image is fully qualified; bwrap binds /nix/store and /run/current-system/sw and its PATH resolves; the tmpfs root is remounted read-only after /workspace and /state exist. Independent live run in the task worktree: TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_flow.py @f09e5341 -> 4 passed (podman 5.7 rootless + bwrap 0.11: uid, mounts, read-only root, no host root, no secret env, no network, cpu.max 200000/100000, memory.max 2147483648, pids.max 512, CapEff 0, exit 42); sandbox probe -> best=podman, docker unavailable with the daemon reason; full suite -> 4125 passed, 23 skipped; make ci-fast -> exit 0. Limitation: the live run proves namespace and cgroup isolation, not a kernel boundary.
+- findings history: 
+- branch / merge: developer/t-0074-live-sandbox-validation-and-portability / pending
