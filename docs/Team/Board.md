@@ -176,7 +176,7 @@ under two roles is two tasks.
 | developer | T-0072 | sandbox | done | P-0097 | 3342ad55 |
 | developer | T-0073 | sandbox | done | P-0098 | fbc37037 |
 | developer | T-0074 | sandbox | done | P-0099 | 10aa3f41 |
-| developer | T-0075 | - | todo | - | - |
+| developer | T-0075 | sandbox | done | P-0101 | d294c344 |
 | developer | T-0076 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
@@ -213,7 +213,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0075 · Implement the Phase 2 per-lane sandbox session lifecycle | P0 | todo | - |
 | developer | T-0076 · Document the Phase 2 sandbox session lifecycle | P1 | todo | - |
 | security-auditor | T-0001 · Audit the Phase 2 sandbox session security boundary | P0 | todo | - |
 | tester | T-0008 · Prove the Phase 2 sandbox session with a live Podman integration test | P0 | todo | - |
