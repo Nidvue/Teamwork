@@ -152,7 +152,7 @@ under two roles is two tasks.
 | developer | T-0049 | gates | done | P-0071 | d62a8c77 |
 | developer | T-0050 | gates | done | P-0072 | ed11156a |
 | developer | T-0051 | gates | done | P-0073 | c26ed05a |
-| developer | T-0052 | - | todo | - | - |
+| developer | T-0052 | gates | done | P-0079 | 7716c794 |
 | developer | T-0053 | gates | done | P-0077 | 0c3c685f |
 | developer | T-0054 | gates | done | P-0076 | 14275489 |
 | developer | T-0055 | gates | done | P-0075 | bc4e4e24 |
@@ -188,7 +188,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0052 · ledger key rotation has no command: the sidecar must be re-signed by hand | P3 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
