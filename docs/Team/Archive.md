@@ -3747,4 +3747,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit fdec127d
 - reviewer evidence: Read the 4-file diff: selfcheck calls run_preflight with run_gate=True when a PreflightCommand exists; PREFLIGHT_DIGEST_CHECKS includes gate; _settings_problem makes an unreadable Settings a red gate and gateid. pytest -q tests/unit/test_preflight.py @fdec127d -> 41 passed; selfcheck ran make ci-fast and passed. Pre-fix: selfcheck ran no gate and a corrupt Settings read as no gate (audit probes). Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
-- branch / merge: developer/t-0058-enforce-and-digest-the-configured-projec / pending
+- branch / merge: developer/t-0058-enforce-and-digest-the-configured-projec / df3146e8
