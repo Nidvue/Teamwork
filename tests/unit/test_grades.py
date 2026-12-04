@@ -93,6 +93,14 @@ def test_an_ordinary_diff_is_one_revert_away() -> None:
     assert undo_class([("src/teamwork/board.py", 4, 1)]) == ("revert", "one revert undoes it")
 
 
+def test_a_test_file_named_authorize_is_not_auth_code() -> None:
+    """The `auth` marker must match an auth path, not the word authorize (T-0064)."""
+    assert undo_class([("tests/unit/test_task_authorize.py", 4, 1)]) == (
+        "revert",
+        "one revert undoes it",
+    )
+
+
 @pytest.mark.parametrize(
     "path",
     [

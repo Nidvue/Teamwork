@@ -69,6 +69,34 @@ def test_a_developer_cannot_authorize_by_naming_the_ceo(cli, project: Path, monk
     assert task_record(root)["undo_authorized"] == ""
 
 
+def test_authorize_takes_the_same_role_lock_as_every_other_writer(
+    cli, project: Path, monkeypatch
+) -> None:
+    """A stale snapshot cannot erase a concurrent task add (T-0064)."""
+    from teamwork import io
+
+    root = make_root(cli, project)
+    monkeypatch.setenv("TEAMWORK_AGENT", "ceo")
+    monkeypatch.setattr(io, "LOCK_TIMEOUT", 0.2)
+    lock_path = root / engine.DIR_RUNTIME / engine.DIR_LOCKS / "role-developer.lock"
+
+    with io.lock(lock_path):
+        code = cli(
+            "--project",
+            project,
+            "authorize",
+            "developer",
+            "T-0001",
+            "--reason",
+            WHY,
+            "--by",
+            "ceo",
+        )
+
+    assert code == 4, "authorize did not wait on the role lock"
+    assert not authorizations(root), "a timed-out authorize writes no record"
+
+
 def test_a_ceo_authorization_is_recorded_and_opens_the_lane(
     cli, project: Path, monkeypatch
 ) -> None:

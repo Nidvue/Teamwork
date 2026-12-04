@@ -790,10 +790,6 @@ def cmd_task_authorize(args) -> int:
             2,
         )
     path = task_file(root, role)
-    tasks = parse_tasks(path)
-    idx = find_task(tasks, args.task)
-    if idx is None:
-        die(f"no task '{args.task}' on the {role} queue", 2)
     claimed = (os.environ.get("TEAMWORK_AGENT") or "").strip()
     actor, arole = validate_actor(root, claimed or args.by, "authorizer")
     if arole != "ceo":
@@ -803,10 +799,14 @@ def cmd_task_authorize(args) -> int:
             2,
         )
     why = require_reason(args.reason, "a closed-lane change")
-    task = tasks[idx]
-    task["undo_authorized"] = f"{actor}: {why}"
-    task["updated"] = today_iso()
-    with lock(root / DIR_LOCKS / f"role-{role}.lock"):
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
+        tasks = parse_tasks(path)
+        idx = find_task(tasks, args.task)
+        if idx is None:
+            die(f"no task '{args.task}' on the {role} queue", 2)
+        task = tasks[idx]
+        task["undo_authorized"] = f"{actor}: {why}"
+        task["updated"] = today_iso()
         write_tasks(path, tasks, role)
     ledger_append(
         root,
