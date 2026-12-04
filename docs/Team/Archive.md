@@ -3813,3 +3813,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 14-file diff: BackendInfo probe picks podman/bwrap/docker on Linux, apple-container/podman/docker on macOS 26 arm64 with fallback, podman/docker on Windows; plans mount only worktree/state, read-only root, cap-drop, limits, network none; sandbox probe/run CLI; tests and CLI reference. pytest -q -n auto tests -m 'not slow' @6f591a1d -> 4105 passed, 21 skipped. Live runtime absent locally: fake podman tests prove probe/dry-run/exit-code and no runtime start. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer/t-0070-sandbox-backends-probe-and-hardened-plan / 56767f2e
+
+## T-0071 · sandbox bootstrap and guide  (developer)
+- date: 2026-12-04
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: -
+- self-check: [pass] Consent gate is the boundary: bootstrap prints the plan and starts nothing; --yes is the only path that runs a command; offline and --vm-image are explicit; no shell, argv only. Empty plan is success (manual URL printed); a second --yes re-plans and would re-run, documented as the operator's explicit act. Contract: probe/run/plan signatures unchanged from T-0070; new bootstrap parses under the existing sandbox family; task files span only the 8 declared paths. Concurrency: no shared writes; the plan is read-only. Scope: docs guide linked from cli.md, mkdocs nav and README; README kept under the front-door cap. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q -n auto --dist worksteal tests -m 'not slow' @fa4fc0f4 -> 4114 passed, 21 skipped; make ci-fast -> exit 0 | preflight: PF-c6cbd6dc1923 @fa4fc0f4715f (10 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: Read the 8-file diff at fa4fc0f471: bootstrap_plan is argv-only and dry-run by default, --yes is the only execution path, a failed command stops the sequence, an existing podman machine is tolerated, offline/vm-image are explicit, Apple container is a manual signed installer. Docs guide matches the code, README/site links resolve, per-platform matrix and microVM limitation are stated. pytest -q -n auto tests -m 'not slow' @fa4fc0f4 -> 4114 passed, 21 skipped; make ci-fast -> exit 0. Limitation: live runtime absent locally; probe/bootstrap prove with fakes; kernel isolation unproven here.
+- findings history: 
+- branch / merge: developer/t-0071-sandbox-bootstrap-and-guide / pending
