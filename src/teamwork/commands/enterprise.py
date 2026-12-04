@@ -9,6 +9,7 @@ import signal
 import sys
 from pathlib import Path
 
+from .. import config as configlib
 from .. import federation, health, policy, telemetry
 
 _INT_SETTINGS = (
@@ -34,19 +35,7 @@ _INT_SETTINGS = (
 
 _SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "DSN", "URL", "URI")
 
-_KNOWN_CONFIG_KEYS = frozenset(
-    [
-        *[env for env, _attr in _INT_SETTINGS],
-        "TEAMWORK_IDENTITY_DOMAIN",
-        "TEAMWORK_MEMORY_ARBITER",
-        "TEAMWORK_WEBHOOK_KEY",
-        "TEAMWORK_CAPABILITY_KEY",
-        "TEAMWORK_CAPABILITY_SECRET",
-        "TEAMWORK_SKIP_GIT_CHECK",
-        "TEAMWORK_SLO_REWORK_RATE",
-        "TEAMWORK_LOG_LEVEL",
-    ]
-)
+_KNOWN_CONFIG_KEYS = configlib.KNOWN_ENV
 
 _RENAMED_CONFIG_KEYS = {"TEAMWORK_CAPABILITY_KEY": "TEAMWORK_CAPABILITY_SECRET"}
 

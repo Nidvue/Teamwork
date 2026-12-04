@@ -175,6 +175,20 @@ def test_validate_range_checks_a_maximum_and_an_enum(capsys: pytest.CaptureFixtu
     assert "K_ENUM" in capsys.readouterr().err
 
 
+def test_every_teamwork_env_token_in_shipped_source_is_known() -> None:
+    """A new setting cannot be added without joining the config registry (T-0060)."""
+    import re
+
+    from teamwork import config
+
+    names: set[str] = set()
+    for folder in (REPO_ROOT / "src" / "teamwork", REPO_ROOT / "scripts"):
+        for path in folder.rglob("*.py"):
+            names.update(re.findall(r"TEAMWORK_[A-Z0-9_]+", path.read_text(encoding="utf-8")))
+    assert names
+    assert names <= config.KNOWN_ENV, f"unknown settings: {sorted(names - config.KNOWN_ENV)}"
+
+
 def test_config_check_and_doctor_keep_their_json_shape_and_mask_secrets(tmp_path: Path) -> None:
     check = _cli(
         ["config", "check", "--json"],
