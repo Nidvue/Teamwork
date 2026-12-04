@@ -167,6 +167,8 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
         return cmd_lane_status(args)
     if verb == "stop":
         return cmd_lane_stop(args)
+    if verb == "exec":
+        return cmd_lane_exec(args)
     print(f"teamwork: unknown sandbox command {verb!r}", file=sys.stderr)
     return 2
 
@@ -272,6 +274,103 @@ def cmd_lane_stop(args: argparse.Namespace) -> int:
     return 0
 
 
+def _project_exec_allowlist(root: Path) -> tuple[str, ...]:
+    names: list[str] = []
+    try:
+        data = json.loads((root / "Settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if isinstance(data, dict):
+        raw = data.get("SandboxExecEnvAllowlist")
+        if isinstance(raw, list):
+            names.extend(str(name) for name in raw)
+    override = os.environ.get("TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST", "")
+    names.extend(part.strip() for part in override.split(",") if part.strip())
+    return tuple(names)
+
+
+def _parse_exec_env(values: list[str]) -> dict[str, str]:
+    pairs: dict[str, str] = {}
+    for item in values:
+        if "=" not in item:
+            raise ValueError("--env must be NAME=VALUE")
+        name, value = item.split("=", 1)
+        pairs[name] = value
+    return pairs
+
+
+def cmd_lane_exec(args: argparse.Namespace) -> int:
+    lane = str(getattr(args, "lane", "") or "")
+    root = project_root(args)
+    timeout = int(getattr(args, "timeout", 900) or 0)
+    if timeout < 1 or timeout > 3600:
+        return _lane_error(args, lane, "timeout must be an integer from 1 to 3600 seconds")
+    command = list(getattr(args, "command", []) or [])
+    if not command or command[0] != "--":
+        return _lane_error(args, lane, "sandbox exec needs `--` before the command")
+    command = command[1:]
+    if not command:
+        return _lane_error(args, lane, "sandbox exec needs a command after `--`")
+    try:
+        pairs = _parse_exec_env(list(getattr(args, "env", []) or []))
+    except ValueError as exc:
+        return _lane_error(args, lane, str(exc))
+    allowlist = _project_exec_allowlist(root)
+    try:
+        env = sandbox.validate_exec_env(pairs, allowlist)
+    except sandbox.SandboxEnvDenied as exc:
+        return _lane_error(args, lane, str(exc))
+    try:
+        with sandbox.exec_lock(root, lane):
+            resolved = _lane_session(args, root, lane)
+            if isinstance(resolved, int):
+                return resolved
+            backend, session, _record = resolved
+            result = backend.exec(
+                session,
+                command,
+                timeout=float(timeout),
+                env=env,
+                allowlist=allowlist,
+            )
+    except sandbox.SandboxExecLocked as exc:
+        return _lane_error(args, lane, str(exc))
+    except (sandbox.SandboxExecError, ValueError, OSError) as exc:
+        return _lane_error(args, lane, str(exc))
+    if result.timed_out and result.cleanup != sandbox.EXEC_CLEANUP_STOPPED:
+        reason = result.cleanup or sandbox.EXEC_CLEANUP_STOP_FAILED
+        return _lane_error(
+            args,
+            lane,
+            f"exec timed out after {timeout}s and cleanup is {reason}",
+        )
+    if getattr(args, "as_json", False):
+        print(
+            json.dumps(
+                {
+                    "ok": result.exit_code == 0 and not result.timed_out,
+                    "lane": lane,
+                    "exit_code": result.exit_code,
+                    "timed_out": result.timed_out,
+                    "stdout": result.stdout,
+                    "stderr": result.stderr,
+                    "duration_ms": result.duration_ms,
+                    "cleanup": result.cleanup,
+                }
+            )
+        )
+    else:
+        sys.stdout.write(result.stdout)
+        sys.stderr.write(result.stderr)
+        if result.timed_out:
+            print(f"teamwork: exec timed out after {timeout}s", file=sys.stderr)
+    if result.timed_out:
+        return 124
+    if result.exit_code == 0:
+        return 0
+    return max(1, min(result.exit_code, 255))
+
+
 def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
     s = sub.add_parser(
         "sandbox",
@@ -340,3 +439,17 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     stop.add_argument("--lane", required=True, metavar="RUN_ID")
     stop.add_argument("--json", dest="as_json", action="store_true")
     stop.set_defaults(func=cmd_sandbox)
+
+    run_exec = sub_s.add_parser("exec", help="run one command inside the lane's sandbox session")
+    run_exec.add_argument("--lane", required=True, metavar="RUN_ID")
+    run_exec.add_argument(
+        "--env",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="literal exec variable (repeatable; allowlisted before any runtime call)",
+    )
+    run_exec.add_argument("--timeout", type=int, default=900, metavar="SECONDS")
+    run_exec.add_argument("--json", dest="as_json", action="store_true")
+    run_exec.add_argument("command", nargs=argparse.REMAINDER, help="command after `--`")
+    run_exec.set_defaults(func=cmd_sandbox)

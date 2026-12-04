@@ -13,6 +13,7 @@ code. The plan says so; a microVM (Kata/gVisor) is the hostile-code tier.
 
 from __future__ import annotations
 
+import importlib
 import os
 import platform
 import re
@@ -20,6 +21,7 @@ import shutil
 import subprocess
 import time
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -921,6 +923,35 @@ PHASE2_BACKENDS: tuple[str, ...] = ("podman", "docker")
 CREATE_TIMEOUT = 30.0
 NAME_LIMIT = 63
 TEAM_PART_LIMIT = 20
+EXEC_ENV_ALLOWLIST: tuple[str, ...] = (
+    "CI",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TZ",
+    "NO_COLOR",
+    "PYTHONHASHSEED",
+    "PYTHONUNBUFFERED",
+    "PYTHONDONTWRITEBYTECODE",
+)
+EXEC_ENV_DENIED: tuple[str, ...] = (
+    "HOME",
+    "PATH",
+    "SHELL",
+    "USER",
+    "LOGNAME",
+    "LD_PRELOAD",
+    "LD_LIBRARY_PATH",
+    "PYTHONPATH",
+    "SSH_AUTH_SOCK",
+    "DOCKER_HOST",
+    "CONTAINER_HOST",
+)
+EXEC_LOCK_NAME = ".exec.lock"
+EXEC_LOCK_WAIT = 5.0
+EXEC_CLEANUP_NONE = "none"
+EXEC_CLEANUP_STOPPED = "container-stopped"
+EXEC_CLEANUP_STOP_FAILED = "container-stop-failed"
 
 
 @dataclass(frozen=True)
@@ -954,6 +985,7 @@ class ExecResult:
     stderr: str
     duration_ms: int
     timed_out: bool
+    cleanup: str = EXEC_CLEANUP_NONE
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -962,6 +994,7 @@ class ExecResult:
             "stderr": self.stderr,
             "duration_ms": self.duration_ms,
             "timed_out": self.timed_out,
+            "cleanup": self.cleanup,
         }
 
 
@@ -1031,6 +1064,88 @@ class SandboxSessionMissing(LookupError):
         self.container = container
 
 
+class SandboxEnvDenied(ValueError):
+    name: str
+    reason: str
+
+    def __init__(self, name: str, reason: str) -> None:
+        super().__init__(f"exec environment variable {name!r} is not allowed: {reason}")
+        self.name = name
+        self.reason = reason
+
+
+class SandboxExecLocked(RuntimeError):
+    """Another host process holds the lane's exec lock."""
+
+
+def _exec_env_denial(name: str) -> str:
+    upper = name.upper()
+    if upper in EXEC_ENV_DENIED or upper == "TEAMWORK_EXEC_TOKEN":
+        return "the name is reserved by the sandbox"
+    if upper.startswith("TEAMWORK_"):
+        return "teamwork control variables never cross into exec"
+    if any(upper.startswith(prefix) for prefix in SENSITIVE_ENV_PREFIXES):
+        return "the name matches a sensitive credential prefix"
+    if any(token in upper for token in SENSITIVE_ENV_SUBSTRINGS):
+        return "the name matches a sensitive credential substring"
+    return ""
+
+
+def validate_exec_env(
+    pairs: Mapping[str, str],
+    allowlist: Sequence[str] = (),
+) -> dict[str, str]:
+    """Literal-only exec environment: denial first, then the fixed/project union."""
+    allowed = set(EXEC_ENV_ALLOWLIST) | {str(name) for name in allowlist}
+    safe: dict[str, str] = {}
+    for name, value in pairs.items():
+        name = str(name)
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            raise SandboxEnvDenied(name, "the name is not a valid environment variable")
+        denial = _exec_env_denial(name)
+        if denial:
+            raise SandboxEnvDenied(name, denial)
+        if name not in allowed:
+            raise SandboxEnvDenied(name, "the name is not in the exec environment allowlist")
+        safe[name] = value
+    return safe
+
+
+def exec_lock_path(team_root: Path, lane: str) -> Path:
+    lane_id = str(lane)
+    if not lane_id or lane_id in (".", "..") or "/" in lane_id or "\\" in lane_id:
+        raise ValueError(f"invalid lane id for an exec lock: {lane!r}")
+    return Path(team_root).resolve() / "Runtime" / "Lanes" / lane_id / EXEC_LOCK_NAME
+
+
+@contextmanager
+def exec_lock(team_root: Path, lane: str, wait: float | None = None):
+    """Host-only exclusive flock beside the lane state, outside every mount."""
+    limited = EXEC_LOCK_WAIT if wait is None else wait
+    path = exec_lock_path(team_root, lane)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    lock_module: Any = importlib.import_module("fcntl")
+    handle = os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR, 0o600), "a+")
+    try:
+        deadline = time.monotonic() + max(limited, 0.0)
+        while True:
+            try:
+                lock_module.flock(handle.fileno(), lock_module.LOCK_EX | lock_module.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise SandboxExecLocked("another exec is running") from None
+                time.sleep(0.05)
+        yield path
+    finally:
+        try:
+            lock_module.flock(handle.fileno(), lock_module.LOCK_UN)
+        except OSError:
+            pass
+        handle.close()
+
+
 class SandboxBackend(Protocol):
     name: str
 
@@ -1059,6 +1174,7 @@ class SandboxBackend(Protocol):
         *,
         timeout: float = 60.0,
         env: Mapping[str, str] | None = None,
+        allowlist: Sequence[str] = (),
     ) -> ExecResult: ...
 
     def status(self, session: SandboxSession) -> SessionStatus: ...
@@ -1318,9 +1434,11 @@ class _OciBackend:
         *,
         timeout: float = 60.0,
         env: Mapping[str, str] | None = None,
+        allowlist: Sequence[str] = (),
     ) -> ExecResult:
         if not argv:
             raise ValueError("exec needs a non-empty argv")
+        safe_env = validate_exec_env(env or {}, allowlist)
         current = self.status(session)
         if current.state != SESSION_STATE_RUNNING:
             raise SandboxExecError(
@@ -1331,21 +1449,24 @@ class _OciBackend:
             )
         command = [self.runtime, "exec", "-w", "/workspace"]
         flag = "-e" if self.name == "podman" else "--env"
-        pairs = env or {}
-        for key in sorted(pairs):
-            command += [flag, f"{key}={pairs[key]}"]
+        for key in sorted(safe_env):
+            command += [flag, f"{key}={safe_env[key]}"]
         command.append(session.container)
         command.extend(str(part) for part in argv)
         started = time.monotonic()
         try:
             done = self._run(command, timeout=timeout)
         except subprocess.TimeoutExpired as exc:
+            stdout = _text(getattr(exc, "stdout", ""))
+            stderr = _text(getattr(exc, "stderr", ""))
+            cleanup = self._cleanup_timed_out(session)
             return ExecResult(
                 exit_code=-1,
-                stdout=_text(getattr(exc, "stdout", "")),
-                stderr=_text(getattr(exc, "stderr", "")),
+                stdout=stdout,
+                stderr=stderr,
                 duration_ms=int((time.monotonic() - started) * 1000),
                 timed_out=True,
+                cleanup=cleanup,
             )
         except (OSError, subprocess.SubprocessError) as exc:
             raise SandboxExecError(
@@ -1361,6 +1482,26 @@ class _OciBackend:
             duration_ms=int((time.monotonic() - started) * 1000),
             timed_out=False,
         )
+
+    def _cleanup_timed_out(self, session: SandboxSession) -> str:
+        try:
+            self.stop(session)
+            current = self.status(session)
+        except SandboxExecError as exc:
+            raise SandboxExecError(
+                f"exec timed out and cleanup failed for {session.container}: {exc}",
+                container=session.container,
+                exit_code=-1,
+                stderr=str(exc),
+            ) from None
+        if current.state == SESSION_STATE_RUNNING:
+            raise SandboxExecError(
+                f"exec timed out and {session.container} is still running",
+                container=session.container,
+                exit_code=-1,
+                stderr=f"container {session.container} is still running",
+            )
+        return EXEC_CLEANUP_STOPPED
 
     def _inspect(self, session: SandboxSession) -> tuple[SessionStatus, str]:
         argv = [

@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from teamwork import engine, lanes, layout
+from teamwork import engine, lanes, layout, sandbox
 
 ROSTER = "ceo,developer-1,developer-2,tester-1,reviewer-1,reviewer-2"
 
@@ -1747,3 +1747,50 @@ def test_stale_empty_task_history_does_not_release_a_fresh_claim(cli, project: P
 
     assert lanes.release_dead_review_claims(root) == []
     assert engine.parse_tasks(path)[0]["review_claim"] == "Reviewer-1"
+
+
+def test_the_container_packet_carries_the_exact_exec_hint(cli, project: Path) -> None:
+    root = init(cli, project)
+    add_task(cli, project, "developer", "a container task")
+    (root / "Settings.json").write_text(json.dumps({"SandboxMode": "container"}), encoding="utf-8")
+    task = engine.parse_tasks(layout.task_file(root, "developer"))[0]
+    packet = lanes.build_packet(
+        root,
+        [lanes.Assignment("Developer-1", "developer", task["id"], task["title"])],
+        "L-0001",
+        1,
+        2,
+        25,
+        16,
+        "pi",
+        "",
+        "default",
+    )
+    expected = (
+        f"Sandbox: container {sandbox.container_name(root.name, 'L-0001')}. "
+        "Run every repository command through: "
+        "teamwork sandbox exec --lane L-0001 -- <command>"
+    )
+    assert expected in packet
+
+
+def test_the_local_packet_has_no_exec_hint(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("TEAMWORK_SANDBOX_MODE", raising=False)
+    root = init(cli, project)
+    add_task(cli, project, "developer", "a local task")
+    task = engine.parse_tasks(layout.task_file(root, "developer"))[0]
+    packet = lanes.build_packet(
+        root,
+        [lanes.Assignment("Developer-1", "developer", task["id"], task["title"])],
+        "L-0001",
+        1,
+        2,
+        25,
+        16,
+        "pi",
+        "",
+        "default",
+    )
+    assert "Sandbox: container" not in packet

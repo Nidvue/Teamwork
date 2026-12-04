@@ -872,6 +872,16 @@ def retry_delta_lines(root: Path, item: Assignment) -> list:
     return out
 
 
+def _sandbox_packet_lines(root: Path, run_id: str) -> list[str]:
+    if sandbox_mode(root) != "container":
+        return []
+    container = sandbox.container_name(root.name, run_id)
+    return [
+        f"Sandbox: container {container}. Run every repository command through: "
+        f"teamwork sandbox exec --lane {run_id} -- <command>"
+    ]
+
+
 def build_packet(
     root: Path,
     assignments: list,
@@ -897,6 +907,7 @@ def build_packet(
         f"You are the lane **{instance}**, acting as the **{role}** role of the **{root.name}**",
         f"team. Workspace: `{shown_path(root)}`. Project: `{shown_path(project)}`.",
         f"Host: `{host}`. Model: `{model or '(host default)'}`. Provider: `{provider}`.",
+        *_sandbox_packet_lines(root, run_id),
         "",
         "This is a bounded run: finish the assignments below, record the evidence, and exit.",
         f"The CLI for every command is `{cli}`; this packet calls it `tw`.",

@@ -480,16 +480,17 @@ def test_exec_returns_nonzero_and_timeout_without_raising(tmp_path: Path) -> Non
     backend = PodmanBackend(runner=runtime)
     session = backend.create(lane="L-0171", worktree=worktree, state=state, team="Teamwork")
     runtime.exec_code = 3
-    result = backend.exec(session, ["false"], env={"A": "b"})
+    result = backend.exec(session, ["false"], env={"CI": "b"})
     assert result.exit_code == 3
     assert result.timed_out is False
     exec_argv = runtime.calls[-1]
     assert exec_argv[:4] == ["podman", "exec", "-w", "/workspace"]
-    assert ["-e", "A=b"] == exec_argv[4:6]
+    assert ["-e", "CI=b"] == exec_argv[4:6]
 
     def timeout(argv, capture_output=True, text=True, timeout=None):
         raise subprocess.TimeoutExpired(argv, timeout, output="partial", stderr="slow")
 
+    runtime.statuses = ["running", "running", "absent"]
     runtime.exec_timeout = True
     timed = backend.exec(session, ["sleep", "9"])
     assert isinstance(timed, ExecResult)
@@ -497,6 +498,7 @@ def test_exec_returns_nonzero_and_timeout_without_raising(tmp_path: Path) -> Non
     assert timed.timed_out is True
     assert timed.stdout == "partial"
     assert timed.stderr == "slow"
+    assert timed.cleanup == "container-stopped"
 
 
 def test_exec_raises_only_for_a_transport_failure(tmp_path: Path) -> None:
@@ -585,6 +587,7 @@ def test_to_dict_keys_are_frozen(tmp_path: Path) -> None:
         "stderr",
         "duration_ms",
         "timed_out",
+        "cleanup",
     }
     assert set(SessionStatus("podman", "c", "L-1", "running", None, "").to_dict()) == {
         "backend",

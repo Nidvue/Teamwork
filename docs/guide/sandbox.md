@@ -95,7 +95,7 @@ L-0171 podman teamwork-teamwork-l-0171 running
 
 ```console
 $ teamwork sandbox status --lane L-0171 --json
-{"ok": true, "lane": "L-0171", "backend": "podman", "container": "teamwork-teamwork-l-0171", "state": "running", "exit_code": null, "state_dir": "/home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Lanes/L-0171/state"}
+{"ok": true, "lane": "L-0171", "backend": "podman", "container": "teamwork-teamwork-l-0171", "state": "running", "exit_code": null, "state_dir": "/opt/teamwork/Runtime/Lanes/L-0171/state"}
 ```
 
 `state` is `created`, `running`, `exited` or `absent`; `exit_code` is an integer

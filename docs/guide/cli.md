@@ -1315,18 +1315,20 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 $ teamwork sandbox status --lane <run-id> [--json]
 $ teamwork sandbox stop --lane <run-id> [--json]
+$ teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECONDS] [--json] -- <command>
 ```
 
 `status` reads the lane record and reports its per-lane session; a lane started
 in `local` or `readonly` mode has none and is an error. `stop` removes the
 container by its deterministic name and is idempotent: a second call reports
-`absent` and still exits `0`.
+`absent` and still exits `0`. `exec` runs a tool command inside the lane
+session; the agent host stays outside.
 
 ```console
 $ teamwork sandbox status --lane L-0171
 L-0171 podman teamwork-teamwork-l-0171 running
 $ teamwork sandbox status --lane L-0171 --json
-{"ok": true, "lane": "L-0171", "backend": "podman", "container": "teamwork-teamwork-l-0171", "state": "running", "exit_code": null, "state_dir": "/home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Lanes/L-0171/state"}
+{"ok": true, "lane": "L-0171", "backend": "podman", "container": "teamwork-teamwork-l-0171", "state": "running", "exit_code": null, "state_dir": "/opt/teamwork/Runtime/Lanes/L-0171/state"}
 $ teamwork sandbox stop --lane L-0171
 L-0171 teamwork-teamwork-l-0171 removed
 $ teamwork sandbox stop --lane L-0171 --json
