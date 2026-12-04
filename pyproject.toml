@@ -205,7 +205,7 @@ omit = ["tests/*"]
 [tool.coverage.report]
 # A floor, not a target: it stops a large coverage regression while the engine
 # remains a tracked post-1.0 splitting refactor.
-fail_under = 55
+fail_under = 84
 show_missing = true
 skip_covered = true
 exclude_lines = [

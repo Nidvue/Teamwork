@@ -361,6 +361,17 @@ def test_the_fast_local_gate_runs_the_documented_commands_in_one_place():
     assert docs_contract, "`make ci-fast` must run the docs-contract unit file"
 
 
+def test_test_scope_runs_the_tests_mapped_to_the_change_set():
+    """A changed integration test must run locally, not only its unit siblings (T-0007)."""
+    block = "\n".join(make_targets(makefile_text())["test-scope"])
+    assert "ci_scope.py" in block and "--tests" in block, block
+    assert "pytest" in block, block
+    assert "tests/unit" not in block, (
+        "test-scope hardcodes the unit tree, so a changed integration test is never run "
+        "before the merge: use scripts/ci_scope.py --local --tests"
+    )
+
+
 def test_each_named_job_is_exercised_by_its_namesake_make_target():
     """`lint`, `docs` and `release-consistency` must run locally as CI runs them.
 

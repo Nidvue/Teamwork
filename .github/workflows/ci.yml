@@ -419,7 +419,7 @@ jobs:
             --cov=teamwork \
             --cov-report=xml:reports/coverage.xml \
             --cov-report=term-missing \
-            --cov-fail-under=55
+            --cov-fail-under=84
       - name: Run tests (plain)
         if: ${{ !matrix.coverage }}
         shell: bash

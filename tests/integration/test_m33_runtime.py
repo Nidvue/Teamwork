@@ -5,7 +5,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_fast_targets_use_xdist_without_dropping_the_slow_filter() -> None:
     text = (ROOT / "Makefile").read_text(encoding="utf-8")
-    assert text.count("-n auto --dist worksteal tests/unit") == 2
+    assert text.count("-n auto --dist worksteal tests/unit") == 1
+    assert "-n auto --dist worksteal $$targets" in text
     assert text.count('-m "not slow"') >= 2
 
 

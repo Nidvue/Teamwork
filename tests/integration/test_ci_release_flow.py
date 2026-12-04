@@ -448,7 +448,7 @@ def test_the_ci_test_invocation_is_a_real_pytest_invocation() -> None:
         None,
     )
     assert run_block is not None, "ci.yml no longer runs pytest with a coverage floor"
-    assert "--cov-fail-under=55" in run_block, "the documented coverage floor (55) is gone"
+    assert "--cov-fail-under=84" in run_block, "the documented coverage floor (84) is gone"
 
     joined = re.sub(r"\\\n\s*", " ", run_block)
     command = next((line for line in joined.splitlines() if "pytest" in line), None)

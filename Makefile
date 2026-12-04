@@ -119,13 +119,18 @@ ci-fast: python-floor lint typecheck prose test-scope ## The single local gate: 
 test-fast: ## Run the unit suite without the slow, history-walking tests.
 	$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow"
 
-test-scope: ## Run the fast suite only when this checkout ships code; prose costs seconds.
+test-scope: ## Run the tests mapped to the change set; prose costs seconds.
 	@scope=$$($(PYTHON) $(HERE)scripts/ci_scope.py --local) || exit 1; \
 	echo "$$scope" | grep -E '^scope:' | tail -1; \
+	targets=$$($(PYTHON) $(HERE)scripts/ci_scope.py --local --tests) || exit 1; \
 	case "$$scope" in \
-		*code=true*) echo "test-scope: shipping change set - running the fast suite"; \
-			$(PYTHON) -m pytest -q -n auto --dist worksteal tests/unit -m "not slow" ;; \
-		*) echo "test-scope: prose-only change set - the fast suite is skipped" ;; \
+		*code=true*) if [ -z "$$targets" ]; then \
+				echo "test-scope: no mapped target; failing closed to the full suite"; \
+				targets=tests; \
+			fi; \
+			echo "test-scope: shipping change set - running $$targets"; \
+			$(PYTHON) -m pytest -q -n auto --dist worksteal $$targets -m "not slow" ;; \
+		*) echo "test-scope: prose-only change set - the suite is skipped" ;; \
 	esac
 
 ci: release-check ## Alias for the documented one-shot local pipeline.

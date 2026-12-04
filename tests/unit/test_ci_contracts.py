@@ -106,7 +106,7 @@ MATRIX_CELLS = (
 
 COVERAGE_CELL = ("ubuntu-latest", "3.11")
 
-COVERAGE_FLOOR = "--cov-fail-under=55"
+COVERAGE_FLOOR = "--cov-fail-under=84"
 
 CODE_OR_PROSE_JOBS = ("privacy", "docs", "docs-contract")
 
@@ -1398,3 +1398,13 @@ def test_a_strong_record_stays_creditable(cli, project: Path) -> None:
     assert [record["id"] for record in engine.creditable_tests(root, "developer", task)[0]] == [
         "TS-0001"
     ]
+
+
+def test_the_coverage_floor_matches_pyproject() -> None:
+    """One floor, two files: a reader must not get a lower number locally."""
+    import tomllib
+
+    config = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    pyproject_floor = config["tool"]["coverage"]["report"]["fail_under"]
+    workflow_floor = int(COVERAGE_FLOOR.split("=", 1)[1])
+    assert pyproject_floor == workflow_floor == 84

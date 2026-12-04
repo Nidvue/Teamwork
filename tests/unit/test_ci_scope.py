@@ -324,6 +324,12 @@ def test_select_tests_returns_empty_for_prose_only() -> None:
     assert CI_SCOPE.select_tests(["README.md", "docs/guide/ci.md"], REPO_ROOT) == ()
 
 
+def test_select_tests_keeps_a_changed_integration_test() -> None:
+    """The local gate must run the changed integration file, not only unit tests (T-0007)."""
+    changed = "tests/integration/test_workspace_flow.py"
+    assert CI_SCOPE.select_tests([changed], REPO_ROOT) == (changed,)
+
+
 def test_select_tests_falls_back_fail_closed_on_core_or_unknown_files() -> None:
     assert CI_SCOPE.select_tests(["src/teamwork/engine.py"], REPO_ROOT) == ("tests",)
     assert CI_SCOPE.select_tests([".github/workflows/ci.yml"], REPO_ROOT) == ("tests",)
