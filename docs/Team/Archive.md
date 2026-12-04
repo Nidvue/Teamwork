@@ -3657,3 +3657,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Rebased 9-file diff read: project-root policy discovery (policy.toml/Policy.toml fallback, env override), cost guard project-rooted and fail-closed, protected paths close preflight, policy review profiles, signed-ledger enforcement, docs and tests. pytest -q tests/unit/test_policy.py tests/unit/test_m48_integration.py tests/unit/test_ledger.py tests/unit/test_preflight.py @ce331633 -> 107 passed. Independent probe: 1-token policy.toml + TEAMWORK_COST_TOKENS=100 -> caps=True/gate=False (pre-fix False/True). No gate weakened. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
 - findings history: 
 - branch / merge: developer-2/t-0059-make-repository-policy-toml-discoverable / d1399b88
+
+## T-0063 · remove the silent GitHub star from init  (developer)
+- date: 2026-12-04
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: init
+- self-check: [pass] Boundary: offline means 1/true/yes/on; 0/off/unset stay online; init never stars, explicit star respects offline. Contract: the star command and code-scanning provenance are unchanged when online. Concurrency: no shared write. Scope: 7 declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_autostar.py tests/unit/test_offline_switch.py tests/unit/test_code_scanning.py tests/integration/test_m32_p0.py @565e8a34 -> 59 passed; make ci-fast -> exit 0 | preflight: PF-d3fb5cf13fd6 @565e8a341c83 (10 checks, 0 failed) || [pass] Rebased onto current main; init never stars, explicit star alone touches GitHub, TEAMWORK_OFFLINE=1 disables every network path. Boundary: 1/true/yes/on offline; 0/off/unset online. Contract: scan provenance and star command unchanged online. Concurrency: no shared write. Scope: 7 declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_autostar.py tests/unit/test_offline_switch.py tests/unit/test_code_scanning.py tests/integration/test_m32_p0.py @19ba3c36 -> 59 passed; make ci-fast -> exit 0 | preflight: PF-ef9e93832c20 @19ba3c36b765 (10 checks, 0 failed)
+- author evidence: commit 19ba3c36
+- reviewer evidence: Read the 7-file diff: cmd_init no longer calls star_async; TEAMWORK_OFFLINE=1/true/yes/on disables star_once and code-scanning; 0/off/unset keep online; tests cover default init (no call) and offline. pytest -q tests/unit/test_autostar.py tests/unit/test_offline_switch.py tests/unit/test_code_scanning.py tests/integration/test_m32_p0.py @19ba3c36 -> 59 passed. Pre-fix: init spawned autostar and TEAMWORK_OFFLINE=1 still allowed the call. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode.
+- findings history: 
+- branch / merge: developer/t-0063-remove-the-silent-github-star-from-init / pending
