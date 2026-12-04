@@ -58,6 +58,33 @@ def ship(cli, project: Path) -> Path:
     return work
 
 
+def test_a_pass_refuses_reviewer_evidence_that_reports_a_failure(cli, project, capsys) -> None:
+    """The Reviewer's own line is the evidence a pass is judged on (T-0057)."""
+    ship(cli, project)
+    capsys.readouterr()
+
+    code = cli(
+        "--project",
+        project,
+        "review",
+        "developer",
+        "T-0001",
+        "--by",
+        "reviewer-1",
+        "--result",
+        "pass",
+        "--evidence",
+        "pytest -q -> 3 failed",
+    )
+    refused = capsys.readouterr().err
+    assert code == 2, refused
+    assert "cannot carry a failing result" in refused
+    assert reviews(project)[0]["status"] != "merged"
+
+    pass_review(cli, project)
+    assert reviews(project)[0]["status"] == "merged"
+
+
 def test_a_pass_merges_the_pr_in_the_same_command(cli, project, capsys) -> None:
     """The verified revision lands on main; the branch is gone afterwards."""
     ship(cli, project)

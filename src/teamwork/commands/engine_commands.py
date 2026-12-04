@@ -2764,6 +2764,17 @@ def cmd_selfcheck(args) -> int:
             "  no result is weak. Record the command and its output.",
             2,
         )
+    if args.result == "pass" and not args.force:
+        supports, why = grades.evidence_supports_pass(args.test)
+        if not supports:
+            die(
+                f"a passing self-check cannot carry a failing result: {args.test.strip()!r}\n"
+                f"  {why}. A run that reports failures is evidence for --result fail, not "
+                "for a pass.\n"
+                "  Record the green run after the fix, or use --force <reason> only when the "
+                "failure is expected and the note explains why.",
+                2,
+            )
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
         idx = find_task(tasks, args.handle)

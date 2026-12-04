@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from teamwork.grades import EVIDENCE_RANK, evidence_grade, undo_class
+from teamwork.grades import EVIDENCE_RANK, evidence_grade, evidence_supports_pass, undo_class
 
 LADDER = [
     ("", "none"),
@@ -64,6 +64,29 @@ def test_a_tests_run_result_is_strong_and_a_self_assessment_is_noise() -> None:
     """The boundary `tests run --result pass` grades against (T-0005)."""
     assert evidence_grade("echo hi @fa10389 -> 0 passed") == "strong"
     assert evidence_grade("looks good") == "noise"
+
+
+PASS_SUPPORT = [
+    ("pytest -q @a1b2c3d -> 12 passed", True),
+    ("ruff check . -> exit 0", True),
+    ("teamwork.py links -> # issues: 0", True),
+    ("privacy_scan --tree -> PASS 0 findings", True),
+    ("pre @a1b2c3d -> 3 failed | post @d4e5f6a -> 12 passed", True),
+    ("pytest -q -> 3 failed", False),
+    ("pytest -q -> 12 passed, 1 failed", False),
+    ("pytest -q -> exit 1", False),
+    ("pytest -q -> FAILED test_x.py", False),
+    ("pytest -q -> 2 errors during collection", False),
+]
+
+
+@pytest.mark.parametrize(("text", "supported"), PASS_SUPPORT)
+def test_a_pass_accepts_only_a_green_result(text: str, supported: bool) -> None:
+    """A strong result is not automatically a passing result (T-0057)."""
+    ok, why = evidence_supports_pass(text)
+    assert ok is supported, why
+    if not supported:
+        assert "failing result" in why
 
 
 def test_an_ordinary_diff_is_one_revert_away() -> None:

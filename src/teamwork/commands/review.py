@@ -411,6 +411,16 @@ def cmd_review(args) -> int:
             "  produces too. Record the command you ran and what it printed.",
             2,
         )
+    if args.result == "pass" and not args.force:
+        supports, why = grades.evidence_supports_pass(args.evidence)
+        if not supports:
+            die(
+                f"a passing review cannot carry a failing result: {args.evidence.strip()!r}\n"
+                f"  {why}. A red run is evidence for --result fail, not for a pass.\n"
+                "  Record the green verification after the fix, or use --force <reason> only "
+                "when the failure is expected and the findings explain why.",
+                2,
+            )
 
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)

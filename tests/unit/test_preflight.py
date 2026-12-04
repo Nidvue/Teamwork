@@ -688,6 +688,41 @@ def test_the_digest_is_stable_and_moves_when_a_check_flips(cli, project, capsys)
     assert flipped and flipped.group(1) != before.group(1)
 
 
+def test_a_passing_selfcheck_refuses_a_red_test_result(cli, project, capsys):
+    """A strong result is not a green one (T-0057).
+
+    `pytest -q -> 3 failed` grades strong, so the old gate accepted it as the
+    author's proof of a pass. The last result segment now decides: a red result
+    belongs to `--result fail`, and only a green one (or a fail-then-pass pair)
+    can submit the work.
+    """
+    init_team(cli, project)
+    start_branch(cli, project)
+    commit_as_author(cli, project)
+
+    capsys.readouterr()
+    code = selfcheck(cli, project, "--note", "re-read the diff", "--test", "pytest -q -> 3 failed")
+    refused = capsys.readouterr().err
+    assert code == 2, refused
+    assert "cannot carry a failing result" in refused
+    assert "3 failed" in refused
+
+    queue = (team_root(project) / "Roles" / "Developer" / "TaskQueue.md").read_text(
+        encoding="utf-8"
+    )
+    assert "self_check: pending" in queue
+
+    code = selfcheck(
+        cli,
+        project,
+        "--note",
+        "re-read the diff after the green rerun",
+        "--test",
+        "pytest -q -> 12 passed",
+    )
+    assert code == 0
+
+
 def test_a_selfcheck_test_line_naming_an_unknown_revision_is_refused(cli, project, capsys):
     """The `--test` text is evidence, so the gate has to read it before it is stored.
 

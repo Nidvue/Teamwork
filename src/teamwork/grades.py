@@ -70,6 +70,64 @@ _WEAK = (
 )
 
 
+_PASS_SEGMENT_SPLIT = re.compile(
+    r"[|;\n]|,\s*(?=(?:[0-9]+\s+)?(?:passed|failed|errors?|problems?|findings?|warnings?)\b)",
+    re.IGNORECASE,
+)
+
+_PASS_SUCCESS = (
+    re.compile(r"\b[1-9][0-9]*\s+passed\b", re.IGNORECASE),
+    re.compile(
+        r"\b0\s+(?:failed|failures?|errors?|problems?|findings?|warnings?)\b", re.IGNORECASE
+    ),
+    re.compile(r"\bexit\s*(?:code\s*)?0\b", re.IGNORECASE),
+    re.compile(r"->\s*0\b"),
+    re.compile(r"->\s*(?:PASS|PASSED|ok|OK|green)\b"),
+    re.compile(r"#\s*(?:issues|problems|findings|checks)\b[^0-9]{0,20}0\b", re.IGNORECASE),
+    re.compile(r"\bno\s+(?:failures?|errors?|problems?|issues?|findings?)\b", re.IGNORECASE),
+    re.compile(r"\bAll checks passed\b", re.IGNORECASE),
+    re.compile(r"\bno issues found\b", re.IGNORECASE),
+    re.compile(r"\bSuccess\b"),
+    re.compile(r"\bPASS\b"),
+)
+
+_PASS_FAILURE = (
+    re.compile(
+        r"\b([1-9][0-9]*)\s+(?:failed|failures?|errors?|problems?|findings?)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\bexit\s*(?:code\s*)?[1-9][0-9]*\b", re.IGNORECASE),
+    re.compile(r"->\s*(?:FAIL|FAILED|red)\b", re.IGNORECASE),
+    re.compile(r"\bFAILED\b"),
+    re.compile(r"\b[1-9][0-9]*\s+errors?\s+during collection\b", re.IGNORECASE),
+)
+
+
+def evidence_supports_pass(text: str) -> tuple[bool, str]:
+    """Whether a passing result can honestly carry ``text`` as its evidence.
+
+    The grade answers "did a program produce a result"; this answers the next
+    question - "was that result green". A pass with ``pytest -q -> 3 failed`` is a
+    contradiction the gates used to accept because ``3 failed`` is strong evidence
+    of a run, not evidence of success. The last result segment decides: a
+    fail-then-pass pair (``pre -> 3 failed | post -> 12 passed``) passes on its
+    final green segment, while ``12 passed, 1 failed`` fails on its final red one.
+    """
+    value = " ".join(str(text or "").split())
+    if not value:
+        return True, ""
+    for segment in reversed(_PASS_SEGMENT_SPLIT.split(value)):
+        if any(pattern.search(segment) for pattern in _PASS_SUCCESS):
+            return True, ""
+        failure = next(
+            (pattern.search(segment) for pattern in _PASS_FAILURE if pattern.search(segment)),
+            None,
+        )
+        if failure is not None:
+            return False, f"it reports a failing result ({failure.group(0).strip()})"
+    return True, ""
+
+
 def evidence_grade(text: str) -> str:
     """Classify one evidence line. ``none`` for empty, never a silent ``strong``."""
     value = " ".join(str(text or "").split())
