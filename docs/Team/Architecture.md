@@ -4027,11 +4027,11 @@ teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECONDS]
 - `<command>` is passed verbatim after `--`; the list is not shell-joined on the
   host. A shell runs only when the command itself names one, for example
   `-- sh -c 'pytest -q'`.
-- The lane packet adds one line in `SandboxMode=container` only, after the
-  host/model line:
+- In `SandboxMode=container` only, the lane packet adds a single short hint
+  after the host/model line:
   `Sandbox: container <container>. Run every repository command through: teamwork sandbox exec --lane <run-id> -- <command>`
   A `local` or `readonly` packet is byte-identical to today.
-- Phase 3 runs commands, not an agent. The agent CLI, a model proxy, a host
+- Phase 3 executes commands, not an agent. The agent CLI, a model proxy, a host
   control-plane socket and an in-container `teamwork` engine are Phase 4 and
   must not be enabled here.
 
