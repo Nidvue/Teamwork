@@ -283,15 +283,16 @@ def _safe_name(value: str) -> str:
 
 
 def _container_env(env: Mapping[str, str], allowlist: Sequence[str] = ()) -> dict[str, str]:
+    """An allowlist-only environment: no host variable crosses unless named."""
     safe = {
         "HOME": "/state/home",
         "TMPDIR": "/tmp",
         "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "TEAMWORK_SANDBOX": "1",
     }
-    for key, value in scrub_env(env, allowlist).items():
-        if key not in safe:
-            safe[key] = value
+    for key in allowlist:
+        if key in env and key not in safe:
+            safe[key] = env[key]
     return safe
 
 
@@ -309,6 +310,7 @@ def build_container_argv(
     command: Sequence[str],
     env: Mapping[str, str],
     *,
+    allow_env: Sequence[str] = (),
     name: str = "teamwork-sandbox",
     network: str = DEFAULT_NETWORK,
     memory: str = DEFAULT_MEMORY,
@@ -321,7 +323,7 @@ def build_container_argv(
     if runtime is None:
         raise SandboxUnavailable(f"{backend!r} is not an OCI backend")
     safe_name = _safe_name(name)
-    safe_env = _container_env(env)
+    safe_env = _container_env(env, allow_env)
     argv = [
         runtime,
         "run",
@@ -388,6 +390,7 @@ def build_bwrap_argv(
     command: Sequence[str],
     env: Mapping[str, str],
     *,
+    allow_env: Sequence[str] = (),
     network: str = DEFAULT_NETWORK,
 ) -> SandboxPlan:
     """A no-daemon Linux process jail; the host toolchain is read-only bound."""
@@ -420,9 +423,7 @@ def build_bwrap_argv(
         "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "TEAMWORK_SANDBOX": "1",
     }
-    for key, value in scrub_env(env).items():
-        if key not in safe_env:
-            safe_env[key] = value
+    safe_env.update(_container_env(env, allow_env))
     for key in sorted(safe_env):
         argv += ["--setenv", key, safe_env[key]]
     argv.extend(command)
@@ -449,6 +450,7 @@ def plan_for(
     *,
     image: str = DEFAULT_IMAGE,
     env: Mapping[str, str] | None = None,
+    allow_env: Sequence[str] = (),
     network: str = DEFAULT_NETWORK,
     name: str = "teamwork-sandbox",
     memory: str = DEFAULT_MEMORY,
@@ -465,6 +467,7 @@ def plan_for(
             image,
             command,
             env or {},
+            allow_env=allow_env,
             name=name,
             network=network,
             memory=memory,
@@ -473,7 +476,9 @@ def plan_for(
             readonly_root=readonly_root,
         )
     if backend == "bwrap":
-        return build_bwrap_argv(worktree, state, command, env or {}, network=network)
+        return build_bwrap_argv(
+            worktree, state, command, env or {}, allow_env=allow_env, network=network
+        )
     raise SandboxUnavailable(f"{backend!r} is not a sandbox backend")
 
 
@@ -733,7 +738,8 @@ class SandboxLauncher:
             state,
             command,
             image=self.docker_image,
-            env=self.allow_env and {k: safe_env[k] for k in self.allow_env} or safe_env,
+            env=safe_env,
+            allow_env=self.allow_env,
             network=self.network,
             memory=self.memory,
             cpus=self.cpus,

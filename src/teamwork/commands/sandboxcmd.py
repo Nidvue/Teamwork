@@ -85,6 +85,7 @@ def _plan(args: argparse.Namespace) -> sandbox.SandboxPlan:
         command,
         image=str(getattr(args, "image", "") or sandbox.DEFAULT_IMAGE),
         env=dict(os.environ),
+        allow_env=tuple(getattr(args, "allow_env", []) or []),
         network=str(getattr(args, "network", "") or sandbox.DEFAULT_NETWORK),
         name=f"teamwork-{worktree.name}",
         memory=str(getattr(args, "memory", "") or sandbox.DEFAULT_MEMORY),
@@ -190,6 +191,13 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     run.add_argument("--memory", default="", help="container memory limit (default: 2g)")
     run.add_argument("--cpus", default="", help="container CPU limit (default: 2)")
     run.add_argument("--pids", type=int, default=0, help="PID limit (default: 512)")
+    run.add_argument(
+        "--allow-env",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="forward one host variable by name (repeatable; nothing else is forwarded)",
+    )
     run.add_argument("--dry-run", action="store_true", help="print the exact argv; run nothing")
     run.add_argument(
         "--json", dest="as_json", action="store_true", help="with --dry-run, print JSON"

@@ -33,7 +33,8 @@ back to a local process silently.
 ```console
 $ teamwork sandbox probe [--backend auto|podman|docker|bwrap|apple-container] [--json]
 $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--image IMAGE] \
-    [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--dry-run] -- CMD...
+    [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--allow-env NAME] \
+    [--dry-run] -- CMD...
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 ```
 
@@ -54,8 +55,8 @@ The OCI plan:
 - `--pids-limit`, `--memory`, `--cpus`;
 - `--network=none` by default;
 - a fixed in-container `PATH`, `HOME=/state/home` and `TMPDIR=/tmp`;
-- secrets are scrubbed from the environment; a provider token is not passed by
-  default.
+- only the fixed variables above and names passed with `--allow-env NAME` are
+  forwarded; a provider token is not passed by default.
 
 Podman adds `--userns=keep-id`; Docker adds `--init` and an explicit user.
 Apple `container` adds a VM boundary.

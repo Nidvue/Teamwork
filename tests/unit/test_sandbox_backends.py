@@ -85,6 +85,7 @@ def _plan(backend: str, tmp_path: Path) -> sandbox.SandboxPlan:
         ["pytest", "-q"],
         image="example/dev:1",
         env={"PATH": "/host/bin", "API_TOKEN": "secret", "SAFE": "yes"},
+        allow_env=["SAFE"],
     )
 
 
@@ -128,6 +129,7 @@ def test_bwrap_plan_has_a_clean_environment_and_no_network(tmp_path: Path) -> No
         Path(plan.state),
         ["true"],
         env={},
+        allow_env=["SAFE"],
         network="bridge",
     )
     assert "--share-net" in " ".join(shared.argv)
