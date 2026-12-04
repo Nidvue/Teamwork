@@ -3618,3 +3618,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Read the 6-file diff: only grades.evidence_supports_pass, the two pass gates and their tests; no test deleted, no gate weakened. pytest -q tests/unit/test_grades.py tests/unit/test_preflight.py tests/unit/test_review_merges_on_pass.py tests/unit/test_review_credit.py @d659d76c -> 99 passed. Pre-fix proof: git show main:src/teamwork/grades.py has no evidence_supports_pass (grep 0) and /tmp/opencode/tw-review merged 'pytest -q -> 3 failed'; post-fix both refusal tests pass. Limitation: the independent Reviewer subagent failed with provider Insufficient Balance, so this verdict was executed in the skill's sequential single-agent mode with the same commands.
 - findings history: 
 - branch / merge: developer/t-0057-reject-pass-evidence-that-reports-a-fail / 14b995df
+
+## T-0007 · map ci-fast tests to the change set and raise the coverage floor  (tester)
+- date: 2026-12-04
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer
+- task / issue: -
+- area: ci-gates
+- self-check: [pass] Boundary: a changed integration test is selected by ci_scope --tests; config files fail closed to the full suite; prose stays cheap. Contract: test-fast still runs the unit tree; coverage floor is one number in pyproject and CI. Concurrency: the full suite ran under xdist in the gate; no shared state changed. Scope: 8 declared files. | test: PYTHONPATH=src /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_makefile_contracts.py tests/unit/test_ci_scope.py tests/integration/test_ci_release_flow.py tests/integration/test_m33_runtime.py @b7e720bc -> 164 passed, 1 skipped; make ci-fast -> exit 0 | preflight: PF-078e90be586a @b7e720bc84da (11 checks, 0 failed)
+- author evidence: commit acf37c27
+- reviewer evidence: Read the 8-file diff: Makefile test-scope now consumes scripts/ci_scope.py --local --tests and fails closed to tests; pyproject fail_under=84 and ci.yml --cov-fail-under=84; contract tests updated, none deleted. pytest -q tests/unit/test_ci_contracts.py tests/unit/test_makefile_contracts.py tests/unit/test_ci_scope.py tests/integration/test_ci_release_flow.py tests/integration/test_m33_runtime.py @b7e720bc -> 178 passed, 1 skipped. python scripts/ci_scope.py --tests --file tests/integration/test_workspace_flow.py -> that file. Pre-fix Makefile hardcoded tests/unit and the floor was 55. Limitation: Reviewer subagent unavailable (provider balance); sequential single-agent mode with the same commands.
+- findings history: 
+- branch / merge: tester/t-0007-map-ci-fast-tests-to-the-change-set-and / pending
