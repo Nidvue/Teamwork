@@ -45,6 +45,13 @@ class LauncherAdapter(Protocol):
 
     def mode(self) -> str: ...
 
+    def prepare_command(
+        self,
+        command: Sequence[str],
+        cwd: Path,
+        env: Mapping[str, str],
+    ) -> tuple[list[str], dict[str, str]]: ...
+
     def start(
         self,
         lane_id: str,

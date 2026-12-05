@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -185,6 +186,57 @@ def test_lane_starts_in_the_task_worktree_not_the_project_root(
     log = Path(run["log"]).read_text(encoding="utf-8")
     assert str(worktree) in log
     assert "cwd " + str(worktree) in log
+
+
+@pytest.mark.skipif(shutil.which("bwrap") is None, reason="bwrap is not installed")
+def test_bwrap_lane_runs_the_agent_in_the_jail(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+    assert cli("--project", project, "repo") == 0
+    add_task(cli, project, "developer", "produce the contract")
+    assert (
+        cli(
+            "--project",
+            project,
+            "branch",
+            "start",
+            "--agent",
+            "developer-1",
+            "--task",
+            "T-0001",
+            "--worktree",
+        )
+        == 0
+    )
+    worktree = engine.lane_worktree(root, "Developer-1", "T-0001")
+    script = worktree / "fake.sh"
+    script.write_text(
+        "#!/bin/sh\nset -eu\nout=/state/evidence.txt\n"
+        '{ echo "pwd=$(pwd)"; echo "home=$HOME"; '
+        "echo \"pid1=$(tr '\\\\0' ' ' < /proc/1/cmdline)\"; } > \"$out\"\n"
+        'echo "LANE-RESULT: ok bwrap"\n',
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    monkeypatch.setenv("TEAMWORK_SANDBOX_MODE", "bwrap")
+    monkeypatch.setenv("TEAMWORK_LANE_CMD", "/bin/sh /workspace/fake.sh {packet} {log}")
+    monkeypatch.setenv("TEAMWORK_LANE_POLL", "0.05")
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "developer-1", "--task", "T-0001")
+        == 0
+    )
+    assert cli("--project", project, "lane", "wait", "L-0001", "--timeout", "30") == 0
+
+    run = runs(root)[0]
+    assert run["sandbox_backend"] == "bwrap"
+    assert run["state"] == lanes.EXITED
+    evidence = Path(run["sandbox_state"]) / "evidence.txt"
+    text = evidence.read_text(encoding="utf-8")
+    assert "pwd=/workspace" in text
+    assert "home=/state/home" in text
+    assert "bwrap" in text
+    assert (Path(run["sandbox_state"]) / "outcome.json").is_file()
 
 
 def test_the_packet_names_the_work_the_charter_the_budget_and_the_result_contract(

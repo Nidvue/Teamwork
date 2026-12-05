@@ -33,6 +33,7 @@ VALID_MODES: tuple[str, ...] = (
     "docker",
     "container",
     "readonly",
+    "bwrap",
 )
 
 READONLY_ENV = {"PYTHONDONTWRITEBYTECODE": "1", "GIT_OPTIONAL_LOCKS": "0"}
@@ -462,11 +463,18 @@ def build_bwrap_argv(
     *,
     allow_env: Sequence[str] = (),
     network: str = DEFAULT_NETWORK,
+    ro_binds: Sequence[tuple[str, str]] = (),
+    rw_binds: Sequence[tuple[str, str]] = (),
+    extra_env: Mapping[str, str] | None = None,
+    die_with_parent: bool = True,
 ) -> SandboxPlan:
     """A no-daemon Linux process jail; the host toolchain is read-only bound."""
     bwrap = shutil.which("bwrap") or "bwrap"
     roots = _bwrap_roots(env)
-    argv = [bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]
+    argv = [bwrap, "--unshare-all"]
+    if die_with_parent:
+        argv.append("--die-with-parent")
+    argv += ["--new-session", "--clearenv"]
     if network != "none":
         argv.append("--share-net")
     for path in roots:
@@ -488,9 +496,14 @@ def build_bwrap_argv(
         argv += ["--ro-bind", path, path]
     argv += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
     argv += ["--bind", str(worktree), "/workspace", "--bind", str(state), "/state"]
+    for source, target in ro_binds:
+        argv += ["--ro-bind", str(source), str(target)]
+    for source, target in rw_binds:
+        argv += ["--bind", str(source), str(target)]
     argv += ["--remount-ro", "/", "--chdir", "/workspace"]
     safe_env = _container_env(env, allow_env)
-    safe_env["PATH"] = _bwrap_path(env, roots)
+    safe_env["PATH"] = _bwrap_path(env, (*roots, *(source for source, _ in ro_binds)))
+    safe_env.update(extra_env or {})
     for key in sorted(safe_env):
         argv += ["--setenv", key, safe_env[key]]
     argv.extend(command)
@@ -524,6 +537,10 @@ def plan_for(
     cpus: str = DEFAULT_CPUS,
     pids: int = DEFAULT_PIDS,
     readonly_root: bool = True,
+    ro_binds: Sequence[tuple[str, str]] = (),
+    rw_binds: Sequence[tuple[str, str]] = (),
+    extra_env: Mapping[str, str] | None = None,
+    die_with_parent: bool = True,
 ) -> SandboxPlan:
     """Build the plan for one backend, without starting anything."""
     if backend in ("podman", "docker", "apple-container"):
@@ -544,7 +561,16 @@ def plan_for(
         )
     if backend == "bwrap":
         return build_bwrap_argv(
-            worktree, state, command, env or {}, allow_env=allow_env, network=network
+            worktree,
+            state,
+            command,
+            env or {},
+            allow_env=allow_env,
+            network=network,
+            ro_binds=ro_binds,
+            rw_binds=rw_binds,
+            extra_env=extra_env,
+            die_with_parent=die_with_parent,
         )
     raise SandboxUnavailable(f"{backend!r} is not a sandbox backend")
 
@@ -770,8 +796,16 @@ class SandboxLauncher:
         memory: str = DEFAULT_MEMORY,
         cpus: str = DEFAULT_CPUS,
         pids: int = DEFAULT_PIDS,
+        ro_binds: Sequence[tuple[str, str]] = (),
+        rw_binds: Sequence[tuple[str, str]] = (),
+        extra_env: Mapping[str, str] | None = None,
+        die_with_parent: bool = True,
     ) -> None:
-        resolved = backend or ("docker" if sandbox_mode == "docker" else "local")
+        resolved = backend or (
+            sandbox_mode
+            if sandbox_mode in ("docker", "podman", "apple-container", "bwrap")
+            else "local"
+        )
         if resolved not in ("local", "docker", "podman", "apple-container", "bwrap"):
             raise ValueError(f"unsupported sandbox backend: {resolved!r}")
         self._backend = resolved
@@ -785,6 +819,10 @@ class SandboxLauncher:
         self.memory = memory
         self.cpus = cpus
         self.pids = pids
+        self.ro_binds = tuple(ro_binds)
+        self.rw_binds = tuple(rw_binds)
+        self.extra_env = dict(extra_env or {})
+        self.die_with_parent = die_with_parent
         self._procs: dict[str, subprocess.Popen[str]] = {}
         self._plans: dict[str, SandboxPlan] = {}
 
@@ -817,6 +855,10 @@ class SandboxLauncher:
             cpus=self.cpus,
             pids=self.pids,
             readonly_root=self.readonly or self._backend in ("podman", "docker"),
+            ro_binds=self.ro_binds,
+            rw_binds=self.rw_binds,
+            extra_env=self.extra_env,
+            die_with_parent=self.die_with_parent,
         )
         self._plans["__prepared__"] = plan
         return list(plan.argv), dict(plan.env)
@@ -909,6 +951,13 @@ def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> 
         return SandboxLauncher(sandbox_mode="docker")
     if resolved == "readonly":
         return SandboxLauncher(sandbox_mode="local", readonly=True)
+    if resolved == "bwrap":
+        return SandboxLauncher(
+            sandbox_mode="bwrap",
+            backend="bwrap",
+            network="host",
+            die_with_parent=False,
+        )
     if resolved in ("local", "docker"):
         return SandboxLauncher(sandbox_mode=resolved)
     raise ValueError(f"unknown sandbox mode: {mode!r}; expected one of {VALID_MODES}")

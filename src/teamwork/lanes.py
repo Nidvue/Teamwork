@@ -49,6 +49,7 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -384,12 +385,18 @@ def live_runs(root: Path) -> list:
 
 
 def read_outcome(root: Path, run: dict) -> dict:
-    path = run_path(root, str(run.get("id"))).with_suffix(".outcome.json")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
+    paths = [run_path(root, str(run.get("id"))).with_suffix(".outcome.json")]
+    state = str(run.get("sandbox_state") or "")
+    if state:
+        paths.insert(0, Path(state) / "outcome.json")
+    for path in paths:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict):
+            return data
+    return {}
 
 
 def read_result(path: Path) -> dict:
@@ -634,13 +641,32 @@ def sandbox_adapter(
     *,
     mode: str | None = None,
     launcher: LauncherAdapter | None = None,
+    worktree: Path | None = None,
+    state: Path | None = None,
+    ro_binds: Sequence[tuple[str, str]] = (),
+    rw_binds: Sequence[tuple[str, str]] = (),
+    extra_env: Mapping[str, str] | None = None,
 ) -> LauncherAdapter | None:
     """The launcher for a configured sandbox mode, or None for the direct path."""
     if mode is None:
         mode = sandbox_mode(root)
-    if mode == "local" and launcher is None:
+    if launcher is not None:
+        return launcher_for_mode(mode, launcher=launcher)
+    if mode == "local":
         return None
-    return launcher_for_mode(mode, launcher=launcher)
+    if mode == "bwrap":
+        return sandbox.SandboxLauncher(
+            sandbox_mode="bwrap",
+            backend="bwrap",
+            network="host",
+            worktree=worktree,
+            state=state,
+            ro_binds=ro_binds,
+            rw_binds=rw_binds,
+            extra_env=extra_env,
+            die_with_parent=False,
+        )
+    return launcher_for_mode(mode)
 
 
 @dataclass(frozen=True)
@@ -890,7 +916,13 @@ def retry_delta_lines(root: Path, item: Assignment) -> list:
 
 
 def _sandbox_packet_lines(root: Path, run_id: str) -> list[str]:
-    if sandbox_mode(root) != "container":
+    mode = sandbox_mode(root)
+    if mode == "bwrap":
+        return [
+            "Sandbox: bwrap process jail. The agent runs inside; /workspace is the "
+            "task worktree and /state is the lane state."
+        ]
+    if mode != "container":
         return []
     container = sandbox.container_name(root.name, run_id)
     return [
@@ -1263,6 +1295,39 @@ def _lane_cwd(root: Path, agent: str, task_id: str, review_owner: str = "") -> P
     return candidate if candidate.is_dir() else project_of(root)
 
 
+def _bwrap_agent_binds(
+    state: Path,
+    packet: Path,
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]], dict[str, str]]:
+    """The read-only toolchain and the lane's own runs dir for the bwrap jail."""
+    home = Path.home()
+    ro: list[tuple[str, str]] = []
+    found = shutil.which("opencode")
+    if found:
+        prefix = Path(found).parents[1]
+        if prefix.is_dir():
+            ro.append((str(prefix), str(prefix)))
+    config = home / ".config" / "opencode"
+    (state / "home" / ".config").mkdir(parents=True, exist_ok=True)
+    if config.is_dir():
+        ro.append((str(config), "/state/home/.config/opencode"))
+    venv = Path(sys.executable).parent.parent
+    if venv.is_dir():
+        ro.append((str(venv), str(venv)))
+    base = Path(sys.executable).resolve().parent.parent
+    uv_root = home / ".local" / "share" / "uv" / "python"
+    if uv_root.is_dir():
+        ro.append((str(uv_root), str(uv_root)))
+    elif base.is_dir() and base != venv:
+        ro.append((str(base), str(base)))
+    src = Path(__file__).resolve().parents[1]
+    if src.is_dir():
+        ro.append((str(src), str(src)))
+    packet.parent.mkdir(parents=True, exist_ok=True)
+    rw = [(str(packet.parent), str(packet.parent))]
+    return ro, rw, {"PYTHONPATH": f"/workspace/src:{src}"}
+
+
 def _create_lane_sandbox(root: Path, run: dict) -> sandbox.SandboxSession:
     """Write the three keys before create, then start the session, fail closed."""
     lane = str(run.get("id") or "")
@@ -1407,9 +1472,10 @@ def spawn(
         str(run_path(root, run_id)),
         "--timeout",
         str(minutes * 60),
-        "--",
-        *argv,
     ]
+    if mode == "bwrap":
+        wrapper += ["--outcome", "/state/outcome.json"]
+    wrapper += ["--", *argv]
     run = {
         "id": run_id,
         "agent": pascal(agent),
@@ -1434,6 +1500,15 @@ def spawn(
         "minutes": minutes,
         "tool_budget": tool_budget,
     }
+    state: Path | None = None
+    ro_binds: list[tuple[str, str]] = []
+    rw_binds: list[tuple[str, str]] = []
+    extra_env: dict[str, str] = {}
+    if mode == "bwrap":
+        state = sandbox.lane_state_dir(root, run_id)
+        run["sandbox_backend"] = "bwrap"
+        run["sandbox_state"] = str(state)
+        ro_binds, rw_binds, extra_env = _bwrap_agent_binds(state, packet)
     write_run(root, run)
     log.parent.mkdir(parents=True, exist_ok=True)
     if mode == "container":
@@ -1442,7 +1517,19 @@ def spawn(
         except (sandbox.SandboxUnavailable, LaneSandboxError, ValueError, OSError) as exc:
             _fail_lane_sandbox(root, run, provider, exc)
         write_run(root, run)
-    adapter = None if mode == "container" else sandbox_adapter(root, mode=mode)
+    adapter = (
+        None
+        if mode in ("container", "local")
+        else sandbox_adapter(
+            root,
+            mode=mode,
+            worktree=lane_cwd,
+            state=state,
+            ro_binds=ro_binds,
+            rw_binds=rw_binds,
+            extra_env=extra_env,
+        )
+    )
     env = child_env(root, agent, run_id)
     cwd = lane_cwd
     run["cwd"] = str(cwd)
@@ -1450,6 +1537,9 @@ def spawn(
     try:
         if adapter is None:
             pid = lanerun.detach(wrapper, handle, env, str(cwd))
+        elif mode == "bwrap":
+            prepared, prepared_env = adapter.prepare_command(wrapper, cwd, env)
+            pid = lanerun.detach(prepared, handle, prepared_env, str(cwd))
         else:
             info = adapter.start(run_id, wrapper, cwd, env, float(minutes * 60))
             pid = int(info["pid"])

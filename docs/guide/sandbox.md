@@ -307,6 +307,35 @@ record `lane.sandbox.create-failed`, and exits `2`. No host wrapper starts and n
 command runs locally. The host wrapper itself stays on the host in every phase
 before Phase 4.
 
+### 6.1 Agent plane: `SandboxMode=bwrap`
+
+`SandboxMode=bwrap` is the Linux agent-plane mode. It is separate from the
+Podman session: the lane wrapper, the agent CLI, the model client and every tool
+command run inside one bubblewrap jail, and no OCI session is created. The
+decision is D-20261205-Architect (Architecture 24.10).
+
+- The jail runs `bwrap --unshare-all --new-session --clearenv --share-net` with
+  the task worktree at `/workspace` (read-write), the lane state at `/state`
+  (read-write), the host system roots read-only, the opencode install read-only,
+  the opencode config read-only at `/state/home/.config/opencode`, and the
+  project venv and `src` read-only. The host home, the project root, the other
+  worktrees and the team state are absent.
+- `HOME=/state/home`, `TMPDIR=/tmp`, `PYTHONPATH=/workspace/src:<engine src>`,
+  `PATH` is the bound toolchain, and `TEAMWORK_SANDBOX=1`; the host environment
+  is cleared. The cwd is `/workspace`.
+- `--share-net` is required for the model API. The network is the one shared
+  host resource; the model key stays in the read-only opencode config the agent
+  already needs.
+- The wrapper writes `<state>/outcome.json`; `lane status`, `lane wait` and
+  `lane reap` read it. The run record carries `sandbox_backend=bwrap`,
+  `sandbox_state` and `cwd`.
+- `SandboxMode=bwrap` with no `bwrap` binary fails the lane start; it never
+  falls back to `local`. `lane stop` kills the jail; a second stop is a no-op.
+- `lane status` is the bwrap surface. `sandbox status` remains the Podman
+  session surface.
+- The host kernel and the network are shared. The mode is a process jail, not a
+  container and not a microVM; Phase 4 remains the container-agent path.
+
 ## 7. Phase boundary
 
 | Phase | Runs in the container | Status |

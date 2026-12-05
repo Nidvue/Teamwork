@@ -49,13 +49,17 @@ def _stamp() -> str:
     return datetime.datetime.now().isoformat(timespec="seconds")
 
 
-def write_outcome(run_path: Path, payload: dict) -> None:
-    """Write the outcome so a reader either sees all of it or none of it."""
-    path = outcome_path(run_path)
+def write_outcome_at(path: Path, payload: dict) -> None:
+    """Write the outcome at an explicit path, atomically."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
+
+
+def write_outcome(run_path: Path, payload: dict) -> None:
+    """Write the run's sibling outcome file."""
+    write_outcome_at(outcome_path(run_path), payload)
 
 
 def detach(argv: list[str], stdout, env: dict, cwd: str) -> int:
@@ -91,18 +95,26 @@ def _stop(child: subprocess.Popen) -> int:
         return child.wait()
 
 
-def run(run_path: Path, timeout: float, argv: list[str]) -> int:
+def run(
+    run_path: Path,
+    timeout: float,
+    argv: list[str],
+    outcome: Path | None = None,
+) -> int:
     """Start ``argv``, enforce ``timeout``, and return the launcher's exit code.
 
     Zero and omitted budgets get the 25-minute lane default; only a negative
     :data:`UNBOUNDED_TIMEOUT` waits forever, and the CLI documents that opt-out.
+    The outcome path defaults to the run record's sibling; a jailed lane writes
+    it under its own state instead.
     """
+    target = outcome or outcome_path(run_path)
     started = time.time()
     try:
         child = subprocess.Popen(argv, stdin=subprocess.DEVNULL)
     except OSError as exc:
-        write_outcome(
-            run_path,
+        write_outcome_at(
+            target,
             {
                 "state": "failed",
                 "exit": MISSING_BINARY_EXIT,
@@ -123,8 +135,8 @@ def run(run_path: Path, timeout: float, argv: list[str]) -> int:
     except KeyboardInterrupt:
         state = "interrupted"
         code = _stop(child)
-    write_outcome(
-        run_path,
+    write_outcome_at(
+        target,
         {
             "state": state,
             "exit": code,
@@ -142,6 +154,7 @@ def run(run_path: Path, timeout: float, argv: list[str]) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="teamwork-lanerun", description=__doc__)
     parser.add_argument("--run", required=True, help="run record path")
+    parser.add_argument("--outcome", help="outcome path override (jailed lanes write under /state)")
     parser.add_argument(
         "--timeout",
         type=float,
@@ -156,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     if not launcher:
         print("teamwork lane runner: no launcher command given", file=sys.stderr)
         return 2
+    if args.outcome:
+        return run(Path(args.run), args.timeout, launcher, Path(args.outcome))
     return run(Path(args.run), args.timeout, launcher)
 
 

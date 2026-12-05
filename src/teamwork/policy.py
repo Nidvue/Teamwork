@@ -32,7 +32,7 @@ DEFAULT_POLICY: dict[str, Any] = {
     },
 }
 
-VALID_SANDBOX_MODES = frozenset({"local", "container", "readonly"})
+VALID_SANDBOX_MODES = frozenset({"local", "container", "readonly", "bwrap"})
 
 POLICY_FILE = "policy.toml"
 

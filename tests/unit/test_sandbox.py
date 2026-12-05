@@ -138,7 +138,7 @@ def test_local_sandbox_starts_and_stops_process(tmp_path: Path) -> None:
 
 
 def test_valid_modes_match_the_policy_mode_names() -> None:
-    assert VALID_MODES == ("local", "docker", "container", "readonly")
+    assert VALID_MODES == ("local", "docker", "container", "readonly", "bwrap")
     assert set(policy.VALID_SANDBOX_MODES).issubset(VALID_MODES)
 
 
@@ -942,3 +942,50 @@ def test_lane_preempt_tears_down_the_container(
     record = json.loads(lanes.run_path(root, "L-0001").read_text(encoding="utf-8"))
     assert record["state"] == lanes.STOPPED
     assert record["sandbox_container"] == "teamwork-teamwork-l-0001"
+
+
+def test_bwrap_mode_is_selectable_and_shares_only_the_model_network() -> None:
+    launcher = launcher_for_mode("bwrap")
+    assert isinstance(launcher, SandboxLauncher)
+    assert launcher.mode() == "bwrap"
+    assert launcher.network == "host"
+
+
+def test_bwrap_agent_launcher_unshares_and_binds_only_the_task_tree(
+    tmp_path: Path,
+) -> None:
+    worktree = tmp_path / "work"
+    worktree.mkdir()
+    state = tmp_path / "state"
+    state.mkdir()
+    config = tmp_path / "config"
+    config.mkdir()
+    host_home = tmp_path / "host-home"
+    host_home.mkdir()
+    launcher = SandboxLauncher(
+        sandbox_mode="bwrap",
+        backend="bwrap",
+        network="host",
+        worktree=worktree,
+        state=state,
+        ro_binds=[(str(config), "/state/home/.config/opencode")],
+        rw_binds=[(str(tmp_path), str(tmp_path))],
+        extra_env={"PYTHONPATH": "/workspace/src"},
+    )
+    argv, env = launcher.prepare_command(
+        ["echo", "hi"],
+        worktree,
+        {"PATH": os.environ.get("PATH", ""), "HOME": str(host_home)},
+    )
+    assert launcher.mode() == "bwrap"
+    assert argv[0].endswith("bwrap")
+    assert "--unshare-all" in argv
+    assert "--share-net" in argv
+    assert str(worktree) in argv and "/workspace" in argv
+    assert str(state) in argv and "/state" in argv
+    assert str(config) in argv and "/state/home/.config/opencode" in argv
+    assert "echo" in argv and "hi" in argv
+    assert env["HOME"] == "/state/home"
+    assert env["PYTHONPATH"].startswith("/workspace/src")
+    assert env["TEAMWORK_SANDBOX"] == "1"
+    assert str(host_home) not in argv

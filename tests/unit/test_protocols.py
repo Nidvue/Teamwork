@@ -50,6 +50,14 @@ class _DummyLauncher:
     def mode(self) -> str:
         return "container"
 
+    def prepare_command(
+        self,
+        command: Sequence[str],
+        cwd: Path,
+        env: Mapping[str, str],
+    ) -> tuple[list[str], dict[str, str]]:
+        return list(command), dict(env)
+
     def start(
         self,
         lane_id: str,
