@@ -125,7 +125,9 @@ bullets over paragraphs; one fact per line; numbers over adjectives; rewrite rat
 than append stale text; delete filler. Every external reference carries a direct
 URL and an access date (`- [title](https://url) - accessed YYYY-MM-DD`); unlinked
 external claims are `UNVERIFIED`. Internal links are relative, and if A links to B,
-B links back. Check with `<script> links`.
+B links back. Check with `<script> links`. Added prose also passes `make prose`
+(`scripts/check_prose.py`): no high-precision tell, and a rewrite keeps every number,
+identifier, URL and quote (`--before`/`--after`).
 
 ## Shared skills (hard)
 
@@ -219,9 +221,15 @@ means nothing was reported.
 `closed` (a migration or schema path, a payment, a secret or auth path, a workflow
 that fires on merge, a release exception, any deleted file) fails `preflight` until
 the CEO records who authorized it - `teamwork.py authorize <role> <T-id> --reason
-'<who said yes + evidence>' --by <CEO instance>`. `evidence` (the constitution, the frozen contract, the
+'<who said yes + evidence>' --by <CEO instance>`. An authorization is signed with
+the key named by `TEAMWORK_LEDGER_KEY_ENV` (read from the environment, never
+committed), and a record that does not verify does not open a lane. `evidence` (the constitution, the frozen contract, the
 shared record layer, the build config) warns and asks for strong evidence. A threshold
 is a number someone can lower on a busy Friday.
+
+The evaluator is frozen at branch start: `branch start` records the `PreflightCommand`
+and its gate-defining files on the task and in the ledger, and a mid-task move fails
+`gateid` until the CEO records the authorization.
 
 - Author: `task set <you> <T-id> --status selfcheck`, then `selfcheck <you> <T-id>
   --by <you> --note '<what you proved>' --test '<cmd @rev -> result>'`. A passing
@@ -251,7 +259,7 @@ the final report.
 
 ## Concurrency and reuse (hard)
 
-Respect provider caps in `Settings.json` (`teamwork parallel`). Hold a lease for
+Respect provider caps in `Settings.json` (`<script> parallel`). Hold a lease for
 model-heavy work (`slot acquire --agent <you>`, `slot renew`, `slot release`). At
 the cap, do work needing no slot or use another provider - never block a lane.
 Reuse before recomputing: a running lane, an existing artifact, a verified result on
@@ -363,7 +371,9 @@ through the CEO.
 
 1. Read `<Team>/Roles/<YourRole>/Role.md`. 2. `<script> load <your-name>`.
 3. `<script> task next <your-name>` and start the highest-priority executable task
-immediately. 4. Before asking anyone: `<script> recall "<topic>" --global`.
+immediately. The first `task next` runs a cheap base check (`ledger verify`, the
+identity test, `doctor`) and refuses a red revision, so fix it before claiming.
+4. Before asking anyone: `<script> recall "<topic>" --global`.
 Never wait for another role before doing work you can do yourself.
 
 ## Task rules
@@ -418,7 +428,8 @@ real deliverables and evidence.
   declares `teamwork.identity.name`/`teamwork.identity.email` wins; the machine's
   ambient `user.name`/`user.email` is never used, because the identity audit refuses
   it on every commit after the published boundary. `TEAMWORK_COMMIT_IDENTITY=role`
-  selects the mailbox explicitly.
+  selects the mailbox explicitly. A task commit with `--role` uses the role mailbox,
+  and `TEAMWORK_COMMIT_IDENTITY=ambient` is the only override.
 - **COMMIT MESSAGE STYLE** - the subject is `<type>(<area>): <summary>`, at most 72
   characters, then the seven fields: `Role`, `Producers`, `Goal`, `Deliverable`,
   `Why`, `Status`, `Result`. The fields are the record the commit is; a field with

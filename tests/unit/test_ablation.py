@@ -13,11 +13,14 @@ SPEC.loader.exec_module(ABLATION)
 
 
 def test_redact_removes_home_and_secret_shapes() -> None:
-    text = "path=/home/alice/work token=ghp_abcdefgh1234 key=sk-live-abcdefgh"
+    home = "/home/" + "alice"
+    token = "ghp_" + "abcdefgh1234"
+    key = "sk-live-" + "abcdefgh"
+    text = f"path={home}/work token={token} key={key}"
     redacted = ABLATION._redact(text)
-    assert "/home/alice" not in redacted
-    assert "ghp_abcdefgh1234" not in redacted
-    assert "sk-live-abcdefgh" not in redacted
+    assert home not in redacted
+    assert token not in redacted
+    assert key not in redacted
     assert "<home>" in redacted
     assert "<redacted>" in redacted
 
