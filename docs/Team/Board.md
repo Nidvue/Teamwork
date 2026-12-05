@@ -97,15 +97,17 @@ under two roles is two tasks.
 | developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
 | developer | T-0009 | prose | done | P-0015 | ba73ca4a |
 | developer | T-0010 | identity | done | P-0017 | c4dcb381 |
-| developer | T-0011 | review | dropped | - | - |
+| developer | T-0011 | review | review | P-0030 | - |
 | developer | T-0012 | identity | done | P-0020 | 912faaab |
 | developer | T-0013 | code-scanning | done | P-0021 | 02710779 |
 | developer | T-0014 | deploy | done | P-0022 | 2a15442f |
 | developer | T-0015 | signing | done | P-0026 | c050fda4 |
 | developer | T-0016 | policy | done | P-0025 | 1880c930 |
+| developer | T-0017 | prose | done | P-0029 | 29632b21 |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | done | - | - |
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
+| release-engineer | T-0004 | make | done | P-0028 | - |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | suite-certification | done | P-0024 | b40d881a |
@@ -127,6 +129,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0011 · review: release sibling claims when a verdict lands | P2 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
