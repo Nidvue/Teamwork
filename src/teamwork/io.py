@@ -49,6 +49,20 @@ def _lock_owner_stale(path: Path) -> bool:
     return not pid_alive(pid)
 
 
+def _unlink_retry(path: Path) -> bool:
+    for _ in range(RELEASE_ATTEMPTS):
+        try:
+            os.unlink(str(path))
+            return True
+        except FileNotFoundError:
+            return True
+        except PermissionError:
+            time.sleep(0.01)
+        except OSError:
+            return False
+    return False
+
+
 def _steal_claim_path(path: Path, body: str) -> Path:
     """Name of the claim file that serialises the thieves of one lock body."""
     key = "".join(char if char.isalnum() or char in ".-" else "_" for char in body)
@@ -80,8 +94,7 @@ def _claim_stale_steal(path: Path, body: str) -> Path | None:
                 os.rename(str(claim), str(abandoned))
             except OSError:
                 return None
-            with contextlib.suppress(OSError):
-                os.unlink(str(abandoned))
+            _unlink_retry(abandoned)
             continue
         except OSError:
             return None
@@ -117,8 +130,7 @@ def _steal_stale(path: Path) -> bool:
             return False
         return True
     finally:
-        with contextlib.suppress(OSError):
-            os.unlink(str(claim))
+        _unlink_retry(claim)
 
 
 @contextlib.contextmanager

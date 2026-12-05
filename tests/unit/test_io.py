@@ -379,3 +379,58 @@ def test_a_permission_error_that_never_clears_is_a_busy_timeout_not_a_crash(
         with engine.lock(lock_path, timeout=0.2):
             pass
     assert excinfo.value.code == 4
+
+
+def test_a_stale_steal_retries_a_sharing_violation_on_its_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows cannot unlink a claim another waiter is reading.
+
+    A suppressed sharing violation left ``x.lock.steal-<body>`` behind, so the
+    next steal of the same abandoned body saw a live claim and timed out. The
+    claim unlink must retry until the reader closes it.
+    """
+    lock_path = tmp_path / "x.lock"
+    _abandoned_lock(lock_path)
+    monkeypatch.setattr(io, "LOCK_STALE_SECONDS", 0.0)
+    real_unlink = os.unlink
+    failures: list[str] = []
+
+    def flaky_unlink(target: str | Path) -> None:
+        if ".steal-" in Path(target).name and not failures:
+            failures.append(str(target))
+            raise PermissionError(13, "sharing violation", str(target))
+        real_unlink(target)
+
+    monkeypatch.setattr(io.os, "unlink", flaky_unlink)
+    with engine.lock(lock_path, timeout=5):
+        assert lock_path.exists()
+    assert failures
+    assert list(tmp_path.glob("x.lock.*")) == []
+
+
+def test_a_taken_over_claim_retries_a_sharing_violation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A renamed abandoned claim is removed even while a waiter reads it."""
+    lock_path = tmp_path / "x.lock"
+    _abandoned_lock(lock_path)
+    monkeypatch.setattr(io, "LOCK_STALE_SECONDS", 0.0)
+    claim = io._steal_claim_path(lock_path, "0.0")
+    claim.write_text("0.0", encoding="utf-8")
+    old = 1.0
+    os.utime(claim, (old, old))
+    real_unlink = os.unlink
+    failures: list[str] = []
+
+    def flaky_unlink(target: str | Path) -> None:
+        if ".gone-" in Path(target).name and not failures:
+            failures.append(str(target))
+            raise PermissionError(13, "sharing violation", str(target))
+        real_unlink(target)
+
+    monkeypatch.setattr(io.os, "unlink", flaky_unlink)
+    taken = io._claim_stale_steal(lock_path, "0.0")
+    assert taken == claim
+    assert failures
+    assert list(tmp_path.glob("x.lock.steal-*.gone-*")) == []
