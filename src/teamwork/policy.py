@@ -45,12 +45,37 @@ def org_policy_path(explicit: str | Path | None = None) -> Path | None:
     return Path(raw) if raw else None
 
 
+def _project_policy_file(root: Path) -> Path | None:
+    """The real directory entry for a policy name, keeping the spelling it has.
+
+    ``policy.toml`` is the documented name and ``Policy.toml`` the compatibility
+    spelling. On a case-insensitive filesystem both spellings open one file, so a
+    constructed path would report a name that does not exist as an entry; listing
+    the directory returns the entry the reader can see and quote.
+    """
+    try:
+        entries = [entry for entry in root.iterdir() if entry.is_file()]
+    except OSError:
+        return None
+    for name in _POLICY_NAMES:
+        for entry in entries:
+            if entry.name == name:
+                return entry
+    for name in _POLICY_NAMES:
+        folded = name.lower()
+        for entry in entries:
+            if entry.name.lower() == folded:
+                return entry
+    return None
+
+
 def repo_policy_path(project: str | Path, explicit: str | Path | None = None) -> Path | None:
     """The repository policy: explicit path, env override, then ``policy.toml``.
 
     The documented name is lowercase. ``Policy.toml`` is accepted as a
     compatibility spelling for a case-sensitive host where an older checkout
-    still has the capitalised name; the first existing file wins.
+    still has the capitalised name; the first existing entry wins and is returned
+    with the spelling the directory holds.
     """
     raw = str(explicit or "").strip()
     if not raw:
@@ -60,12 +85,7 @@ def repo_policy_path(project: str | Path, explicit: str | Path | None = None) ->
         )
     if raw:
         return Path(raw)
-    root = Path(project)
-    for name in _POLICY_NAMES:
-        candidate = root / name
-        if candidate.is_file():
-            return candidate
-    return None
+    return _project_policy_file(Path(project))
 
 
 def load_for(

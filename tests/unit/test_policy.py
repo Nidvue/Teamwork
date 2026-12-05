@@ -79,12 +79,16 @@ def test_repo_policy_is_discovered_at_the_project_root_in_either_spelling(
 
     lower = tmp_path / "policy.toml"
     lower.write_text("policy_version = 2\n", encoding="utf-8")
-    assert repo_policy_path(tmp_path) == lower
+    found_lower = repo_policy_path(tmp_path)
+    assert found_lower == lower
+    assert found_lower.name == "policy.toml"
 
     lower.unlink()
     upper = tmp_path / "Policy.toml"
     upper.write_text("policy_version = 3\n", encoding="utf-8")
-    assert repo_policy_path(tmp_path) == upper
+    found_upper = repo_policy_path(tmp_path)
+    assert found_upper == upper
+    assert found_upper.name == "Policy.toml"
     assert load_for(tmp_path).policy_version == 3
 
 
