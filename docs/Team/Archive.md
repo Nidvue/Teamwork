@@ -4540,4 +4540,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 1b429dd0
 - reviewer evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py @1b429dd0 -> 50 passed; python -m pytest -q tests/unit/test_docs_contracts.py @1b429dd0 -> 20 passed; test_documented_tier_costs_match_the_measured_ones recomputes templates/AGENTS.md + role charters per tier and asserts the rounded kB in both SKILL.md and references/Roles.md; diff main..1b429dd0 -> only 6 table cells changed (257/411/667 -> 265/426/691); links -> # issues: 0; preflight -> 10 checks, 0 failed; privacy tree -> PASS 0 | replay: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py; python -m pytest -q tests/unit/test_docs_contracts.py
 - findings history: 
-- branch / merge: ceo/t-0004-docs-refresh-the-startup-read-table / pending
+- branch / merge: ceo/t-0004-docs-refresh-the-startup-read-table / 950ca71c
