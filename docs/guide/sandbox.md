@@ -50,8 +50,10 @@ value; the operations are `create`, `exec`, `status` and `stop`.
 - `SandboxSession.to_dict()` has exactly `backend`, `isolation`, `container`,
   `lane`, `worktree`, `state`, `image`, `network`.
 
-The backend set is fixed for this phase: Podman first, Docker second, on every
-platform. `backend_for("auto")` probes readiness (`podman info`, `docker info`)
+The session backend set is fixed for this phase: Podman first, Docker second.
+`probe_backends()` lists Podman and Docker on Linux, macOS and Windows; it lists
+`bwrap` only on Linux and Apple `container` only on macOS, so neither is a session
+backend. `backend_for("auto")` probes readiness (`podman info`, `docker info`)
 and picks the first available; `backend_for("podman")` and
 `backend_for("docker")` resolve exactly one and never fall back. A binary on
 `PATH` with a stopped daemon or machine is unavailable, and the error carries the
@@ -65,8 +67,12 @@ plans; they are not Phase 2/3 session backends.
   `^[a-z0-9][a-z0-9-]*[a-z0-9]$`. Team `Teamwork`, lane `L-0171` gives
   `teamwork-teamwork-l-0171`. The name is written to the lane record before
   create, so a supervisor restart or a reap can still remove the container.
-- The state directory is `<team root>/Runtime/Lanes/<lane>/state`, created with
-  mode `0700` before the mount. The lane record stays at
+- The state directory is `<team root>/Runtime/Lanes/<lane>/state`. On Linux and
+  macOS it is created with mode `0700` before the mount. Windows cannot express
+  that mode: `os.chmod` there only toggles the read-only bit, and
+  `state.stat().st_mode & 0o777` reports `0o777` (observed on Python 3.13), so
+  the directory keeps the ACL it inherits. The `0600` lock file in §3.1 has the
+  same Windows limitation. The lane record stays at
   `<team root>/Runtime/Lanes/<lane>.json`; the state directory is its sibling.
 - The worktree must resolve inside `Runtime/Worktrees/` and the state inside
   `Runtime/Lanes/`. A path outside its tree is a `ValueError` before any runtime
@@ -154,11 +160,20 @@ $ teamwork sandbox exec --lane L-0171 --env CI=1 --timeout 600 --json -- make te
   host lookup. Names pass the exec allowlist in §4.1; a denied or unknown name
   fails before any runtime call.
 - `--timeout` is an integer from `1` to `3600` seconds, default `900`.
-- The host holds an exclusive flock on
+- The host holds an exclusive lock on
   `<team root>/Runtime/Lanes/<lane>/.exec.lock` from before the lane record is
-  read until exec returns. That path is the parent of the state directory and is
-  outside every mount, so the container cannot see or unlink it. A second exec
-  waits up to 5 s, then exits `2` with `another exec is running`.
+  read until exec returns. The lock is `fcntl.flock` on POSIX and
+  `msvcrt.locking` on Windows (the Windows arm is `d86cc52f`). That path is the
+  parent of the state directory and is outside every mount, so the container
+  cannot see or unlink it. A second exec waits up to 5 s, then exits `2` with
+  `another exec is running`. The lock file is opened with mode `0600`; Windows
+  has no POSIX mode bits, so it keeps its inherited NTFS ACL instead.
+- At `ab1b6bbb` the lock imported `fcntl` unconditionally, so Windows
+  `teamwork sandbox exec` failed with `ModuleNotFoundError: No module named
+  'fcntl'` (exit `1`, traceback) before the lane record was read. `d86cc52f`
+  supplies the `msvcrt` arm and updates the Windows `--user` and state-mode
+  assertions; the missing module is one cause of the red Windows cells at
+  `ab1b6bbb`.
 - A timeout kills the host client and then calls `stop` unconditionally. A
   successful stop reports `"timed_out": true`, `"exit_code": -1`,
   `"cleanup": "container-stopped"` and exits `124`. A stop error or a
@@ -244,7 +259,7 @@ adds its own literal pairs.
 | tmpfs | `--tmpfs /tmp`, `--tmpfs /run` | same |
 | capabilities | `--cap-drop=ALL` | `--cap-drop=ALL` |
 | privilege escalation | `--security-opt=no-new-privileges` | same |
-| identity | `--userns=keep-id` | `--user <uid>:<gid>` |
+| identity | `--userns=keep-id` | `--user <uid>:<gid>` where `os.getuid()`/`os.getgid()` exist (POSIX); omitted on Windows |
 | CPU | `--cpus 2` | same |
 | memory | `--memory 2g` | same |
 | PIDs | `--pids-limit 512` | same |
@@ -257,8 +272,9 @@ The four numbers (2 CPUs, 2g, 512 PIDs, 1024 open files) are the frozen defaults
 a caller may override them and the argv follows. `--network=none` is the only
 Phase 2/3 policy: host networking, a published port and a proxy endpoint are
 refused. Podman runs rootless with keep-id so the mounted worktree keeps its
-owner; Docker runs with an explicit UID/GID because it may be rootful, and adds
-`--init` to reap the container's children.
+owner; Docker adds `--init` to reap the container's children and passes `--user`
+only where `os.getuid()` exists. On Windows that flag is absent, so a Windows
+Docker container runs as the image's default user, not the host UID/GID.
 
 ## 6. Lane integration
 
@@ -290,7 +306,9 @@ Sandbox: container teamwork-teamwork-l-0171. Run every repository command throug
 
 A `local` or `readonly` packet has no such line and is byte-identical to before.
 The line names the lane's deterministic container and the exact entry point; the
-agent host remains outside the container.
+agent host remains outside the container. The exec lock behind that entry point
+is `fcntl.flock` on POSIX and `msvcrt.locking` on Windows, so the line is usable
+on all three hosts once the `d86cc52f` lock fix is in the tree.
 
 Teardown runs on every terminal path: normal finish, `lane stop`, reap of a dead
 lane, and a supervisor timeout. The stop path reads `sandbox_container`; if it is
@@ -313,6 +331,14 @@ before Phase 4.
 Podman session: the lane wrapper, the agent CLI, the model client and every tool
 command run inside one bubblewrap jail, and no OCI session is created. The
 decision is D-20261205-Architect (Architecture 24.10).
+
+`bwrap` is Linux-only. `probe` does not list it on macOS or Windows, and a lane
+configured with `SandboxMode=bwrap` cannot start there: the binary is absent
+(`shutil.which("bwrap")` is `None`), and the start fails with the operating
+system's file-not-found error (Windows: `FileNotFoundError: [WinError 2] The
+system cannot find the file specified`) instead of falling back to `local`.
+The lane launcher passes `die_with_parent=False`, so the jail carries no
+`--die-with-parent` flag.
 
 - The jail runs `bwrap --unshare-all --new-session --clearenv --share-net` with
   the task worktree at `/workspace` (read-write), the lane state at `/state`
@@ -393,6 +419,13 @@ command for the operator to run.
 A kernel or runtime escape is outside the container boundary. Use the microVM
 tier when the threat model is hostile code; the macOS/Windows client backends
 cannot provide that same tier locally.
+
+Apple `container` is available only on macOS 26 on Apple silicon; on Intel or
+older macOS the probe reports `Apple container requires Apple silicon` or
+`Apple container requires macOS 26 or later`. Windows probes only Podman and
+Docker: it has no bubblewrap backend and no Apple `container` backend. Its
+Phase 3 `sandbox exec` lock uses `msvcrt.locking` (`d86cc52f`); at `ab1b6bbb`
+the unconditional `fcntl` import failed there with `ModuleNotFoundError`.
 
 ## 11. Current implementation and validation
 

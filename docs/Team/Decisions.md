@@ -4256,3 +4256,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: target: github.com/INK-Q/agy-fast@55160df9fc9ca47030f38f67d9c948fd1480025d#README.md:136-141,157-164,168-179,182,189-191 - accessed 2026-12-05 | ours: teamwork load CEO @ab1b6bbb -> 200-byte index (budget 800); tw read --budget/--query exist; parallel tool calls used in this session
 - falsified by: a measured lane baseline on this host showing more than 3 exploration tool calls before the first edit, or tool-return bytes dominating the context, and a bounded snapshot or harness wrapper that reduces it without adding a store
 - consequences: no code, dependency or workflow change; the falsifier is the trigger to revisit a bounded session snapshot
+
+## D-20261205-Architect-2 - Sandbox platform surface: portable exec lock, POSIX-only mode and identity
+
+- date: 2026-12-05
+- kind: technical
+- status: accepted
+- deciders: Architect (architect)
+- decided by: Architect
+- task: T-0001
+- context: HEAD ab1b6bbb is red on macOS py3.13 and three Windows cells after the sandbox feature merged; the docs claimed every platform got the 0700 state mode, the Docker --user flag and an exec surface it can use.
+- options considered: state the per-host surface from the merged code (selected); call sandbox exec POSIX-only (rejected: d86cc52f adds msvcrt on Windows); keep the all-platform wording (rejected: false on Windows)
+- decision: Record the support surface rather than an all-platform claim. The host exec lock is fcntl.flock on POSIX and msvcrt.locking on Windows (d86cc52f). The 0700 state-directory and 0600 lock modes and Docker --user <uid>:<gid> are POSIX-only: Windows reports 0o777 and keeps its inherited NTFS ACL for both modes, and no host uid exists, so the container runs as the image default user. bwrap is Linux-only and has no session backend. The test matrix is five cells in seventeen jobs, thirteen of them Windows path shards.
+- why: The docs claimed every platform got the 0700 mode, the Docker --user flag and a session it can exec; the merged code has no host uid on Windows, os.chmod cannot express 0700 there, and ab1b6bbb had no fcntl-free lock arm. The bwrap lane also passes die_with_parent=False, so D-20261205-Architect's --die-with-parent sentence is not the merged behaviour.
+- evidence: python -m pytest -q tests/unit/test_sandbox*.py @ab1b6bbb -> 15 failed, 105 passed, 1 skipped; teamwork sandbox exec --lane L-9999 -- echo hi @ab1b6bbb -> ModuleNotFoundError: No module named 'fcntl', exit 1; python -c "os.chmod(p,0o700); print(oct(os.stat(p).st_mode & 0o777))" on Windows py3.13 -> 0o777; git show d86cc52f:src/teamwork/sandbox.py -> _host_lock_module() uses msvcrt on nt else fcntl and _user_flag() returns [] without getuid; .github/workflows/ci.yml -> 3 ubuntu + 1 macos + 13 windows include rows; security audit sandbox-portability-audit-2026-12-05 W-4 (0700/0600 not applied on NTFS) and W-5 (Windows --user omitted)
+- falsified by: A Windows host completes sandbox exec without msvcrt, lane_state_dir reports 0o700 on Windows, Docker receives --user on Windows, the bwrap lane argv carries --die-with-parent, or the workflow has a different matrix count.
+- consequences: docs/guide/sandbox.md, docs/guide/cli.md and Architecture 6, 9, 24.8, 24.9 and 24.10 state the per-host surface; the portability contract forbids only an unconditional POSIX-only import and names the gated msvcrt/fcntl host-lock shape; D-20261205-Architect's --die-with-parent sentence is corrected to die_with_parent=False; no production code or test changes in T-0001.

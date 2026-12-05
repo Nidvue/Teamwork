@@ -249,8 +249,12 @@ them invalidates every existing workspace.
 
 * Runtime: CPython **3.11 - 3.13**, Linux, macOS, Windows. No third-party import
   at runtime.
-* Forbidden in the runtime path: `fcntl`, `termios`, `pwd`, `grp`, `os.fork`,
-  `resource`, `shell=True`, POSIX-only signal use. The runtime path is every
+* Forbidden in the runtime path: an **unconditional** POSIX-only import
+  (`fcntl`, `termios`, `pwd`, `grp`, `os.fork`, `resource`, `shell=True`,
+  POSIX-only signal use). The one allowed shape is a host-gated import at the
+  call site: `sandbox._host_lock_module()` imports `msvcrt` on Windows and
+  `fcntl` on POSIX (`d86cc52f`), so the exec lock is not a POSIX-only module in
+  the runtime path. The runtime path is every
   shipped Python root - `src/teamwork/` and `scripts/`, which the sdist carries
   (`pyproject.toml` include list) - and `tests/unit/test_portability.py` scans
   both, so a POSIX-only import in the release scripts fails the same guard as
@@ -329,10 +333,11 @@ fails when the workflow and this table disagree.
   `pull_request` and on `workflow_dispatch`. There is no workflow-level
   `paths-ignore`; the filtering is a job, not a trigger.
   * Jobs: `scope` (classifier), `lint` (ruff check + format --check +
-    commit-identity audit), `typecheck` (mypy, non-blocking report), `test`
+    commit-identity audit), `typecheck` (mypy, blocking: the job has no
+    `continue-on-error`), `test`
     matrix `ubuntu {3.11,3.12,3.13} + macos 3.13 + windows 3.13`
-    (five cells, thirteen jobs: the Windows cell runs as nine path shards, and the
-    ubuntu 3.12 cell runs the named subset `tests/unit tests/acceptance` and the
+    (five cells, seventeen jobs: the Windows cell runs as thirteen path shards, and
+    the ubuntu 3.12 cell runs the named subset `tests/unit tests/acceptance` and the
     macOS cell runs that subset plus `tests/integration/test_portability_flow.py`,
     instead of the whole suite),
     `build` (sdist+wheel+verify_release), `privacy`
@@ -344,16 +349,18 @@ fails when the workflow and this table disagree.
     90-minute cap (run 43000716956: the a-f row carried unit a-f plus the whole
     integration and acceptance trees), and the integration tree was the one row
     that stayed long after that split (55+ minutes on run 43035306476 while the
-    other four finished in 2/5/11/16). Nine shards, disjoint by path and together
-    naming every `test_*.py` under `tests/`: `unit-a-f`, `unit-g-o`, `unit-p-r`,
+    other four finished in 2/5/11/16). Thirteen shards, disjoint by path and
+    together naming every `test_*.py` under `tests/`: `unit-a-c`,
+    `unit-d-f`, `unit-g-k`, `unit-l`, `unit-m-o`, `unit-p`, `unit-q-r`,
     `unit-s-z` (letter ranges of `tests/unit/`), `integration-a-l`,
     `integration-git-heavy`, `integration-git-mutants`, `integration-m-z-rest` (the
     integration tree, its last three rows named by measured cost because a letter
-    range says nothing about the
-    wall clock), `acceptance`. The last two long rows are split by measurement, not
-    by letter: run 43119769552 at 3a10869ea4d28dec4a3e902fbf29efdfc16fa4f8 finished in 14m23s with
-    `integration-m-z` at 14m02s and `unit-p-z` at 12m34s, the unit range carrying the
-    bulk of the test functions and the one repository-cloning module inside the integration range.
+    range says nothing about the wall clock), `acceptance` (the whole
+    `tests/acceptance/` tree). The last split is measured, not guessed: run
+    43119769552 at 3a10869ea4d28dec4a3e902fbf29efdfc16fa4f8 finished in 14m23s
+    with the then-named `integration-m-z` row at 14m02s and `unit-p-z` at 12m34s;
+    the current `integration-m-z-rest` and the `unit-p`/`unit-q-r`/`unit-s-z`
+    split are that same cost-based cut.
     Every shard names itself in the job name through `matrix.shard` and runs pytest
     with `-v --durations=25`, so a shard that reaches the cap leaves the last test
     it started in the log. `tests/unit/test_ci_contracts.py` expands those paths
@@ -3600,7 +3607,7 @@ def verify_chain(entries: Sequence[dict], secret: bytes) -> dict: ...  # keys: o
 ### 24.5 Sandbox mode reconciliation in `src/teamwork/sandbox.py`
 
 ```python
-VALID_MODES: tuple[str, ...] = ("local", "docker", "container", "readonly")
+VALID_MODES: tuple[str, ...] = ("local", "docker", "container", "readonly", "bwrap")
 
 
 def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> LauncherAdapter: ...
@@ -3766,7 +3773,8 @@ PHASE2_BACKENDS: tuple[str, ...] = ("podman", "docker")
 
 - `backend_for("auto")` probes the host with `probe_backends()` and returns the
   first available backend in `PHASE2_BACKENDS` order, `podman` then `docker`,
-  on every platform. It does not call `select_backend`, whose platform order
+  on each supported host (Linux, macOS and Windows). It does not call
+  `select_backend`, whose platform order
   also contains `bwrap` and `apple-container`. When neither is available it
   raises `SandboxUnavailable` with every probed reason, for example
   `no Phase 2 backend is ready: podman: ...; docker: ...`.
@@ -3826,8 +3834,11 @@ run; see 24.8.7.
   gives `teamwork-teamwork-l-0171`. The name is deterministic, so reap can
   stop a container from the lane record after a supervisor restart.
 - `lane_state_dir(team_root, lane)` is
-  `<team_root>/Runtime/Lanes/<lane>/state`, created with mode `0700` before
-  the mount. `<team_root>` is the team directory, for example
+  `<team_root>/Runtime/Lanes/<lane>/state`, created with mode `0700` before the
+  mount on Linux and macOS. On Windows `os.chmod` only toggles the read-only bit:
+  the directory reports `0o777` and keeps the ACL it inherits, so the mode
+  guarantee is POSIX-only. The `0600` exec-lock file (24.9.3) has the same
+  Windows limitation. `<team_root>` is the team directory, for example
   `.pi/Teamwork/Teams/Teamwork`. The lane record stays at
   `<team_root>/Runtime/Lanes/<lane>.json`; the state directory is a sibling
   directory with the lane id as its name.
@@ -3892,7 +3903,7 @@ Exactly two host paths are mounted:
 | tmpfs | `--tmpfs /tmp`, `--tmpfs /run` | same |
 | capabilities | `--cap-drop=ALL` | `--cap-drop=ALL` |
 | privilege escalation | `--security-opt=no-new-privileges` | same |
-| identity | `--userns=keep-id` | `--user <uid>:<gid>` |
+| identity | `--userns=keep-id` | `--user <uid>:<gid>` where `os.getuid()`/`os.getgid()` exist (POSIX); omitted on Windows |
 | CPU | `--cpus 2` | same |
 | memory | `--memory 2g` | same |
 | PIDs | `--pids-limit 512` | same |
@@ -3903,6 +3914,9 @@ Exactly two host paths are mounted:
 
 - The four numbers (`2` CPUs, `2g`, `512`, `1024`) are the frozen defaults.
   A caller may override them; the argv reflects the override.
+- Docker's `--user` is emitted only when the host exposes `os.getuid()` and
+  `os.getgid()`; Windows has neither, so the flag is absent and the container
+  runs as the image's default user. Podman still passes `--userns=keep-id`.
 - `--network=none` is the only Phase 2 policy. Host networking, a published
   port or a proxy endpoint is Phase 4 work and is refused in Phase 2.
 - The container command is `sleep infinity`; the container has no entrypoint
@@ -4118,13 +4132,19 @@ does not kill the command inside the container, and a bounded process scan
 cannot prove that a fork after the final scan is gone. Phase 3 therefore
 serializes execs and makes a timeout remove the whole container.
 
-1. The host takes an exclusive `fcntl.flock` on
-   `<team_root>/Runtime/Lanes/<lane>/.exec.lock`. That path is the parent of
-   `lane_state_dir`, not `/state`, so the mounted container cannot see, unlink
-   or hold it. The CLI process holds the lock from before the lane record is
-   read until after `exec` returns; a `finally` block releases it. A second
+1. The host takes an exclusive lock on
+   `<team_root>/Runtime/Lanes/<lane>/.exec.lock`: `fcntl.flock` on POSIX and
+   `msvcrt.locking` on Windows (the Windows arm is `d86cc52f`). The lock file is
+   opened with mode `0600`; as with the state directory's `0700`, Windows applies
+   neither mode and keeps its inherited NTFS ACL. That path is the
+   parent of `lane_state_dir`, not `/state`, so the mounted container cannot see,
+   unlink or hold it. The CLI process holds the lock from before the lane record
+   is read until after `exec` returns; a `finally` block releases it. A second
    exec waits up to 5 s, then exits 2 with `another exec is running`.
-   A killed process releases its `flock` at exit, so a stale file is harmless.
+   A killed process releases its lock at exit, so a stale file is harmless.
+   At `ab1b6bbb` the lock imported `fcntl` unconditionally, so Windows `exec`
+   raised `ModuleNotFoundError: No module named 'fcntl'` with a traceback and
+   exit 1 before the lane record was read.
 2. The host starts `podman exec`/`docker exec` and waits up to `timeout`
    seconds. On timeout it sends `SIGTERM` to the client, waits 2 s, then sends
    `SIGKILL`.
@@ -4244,7 +4264,7 @@ rootless Podman is unavailable; a skip is not a pass.
   additive.
 - The exec lock is `<team_root>/Runtime/Lanes/<lane>/.exec.lock`, outside every
   mount. An in-container command cannot unlink or hold it; a crashed holder
-  releases the flock at exit.
+  releases the host lock at exit.
 - The mount set, hardening flags, image, network `none`, lane keys and
   create/stop/reap lifecycle from 24.8 are unchanged.
 - No host environment variable crosses into `exec`; no `--env` value is logged,
@@ -4262,13 +4282,18 @@ The 18-session ablation that measures this instruction surface is recorded in
 `SandboxMode=bwrap` is the agent plane on Linux. It is separate from the 24.8
 and 24.9 Podman command sandbox: the Podman session isolates `sandbox exec`
 commands, and the bubblewrap jail isolates the lane host itself. The decision is
-D-20261205-Architect.
+D-20261205-Architect. Its `--die-with-parent` flag is not used by the merged
+launcher (`die_with_parent=False`), because a lane jail outlives the CLI that
+starts it; D-20261205-Architect-2 records that correction. `bwrap` is Linux-only:
+macOS and Windows have no candidate in `probe` and fail the lane start closed.
 
 1. **Launch.** `lane start` resolves the task worktree through `_lane_cwd`
    (24.10.1), builds the lane wrapper, and starts it inside one
-   `bwrap --unshare-all --share-net --die-with-parent --new-session --clearenv`
-   jail. The agent CLI, the model client and every tool command run inside that
-   jail. There is no host wrapper outside it.
+   `bwrap --unshare-all --share-net --new-session --clearenv` jail. The lane
+   launcher passes `die_with_parent=False`, so no `--die-with-parent` flag is
+   present and the detached jail survives the CLI that started it. The agent CLI,
+   the model client and every tool command run inside that jail. There is no host
+   wrapper outside it.
 2. **Binds.** Exactly these host sources cross the jail boundary:
    the task worktree at `/workspace` (read-write), the lane state at `/state`
    (read-write), the host system roots read-only (`/nix/store`,
@@ -4289,10 +4314,13 @@ D-20261205-Architect.
    `lane wait` and `lane reap` read the state outcome when the standard
    `Runtime/Lanes/<lane>.outcome.json` is absent. The run record carries
    `sandbox_backend=bwrap`, `sandbox_state` and `cwd`.
-6. **Fail closed.** `SandboxMode=bwrap` with no `bwrap` binary is a lane-start
-   error, never a silent `local`. A jail that cannot start stops the lane and
-   releases the slot. `lane stop` kills the bwrap process; `--die-with-parent`
-   removes the children; a second stop is a no-op.
+6. **Fail closed.** `bwrap` exists only on Linux: `probe` does not list it on
+   macOS or Windows, and `SandboxMode=bwrap` with no `bwrap` binary is a
+   lane-start error, never a silent `local` (Windows raises
+   `FileNotFoundError: [WinError 2] The system cannot find the file specified`).
+   A jail that cannot start stops the lane and
+   releases the slot. `lane stop` kills the bwrap process; a second stop is a
+   no-op.
 7. **Status and tests.** `lane status` is the bwrap surface; `sandbox status`
    stays the Podman session surface. The live test runs a fake lane inside
    bwrap and asserts `pwd=/workspace`, `HOME=/state/home`, PID 1 in the jail,

@@ -1330,8 +1330,10 @@ allowlist (fixed `EXEC_ENV_ALLOWLIST` plus `SandboxExecEnvAllowlist` /
 `TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST`), denied or unknown names fail before any
 runtime call, and values are never host-expanded. `--timeout` is `1..3600`
 seconds, default `900`. The host holds
-`Runtime/Lanes/<lane>/.exec.lock` for the whole call; a second exec waits 5 s
-then exits `2`.
+`Runtime/Lanes/<lane>/.exec.lock` for the whole call (`fcntl.flock` on POSIX,
+`msvcrt.locking` on Windows); a second exec waits 5 s then exits `2`. At
+`ab1b6bbb` the Windows arm was missing and `exec` failed with
+`ModuleNotFoundError: No module named 'fcntl'`; `d86cc52f` adds it.
 
 A timeout kills the host client and then stops the container unconditionally. A
 proven stop prints `"timed_out": true`, `"exit_code": -1`,
@@ -1374,10 +1376,11 @@ lane has no sandbox session
 `probe` reports the selected backend, every alternative and its readiness (a
 stopped Docker daemon or Podman machine is unavailable, not silently skipped). The
 one-shot preference is Podman, then bubblewrap (Linux) and Docker on Linux; Apple
-`container`, Podman and Docker on macOS; Podman and Docker on Windows. A
-requested backend that is unavailable is an error, never a silent local fallback.
-The Phase 2/3 lane session is narrower: Podman first, Docker second, on every
-platform, and no other backend.
+`container`, Podman and Docker on macOS, where Apple `container` is listed only on
+macOS 26 Apple silicon; Podman and Docker on Windows, which has no bubblewrap or
+Apple `container` candidate. A requested backend that is unavailable is an error,
+never a silent local fallback. The Phase 2/3 lane session is narrower: Podman
+first, Docker second, on all three hosts, and no other backend.
 
 `run` mounts only the task worktree at `/workspace` and a lane state directory at
 `/state`; it never mounts the project root, `.pi`, `HOME`, SSH or the container
