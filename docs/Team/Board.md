@@ -83,8 +83,8 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | docs-truth | done | P-0006 | 126db645 |
 | architect | T-0002 | docs-allow-env | done | P-0010 | b94d1b53 |
-| ceo | T-0001 | - | todo | - | - |
-| ceo | T-0002 | writing | done | P-0014 | b7bc9530 |
+| ceo | T-0001 | records | done | P-0027 | 3b97efbc |
+| ceo | T-0002 | writing-standards | done | P-0014 | b7bc9530 |
 | ceo | T-0003 | templates | done | P-0019 | 03f02e5d |
 | ceo | T-0004 | startup-read | done | P-0023 | 950ca71c |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
@@ -104,7 +104,7 @@ under two roles is two tasks.
 | developer | T-0015 | signing | done | P-0026 | c050fda4 |
 | developer | T-0016 | policy | done | P-0025 | 1880c930 |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
-| release-engineer | T-0002 | - | blocked | - | - |
+| release-engineer | T-0002 | - | done | - | - |
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
@@ -127,8 +127,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | blocked | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
