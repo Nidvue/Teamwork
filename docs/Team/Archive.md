@@ -4658,3 +4658,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands in the branch worktree. pytest test_review_merges_on_pass.py test_review_merge.py test_review_fanout.py @52fa1cc7 -> 25 passed in 159.70s; diff is commands/review.py + the failing-first test; sibling run stopped with stopped_by, passer run untouched, task claim cleared, review.release in ledger; CEO authorization recorded and preflight undo passes | replay: python -m pytest -q -p no:xdist tests/unit/test_review_merges_on_pass.py tests/unit/test_review_merge.py tests/unit/test_review_fanout.py
 - findings history: 
 - branch / merge: developer-2/t-0011-review-release-sibling-claims-when-a-ver / 0d860a3c
+
+## T-0018 · lanes: terminate falls back to the pid when the group is gone  (developer)
+- date: 2026-12-06
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-4
+- task / issue: -
+- area: lanes
+- self-check: [pass] Fallback to os.kill when killpg reports no group; the real-lane group path is unchanged; the new test monkeypatches killpg to ProcessLookupError and proves the pid is signaled and reaped. | test: pytest test_lanes::test_terminate_falls_back... test_review_merges_on_pass::... @c60d1290 -> 2 passed | preflight: PF-7735be3ec5ba @c60d129029b9 (10 checks, 0 failed)
+- author evidence: commit c60d1290
+- reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_lanes::test_terminate_falls_back... test_review_merges_on_pass::test_a_pass_releases... @c60d1290 -> 2 passed; the fallback only runs when killpg reports no group; the real-lane group path is unchanged; repro @78e55429 (4 POSIX CI jobs red) -> @c60d1290 (focused pass) | replay: python -m pytest -q tests/unit/test_lanes.py::test_terminate_falls_back_to_the_pid_when_the_group_is_gone tests/unit/test_review_merges_on_pass.py::test_a_pass_releases_every_other_live_review_lane
+- findings history: 
+- branch / merge: developer-2/t-0018-lanes-terminate-falls-back-to-the-pid-wh / pending
