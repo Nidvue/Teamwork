@@ -4241,4 +4241,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit f34e1931
 - reviewer evidence: worktree @f34e1931 -> the four allowlist entries read; each is one anchored escaped literal; /home/pingz is the operator user name (same shape as /home/operator), the other three are fabricated fixtures; K-0082 is sanitized; make privacy -> PASS 0 findings in tree, history, stores; pytest -q tests/unit/test_privacy_scan.py -> 199 passed; make ci-fast -> # problems found: 0; no other allowlist entry changed and the current tree is clean | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0085 && make privacy PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
 - findings history: 
-- branch / merge: developer/t-0085-allow-the-historical-operator-path-and-f / pending
+- branch / merge: developer/t-0085-allow-the-historical-operator-path-and-f / 01a8d898
