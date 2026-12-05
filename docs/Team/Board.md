@@ -88,6 +88,7 @@ under two roles is two tasks.
 | architect | T-0005 | sandbox | done | P-0100 | ac2a38d6 |
 | architect | T-0006 | sandbox | done | P-0106 | a208c7b9 |
 | architect | T-0007 | sandbox | done | P-0107 | f11684ba |
+| architect | T-0008 | agent-text | done | P-0115 | cc4d84ab |
 | ceo | T-0001 | team-records | done | P-0001 | 8cc5ac7e |
 | ceo | T-0002 | records | done | P-0014 | 64ed98d9 |
 | ceo | T-0003 | records | done | P-0017 | 563ba6a9 |
@@ -105,6 +106,7 @@ under two roles is two tasks.
 | ceo | T-0015 | records | done | P-0055 | fa56633d |
 | ceo | T-0016 | records | done | P-0062 | 8bfe0816 |
 | ceo | T-0017 | team-records | done | P-0114 | 017567de |
+| ceo | T-0018 | - | todo | - | - |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -196,6 +198,7 @@ under two roles is two tasks.
 | release-engineer | T-0009 | gates | done | P-0094 | 736354c5 |
 | security-auditor | T-0001 | sandbox | done | P-0105 | e7531515 |
 | security-auditor | T-0002 | sandbox | done | P-0113 | 0b078ba1 |
+| security-auditor | T-0003 | - | todo | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -206,6 +209,7 @@ under two roles is two tasks.
 | tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
 | tester | T-0009 | sandbox | done | P-0112 | a93be4e4 |
 | tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
+| tester | T-0011 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -223,6 +227,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| ceo | T-0018 · Execute the pre-registered 18-session agent-text ablation | P1 | todo | - |
+| security-auditor | T-0003 · Audit the 18-run ablation for condition leakage | P1 | todo | - |
+| tester | T-0011 · Build and run the 18-session ablation harness | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
