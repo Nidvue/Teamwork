@@ -16,14 +16,26 @@ CLI = ROOT / "scripts" / "teamwork.py"
 def _env_with_fake_podman(tmp_path: Path) -> dict[str, str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    podman = bin_dir / "podman"
-    podman.write_text(
-        "#!/bin/sh\n"
-        'if [ "$1" = "--version" ]; then echo \'podman version 5.0\'; exit 0; fi\n'
-        "exit 0\n",
-        encoding="utf-8",
-    )
-    podman.chmod(podman.stat().st_mode | stat.S_IXUSR)
+    if os.name == "nt":
+        podman = bin_dir / "podman.cmd"
+        podman.write_text(
+            "@echo off\r\n"
+            'if "%~1"=="--version" (\r\n'
+            "  echo podman version 5.0\r\n"
+            "  exit /b 0\r\n"
+            ")\r\n"
+            "exit /b 0\r\n",
+            encoding="utf-8",
+        )
+    else:
+        podman = bin_dir / "podman"
+        podman.write_text(
+            "#!/bin/sh\n"
+            'if [ "$1" = "--version" ]; then echo \'podman version 5.0\'; exit 0; fi\n'
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        podman.chmod(podman.stat().st_mode | stat.S_IXUSR)
     return {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
 
 

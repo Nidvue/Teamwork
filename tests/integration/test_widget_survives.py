@@ -171,13 +171,13 @@ def checkout(base: Path) -> Path:
 
     `project_root` names the team after the project directory, so the fixture's
     own name decides which team tree `status` reads: the ambient one is never in
-    reach. `src` is a link to this revision, so the engine that answers is the
-    code under test.
+    reach. `src` is this revision's code, so the engine that answers is the code
+    under test.
     """
     project = base / "WidgetFixture"
     (project / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "teamwork.py", project / "scripts" / "teamwork.py")
-    (project / "src").symlink_to(ROOT / "src", target_is_directory=True)
+    _materialise(project / "src", ROOT / "src")
     team = project / ".pi" / "Teamwork" / "Teams" / "WidgetFixture"
     (team / "Roles" / "Developer").mkdir(parents=True)
     (team / "Agents" / "Developer").mkdir(parents=True)
@@ -199,13 +199,28 @@ def agent_home(base: Path) -> tuple[Path, Path]:
     skill = agent / "skills" / "tw"
     (skill / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "teamwork.py", skill / "scripts" / "teamwork.py")
-    (skill / "src").symlink_to(ROOT / "src", target_is_directory=True)
+    _materialise(skill / "src", ROOT / "src")
     project = base / "SkillFixture"
     team = project / ".pi" / "Teamwork" / "Teams" / "SkillFixture"
     (team / "Roles" / "Developer").mkdir(parents=True)
     (team / "Agents" / "Developer").mkdir(parents=True)
     (team / "Roles" / "Developer" / "TaskQueue.md").write_text(QUEUE)
     return adapter, project
+
+
+def _materialise(destination: Path, source: Path) -> None:
+    """Put this revision's ``src`` at ``destination``: a link when the host allows
+    one, otherwise a copy.
+
+    Windows denies ``symlink_to`` for a non-elevated process (``WinError 1314``),
+    and a directory junction would let a temporary-tree cleanup reach back into
+    the checkout. A copy carries the same code under test, so the assertions are
+    unchanged; only the mechanism a host without the privilege needs differs.
+    """
+    try:
+        destination.symlink_to(source, target_is_directory=True)
+    except OSError:
+        shutil.copytree(source, destination, ignore=shutil.ignore_patterns("__pycache__"))
 
 
 def run_node(
@@ -216,6 +231,8 @@ def run_node(
         [node(), "--experimental-strip-types", "--no-warnings", "-e", script],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=ROOT,
         env={
             **env,

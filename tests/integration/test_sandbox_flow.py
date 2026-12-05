@@ -19,18 +19,32 @@ CLI = ROOT / "scripts" / "teamwork.py"
 def _fake_podman(tmp_path: Path, marker: Path) -> dict[str, str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    podman = bin_dir / "podman"
-    podman.write_text(
-        "#!/bin/sh\n"
-        'if [ "$1" = "--version" ] || [ "$1" = "info" ]; then\n'
-        "  echo 'podman version 5.0'\n"
-        "  exit 0\n"
-        "fi\n"
-        f"echo called >> {marker}\n"
-        "exit 0\n",
-        encoding="utf-8",
-    )
-    podman.chmod(podman.stat().st_mode | stat.S_IXUSR)
+    if os.name == "nt":
+        podman = bin_dir / "podman.cmd"
+        podman.write_text(
+            "@echo off\r\n"
+            'if "%~1"=="--version" (\r\n'
+            "  echo podman version 5.0\r\n"
+            "  exit /b 0\r\n"
+            ")\r\n"
+            'if "%~1"=="info" exit /b 0\r\n'
+            f'echo called>>"{marker}"\r\n'
+            "exit /b 0\r\n",
+            encoding="utf-8",
+        )
+    else:
+        podman = bin_dir / "podman"
+        podman.write_text(
+            "#!/bin/sh\n"
+            'if [ "$1" = "--version" ] || [ "$1" = "info" ]; then\n'
+            "  echo 'podman version 5.0'\n"
+            "  exit 0\n"
+            "fi\n"
+            f"echo called >> {marker}\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        podman.chmod(podman.stat().st_mode | stat.S_IXUSR)
     return {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
 
 

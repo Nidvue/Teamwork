@@ -172,6 +172,8 @@ def observed(tmp_path_factory: pytest.TempPathFactory) -> dict:
         [node(), "--experimental-strip-types", "--no-warnings", "-e", PROBE],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=ROOT,
         env={
             **os.environ,
