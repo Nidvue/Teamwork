@@ -4593,3 +4593,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: api run 47577861604 @302032f9 -> success, 27/27 jobs; head_sha 302032f9d611429a63cc34da29fcb6e9263b5978, event push to main, run 459 attempt 1, completed/success; all 27 job conclusions success incl test (ubuntu-latest/py3.11) and test (macos-latest/py3.13); Docs run 47577861673 @302032f9 success; CodeQL 'Push on main' run 47577861565 @302032f9 success; origin/main = 302032f9; pre-push gates on 302032f9: privacy tree+history PASS 0, links 0, release-consistency 0, identity 0 problems over 10 commits | replay: https://api.github.com/repos/Nidvue/Teamwork/actions/runs/47577861604/jobs
 - findings history: 
 - branch / merge: - / pending
+
+## T-0001 · close the review milestone from records  (ceo)
+- date: 2026-12-06
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: records
+- self-check: [pass] Final audit manifest exported from clean main ba00707a (dirty false, chain verified, 584 records); it records the head as an ancestor of this commit. The close report and AC-7 follow the merge. | test: teamwork.py ledger export @ba7f330d -> head ba00707a, dirty false, 584 records, verified true | preflight: PF-943782948e33 @ba7f330d98f4 (9 checks, 0 failed)
+- author evidence: commit ba7f330d
+- reviewer evidence: manifest @ba7f330d -> git.head ba00707a is the commit parent and current main, dirty false; ledger checkpoint #584 is the ledger.export event, hash 60b02014, ts 2026-12-06T00:05:17 = generated_at; 4 artifacts hash-match at ba00707a; name-status -> only AuditManifest.json/.md changed; git merge-tree main ba7f330d -> clean; worktree gates -> links 0, docs/CI contracts 105 passed, privacy_scan --tree --allow 0 findings, mkdocs --strict exit 0; ledger verify -> chain intact, 589 records | replay: git -C C:\Users\Ping\Code\Nidvue\Teamwork worktree add .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0001 ceo/t-0001-close-the-review-milestone-from-records; cd that tree; python scripts/teamwork.py links && python -m pytest -q tests/unit/test_docs_contracts.py tests/unit/test_ci_contracts.py && python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && python -m mkdocs build --strict
+- findings history: 
+- branch / merge: ceo/t-0001-close-the-review-milestone-from-records / pending
