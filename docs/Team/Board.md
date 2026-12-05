@@ -104,7 +104,7 @@ under two roles is two tasks.
 | ceo | T-0014 | records | done | P-0056 | f6484d19 |
 | ceo | T-0015 | records | done | P-0055 | fa56633d |
 | ceo | T-0016 | records | done | P-0062 | 8bfe0816 |
-| ceo | T-0017 | - | doing | - | - |
+| ceo | T-0017 | team-records | done | P-0114 | 017567de |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -223,7 +223,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
