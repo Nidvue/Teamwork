@@ -99,7 +99,7 @@ clean: ## Remove build artefacts and local tool caches (keeps .venv).
 		-type d -name __pycache__ -exec rm -rf {} +
 	@printf 'clean: removed build output and caches\n'
 
-release-check: lint test selftest verify release-consistency privacy docs links identity ## Run every local gate CI runs, plus the offline selftest.
+release-check: lint typecheck test selftest verify release-consistency privacy docs links identity ## Run every local gate CI runs, plus the offline selftest.
 	@printf 'release-check: all gates passed\n'
 
 python-floor: ## Fail when $(PYTHON) is below the supported 3.11 floor.
