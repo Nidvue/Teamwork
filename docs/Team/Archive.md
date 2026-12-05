@@ -4202,4 +4202,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 1f50ccb6
 - reviewer evidence: worktree @1f50ccb -> _lane_cwd read; the launcher cwd and the LaneCommand {cwd} resolve to the task worktree when it exists, else the project root; run.cwd is recorded; pytest -q tests/unit/test_lanes.py -> 75 passed including the new worktree-cwd test; make ci-fast -> # problems found: 0; no product behavior change for a lane without a worktree
 - findings history: 
-- branch / merge: developer/t-0083-run-the-lane-launcher-from-the-task-work / pending
+- branch / merge: developer/t-0083-run-the-lane-launcher-from-the-task-work / 40ea1cb2
