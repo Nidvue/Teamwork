@@ -24,10 +24,10 @@ Related: [Project](Project.md) · [Plan](Plan.md) · [Board](Board.md) · [Archi
 | lint | `ruff check . && ruff format --check .` | yes |
 | identity | `scripts/teamwork.py identity --audit --range <base>..HEAD` | yes (team-domain commits) |
 | committer guard | `scripts/teamwork.py identity --guard-committer --range <before>..<head>` | yes |
-| typecheck | `mypy src/teamwork` | no (`continue-on-error: true`, a report not a gate) |
+| typecheck | `mypy src/teamwork` | yes (`ci.yml` carries no `continue-on-error`; `tests/unit/test_ci_typecheck_gate.py` pins it) |
 | unit + integration | `pytest tests/unit tests/integration -q` | yes |
 | acceptance | `pytest tests/acceptance -q` | yes |
-| coverage | `pytest --cov=teamwork --cov-fail-under=55` | yes, as part of `test` |
+| coverage | `pytest --cov=teamwork --cov-fail-under=84` | yes, as part of `test` |
 | matrix | ubuntu py3.11/3.12/3.13, macOS py3.13, Windows py3.13 (five cells) | yes |
 | build | `python -m build && python scripts/verify_release.py` | yes |
 | privacy | `python3 scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt`; `make privacy` adds `--stores`, the gitignored team memory stores every lane injects, which no CI job can see | yes (CI covers the three git sources; the store scan runs in the local gate) |
@@ -121,6 +121,52 @@ attribute, never as an item, and every sink names the rule, not the value). The 
 reports all three alerts as `fixed`, not `dismissed`, so `teamwork code-scanning`
 prints `- no open alert`. The decision stays in [Decisions](Decisions.md) as the record
 of that triage; it is not the current answer.
+
+### The Windows shard map covers every test file
+
+The Windows cell runs 13 path shards, and a shard's `paths` glob is the only
+thing that decides which files run there. The check is the same expansion CI
+uses: every token in every Windows row is globbed over the tree, a directory
+resolves to its `test_*.py` files, and the union is compared with every
+`test_*.py` under `tests/` (`tests/unit/test_ci_contracts.py::shard_file_problems`).
+
+At `ab1b6bbb` the expansion names **324 test files, 324 reachable, 0 in no
+shard and 0 in two shards**:
+
+| shard | files | shard | files |
+|---|---|---|---|
+| `unit-a-c` | 47 | `integration-a-l` | 22 |
+| `unit-d-f` | 22 | `integration-git-heavy` | 5 |
+| `unit-g-k` | 22 | `integration-git-mutants` | 2 |
+| `unit-l` | 19 | `integration-m-z-rest` | 32 |
+| `unit-m-o` | 29 | `acceptance` | 23 |
+| `unit-p` | 35 | | |
+| `unit-q-r` | 24 | | |
+| `unit-s-z` | 42 | | |
+
+The sandbox, contribute and widget suites are named, not implied:
+`tests/unit/test_sandbox*.py` (7 files) is in `unit-s-z`,
+`tests/unit/test_contribute_*.py` (3) is in `unit-a-c`,
+`tests/integration/test_sandbox_*.py` (3) and `test_widget_survives.py` are in
+`integration-m-z-rest`, and `tests/acceptance/test_sandbox_contract.py` and
+`test_widget_survives_session_replacement.py` are in `acceptance`.
+
+The four red jobs of run `47534091905` - `test (macos-latest / py3.13)`, and the
+Windows `acceptance`, `integration-m-z-rest` and `unit-s-z` lanes - are therefore
+not a shard gap: every file those lanes run is named above. The run's own log is
+UNVERIFIED here (no GitHub CLI in this environment); the local repros recorded on
+the developer and tester queues at `ab1b6bbb` are real test failures in the same
+files (sandbox suite 15 failed / 78 passed, unit portability 32 failed / 27
+errors), so the lanes need the fixes, not another path in the matrix.
+
+Local parity for the typecheck gate is a known gap, not a shipped one. CI's
+`typecheck` job runs `python -m mypy src/teamwork` on `ubuntu-latest`, while
+`make release-check` does not run mypy, so a Windows-only mypy error can pass the
+one-shot local gate. The one-line fix is to add the existing `typecheck` target
+to `release-check`; `Makefile` is a closed path, and this environment has no
+`TEAMWORK_LEDGER_KEY_ENV`, so `teamwork.py authorize release-engineer T-0001`
+cannot sign a record. No authorization was fabricated and the change is not in
+the tree; the parity gap stays open until a signed authorization exists.
 
 ### Trigger policy - code in, prose and media out
 
