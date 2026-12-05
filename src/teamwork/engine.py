@@ -3911,6 +3911,24 @@ def predates_identity_rule(project: Path, sha: str) -> bool:
     return probe.returncode == 0
 
 
+def legacy_identity_commits(project: Path) -> set[str]:
+    """Every commit the published boundary exempts, resolved in one git call.
+
+    ``predates_identity_rule`` answers the same question for one commit with a
+    ``merge-base --is-ancestor`` spawn. The history audit asks it once per commit,
+    so the ancestor set is read once here and membership becomes a set lookup; a
+    boundary git cannot resolve yields the empty set, which is the same answer
+    ``predates_identity_rule`` gives when its probe fails.
+    """
+    boundary = (LEGACY_IDENTITY_BEFORE or "").strip()
+    if not boundary:
+        return set()
+    result = run_git(project, "rev-list", boundary)
+    if result.returncode != 0:
+        return set()
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
 _RE_MERGE_SUBJECT = re.compile(
     r"^(?:"
     r"chore\(merge\):"
@@ -4053,6 +4071,9 @@ def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool 
         print(f"teamwork: cannot read {rev_range}: {proc.stderr.strip()}")
         return 2
     canonical = canonical_identities(project)
+    legacy = legacy_identity_commits(project)
+    operator = preset_identity(project)
+    account = forge_identity(project)
     problems = []
     seen = 0
     print(f"# Commit identity audit ({rev_range})")
@@ -4076,7 +4097,7 @@ def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool 
         if sha in LEGACY_AUTHOR_EXEMPT:
             print(f"- {short} skipped: legacy author ({LEGACY_AUTHOR_EXEMPT[sha]})")
             continue
-        if predates_identity_rule(project, sha):
+        if sha in legacy:
             print(f"- {short} skipped: predates the role-mailbox rule ({LEGACY_IDENTITY_REASON})")
             continue
         if an in BOT_IDENTITIES and _RE_BOT_EMAIL.match(ae) and ae not in canonical:
@@ -4093,7 +4114,6 @@ def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool 
                 print(f"- {short} FAIL {an} <{ae}>: {reason}")
             continue
         expected = canonical.get(ae)
-        operator = preset_identity(project)
         is_operator = operator is not None and (ae, an) == (operator[1], operator[0])
         if expected is None and is_operator:
             expected = an
@@ -4106,7 +4126,6 @@ def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool 
         elif not is_operator and not _matches_role_display(an, expected):
             reasons.append(f"display name {an!r} does not match role {expected!r}")
         forge_committer = expected is not None and _RE_FORGE_COMMITTER_EMAIL.match(ce) is not None
-        account = forge_identity(project)
         host_stamped = (
             expected is not None and account is not None and (ce, cn) == (account[1], account[0])
         )
@@ -11193,19 +11212,22 @@ def commit_archive_merge_sha(
             "result": f"{branch} -> {sha}" + fallback_note,
         },
     )
-    committed = subprocess.run(
-        ["git", "-C", str(here)]
-        + git_identity_args(producer, here)
-        + _sign_args(here)
-        + ["commit", "-q", "-F", "-", "--", rel],
-        input=close_msg,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=git_timeout(),
-        env=_merge_commit_env(here, producer),
-    )
+    with tempfile.TemporaryDirectory() as message_dir:
+        message_file = Path(message_dir) / "archive-commit-message.txt"
+        message_file.write_text(close_msg, encoding="utf-8")
+        committed = run_git(
+            here,
+            *git_identity_args(producer, here),
+            *_sign_args(here),
+            "commit",
+            "-q",
+            "-F",
+            str(message_file),
+            "--",
+            rel,
+            timeout=git_timeout(),
+            env=_merge_commit_env(here, producer),
+        )
     if committed.returncode != 0:
         run_git(here, "reset", "-q", "--", rel)
         run_git(here, "checkout", "--", rel)

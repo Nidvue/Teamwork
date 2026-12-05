@@ -233,6 +233,25 @@ FORGE_NAME_KEY = "teamwork.forge.name"
 FORGE_EMAIL_KEY = "teamwork.forge.email"
 
 
+def _git_config(project, scope: str, key: str) -> str:
+    """One git config value through the pipe-safe runner, or "" when git cannot answer.
+
+    A plain ``subprocess.run(capture_output=True, timeout=...)`` cannot bound git
+    on Windows: the launcher spawns the real ``git.exe`` as a child, a timeout
+    kills only the launcher, and the surviving child holds the pipe so the second
+    ``communicate()`` joins its reader threads forever (K-0008).
+    :func:`teamwork.gitutil.run_git` writes to temporary files and kills the whole
+    tree, so this read always returns.
+    """
+    from .gitutil import run_git
+
+    where = Path(project) if project is not None else Path.cwd()
+    try:
+        return run_git(where, "config", scope, key, timeout=30).stdout.strip()
+    except OSError:
+        return ""
+
+
 def forge_identity(project=None) -> tuple | None:
     """The forge account a host-side merge stamps as *committer*, else None.
 
@@ -243,21 +262,9 @@ def forge_identity(project=None) -> tuple | None:
     (``teamwork.forge.name`` / ``teamwork.forge.email``) because it is not derivable
     locally - the account's primary address is not the machine's git identity.
     """
-    import subprocess
 
     def read(scope: str, key: str) -> str:
-        try:
-            return subprocess.run(
-                ["git", "config", scope, key],
-                cwd=str(project) if project else None,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=30,
-            ).stdout.strip()
-        except OSError:
-            return ""
+        return _git_config(project, scope, key)
 
     name = read("--local", FORGE_NAME_KEY) or read("--global", FORGE_NAME_KEY)
     email = read("--local", FORGE_EMAIL_KEY) or read("--global", FORGE_EMAIL_KEY)
@@ -277,21 +284,9 @@ def preset_identity(project=None) -> tuple | None:
     says the local project credential takes precedence over the global one and
     the role mailbox is only the final fallback when neither is configured.
     """
-    import subprocess
 
     def read(scope: str, key: str) -> str:
-        try:
-            return subprocess.run(
-                ["git", "config", scope, key],
-                cwd=str(project) if project else None,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=30,
-            ).stdout.strip()
-        except OSError:
-            return ""
+        return _git_config(project, scope, key)
 
     def is_role(email: str) -> bool:
         return email.lower().endswith("@" + IDENTITY_DOMAIN.lower())
@@ -315,21 +310,9 @@ def declared_identity(project=None) -> tuple | None:
     made every lane commit as the operator (A-0012) while the constitution says a
     commit carries the acting role's mailbox.
     """
-    import subprocess
 
     def read(scope: str, key: str) -> str:
-        try:
-            return subprocess.run(
-                ["git", "config", scope, key],
-                cwd=str(project) if project else None,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=30,
-            ).stdout.strip()
-        except OSError:
-            return ""
+        return _git_config(project, scope, key)
 
     name = read("--local", PRESET_NAME_KEY) or read("--global", PRESET_NAME_KEY)
     email = read("--local", PRESET_EMAIL_KEY) or read("--global", PRESET_EMAIL_KEY)
