@@ -4304,3 +4304,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: target: github.com/blader/humanizer@a32f24407364c74c812b43c15926d638bee1e072#SKILL.md:57-490 - accessed 2026-12-05; ours: scripts/check_prose.py:20-60; python tw-prose-probe.py @8f82e8a1 -> 0 hits for inflated/shallow-ing/sales/borrowed/cutoff/chatbot+, 1 legitimate underscore dropped
 - falsified by: a new rule fires on a legitimate technical sentence in the repo's own docs or a unit fixture, or the preservation check loses a number, identifier, URL or quote
 - consequences: adds regex families to an existing stdlib gate and a short AGENTS section; no dependency, no second mechanism
+
+## D-20261205-CEO-6 - Defer the sibling-claim release until a signed authorization exists
+
+- date: 2026-12-05
+- kind: governance
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Drop developer T-0011 for this milestone. The review pass/merge behavior is correct; the change only stops a sibling lane after a verdict and edits the closed path commands/review.py. Without TEAMWORK_LEDGER_KEY_ENV no authorization can be signed, so the branch is kept unmerged.
+- why: A closed lane fails preflight without a signed authorization, and self-generating a trust root is not the team's decision. The cost of the defect is recorded in A-0004, L-0002 and the branch b88d43ff.
+- evidence: preflight developer T-0011 @b88d43ff -> undo closed: src/teamwork/commands/review.py, no authorization; teamwork.py authorize -> needs a signing key; branch b88d43ff + test_...releases_every_other_live_review_lane -> 1 passed
+- falsified by: a future run with TEAMWORK_LEDGER_KEY_ENV still cannot authorize, or the branch stops applying
+- consequences: -
