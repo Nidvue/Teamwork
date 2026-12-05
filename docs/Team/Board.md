@@ -86,11 +86,11 @@ under two roles is two tasks.
 | developer | T-0001 | io | review | P-0001 | - |
 | developer | T-0002 | sandbox | review | P-0003 | - |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
-| developer | T-0004 | utf8 | review | P-0007 | - |
+| developer | T-0004 | utf8 | done | P-0007 | 26a5bd78 |
 | developer | T-0005 | - | todo | - | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
-| security-auditor | T-0001 | sandbox-exec | review | P-0004 | - |
+| security-auditor | T-0001 | sandbox-exec | todo | P-0004 | - |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | - | todo | - | - |
 
@@ -114,10 +114,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
 | developer | T-0001 · io: stale lock stealing leaves a temporary file | P0 | review | - |
 | developer | T-0002 · sandbox: portable exec lock, Windows mypy, bwrap PATH | P0 | review | - |
-| developer | T-0004 · product: decode every git and tool subprocess as UTF-8 | P2 | review | - |
 | developer | T-0005 · sandbox: close the allow-env and capability-secret findings | P1 | todo | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
-| security-auditor | T-0001 · security audit of the sandbox exec boundary | P1 | review | - |
+| security-auditor | T-0001 · security audit of the sandbox exec boundary | P1 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
