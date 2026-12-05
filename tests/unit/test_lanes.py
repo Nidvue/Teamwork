@@ -1890,3 +1890,17 @@ def test_the_local_packet_has_no_exec_hint(
         "default",
     )
     assert "Sandbox: container" not in packet
+
+
+def test_child_env_drops_the_capability_secret(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TEAMWORK_CAPABILITY_SECRET", "cap_fixture")
+    monkeypatch.setenv("TEAMWORK_CAPABILITY_KEY", "legacy_fixture")
+
+    env = lanes.child_env(tmp_path, "Developer-1", "L-0001")
+
+    assert "TEAMWORK_CAPABILITY_SECRET" not in env
+    assert "TEAMWORK_CAPABILITY_KEY" not in env
+    assert env["TEAMWORK_LANE"] == "L-0001"
+    assert env["TEAMWORK_AGENT"] == "Developer-1"

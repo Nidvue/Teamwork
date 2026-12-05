@@ -449,6 +449,8 @@ def child_env(root: Path, agent: str, run_id: str) -> dict:
         "TEAMWORK_WEBHOOK_KEY",
         "TEAMWORK_POSTGRES_DSN",
         "TEAMWORK_REDIS_URL",
+        "TEAMWORK_CAPABILITY_SECRET",
+        "TEAMWORK_CAPABILITY_KEY",
     ):
         env.pop(secret, None)
     if key_name:

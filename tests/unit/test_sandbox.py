@@ -89,7 +89,7 @@ def prepared(cli, project: Path) -> tuple[Path, lanes.Assignment]:
     return root, lanes.Assignment("Developer-1", "developer", "T-0001", "a task")
 
 
-def test_scrub_env_strips_secrets_and_honors_allowlist() -> None:
+def test_scrub_env_strips_every_credential_name() -> None:
     raw = {
         "PATH": "/usr/bin",
         "AWS_SECRET_ACCESS_KEY": "secret",
@@ -98,8 +98,84 @@ def test_scrub_env_strips_secrets_and_honors_allowlist() -> None:
         "SSH_AUTH_SOCK": "/tmp/agent",
         "SAFE_VAR": "ok",
     }
-    cleaned = scrub_env(raw, allowlist=("GITHUB_TOKEN",))
-    assert cleaned == {"PATH": "/usr/bin", "GITHUB_TOKEN": "ghp_123", "SAFE_VAR": "ok"}
+    cleaned = scrub_env(raw)
+    assert cleaned == {"PATH": "/usr/bin", "SAFE_VAR": "ok"}
+
+
+def test_scrub_env_keeps_a_non_credential_name() -> None:
+    cleaned = scrub_env({"PROJECT_REGISTRY": "registry.example"})
+    assert cleaned == {"PROJECT_REGISTRY": "registry.example"}
+
+
+@pytest.mark.parametrize("backend", ["podman", "docker", "apple-container", "bwrap"])
+def test_plan_denies_a_credential_allow_env_name(backend: str, tmp_path: Path) -> None:
+    worktree = tmp_path / "tree"
+    state = tmp_path / "state"
+    worktree.mkdir()
+    state.mkdir()
+
+    plan = sandbox.plan_for(
+        backend,
+        worktree,
+        state,
+        ["true"],
+        env={"GITHUB_TOKEN": "ghp_fixture", "PROJECT_REGISTRY": "registry.example"},
+        allow_env=["GITHUB_TOKEN", "PROJECT_REGISTRY"],
+    )
+
+    joined = " ".join(plan.argv)
+    assert "GITHUB_TOKEN" not in joined
+    assert "ghp_fixture" not in joined
+    assert "GITHUB_TOKEN" not in plan.env
+    assert plan.env["PROJECT_REGISTRY"] == "registry.example"
+
+
+def test_session_env_denies_a_credential_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_fixture")
+    monkeypatch.setenv("PROJECT_REGISTRY", "registry.example")
+
+    env = sandbox._session_env(["GITHUB_TOKEN", "PROJECT_REGISTRY"])
+
+    assert "GITHUB_TOKEN" not in env
+    assert env["PROJECT_REGISTRY"] == "registry.example"
+
+
+def test_sandbox_run_dry_run_never_forwards_a_credential_allow_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_fixture")
+    worktree = tmp_path / "tree"
+    worktree.mkdir()
+    monkeypatch.setattr(
+        sandbox,
+        "select_backend",
+        lambda *a, **k: sandbox.BackendInfo(
+            name="podman", isolation="container", available=True, executable="/usr/bin/podman"
+        ),
+    )
+
+    code = engine.main(
+        [
+            "sandbox",
+            "run",
+            "--backend",
+            "podman",
+            "--worktree",
+            str(worktree),
+            "--state",
+            str(tmp_path / "state"),
+            "--dry-run",
+            "--allow-env",
+            "GITHUB_TOKEN",
+            "--",
+            "true",
+        ]
+    )
+
+    assert code == 0
+    printed = capsys.readouterr().out
+    assert "GITHUB_TOKEN" not in printed
+    assert "ghp_fixture" not in printed
 
 
 def test_docker_sandbox_builds_hardened_argv(tmp_path: Path) -> None:

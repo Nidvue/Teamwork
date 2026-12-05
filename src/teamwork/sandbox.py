@@ -89,17 +89,10 @@ DEFAULT_CPUS = "2"
 DEFAULT_PIDS = 512
 
 
-def scrub_env(
-    env: Mapping[str, str],
-    allowlist: Sequence[str] = (),
-) -> dict[str, str]:
-    """Strip host credentials from ``env`` unless explicitly named in ``allowlist``."""
-    allowed = set(allowlist)
+def scrub_env(env: Mapping[str, str]) -> dict[str, str]:
+    """Strip every credential-named host variable; no allowlist overrides this."""
     cleaned: dict[str, str] = {}
     for key, value in env.items():
-        if key in allowed:
-            cleaned[key] = value
-            continue
         upper = key.upper()
         if any(upper.startswith(prefix) for prefix in SENSITIVE_ENV_PREFIXES):
             continue
@@ -326,7 +319,7 @@ def _container_env(env: Mapping[str, str], allowlist: Sequence[str] = ()) -> dic
         "TEAMWORK_SANDBOX": "1",
     }
     for key in allowlist:
-        if key in env and key not in safe:
+        if key in env and key not in safe and not _exec_env_denial(key):
             safe[key] = env[key]
     return safe
 
@@ -852,7 +845,7 @@ class SandboxLauncher:
         cwd: Path,
         env: Mapping[str, str],
     ) -> tuple[list[str], dict[str, str]]:
-        safe_env = scrub_env(env, self.allow_env)
+        safe_env = scrub_env(env)
         if self.readonly:
             safe_env.update(READONLY_ENV)
         if self._backend == "local":
@@ -1340,7 +1333,7 @@ def _session_env(allowlist: Sequence[str]) -> dict[str, str]:
         "TEAMWORK_SANDBOX": "1",
     }
     for name in allowlist:
-        if name in env:
+        if name in env or _exec_env_denial(name):
             continue
         value = os.environ.get(name)
         if value is not None:
