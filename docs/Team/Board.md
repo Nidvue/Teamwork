@@ -187,6 +187,7 @@ under two roles is two tasks.
 | developer | T-0078 | sandbox | done | P-0109 | 5145bb52 |
 | developer | T-0079 | sandbox | done | P-0110 | 0a1abb3f |
 | developer | T-0080 | sandbox | done | P-0111 | b2e6c5fb |
+| developer | T-0081 | - | doing | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -196,9 +197,11 @@ under two roles is two tasks.
 | release-engineer | T-0007 | release-gates | done | P-0052 | f22fb326 |
 | release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
 | release-engineer | T-0009 | gates | done | P-0094 | 736354c5 |
+| reviewer | T-0001 | - | doing | - | - |
 | security-auditor | T-0001 | sandbox | done | P-0105 | e7531515 |
 | security-auditor | T-0002 | sandbox | done | P-0113 | 0b078ba1 |
 | security-auditor | T-0003 | agent-text | done | P-0117 | e7076e74 |
+| security-auditor | T-0004 | agent-text | done | P-0118 | 1a1aeae8 |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -209,7 +212,7 @@ under two roles is two tasks.
 | tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
 | tester | T-0009 | sandbox | done | P-0112 | a93be4e4 |
 | tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
-| tester | T-0011 | sandbox | doing | P-0116 | - |
+| tester | T-0011 | sandbox | review | P-0116 | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -228,7 +231,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0018 · Execute the pre-registered 18-session agent-text ablation | P1 | todo | - |
-| tester | T-0011 · Build and run the 18-session ablation harness | P1 | doing | - |
+| developer | T-0081 · Record and run the agent-text unit layer | P1 | doing | - |
+| reviewer | T-0001 · Record and run the agent-text acceptance layer | P1 | doing | - |
+| tester | T-0011 · Build and run the 18-session ablation harness | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
