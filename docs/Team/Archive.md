@@ -4046,4 +4046,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 4a99df08
 - reviewer evidence: worktree @4a99df08 -> TEAMWORK_LIVE=1 .venv/bin/python -m pytest -q tests/integration/test_sandbox_exec_live.py = 1 passed in 20.46s; make ci-fast = # problems found: 0; teamwork links = # issues: 0; preflight 10 checks/0 failed (PF-02ba8e9ac767; recorded PF-a1b4d62ceca7 10/10 at 4a99df08); report read at 4a99df08 (audited code 22f1b5c4, report-only delta); no open high; F-1 medium mutable image tag, F-2/F-3/F-4 low, F-5 info with the SIGTERM/SIGKILL deviation disclosed, F-6/F-7 info; Phase 2 F-4/F-5 closed by the live allowlist and force-stop; TS-0078 security/sandbox-exec is the new delta record and TS-0077 is not credited for it; the sandbox-exec security-only area is accepted by tests plan (sec+, no GAP) and audit (0 problems); the Security Auditor ownership note is a non-blocking process caveat, not a gate weakening.
 - findings history: 
-- branch / merge: securityauditor/t-0002-delta-security-audit-of-phase-3-sandbox / pending
+- branch / merge: securityauditor/t-0002-delta-security-audit-of-phase-3-sandbox / 0b078ba1
