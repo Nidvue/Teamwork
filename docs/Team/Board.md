@@ -89,9 +89,11 @@ under two roles is two tasks.
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
 | developer | T-0004 | utf8 | done | P-0007 | 26a5bd78 |
 | developer | T-0005 | sandbox | done | P-0009 | cc92bb2e |
-| developer | T-0006 | - | doing | - | - |
+| developer | T-0006 | utf8 | done | P-0011 | 6ed110a2 |
+| developer | T-0007 | privacy | review | P-0012 | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
+| release-engineer | T-0003 | - | todo | - | - |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | - | todo | - | - |
@@ -114,8 +116,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0006 · utf8: cover the remaining parsed-text subprocess calls | P2 | doing | - |
+| developer | T-0007 · privacy: replace the token-shaped GITHUB_TOKEN fixture | P0 | review | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
+| release-engineer | T-0003 · privacy: allow the historical fabricated ghp_fixture with a reason | P0 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
 | tester | T-0003 · locate and fix the full-suite hang on Windows | P0 | doing | - |
 
