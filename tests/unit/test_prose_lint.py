@@ -31,6 +31,10 @@ STRONG = (
     ("It is not a script. It is a gate.", "not-x-but-y"),
     ("This stands as a testament to the work.", "inflated-significance"),
     ("The gate saves time, highlighting the value of tests.", "shallow-ing"),
+    (
+        "The gate reports each check, showcasing how the parser works.",
+        "shallow-ing",
+    ),
     ("This release is a game-changer.", "sales-language"),
     ("Experts say the gate works.", "borrowed-authority"),
     ("As of my knowledge, the gate is new.", "knowledge-cutoff"),
@@ -41,6 +45,9 @@ STRONG = (
 CLEAN = (
     ("The release adds one command and keeps the existing flags.", "inflated-significance"),
     ("The parser reads the file and returns a list of records.", "shallow-ing"),
+    ("The list is sorted, reflecting the input order.", "shallow-ing"),
+    ("The cache expires, contributing to stale reads.", "shallow-ing"),
+    ("The set is closed, encompassing all points.", "shallow-ing"),
     ("The command prints the version and exits.", "sales-language"),
     ("The suite runs 45 checks in 12 seconds.", "borrowed-authority"),
     ("The guide documents the flags for version 3.", "knowledge-cutoff"),

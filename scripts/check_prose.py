@@ -98,11 +98,19 @@ STRONG = (
     (
         "shallow-ing",
         re.compile(
-            r",\s+(?:highlighting|underscoring|showcasing|emphasizing|reflecting|"
-            r"symbolizing|contributing to|fostering|cultivating|encompassing)\b",
+            r",\s+(?:highlighting|underscoring|emphasizing|showcasing|reflecting|"
+            r"symbolizing|contributing to|fostering|cultivating|encompassing)\s+"
+            r"(?:the|its|their)\s+"
+            r"(?:importance|significance|value|role|legacy|commitment|impact|"
+            r"dedication|beauty|diversity|range)\b",
             re.I,
         ),
-        "shallow -ing tail '..., highlighting'",
+        "shallow -ing tail '..., highlighting the value'",
+    ),
+    (
+        "shallow-ing",
+        re.compile(r",\s+showcasing how\b", re.I),
+        "shallow -ing tail '..., showcasing how'",
     ),
     (
         "sales-language",
