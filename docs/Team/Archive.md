@@ -4411,3 +4411,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_utf8_subprocess.py tests/unit/test_ablation.py tests/unit/test_ci_scope.py tests/unit/test_lane_proof.py tests/integration/test_release_workflow_flow.py @2b9cabe6 -> 105 passed in 54.51s; python -m mypy src/teamwork @2b9cabe6 -> Success: no issues found in 89 source files; python -m ruff check scripts/ablation.py scripts/ci_scope.py scripts/lane_proof.py scripts/verify_release.py tests/unit/test_utf8_subprocess.py @2b9cabe6 -> All checks passed; ruff format --check -> 5 files already formatted; AST guard @2b9cabe6 -> missing encoding [2], with encoding [], bytes-mode []; SCAN_ROOTS = src/teamwork + scripts; parent b0bb6f5 still has the same 5 offenders and main f085a7ad adds none, so merge result 0; git merge-tree --write-tree 2b9cabe6 main -> 9e94fc27 clean (exit 0) | replay: python -m pytest -q tests/unit/test_utf8_subprocess.py tests/unit/test_ablation.py tests/unit/test_ci_scope.py tests/unit/test_lane_proof.py tests/integration/test_release_workflow_flow.py
 - findings history: 
 - branch / merge: developer-3/t-0008-utf8-cover-the-five-scripts-readers / 8f82e8a1
+
+## T-0002 · AGENTS: write like a person  (ceo)
+- date: 2026-12-05
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: writing
+- self-check: [pass] Adds the always-on human writing standard; the tell phrases are inline code so the gate does not flag its own examples; no code path changed. Boundary: a quoted tell in prose is exempt by inline code, a real use of the phrase is still caught. | test: python scripts/check_prose.py --diff main @e20f799f -> 0 findings; pytest tests/unit/test_prose_lint.py -> 26 passed | preflight: PF-c34404be14cd @e20f799ff288 (11 checks, 0 failed)
+- author evidence: commit e20f799f
+- reviewer evidence: python scripts/check_prose.py --diff main @e20f799f -> 0 findings in 22 added prose lines; python scripts/teamwork.py links @e20f799f -> # issues: 0; python -m pytest -q tests/unit/test_prose_lint.py @e20f799f -> 26 passed; python scripts/teamwork.py preflight ceo T-0002 @e20f799f -> 11 checks, 0 failed; harness budget -> Reviewer-5 103074/106496 ok; section at AGENTS.md:133 inside BEGIN teamwork:1 and END teamwork:514; source https://github.com/blader/humanizer - accessed 2026-12-05 | replay: python scripts/check_prose.py --diff main; python scripts/teamwork.py links; python -m pytest -q tests/unit/test_prose_lint.py
+- findings history: 
+- branch / merge: ceo/t-0002-agents-write-like-a-person / pending
