@@ -4528,3 +4528,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest -q tests/unit/test_p20_deploy.py @c27030fc -> 10 passed, 1 skipped in 0.71s. data_root probe @c27030fc -> home+Windows=home/AppData/Local/Teamwork; home+Linux=home/.local/share/teamwork; home+Darwin=home/Library/Application Support/Teamwork; none+Windows+LOCALAPPDATA=fake-local/Teamwork; none+Windows+fallback=home/AppData/Local/Teamwork. Old vs new with home=None @9a49c168 -> both fake-local/Teamwork and home/AppData/Local/Teamwork, so the real product root is unchanged. Old seam @9a49c168 -> key=decoy/Teamwork/Teamwork/webhook.key, not home/AppData/Local/Teamwork/Teamwork/webhook.key, so the new seam test fails on the parent. Base suite @9a49c168 -> 1 failed (Windows plan, line 36 plan-must-not-write against the real host key), 7 passed, 1 skipped; the real key exists. mypy -> Success 89 files; ruff check/format -> clean; git merge-tree c27030fc main -> 8354cafd clean, main touched neither packet file nor src/teamwork since 9a49c168. | replay: python -m pytest -q tests/unit/test_p20_deploy.py
 - findings history: 
 - branch / merge: developer-3/t-0014-deploy-data-root-ignores-home-on-windows / 2a15442f
+
+## T-0004 · docs: refresh the startup-read table  (ceo)
+- date: 2026-12-05
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: startup-read
+- self-check: [pass] Updates both copies of the tier table to the measured values; the roster/tier tests pass; no other prose changed. | test: pytest tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py @1b429dd0 -> 50 passed | preflight: PF-21414080d3ab @1b429dd0316f (10 checks, 0 failed)
+- author evidence: commit 1b429dd0
+- reviewer evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py @1b429dd0 -> 50 passed; python -m pytest -q tests/unit/test_docs_contracts.py @1b429dd0 -> 20 passed; test_documented_tier_costs_match_the_measured_ones recomputes templates/AGENTS.md + role charters per tier and asserts the rounded kB in both SKILL.md and references/Roles.md; diff main..1b429dd0 -> only 6 table cells changed (257/411/667 -> 265/426/691); links -> # issues: 0; preflight -> 10 checks, 0 failed; privacy tree -> PASS 0 | replay: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py; python -m pytest -q tests/unit/test_docs_contracts.py
+- findings history: 
+- branch / merge: ceo/t-0004-docs-refresh-the-startup-read-table / pending
