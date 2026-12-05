@@ -93,8 +93,8 @@ def test_scrub_env_strips_every_credential_name() -> None:
     raw = {
         "PATH": "/usr/bin",
         "AWS_SECRET_ACCESS_KEY": "secret",
-        "GITHUB_TOKEN": "ghp_123",
-        "MY_CUSTOM_API_KEY": "sk-123",
+        "GITHUB_TOKEN": "your-token-here",
+        "MY_CUSTOM_API_KEY": "your-key-here",
         "SSH_AUTH_SOCK": "/tmp/agent",
         "SAFE_VAR": "ok",
     }
@@ -119,19 +119,19 @@ def test_plan_denies_a_credential_allow_env_name(backend: str, tmp_path: Path) -
         worktree,
         state,
         ["true"],
-        env={"GITHUB_TOKEN": "ghp_fixture", "PROJECT_REGISTRY": "registry.example"},
+        env={"GITHUB_TOKEN": "your-token-here", "PROJECT_REGISTRY": "registry.example"},
         allow_env=["GITHUB_TOKEN", "PROJECT_REGISTRY"],
     )
 
     joined = " ".join(plan.argv)
     assert "GITHUB_TOKEN" not in joined
-    assert "ghp_fixture" not in joined
+    assert "your-token-here" not in joined
     assert "GITHUB_TOKEN" not in plan.env
     assert plan.env["PROJECT_REGISTRY"] == "registry.example"
 
 
 def test_session_env_denies_a_credential_name(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GITHUB_TOKEN", "ghp_fixture")
+    monkeypatch.setenv("GITHUB_TOKEN", "your-token-here")
     monkeypatch.setenv("PROJECT_REGISTRY", "registry.example")
 
     env = sandbox._session_env(["GITHUB_TOKEN", "PROJECT_REGISTRY"])
@@ -143,7 +143,7 @@ def test_session_env_denies_a_credential_name(monkeypatch: pytest.MonkeyPatch) -
 def test_sandbox_run_dry_run_never_forwards_a_credential_allow_env(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
 ) -> None:
-    monkeypatch.setenv("GITHUB_TOKEN", "ghp_fixture")
+    monkeypatch.setenv("GITHUB_TOKEN", "your-token-here")
     worktree = tmp_path / "tree"
     worktree.mkdir()
     monkeypatch.setattr(
@@ -175,7 +175,7 @@ def test_sandbox_run_dry_run_never_forwards_a_credential_allow_env(
     assert code == 0
     printed = capsys.readouterr().out
     assert "GITHUB_TOKEN" not in printed
-    assert "ghp_fixture" not in printed
+    assert "your-token-here" not in printed
 
 
 def test_docker_sandbox_builds_hardened_argv(tmp_path: Path) -> None:
