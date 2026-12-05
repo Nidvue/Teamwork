@@ -436,7 +436,12 @@ def ensure_lfs(project: Path, quiet: bool = False) -> dict:
     """
     result = {"available": False, "installed": False, "install_error": "", "patterns_added": 0}
     probe = subprocess.run(
-        ["git", "lfs", "version"], capture_output=True, text=True, timeout=git_timeout()
+        ["git", "lfs", "version"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=git_timeout(),
     )
     if probe.returncode != 0:
         if not quiet:
@@ -450,6 +455,8 @@ def ensure_lfs(project: Path, quiet: bool = False) -> dict:
         ["git", "-C", str(project), "lfs", "install", "--local"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=git_timeout(),
     )
     result["installed"] = inst.returncode == 0

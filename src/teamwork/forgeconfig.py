@@ -23,6 +23,8 @@ def _has_origin_remote(repo: Path) -> bool:
             cwd=str(repo),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
             timeout=_REMOTE_TIMEOUT_SECONDS,
         )

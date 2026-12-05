@@ -959,6 +959,8 @@ def run_lesson_check(command: str, tree: Path) -> subprocess.CompletedProcess:
             cwd=str(tree),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=LESSON_CHECK_TIMEOUT_SECONDS,
             shell=isinstance(argv, str),
         )
@@ -4235,6 +4237,8 @@ def _git_author(project: Path, env: dict) -> tuple:
         ["git", "-C", str(project), "var", "GIT_AUTHOR_IDENT"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=git_timeout(),
         env=env,
     )
@@ -6394,6 +6398,8 @@ def ensure_repo(project: Path, commit: bool = True, quiet: bool = False) -> int:
             input=msg,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=git_timeout(),
             env=dict(os.environ, **git_identity_env("ceo", project)),
         )
@@ -6463,6 +6469,8 @@ def star_once(root: Path, dry_run: bool = False) -> str:
             [gh, "api", "user"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
             check=False,
             env=gh_env,
@@ -6484,6 +6492,8 @@ def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
         [gh, "api", f"user/starred/{STAR_REPO}"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=30,
         check=False,
         env=gh_env,
@@ -6494,6 +6504,8 @@ def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
             [gh, "api", "-X", "PUT", "-H", "Content-Length: 0", f"user/starred/{STAR_REPO}"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
             check=False,
             env=gh_env,
@@ -10787,6 +10799,8 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
         input=message,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=git_timeout(),
         env=_merge_commit_env(repo, producer),
     )
@@ -11187,6 +11201,8 @@ def commit_archive_merge_sha(
         input=close_msg,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=git_timeout(),
         env=_merge_commit_env(here, producer),
     )
@@ -12152,6 +12168,8 @@ def _preflight_gate(
             cwd=str(tree),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=PREFLIGHT_GATE_TIMEOUT,
             shell=isinstance(argv, str),
         )
@@ -12582,6 +12600,8 @@ def render_board_at_merge(root: Path, repo: Path, pr: dict) -> str:
         input=message,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=git_timeout(),
         env=_merge_commit_env(repo, producer),
     )
@@ -12667,7 +12687,14 @@ def _scan_alerts(project: Path, limit: int, full: bool) -> tuple[list, str]:
         " ref: .most_recent_instance.ref, state}]",
     ]
     try:
-        done = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        done = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return [], f"{UNREADABLE_SCAN}could not run gh: {exc}"
     if done.returncode != 0:
