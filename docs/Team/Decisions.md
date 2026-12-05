@@ -4208,3 +4208,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: docs/Team/reports/container-isolation-audit-2026-12-05.md sections 2-6; a manual bwrap probe at 2026-12-05 ran opencode 2.4.3 with `pwd=/workspace`, `HOME=/state/home`, PID 1 = bwrap with `NSpid: 1`, `/home/<user>/.ssh` and the host project root absent, the worktree marker visible, and the network reachable; T-0005 live suite 3 passed; src/teamwork/sandbox.py `build_bwrap_argv`, `SandboxLauncher`; src/teamwork/lanes.py `_lane_cwd`
 - falsified by: A bwrap lane reads the host project root, the host home or another lane's worktree; the agent cannot reach its model API or run the project tests; the jail leaves a process after lane stop; or the lane silently falls back to local when bwrap is unavailable.
 - consequences: the lane record carries `sandbox_backend=bwrap` and the state path; the wrapper writes its outcome under `/state`; the `lane status` reads it; the team Settings set `SandboxMode=bwrap` and fail closed if bwrap is unavailable; the host kernel and the network are shared, and the read-only opencode config carries the provider key the agent already needs. Phase 4 remains the container-agent path for a hard boundary.
+
+## D-20261205-CEO - PreflightCommand is set at close, not mid-review
+
+- date: 2026-12-05
+- kind: process
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: The re-bootstrapped team tree has no PreflightCommand, so preflight reports the gateid and gate checks UNVERIFIED. Leave it unset while the base tree is red; the close task sets a portable project gate and re-runs preflight on the final HEAD.
+- why: Setting a full gate mid-flight would fail every lane on base failures none of them introduced, and a narrow gate would hide the Windows typecheck defect.
+- evidence: teamwork.py preflight developer T-0002 @ab1b6bbb -> gateid/gate UNVERIFIED: no PreflightCommand configured
+- falsified by: after the close task, preflight --run still prints UNVERIFIED for gateid and gate
+- consequences: preflight passes with two unverified checks during this milestone; the close task owns the follow-up
