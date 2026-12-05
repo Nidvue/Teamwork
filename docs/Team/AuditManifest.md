@@ -1,11 +1,11 @@
 # Audit report
 
-- generated: 2026-12-05T23:19:18
+- generated: 2026-12-06T00:05:17
 - team: Teamwork
-- ledger: 500 records, chain verified: True
-- checkpoint: record #500 (the ledger.export event behind this manifest; later records are work that happened after it)
-- head hash: `cce71bf8fa607fbff30b23364ac6e9dd`
-- git: b8ad03b43e0a on main, dirty: False
+- ledger: 584 records, chain verified: True
+- checkpoint: record #584 (the ledger.export event behind this manifest; later records are work that happened after it)
+- head hash: `60b02014ceff23f741ee8f4fc03342e2`
+- git: ba00707a3124 on ceo/t-0001-close-the-review-milestone-from-records, dirty: False
 - externally verifiable artifacts: 4
 - local-only state files: 34
 
