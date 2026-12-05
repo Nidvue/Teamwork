@@ -219,9 +219,14 @@ Exactly two host paths are mounted:
 - The create-time container environment is an allowlist, never a filtered host
   environment: `HOME=/state/home`, `TMPDIR=/tmp`, a fixed
   `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` and
-  `TEAMWORK_SANDBOX=1`. `--allow-env NAME` adds one name explicitly; the lane
-  lifecycle passes no provider credential, token or key, and no host variable is
-  copied by default.
+  `TEAMWORK_SANDBOX=1`. `--allow-env NAME` adds one name explicitly only when
+  `_exec_env_denial(NAME)` returns no reason: a reserved name, a `TEAMWORK_*`
+  name, or a name matching `SENSITIVE_ENV_PREFIXES` or
+  `SENSITIVE_ENV_SUBSTRINGS` is skipped silently, not raised as an error, even
+  when it exists on the host. `scrub_env` strips every credential-named host
+  variable unconditionally before `_container_env`, so no allowlist can re-admit
+  one. The lane lifecycle passes no provider credential, token or key, and no
+  host variable is copied by default.
 - `DEFAULT_IMAGE` is `docker.io/library/python:3.12-slim` for a smoke run and
   `--image` overrides it. The image is an input, not a credential; this phase
   does not build an image.
