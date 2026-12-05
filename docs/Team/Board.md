@@ -195,7 +195,7 @@ under two roles is two tasks.
 | release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
 | release-engineer | T-0009 | gates | done | P-0094 | 736354c5 |
 | security-auditor | T-0001 | sandbox | done | P-0105 | e7531515 |
-| security-auditor | T-0002 | - | todo | - | - |
+| security-auditor | T-0002 | - | doing | - | - |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -204,7 +204,7 @@ under two roles is two tasks.
 | tester | T-0006 | probes | done | P-0051 | 6edc2117 |
 | tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
 | tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
-| tester | T-0009 | sandbox | doing | - | - |
+| tester | T-0009 | sandbox | done | P-0112 | a93be4e4 |
 | tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -224,8 +224,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | doing | - |
-| security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | todo | - |
-| tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | doing | - |
+| security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
