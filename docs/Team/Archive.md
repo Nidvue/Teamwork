@@ -4151,3 +4151,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @151d6cb -> T-0018 final decision read; scorecard code A/B/C 8.75/9.50/9.25, docs 8.75/8.50/8.50; prune A/B dropped and C survives both; docs-A-3 confound and T-0004 judge M1 recorded; labels and never-opened groups present; 27 restates-code check-first plan with four named tests; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0018 && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links
 - findings history: 
 - branch / merge: ceo/t-0018-execute-the-pre-registered-18-session-ag / 6b7b63af
+
+## T-0082 · Add the four agent-text enforcement checks  (developer)
+- date: 2026-12-05
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: agent-text
+- self-check: [pass] Added the four T-0008 checks and proved each fail-first: the template check failed on the stale template before the sync; the AllRoles check failed with the pointer removed; the role-header check failed with CTO changed to CEO; the classification check failed with 27 changed to 26. The template now matches the root managed block, the tier costs are updated to the measured 257/412/668 kB, and the ablation redaction fixture is assembled at runtime so the privacy tree scan is clean. TS-0079 runs the five files. | test: pytest -q the five agent-text unit files @98dc4cf -> 7 passed; privacy_scan.py --tree -> PASS 0 findings; make ci-fast @98dc4cf -> # problems found: 0 | preflight: PF-7468ae0daba6 @98dc4cf39657 (11 checks, 0 failed)
+- author evidence: commit 5d2a28dc
+- reviewer evidence: worktree @98dc4cf -> pytest -q tests/unit/test_ablation.py tests/unit/test_agents_md_template.py tests/unit/test_allroles_sync.py tests/unit/test_role_headers.py tests/unit/test_report_pointer_ratio.py -> 7 passed; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 findings; make ci-fast -> # problems found: 0; the four checks fail-first evidence is in the self-note (template pre-sync drift, AllRoles pointer removed, CTO->CEO, 27->26); template has 5 <script> placeholders and matches the root managed block; tier docs 257/412/668 kB match test_roster_tiers | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0082 && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_ablation.py tests/unit/test_agents_md_template.py tests/unit/test_allroles_sync.py tests/unit/test_role_headers.py tests/unit/test_report_pointer_ratio.py && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
+- findings history: 
+- branch / merge: developer/t-0082-add-the-four-agent-text-enforcement-chec / pending
