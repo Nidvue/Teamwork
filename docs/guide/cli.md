@@ -1321,8 +1321,26 @@ $ teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECOND
 `status` reads the lane record and reports its per-lane session; a lane started
 in `local` or `readonly` mode has none and is an error. `stop` removes the
 container by its deterministic name and is idempotent: a second call reports
-`absent` and still exits `0`. `exec` runs a tool command inside the lane
-session; the agent host stays outside.
+`absent` and still exits `0`.
+
+`exec` runs one tool command inside the lane session; the argv after `--` is
+passed verbatim, the working directory is `/workspace`, and the agent host stays
+outside. `--env NAME=VALUE` is repeatable and literal: names must pass the exec
+allowlist (fixed `EXEC_ENV_ALLOWLIST` plus `SandboxExecEnvAllowlist` /
+`TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST`), denied or unknown names fail before any
+runtime call, and values are never host-expanded. `--timeout` is `1..3600`
+seconds, default `900`. The host holds
+`Runtime/Lanes/<lane>/.exec.lock` for the whole call; a second exec waits 5 s
+then exits `2`.
+
+A timeout kills the host client and then stops the container unconditionally. A
+proven stop prints `"timed_out": true`, `"exit_code": -1`,
+`"cleanup": "container-stopped"` and exits `124`; a stop error or a still-running
+container prints the error object and exits `2`, never a success envelope. The
+JSON form has exactly `ok`, `lane`, `exit_code`, `timed_out`, `stdout`,
+`stderr`, `duration_ms` and `cleanup`; `ok` is true only for exit `0` with
+`timed_out` false. A normal command exits `0` when `ok`, otherwise its own exit
+code. See [sandboxed execution](sandbox.md) §3.1 and §4.1 for the full contract.
 
 ```console
 $ teamwork sandbox status --lane L-0171
@@ -1358,7 +1376,7 @@ stopped Docker daemon or Podman machine is unavailable, not silently skipped). T
 one-shot preference is Podman, then bubblewrap (Linux) and Docker on Linux; Apple
 `container`, Podman and Docker on macOS; Podman and Docker on Windows. A
 requested backend that is unavailable is an error, never a silent local fallback.
-The Phase 2 lane session is narrower: Podman first, Docker second, on every
+The Phase 2/3 lane session is narrower: Podman first, Docker second, on every
 platform, and no other backend.
 
 `run` mounts only the task worktree at `/workspace` and a lane state directory at
@@ -1369,12 +1387,14 @@ prints the exact argv and starts nothing.
 
 With `SandboxMode=container`, lane start creates one session after the task
 worktree exists and writes `sandbox_backend`, `sandbox_container` and
-`sandbox_state` to the lane record. A create failure stops any partial container
+`sandbox_state` to the lane record. The lane packet then points every repository
+command at `teamwork sandbox exec --lane <run-id> -- <command>`; a `local` or
+`readonly` packet is unchanged. A create failure stops any partial container
 and fails the lane closed: no host wrapper starts and no command runs locally.
 Teardown runs on stop, normal finish, reap and supervisor timeout. The agent CLI
 and its model proxy stay on the host until Phase 4. See
 [sandboxed execution](sandbox.md) for the lifecycle, mount contract, hardening
-flags and bootstrap.
+flags, exec environment and bootstrap.
 
 Containers share the host kernel and are not a hard boundary for actively
 hostile code; use a microVM (Kata, gVisor, Firecracker) on Linux for that tier.

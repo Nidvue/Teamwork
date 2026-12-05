@@ -166,6 +166,27 @@ a configured `container` mode with no ready backend fails the lane closed: it
 never substitutes `local`. See [sandboxed execution](sandbox.md) for the
 lifecycle, mounts and hardening flags.
 
+### 5.2 Exec environment allowlist
+
+`teamwork sandbox exec --env NAME=VALUE` accepts only allowlisted names. The
+fixed list is `CI`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TZ`, `NO_COLOR`,
+`PYTHONHASHSEED`, `PYTHONUNBUFFERED` and `PYTHONDONTWRITEBYTECODE`. A project
+adds names through either layer:
+
+| Layer | Key | Example |
+|---|---|---|
+| environment | `TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST` | `CI,PYTEST_ADDOPTS` |
+| project settings | `SandboxExecEnvAllowlist` in `Settings.json` | `["PYTEST_ADDOPTS"]` |
+
+The allowed set is the union of the fixed tuple and the project names. Denial
+wins over the union: `HOME`, `PATH`, `SHELL`, `USER`, `LOGNAME`, `LD_PRELOAD`,
+`LD_LIBRARY_PATH`, `PYTHONPATH`, `SSH_AUTH_SOCK`, `DOCKER_HOST`,
+`CONTAINER_HOST`, any `TEAMWORK_*` name, and any name matching the sensitive
+credential prefixes or substrings is refused even when listed. Unknown names are
+refused too, before any runtime call. Values are literal: no `$VAR` expansion,
+no shell evaluation and no host lookup. The create-time `--allow-env` list is a
+separate layer and is never reused as an exec allowlist.
+
 ## 6. Config presets
 
 Presets are recipes, not hidden files. Start from a tier and add named instances

@@ -29,7 +29,7 @@ value; the operations are `create`, `exec`, `status` and `stop`.
 | Operation | Result | Failure |
 |---|---|---|
 | `create` | a started container, returned only after `status` says `running` | `SandboxCreateError` (a `SandboxUnavailable`) |
-| `exec` | an `ExecResult` with `exit_code`, `stdout`, `stderr`, `duration_ms`, `timed_out` | `SandboxExecError` only for transport failure |
+| `exec` | an `ExecResult` with `exit_code`, `stdout`, `stderr`, `duration_ms`, `timed_out`, `cleanup` | `SandboxExecError` for transport failure or a failed timeout cleanup |
 | `status` | a `SessionStatus` with `backend`, `container`, `lane`, `state`, `exit_code`, `started_at` | never raises for an absent container; reports `absent` |
 | `stop` | `True` when a container was removed, `False` when none existed | `SandboxExecError` for a transport failure |
 
@@ -37,10 +37,11 @@ value; the operations are `create`, `exec`, `status` and `stop`.
   `sleep infinity`, then polls until the container reports `running`. The session
   starts no agent CLI, no model client and no shell for the lane.
 - `exec` runs the argv with working directory `/workspace`. A non-zero exit is a
-  normal `ExecResult`, not an exception. A timeout kills that exec and returns
-  `exit_code=-1` with `timed_out=true`. The optional `env` mapping is literal:
-  each pair is passed as `-e name=value` on Podman or `--env name=value` on
-  Docker, and no value is read from or merged with the host environment.
+  normal `ExecResult`, not an exception. Names pass the exec allowlist in §4.1;
+  values are literal and are never read from the host environment. A timeout
+  kills the host client and then stops the container, so no process survives;
+  `cleanup` is `container-stopped`, or `container-stop-failed` with a
+  `SandboxExecError` when the container was not proven gone.
 - `status` maps the runtime state to `created`, `running`, `exited` or `absent`.
   A missing container is `absent` with `exit_code=null`, never an error.
 - `stop` removes the container by name with `podman rm -f` or `docker rm -f`.
@@ -55,7 +56,7 @@ and picks the first available; `backend_for("podman")` and
 `backend_for("docker")` resolve exactly one and never fall back. A binary on
 `PATH` with a stopped daemon or machine is unavailable, and the error carries the
 runtime's reason. `bubblewrap` and Apple `container` keep their Phase 1 one-shot
-plans; they are not Phase 2 session backends.
+plans; they are not Phase 2/3 session backends.
 
 ### 2.1 Name and state
 
@@ -81,6 +82,7 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
 $ teamwork sandbox status --lane <run-id> [--json]
 $ teamwork sandbox stop --lane <run-id> [--json]
+$ teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECONDS] [--json] -- <command>
 ```
 
 `teamwork sandbox status --lane L-0171` reads the lane record and reports the
@@ -135,6 +137,46 @@ empty and the same one-line message goes to stderr. A lane started in `local` or
 `readonly` mode has no session and reports
 `{"ok": false, "lane": "L-0171", "error": "lane has no sandbox session"}`.
 
+### 3.1 `sandbox exec`
+
+`teamwork sandbox exec` runs one tool command inside the lane session. The argv
+after `--` is passed verbatim and is never shell-joined on the host; a shell runs
+only when the command names one. The command's working directory is `/workspace`.
+
+```console
+$ teamwork sandbox exec --lane L-0171 -- pytest -q
+$ teamwork sandbox exec --lane L-0171 --env CI=1 --timeout 600 --json -- make test
+{"ok": true, "lane": "L-0171", "exit_code": 0, "timed_out": false, "stdout": "", "stderr": "", "duration_ms": 1210, "cleanup": "none"}
+```
+
+- `--env NAME=VALUE` is repeatable and literal. `NAME` must be a valid shell
+  name; the value is used verbatim, with no `$VAR` expansion, shell evaluation or
+  host lookup. Names pass the exec allowlist in §4.1; a denied or unknown name
+  fails before any runtime call.
+- `--timeout` is an integer from `1` to `3600` seconds, default `900`.
+- The host holds an exclusive flock on
+  `<team root>/Runtime/Lanes/<lane>/.exec.lock` from before the lane record is
+  read until exec returns. That path is the parent of the state directory and is
+  outside every mount, so the container cannot see or unlink it. A second exec
+  waits up to 5 s, then exits `2` with `another exec is running`.
+- A timeout kills the host client and then calls `stop` unconditionally. A
+  successful stop reports `"timed_out": true`, `"exit_code": -1`,
+  `"cleanup": "container-stopped"` and exits `124`. A stop error or a
+  still-running status reports `container-stop-failed` and exits `2` with the
+  error object; a timed-out exec never reports success. No process or container is
+  left behind, and the next exec reports the container absent until the lane is
+  stopped or reaped.
+- `--json` prints exactly `ok`, `lane`, `exit_code`, `timed_out`, `stdout`,
+  `stderr`, `duration_ms` and `cleanup`; `ok` is true only for exit `0` with
+  `timed_out` false. Without `--json`, captured stdout and stderr go to the same
+  streams and a timeout adds `teamwork: exec timed out after <seconds>s` to
+  stderr.
+- Exit codes: `0` when `ok` is true; the command's own exit code otherwise;
+  `124` for a cleaned-up timeout; `2` for a validation, transport, lock or
+  cleanup error. No traceback is printed.
+- The agent CLI, model client and model proxy stay on the host. Phase 4 is not
+  enabled here.
+
 `probe` reads the version and asks each OCI runtime for readiness; a CLI with a
 stopped daemon or machine is reported unavailable with the reason. It starts no
 container. `run --dry-run` prints the exact argv and starts nothing. `run`
@@ -159,8 +201,8 @@ Exactly two host paths are mounted:
   (`/run/user/<uid>/podman/podman.sock`, `/var/run/docker.sock`), `/proc`,
   `/sys` and any host environment file. No other bind mount, named volume,
   device or socket is allowed.
-- The container environment is an allowlist, never a filtered host environment:
-  `HOME=/state/home`, `TMPDIR=/tmp`, a fixed
+- The create-time container environment is an allowlist, never a filtered host
+  environment: `HOME=/state/home`, `TMPDIR=/tmp`, a fixed
   `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` and
   `TEAMWORK_SANDBOX=1`. `--allow-env NAME` adds one name explicitly; the lane
   lifecycle passes no provider credential, token or key, and no host variable is
@@ -168,6 +210,29 @@ Exactly two host paths are mounted:
 - `DEFAULT_IMAGE` is `docker.io/library/python:3.12-slim` for a smoke run and
   `--image` overrides it. The image is an input, not a credential; this phase
   does not build an image.
+
+### 4.1 Exec environment
+
+The create-time `--allow-env` list and the exec-time `--env` list are separate.
+The container's base environment is fixed at create; each `sandbox exec` call
+adds its own literal pairs.
+
+- The fixed exec allowlist is `EXEC_ENV_ALLOWLIST`: `CI`, `LANG`, `LC_ALL`,
+  `LC_CTYPE`, `TZ`, `NO_COLOR`, `PYTHONHASHSEED`, `PYTHONUNBUFFERED` and
+  `PYTHONDONTWRITEBYTECODE`.
+- A project adds names with `SandboxExecEnvAllowlist` in `Settings.json` (a list)
+  or `TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST` (comma-separated). The allowed set is
+  the union of the fixed tuple and the project names.
+- Denial wins over the union. `HOME`, `PATH`, `SHELL`, `USER`, `LOGNAME`,
+  `LD_PRELOAD`, `LD_LIBRARY_PATH`, `PYTHONPATH`, `SSH_AUTH_SOCK`, `DOCKER_HOST`,
+  `CONTAINER_HOST`, every `TEAMWORK_*` name, and every name matching
+  `SENSITIVE_ENV_PREFIXES` or `SENSITIVE_ENV_SUBSTRINGS` is denied even when the
+  project lists it. Unknown names are denied too. Validation runs before any
+  runtime call, and `exec` re-validates the union so a direct API caller cannot
+  bypass it.
+- `TEAMWORK_EXEC_TOKEN` is host-generated and can never be set by a caller.
+- Values are never logged, stored in the lane record or echoed by the JSON
+  envelope.
 
 ## 5. Hardening flags
 
@@ -190,7 +255,7 @@ Exactly two host paths are mounted:
 
 The four numbers (2 CPUs, 2g, 512 PIDs, 1024 open files) are the frozen defaults;
 a caller may override them and the argv follows. `--network=none` is the only
-Phase 2 policy: host networking, a published port and a proxy endpoint are
+Phase 2/3 policy: host networking, a published port and a proxy endpoint are
 refused. Podman runs rootless with keep-id so the mounted worktree keeps its
 owner; Docker runs with an explicit UID/GID because it may be rootful, and adds
 `--init` to reap the container's children.
@@ -216,6 +281,17 @@ The keys are additive: a `local` or `readonly` lane record carries none of them
 and is unchanged. After teardown the record keeps the keys for audit; only
 `status` reports `absent`.
 
+With `SandboxMode=container`, the lane packet adds one line after the host/model
+line so the lane routes tool commands through the session:
+
+```text
+Sandbox: container teamwork-teamwork-l-0171. Run every repository command through: teamwork sandbox exec --lane L-0171 -- <command>
+```
+
+A `local` or `readonly` packet has no such line and is byte-identical to before.
+The line names the lane's deterministic container and the exact entry point; the
+agent host remains outside the container.
+
 Teardown runs on every terminal path: normal finish, `lane stop`, reap of a dead
 lane, and a supervisor timeout. The stop path reads `sandbox_container`; if it is
 empty (an older record) it derives `container_name(team, lane)`. A lane with none
@@ -229,22 +305,24 @@ default) stops any partial container, keeps `sandbox_container` in the failed
 record, releases the provider slot, sets the lane `failed`, appends the ledger
 record `lane.sandbox.create-failed`, and exits `2`. No host wrapper starts and no
 command runs locally. The host wrapper itself stays on the host in every phase
-below Phase 3.
+before Phase 4.
 
 ## 7. Phase boundary
 
 | Phase | Runs in the container | Status |
 |---|---|---|
-| 2 | Nothing but lifecycle health checks; the lane wrapper stays on the host | Enabled |
-| 3 | Tool commands, through `exec`; the agent host stays outside | Not enabled |
+| 2 | Lifecycle only; the lane wrapper stays on the host | Enabled |
+| 3 | Tool commands, through `sandbox exec`; the agent host stays outside | Enabled |
 | 4 | The agent CLI and its model proxy | Not enabled |
 
-Phase 2 creates, inspects and removes the container; `exec` is used only by
-`sandbox status`, health checks and lifecycle tests. It does not move the agent
-CLI, a model client or a shell for the lane inside the container. The
-agent-in-container step and the model proxy are Phase 4 work and are not enabled
-here. The container remains a namespace and cgroup boundary, not a kernel
-boundary.
+Phase 2 creates, inspects and removes the container. Phase 3 adds the exec entry
+point: repository and tool commands run inside the session through
+`teamwork sandbox exec`, while the lane wrapper, agent host, agent CLI and model
+client stay outside. The exec environment is allowlisted (§4.1), execs are
+serialized by the host-only lock (§3.1), and every timeout removes the container.
+Phase 4 - the agent CLI, a model proxy, a host control-plane socket or an
+in-container `teamwork` engine - is not enabled here. The container remains a
+namespace and cgroup boundary, not a kernel boundary.
 
 ## 8. Images
 
@@ -291,8 +369,10 @@ cannot provide that same tier locally.
 
 The Phase 1 operators remain: `probe`, per-platform selection, the hardened
 one-shot plan, `run` and explicit `bootstrap`. Phase 2 adds the per-lane session
-lifecycle, the two lane subcommands and the three additive lane-record keys. The
-session uses the same hardened flags as the one-shot plan.
+lifecycle and the three additive lane-record keys. Phase 3 adds `sandbox exec`,
+the fixed and project exec allowlists, the host-only `.exec.lock` serialization
+and fail-closed timeout cleanup. The session uses the same hardened flags as the
+one-shot plan.
 
 Live validation on NixOS Linux x86_64 with rootless Podman 5.7.0, bubblewrap
 0.11.0 and Docker CLI 29.5.3 measured: only `/workspace` and `/state` mounted,
