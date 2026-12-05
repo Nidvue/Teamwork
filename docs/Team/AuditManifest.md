@@ -1,11 +1,11 @@
 # Audit report
 
-- generated: 2026-12-05T20:15:07
+- generated: 2026-12-05T20:53:34
 - team: Teamwork
-- ledger: 222 records, chain verified: True
-- checkpoint: record #222 (the ledger.export event behind this manifest; later records are work that happened after it)
-- head hash: `f250f2e9fc8b126450a70ee6dd195b67`
-- git: 46f37d207935 on main, dirty: False
+- ledger: 333 records, chain verified: True
+- checkpoint: record #333 (the ledger.export event behind this manifest; later records are work that happened after it)
+- head hash: `74ffee0189ed1202ef0e87b6fb21cc05`
+- git: 797169493403 on main, dirty: False
 - externally verifiable artifacts: 4
 - local-only state files: 34
 
@@ -30,6 +30,6 @@ current output and does not change this snapshot.
 | path | bytes | sha256 |
 |---|---|---|
 | docs/Team/Architecture.md | 282562 | `138a2b08601c886a…` |
-| docs/Team/Decisions.md | 553234 | `de7d1422656516d2…` |
+| docs/Team/Decisions.md | 555697 | `49e29454c221b01e…` |
 | docs/Team/Plan.md | 105578 | `ae249b5384401177…` |
 | docs/Team/Project.md | 107284 | `7c9691dcca227af0…` |
