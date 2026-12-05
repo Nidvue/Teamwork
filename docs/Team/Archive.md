@@ -4657,4 +4657,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit b88d43ff
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands in the branch worktree. pytest test_review_merges_on_pass.py test_review_merge.py test_review_fanout.py @52fa1cc7 -> 25 passed in 159.70s; diff is commands/review.py + the failing-first test; sibling run stopped with stopped_by, passer run untouched, task claim cleared, review.release in ledger; CEO authorization recorded and preflight undo passes | replay: python -m pytest -q -p no:xdist tests/unit/test_review_merges_on_pass.py tests/unit/test_review_merge.py tests/unit/test_review_fanout.py
 - findings history: 
-- branch / merge: developer-2/t-0011-review-release-sibling-claims-when-a-ver / pending
+- branch / merge: developer-2/t-0011-review-release-sibling-claims-when-a-ver / 0d860a3c
