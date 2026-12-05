@@ -86,6 +86,7 @@ under two roles is two tasks.
 | ceo | T-0001 | - | todo | - | - |
 | ceo | T-0002 | writing | done | P-0014 | b7bc9530 |
 | ceo | T-0003 | templates | done | P-0019 | 03f02e5d |
+| ceo | T-0004 | startup-read | done | P-0023 | 950ca71c |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
@@ -105,7 +106,7 @@ under two roles is two tasks.
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
-| tester | T-0002 | - | doing | - | - |
+| tester | T-0002 | suite-certification | doing | - | - |
 | tester | T-0003 | suite-hang | done | P-0018 | f3f5b3ff |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
