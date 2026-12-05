@@ -136,17 +136,17 @@ A reader should not be able to tell a model wrote the page. The gate catches the
 deterministic tells; the writer removes the rest.
 
 - Lead with the fact or the decision. Cut the staged run-up.
-- Do not inflate a detail: no `testament`, `pivotal moment`, `underscores the
-  importance`, `setting the stage`, `the future looks bright`.
+- Do not inflate a detail. No `testament`, `pivotal moment`, `underscores the importance`,
+  `setting the stage`, `the future looks bright`.
 - State the fact instead of a shallow `-ing` tail: not `, highlighting ...`, but
   the sentence that says what happened.
 - No sales language: `game-changer`, `unlock the potential`, `cutting-edge`,
   `world-class`.
 - Name the source. `experts say` or `studies show` without a URL is `UNVERIFIED`;
   cite it or cut it.
-- No knowledge-limit disclaimer or guess: `as of my training`, `based on
-  available information`, `it is believed that`. Say what the source does not
-  show, or leave it out.
+- No knowledge-limit disclaimer or guess: `as of my training`,
+  `based on available information`, `it is believed that`. Say what the source
+  does not show, or leave it out.
 - Prefer `is`, `are` and `has` over `serves as`, `stands as`, `functions as`.
 - Keep the writer's voice: contractions, short sentences, one idea each. Do not
   pad to a template, and do not add a section the facts do not fill.
