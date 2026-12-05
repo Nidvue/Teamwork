@@ -4475,4 +4475,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 09a9a239 (rebased onto bf5d2565); TS-0018 @09a9a239 -> passing
 - reviewer evidence: pytest -q tests/integration/test_hang_guard.py @09a9a239 -> 2 passed in 10.31s; same with TEAMWORK_TEST_HANG_SECONDS=0 -> 2 passed in 10.24s (disable path); ruff check <3 files> @09a9a239 -> All checks passed; bounded_run.py <temp suite with a child-spawning hang> --timeout 6 -> HANG named, rc=1, child killed (no survivor); code: slow=1800s normal=600s, faulthandler exit=True in-process, no src/ change | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Tester/T-0003 && python -m pytest -q tests/integration/test_hang_guard.py && python -m ruff check tests/conftest.py tests/bounded_run.py tests/integration/test_hang_guard.py
 - findings history: 
-- branch / merge: tester/t-0003-locate-and-fix-the-full-suite-hang-on-wi / pending
+- branch / merge: tester/t-0003-locate-and-fix-the-full-suite-hang-on-wi / f3f5b3ff
