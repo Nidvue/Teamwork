@@ -4112,3 +4112,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @d837022f -> python scripts/ablation.py report then git diff --exit-code docs/Team/reports/agent-text-ablation-2026-12-05.md = clean; state 18/18 ok, 18/18 focused+secondary probes, 18/18 judged, batches 0-2 parsed, 10 history commands all on a single baseline commit, 0 saw_answer, 0 fix hashes; medians code A/B/C 8.75/9.50/9.25, docs 8.75/8.50/8.50; prune A dropped (docs-A-3 read pre-registration line 88), B dropped, C stays both; pytest -q tests/unit/test_ablation.py -> 2 passed; teamwork.py links -> # issues: 0; T-0004 audit @1a1aeae8 section 11 verdict admissible with M1 (judge batch-1 tool access, prune robust) | credited: TS-0079 unit/agent-text by Developer @d837022f7c692ea64d9b83aad65bc931d89aa326; TS-0081 acceptance/agent-text by Reviewer @d837022f7c692ea64d9b83aad65bc931d89aa326 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Tester/T-0011 && .venv/bin/python scripts/ablation.py report && git diff --exit-code docs/Team/reports/agent-text-ablation-2026-12-05.md
 - findings history: 
 - branch / merge: tester/t-0011-build-and-run-the-18-session-ablation-ha / 95587f29
+
+## T-0081 · Run and record the agent-text unit layer (TS-0079)  (developer)
+- date: 2026-12-05
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: -
+- self-check: [pass] Ran the agent-text unit layer at the merged T-0011 revision 95587f29; the harness helpers redact home and secret shapes and the median/repeat keys are stable. TS-0079 is passing at 95587f29. No product code or harness behavior changed. | test: pytest -q tests/unit/test_ablation.py @95587f29 -> 2 passed; TS-0079 unit/agent-text -> passing by Developer | preflight: PF-7d71f121b499 @- (9 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: TS-0079 unit/agent-text @95587f29 -> passing by Developer; pytest -q tests/unit/test_ablation.py @95587f29 -> 2 passed; the unit layer is the harness helper test (redaction, median, repeat keys) and the record names the command and revision
+- findings history: 
+- branch / merge: - / pending
