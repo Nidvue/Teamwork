@@ -313,7 +313,18 @@ def test_live_podman_session_mounts_env_identity_limits_and_writes(
         timed = _exec(backend, session, ["sleep", "9"], timeout=0.5)
         assert timed.timed_out is True
         assert timed.exit_code == -1
+        assert timed.cleanup == sandbox.EXEC_CLEANUP_STOPPED
+        assert backend.status(session).state == sandbox.SESSION_STATE_ABSENT
+        assert session.container not in _container_names()
+        assert backend.stop(session) is False
 
+        session = backend.create(
+            lane="L-9999",
+            worktree=worktree,
+            state=state,
+            team="TestTeam",
+            image=image,
+        )
         assert backend.stop(session) is True
         assert backend.stop(session) is False
         assert backend.status(session).state == sandbox.SESSION_STATE_ABSENT
