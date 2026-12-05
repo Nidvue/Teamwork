@@ -3,7 +3,7 @@
 Owner: Architect. Frozen interface contract for every parallel lane. Nothing in
 this file changes without a recorded decision in [Decisions](Decisions.md).
 
-Related: [Project](Project.md) · [Plan](Plan.md) · [Board](Board.md) · [Decisions](Decisions.md) · [Research](Research.md) · [Design](Design.md) · [Risks](Risks.md) · [Costs](Costs.md) · [Release](Release.md) · [Archive](Archive.md) · [AuditReport](AuditReport.md) · [user guide](https://github.com/Nidvue/Teamwork/blob/main/docs/guide/architecture.md) · [pi packaging](Pi-Packaging.md) · [agent isolation](reports/agent-isolation-2026-12-04.md) · [agent text audit](reports/agent-text-audit-2026-12-05.md)
+Related: [Project](Project.md) · [Plan](Plan.md) · [Board](Board.md) · [Decisions](Decisions.md) · [Research](Research.md) · [Design](Design.md) · [Risks](Risks.md) · [Costs](Costs.md) · [Release](Release.md) · [Archive](Archive.md) · [AuditReport](AuditReport.md) · [user guide](https://github.com/Nidvue/Teamwork/blob/main/docs/guide/architecture.md) · [pi packaging](Pi-Packaging.md) · [agent isolation](reports/agent-isolation-2026-12-04.md) · [agent text audit](reports/agent-text-audit-2026-12-05.md) · [agent text classification](reports/agent-text-classification-2026-12-05.md)
 
 ## 1. What the system is
 
