@@ -104,7 +104,7 @@ under two roles is two tasks.
 | ceo | T-0014 | records | done | P-0056 | f6484d19 |
 | ceo | T-0015 | records | done | P-0055 | fa56633d |
 | ceo | T-0016 | records | done | P-0062 | 8bfe0816 |
-| ceo | T-0017 | - | todo | - | - |
+| ceo | T-0017 | - | doing | - | - |
 | developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
 | developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
 | developer | T-0003 | lanes | done | P-0004 | c41880f0 |
@@ -183,7 +183,8 @@ under two roles is two tasks.
 | developer | T-0076 | sandbox | done | P-0102 | a39ec6c0 |
 | developer | T-0077 | sandbox | done | P-0103 | 9e9bd5dd |
 | developer | T-0078 | sandbox | done | P-0109 | 5145bb52 |
-| developer | T-0079 | - | todo | - | - |
+| developer | T-0079 | sandbox | done | P-0110 | 0a1abb3f |
+| developer | T-0080 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -203,7 +204,7 @@ under two roles is two tasks.
 | tester | T-0006 | probes | done | P-0051 | 6edc2117 |
 | tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
 | tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
-| tester | T-0009 | - | todo | - | - |
+| tester | T-0009 | sandbox | doing | - | - |
 | tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -222,10 +223,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | todo | - |
-| developer | T-0079 · Document the Phase 3 sandbox exec surface | P1 | todo | - |
+| ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | doing | - |
+| developer | T-0080 · Sandbox exec timeout cleanup takes 11.4s, over the 5s contract | P0 | todo | - |
 | security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | todo | - |
-| tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | todo | - |
+| tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
