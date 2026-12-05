@@ -533,6 +533,7 @@ def test_release_check_chains_the_gates_it_claims():
     recipe = make_targets(makefile_text())["release-check"]
     for gate in (
         "lint",
+        "typecheck",
         "test",
         "selftest",
         "verify",
