@@ -4189,4 +4189,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 128c1e9a
 - reviewer evidence: worktree @128c1e9a -> report read; TEAMWORK_LIVE=1 pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py -> 3 passed in 46.45s; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0; the data-plane table matches the live probe and the lane host evidence (cwd=project root, HOME=/home/<user>, host PID 1, TEAMWORK_SANDBOX unset); the H1/H2 boundary is stated correctly and the report does not claim agent isolation | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/SecurityAuditor/T-0005 && TEAMWORK_LIVE=1 /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links
 - findings history: 
-- branch / merge: securityauditor/t-0005-audit-whether-the-container-sandbox-isol / pending
+- branch / merge: securityauditor/t-0005-audit-whether-the-container-sandbox-isol / 4b036207
