@@ -91,10 +91,10 @@ under two roles is two tasks.
 | developer | T-0005 | sandbox | done | P-0009 | cc92bb2e |
 | developer | T-0006 | utf8 | done | P-0011 | 6ed110a2 |
 | developer | T-0007 | privacy | done | P-0012 | 9cfd1ebf |
-| developer | T-0008 | - | doing | - | - |
+| developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
-| release-engineer | T-0003 | - | todo | - | - |
+| release-engineer | T-0003 | - | doing | - | - |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | - | todo | - | - |
@@ -117,9 +117,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0008 · utf8: cover the five scripts readers | P2 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
-| release-engineer | T-0003 · privacy: allow the historical fabricated ghp_fixture with a reason | P0 | todo | - |
+| release-engineer | T-0003 · privacy: allow the historical fabricated ghp_fixture with a reason | P0 | doing | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
 | tester | T-0003 · locate and fix the full-suite hang on Windows | P0 | doing | - |
 
