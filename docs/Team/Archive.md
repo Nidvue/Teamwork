@@ -4488,4 +4488,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 6c059e90
 - reviewer evidence: python scripts/check_prose.py --diff main @ddd8d201 -> 0 findings in 27 added prose lines; python -m pytest -q tests/unit/test_agents_md_template.py @ddd8d201 -> 1 passed; python scripts/teamwork.py links @ddd8d201 -> # issues: 0; python scripts/teamwork.py preflight ceo T-0003 @ddd8d201 -> 11 checks, 0 failed; template vs root managed block @ddd8d201 -> identical (test_root_managed_block_matches_template); Write like a person section -> 27 lines in both, 25 inline spans, 0 spanning a line break; privacy tree -> PASS 0 | replay: python scripts/check_prose.py --diff main; python -m pytest -q tests/unit/test_agents_md_template.py; python scripts/teamwork.py links
 - findings history: 
-- branch / merge: ceo/t-0003-templates-mirror-the-writing-standard / pending
+- branch / merge: ceo/t-0003-templates-mirror-the-writing-standard / 03f02e5d
