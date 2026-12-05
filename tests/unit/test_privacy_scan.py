@@ -890,6 +890,7 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^/home/alice$",
         r"^/home/live-probe$",
         r"^ghp_abcdefgh1234$",
+        r"^ghp_[f]ixture$",
     ]
     historical = {
         r"^s3[cc]r3t@db\.internal$",
@@ -897,6 +898,7 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^postgresql://[^@]+@db\.internal/secret$",
         r"^postgresql://[^@]+@db\.internal:5432/teamwork$",
         r"^(?:token )?(?:ghp_)?01234567[8]9abcdefghijABCDEFGHIJ012345$",
+        r"^ghp_[f]ixture$",
     }
     for entry in entries:
         if entry in historical:

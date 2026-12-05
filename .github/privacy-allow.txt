@@ -148,3 +148,10 @@
 ^/home/alice$
 ^/home/live-probe$
 ^ghp_abcdefgh1234$
+
+# T-0003: the fabricated GITHUB_TOKEN test fixture that developer T-0007 removed
+# at source in 9cfd1ebf. The only surviving copy is the immutable blob of the
+# merged T-0005 commit 7486ea13 at tests/unit/test_sandbox.py:122, which no fix can
+# reword without rewriting history, so the exact value is exempted and nothing
+# else. One character is written as a class so this file is not itself a finding.
+^ghp_[f]ixture$
