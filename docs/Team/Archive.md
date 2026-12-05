@@ -4190,3 +4190,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @128c1e9a -> report read; TEAMWORK_LIVE=1 pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py -> 3 passed in 46.45s; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0; the data-plane table matches the live probe and the lane host evidence (cwd=project root, HOME=/home/<user>, host PID 1, TEAMWORK_SANDBOX unset); the H1/H2 boundary is stated correctly and the report does not claim agent isolation | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/SecurityAuditor/T-0005 && TEAMWORK_LIVE=1 /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links
 - findings history: 
 - branch / merge: securityauditor/t-0005-audit-whether-the-container-sandbox-isol / 4b036207
+
+## T-0083 · Run the lane launcher from the task worktree, not the project root  (developer)
+- date: 2026-12-05
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Added _lane_cwd: the lane launcher and the LaneCommand {cwd} use the task worktree when it exists, else the project root. The run record now stores cwd. The new unit test starts a branch/worktree, runs the fake lane, and asserts both run.cwd and the log cwd are the worktree, not the project root. All 75 lane tests pass and the full gate is green. | test: pytest -q tests/unit/test_lanes.py @1f50ccb -> 75 passed; make ci-fast @1f50ccb -> # problems found: 0 | preflight: PF-315cf5e50cb1 @1f50ccb697ee (10 checks, 0 failed)
+- author evidence: commit 1f50ccb6
+- reviewer evidence: worktree @1f50ccb -> _lane_cwd read; the launcher cwd and the LaneCommand {cwd} resolve to the task worktree when it exists, else the project root; run.cwd is recorded; pytest -q tests/unit/test_lanes.py -> 75 passed including the new worktree-cwd test; make ci-fast -> # problems found: 0; no product behavior change for a lane without a worktree
+- findings history: 
+- branch / merge: developer/t-0083-run-the-lane-launcher-from-the-task-work / pending
