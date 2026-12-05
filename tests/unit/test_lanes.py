@@ -143,6 +143,50 @@ def test_a_lane_outlives_the_cli_call_and_records_its_result(
     assert "T-0001" in Path(run["packet"]).read_text(encoding="utf-8")
 
 
+def test_lane_starts_in_the_task_worktree_not_the_project_root(
+    cli, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+    assert cli("--project", project, "repo") == 0
+    add_task(cli, project, "developer", "produce the contract")
+    assert (
+        cli(
+            "--project",
+            project,
+            "branch",
+            "start",
+            "--agent",
+            "developer-1",
+            "--task",
+            "T-0001",
+            "--worktree",
+        )
+        == 0
+    )
+    launcher(
+        monkeypatch,
+        fake_lane(
+            tmp_path,
+            body=(
+                "import os\nprint('cwd', os.getcwd())\nprint('LANE-RESULT: ok landed at abc123')\n"
+            ),
+        ),
+        "{packet}",
+    )
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "developer-1", "--task", "T-0001")
+        == 0
+    )
+    assert cli("--project", project, "lane", "wait", "L-0001", "--timeout", "30") == 0
+
+    run = runs(root)[0]
+    worktree = engine.lane_worktree(root, "Developer-1", "T-0001")
+    assert Path(run["cwd"]).resolve() == worktree.resolve()
+    log = Path(run["log"]).read_text(encoding="utf-8")
+    assert str(worktree) in log
+    assert "cwd " + str(worktree) in log
+
+
 def test_the_packet_names_the_work_the_charter_the_budget_and_the_result_contract(
     cli, project: Path
 ) -> None:

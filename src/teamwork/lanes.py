@@ -562,6 +562,7 @@ def launcher_argv(
     session: str,
     host: str,
     print_only: bool = False,
+    cwd: Path | None = None,
 ) -> list:
     """The launcher argv, or a refusal naming the escape hatch.
 
@@ -572,13 +573,29 @@ def launcher_argv(
     template = lane_command(root)
     if template:
         return _template_argv(
-            template, prompt, packet, log, agent, model, provider, run_id, project_of(root)
+            template,
+            prompt,
+            packet,
+            log,
+            agent,
+            model,
+            provider,
+            run_id,
+            cwd or project_of(root),
         )
     host = lane_host(root, host)
     if host not in HOST_BINARIES:
         if print_only:
             return _template_argv(
-                "{prompt}", prompt, packet, log, agent, model, provider, run_id, project_of(root)
+                "{prompt}",
+                prompt,
+                packet,
+                log,
+                agent,
+                model,
+                provider,
+                run_id,
+                cwd or project_of(root),
             )
         die(
             f"no launcher for host {host!r}: it is not one of "
@@ -1227,6 +1244,25 @@ def _ensure_lane_worktree(root: Path, run: dict) -> Path:
     return tree
 
 
+def _lane_cwd(root: Path, agent: str, task_id: str, review_owner: str = "") -> Path:
+    """The task worktree when it exists, else the project root.
+
+    The host agent is not isolated by the Phase 3 command sandbox, so its default
+    working directory must at least be the lane's own worktree rather than the
+    shared project root. A lane with no worktree keeps the old project-root cwd.
+    """
+    if not task_id:
+        return project_of(root)
+    try:
+        if review_owner:
+            candidate = _review_worktree(root, review_owner, task_id)
+        else:
+            candidate = engine.lane_worktree(root, agent, task_id)
+    except (LaneSandboxError, OSError, ValueError):
+        return project_of(root)
+    return candidate if candidate.is_dir() else project_of(root)
+
+
 def _create_lane_sandbox(root: Path, run: dict) -> sandbox.SandboxSession:
     """Write the three keys before create, then start the session, fail closed."""
     lane = str(run.get("id") or "")
@@ -1339,8 +1375,20 @@ def spawn(
             f"End the run with a `{RESULT_MARKER} <ok|blocked|failed> <sentence>` line."
         )
     write_lf(packet, text if text.endswith("\n") else text + "\n")
+    lane_cwd = _lane_cwd(root, agent, first.task, first.review_owner)
     argv = launcher_argv(
-        root, agent, text, packet, log, run_id, model, provider, session, host, print_only
+        root,
+        agent,
+        text,
+        packet,
+        log,
+        run_id,
+        model,
+        provider,
+        session,
+        host,
+        print_only,
+        cwd=lane_cwd,
     )
     if print_only:
         print(f"# packet: {packet}")
@@ -1396,7 +1444,8 @@ def spawn(
         write_run(root, run)
     adapter = None if mode == "container" else sandbox_adapter(root, mode=mode)
     env = child_env(root, agent, run_id)
-    cwd = project_of(root)
+    cwd = lane_cwd
+    run["cwd"] = str(cwd)
     handle = io.FileIO(log, "a")
     try:
         if adapter is None:
