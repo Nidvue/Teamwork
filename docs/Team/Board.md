@@ -83,17 +83,18 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | docs-truth | done | P-0006 | 126db645 |
 | ceo | T-0001 | - | todo | - | - |
-| developer | T-0001 | io | review | P-0001 | - |
+| developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
 | developer | T-0004 | utf8 | done | P-0007 | 26a5bd78 |
-| developer | T-0005 | - | doing | - | - |
+| developer | T-0005 | sandbox | review | P-0009 | - |
 | developer | T-0006 | - | todo | - | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | - | todo | - | - |
+| tester | T-0003 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -112,11 +113,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0001 · io: stale lock stealing leaves a temporary file | P0 | review | - |
-| developer | T-0005 · sandbox: close the allow-env and capability-secret findings | P1 | doing | - |
+| developer | T-0005 · sandbox: close the allow-env and capability-secret findings | P1 | review | - |
 | developer | T-0006 · utf8: cover the remaining parsed-text subprocess calls | P2 | todo | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
+| tester | T-0003 · locate and fix the full-suite hang on Windows | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
