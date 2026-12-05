@@ -843,7 +843,14 @@ def cmd_commit(args) -> int:
         return 0
 
     for cmd in adds:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=git_timeout())
+        r = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=git_timeout(),
+        )
         if r.returncode != 0:
             die(f"git add failed: {r.stderr.strip()}")
     staged = run_git(project, "diff", "--cached", "--name-only").stdout.strip()
@@ -891,6 +898,8 @@ def cmd_commit(args) -> int:
         input=message,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=git_timeout(),
         env=identity_env,
     )

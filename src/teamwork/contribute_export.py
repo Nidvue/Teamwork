@@ -82,6 +82,8 @@ def probe_isolation() -> Isolation:
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=PROBE_TIMEOUT,
             env=child_env(),
         )
@@ -140,7 +142,14 @@ def run_export(root: Path, mechanism: str, probe=None) -> int:
         )
         return 1
     command = list(isolation.prefix) + child_command(root, mechanism)
-    done = subprocess.run(command, capture_output=True, text=True, env=child_env())
+    done = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=child_env(),
+    )
     if done.returncode != 0:
         tail = (done.stderr or done.stdout).strip().splitlines()
         reason = tail[-1] if tail else f"exit {done.returncode}"

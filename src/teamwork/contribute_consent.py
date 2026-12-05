@@ -175,6 +175,8 @@ def keygen(root: Path) -> int:
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if done.returncode != 0 or not public.is_file():
         print(
@@ -334,7 +336,14 @@ def _git(repo: Path, *argv: str, identity: tuple | None = None) -> subprocess.Co
             ]
         )
     command.extend(argv)
-    return subprocess.run(command, capture_output=True, text=True, env=_git_env())
+    return subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=_git_env(),
+    )
 
 
 def _commit_message(mechanism: str) -> str:

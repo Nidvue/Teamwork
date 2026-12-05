@@ -122,6 +122,8 @@ def ssh_sign_payload(
             ["ssh-keygen", "-Y", "sign", "-f", str(private_key), "-n", namespace, str(data_file)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
             timeout=15,
         )

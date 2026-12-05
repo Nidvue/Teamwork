@@ -894,6 +894,8 @@ class SandboxLauncher:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self._procs[lane_id] = proc
         return {
@@ -931,6 +933,8 @@ class SandboxLauncher:
                         [runtime, "stop", with_name],
                         capture_output=True,
                         text=True,
+                        encoding="utf-8",
+                        errors="replace",
                         timeout=15,
                         check=False,
                     )

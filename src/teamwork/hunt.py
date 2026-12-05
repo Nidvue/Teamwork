@@ -106,6 +106,8 @@ def run_round(command: str, cwd: Path, timeout: int) -> tuple:
             cwd=str(cwd),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )

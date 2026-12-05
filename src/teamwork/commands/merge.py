@@ -845,6 +845,8 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
                 input=rec_msg,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=git_timeout(),
                 env=_merge_commit_env(here, producer),
             )
@@ -890,6 +892,8 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
                         input=message,
                         capture_output=True,
                         text=True,
+                        encoding="utf-8",
+                        errors="replace",
                         timeout=git_timeout(),
                         env=_merge_commit_env(here, producer),
                     )

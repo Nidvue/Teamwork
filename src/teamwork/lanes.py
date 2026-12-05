@@ -1247,6 +1247,8 @@ def _start_task_worktree(root: Path, agent: str, task_id: str):
             command,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
             check=False,
             env=os.environ.copy(),

@@ -120,6 +120,8 @@ def _run(argv: list[str], env: dict) -> subprocess.CompletedProcess:
         argv,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=GH_TIMEOUT,
         check=False,
         env=env,
