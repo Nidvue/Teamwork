@@ -29,6 +29,23 @@ STRONG = (
     ("The landscape is wide.", "ai-word"),
     ("The gate is not just fast but correct.", "not-x-but-y"),
     ("It is not a script. It is a gate.", "not-x-but-y"),
+    ("This stands as a testament to the work.", "inflated-significance"),
+    ("The gate saves time, highlighting the value of tests.", "shallow-ing"),
+    ("This release is a game-changer.", "sales-language"),
+    ("Experts say the gate works.", "borrowed-authority"),
+    ("As of my knowledge, the gate is new.", "knowledge-cutoff"),
+    ("Great question! The gate checks prose.", "chatbot-residue"),
+    ("The showcase includes every check.", "ai-word"),
+)
+
+CLEAN = (
+    ("The release adds one command and keeps the existing flags.", "inflated-significance"),
+    ("The parser reads the file and returns a list of records.", "shallow-ing"),
+    ("The command prints the version and exits.", "sales-language"),
+    ("The suite runs 45 checks in 12 seconds.", "borrowed-authority"),
+    ("The guide documents the flags for version 3.", "knowledge-cutoff"),
+    ("The report lists each failed check and its owner.", "chatbot-residue"),
+    ("The build writes a log to the project directory.", "ai-word"),
 )
 
 
@@ -65,6 +82,16 @@ def test_a_strong_tell_fails(tmp_path: Path, text: str, tell: str) -> None:
     done = run("--diff", "HEAD~1", cwd=repo)
     assert done.returncode == 1, done.stderr
     assert tell in done.stdout
+
+
+@pytest.mark.parametrize(("text", "family"), CLEAN)
+def test_a_clean_sentence_for_each_new_family_passes(
+    tmp_path: Path, text: str, family: str
+) -> None:
+    repo = changed_repo(tmp_path, text)
+    done = run("--diff", "HEAD~1", cwd=repo)
+    assert done.returncode == 0, done.stdout
+    assert family not in done.stdout
 
 
 def test_code_tables_headings_and_urls_are_not_prose(tmp_path: Path) -> None:

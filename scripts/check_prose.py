@@ -50,6 +50,188 @@ STRONG = (
     ("ai-word", re.compile(r"\bseamless\b", re.I), "AI word 'seamless'"),
     ("ai-word", re.compile(r"\bleverage\b", re.I), "AI word 'leverage'"),
     ("ai-word", re.compile(r"\blandscape\b", re.I), "AI word 'landscape'"),
+    (
+        "inflated-significance",
+        re.compile(r"\bstands? as a testament\b", re.I),
+        "inflated significance 'stands as a testament'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\ba testament to\b", re.I),
+        "inflated significance 'a testament to'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\bplays? a (?:pivotal|crucial|key|vital) role\b", re.I),
+        "inflated significance 'plays a pivotal/crucial/key/vital role'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\bunderscores? the importance\b", re.I),
+        "inflated significance 'underscores the importance'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\bmarking a (?:pivotal|crucial) moment\b", re.I),
+        "inflated significance 'marking a pivotal/crucial moment'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\bsetting the stage for\b", re.I),
+        "inflated significance 'setting the stage for'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\ba step in the right direction\b", re.I),
+        "inflated significance 'a step in the right direction'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\bthe future looks bright\b", re.I),
+        "inflated significance 'the future looks bright'",
+    ),
+    (
+        "inflated-significance",
+        re.compile(r"\bexciting times (?:ahead|lie ahead)\b", re.I),
+        "inflated significance 'exciting times ahead/lie ahead'",
+    ),
+    (
+        "shallow-ing",
+        re.compile(
+            r",\s+(?:highlighting|underscoring|showcasing|emphasizing|reflecting|"
+            r"symbolizing|contributing to|fostering|cultivating|encompassing)\b",
+            re.I,
+        ),
+        "shallow -ing tail '..., highlighting'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bgame[- ]changers?\b", re.I),
+        "sales language 'game-changer'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bunlocks? the (?:power|potential)\b", re.I),
+        "sales language 'unlock the power/potential'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bcutting[- ]edge\b", re.I),
+        "sales language 'cutting-edge'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bworld[- ]class\b", re.I),
+        "sales language 'world-class'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bmust[- ]visit\b", re.I),
+        "sales language 'must-visit'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bbreathtaking\b", re.I),
+        "sales language 'breathtaking'",
+    ),
+    (
+        "sales-language",
+        re.compile(r"\bnestled in the heart of\b", re.I),
+        "sales language 'nestled in the heart of'",
+    ),
+    (
+        "borrowed-authority",
+        re.compile(
+            r"\b(?:experts?|researchers?|stud(?:y|ies)|analysts?|observers?)\s+"
+            r"(?:say|says|believe|believes|agree|argue|argues|show|shows|suggest|suggests)\b",
+            re.I,
+        ),
+        "borrowed authority 'experts say'",
+    ),
+    (
+        "knowledge-cutoff",
+        re.compile(r"\bas of my (?:knowledge|training)\b", re.I),
+        "knowledge cutoff 'as of my knowledge/training'",
+    ),
+    (
+        "knowledge-cutoff",
+        re.compile(r"\bup to my last training\b", re.I),
+        "knowledge cutoff 'up to my last training'",
+    ),
+    (
+        "knowledge-cutoff",
+        re.compile(r"\bi do not have access to real-time\b", re.I),
+        "knowledge cutoff 'I do not have access to real-time'",
+    ),
+    (
+        "knowledge-cutoff",
+        re.compile(r"\bbased on available information\b", re.I),
+        "knowledge cutoff 'based on available information'",
+    ),
+    (
+        "knowledge-cutoff",
+        re.compile(r"\bit is believed that\b", re.I),
+        "knowledge cutoff 'it is believed that'",
+    ),
+    (
+        "chatbot-residue",
+        re.compile(r"\bgreat question\b", re.I),
+        "chatbot residue 'great question'",
+    ),
+    (
+        "chatbot-residue",
+        re.compile(r"\bcertainly!", re.I),
+        "chatbot residue 'certainly!'",
+    ),
+    (
+        "chatbot-residue",
+        re.compile(r"\bof course!", re.I),
+        "chatbot residue 'of course!'",
+    ),
+    (
+        "chatbot-residue",
+        re.compile(r"\bwould you like me to\b", re.I),
+        "chatbot residue 'would you like me to'",
+    ),
+    (
+        "chatbot-residue",
+        re.compile(r"\bshould i continue\b", re.I),
+        "chatbot residue 'should I continue'",
+    ),
+    (
+        "chatbot-residue",
+        re.compile(r"\byou are absolutely right\b", re.I),
+        "chatbot residue 'you are absolutely right'",
+    ),
+    ("ai-word", re.compile(r"\btestament\b", re.I), "AI word 'testament'"),
+    (
+        "ai-word",
+        re.compile(r"\bshowcas(?:e|es|ed|ing)\b", re.I),
+        "AI word 'showcase'",
+    ),
+    ("ai-word", re.compile(r"\bintricate\b", re.I), "AI word 'intricate'"),
+    (
+        "ai-word",
+        re.compile(r"\bmeticulous(?:ly)?\b", re.I),
+        "AI word 'meticulous(ly)'",
+    ),
+    ("ai-word", re.compile(r"\bvibrant\b", re.I), "AI word 'vibrant'"),
+    (
+        "ai-word",
+        re.compile(r"\bever-evolving\b", re.I),
+        "AI word 'ever-evolving'",
+    ),
+    (
+        "ai-word",
+        re.compile(r"\bin the realm of\b", re.I),
+        "AI word 'in the realm of'",
+    ),
+    (
+        "ai-word",
+        re.compile(r"\bnavigate the complexities\b", re.I),
+        "AI word 'navigate the complexities'",
+    ),
+    ("ai-word", re.compile(r"\bdeep dive\b", re.I), "AI word 'deep dive'"),
 )
 
 NOT_X_BUT_Y = (
