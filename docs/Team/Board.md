@@ -188,6 +188,7 @@ under two roles is two tasks.
 | developer | T-0079 | sandbox | done | P-0110 | 0a1abb3f |
 | developer | T-0080 | sandbox | done | P-0111 | b2e6c5fb |
 | developer | T-0081 | - | done | - | - |
+| developer | T-0082 | agent-text | done | P-0120 | 681f159b |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
