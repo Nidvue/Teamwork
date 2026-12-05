@@ -4670,4 +4670,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit c60d1290
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_lanes::test_terminate_falls_back... test_review_merges_on_pass::test_a_pass_releases... @c60d1290 -> 2 passed; the fallback only runs when killpg reports no group; the real-lane group path is unchanged; repro @78e55429 (4 POSIX CI jobs red) -> @c60d1290 (focused pass) | replay: python -m pytest -q tests/unit/test_lanes.py::test_terminate_falls_back_to_the_pid_when_the_group_is_gone tests/unit/test_review_merges_on_pass.py::test_a_pass_releases_every_other_live_review_lane
 - findings history: 
-- branch / merge: developer-2/t-0018-lanes-terminate-falls-back-to-the-pid-wh / pending
+- branch / merge: developer-2/t-0018-lanes-terminate-falls-back-to-the-pid-wh / 9ffef54d
