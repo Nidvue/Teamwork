@@ -4288,3 +4288,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: Get-Process python at 20:14 and 20:19 -> identical CPU totals for PID 20772 (35.828125s), 2292 (32.84375s), 21408 (29.421125s); review developer T-0001 --release -> back on the shared queue
 - falsified by: the workers show CPU growth after the second sample, or the focused io test also hangs
 - consequences: -
+
+## D-20261205-CEO-5 - Adapt the humanizer tell taxonomy into the prose gate
+
+- date: 2026-12-05
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Adapt blader/humanizer's deterministic tell taxonomy into scripts/check_prose.py and the AGENTS writing standard; keep the fail-closed gate and its --before/--after fact preservation; reject the prompt-only rewrite skill and its subjective rhythm/voice categories.
+- why: Measured gap: our STRONG list has 16 lexical patterns plus not-X-but-Y; the target names deterministic families we lack (inflated significance, shallow -ing tails, sales language, unnamed borrowed authority, knowledge-cutoff disclaimers). A probe over README, AGENTS and 20 docs produced 0 hits for six families and 1 legitimate technical 'underscore', so the additions are high-precision; the gate is stronger than a prompt because it exits non-zero.
+- evidence: target: github.com/blader/humanizer@a32f24407364c74c812b43c15926d638bee1e072#SKILL.md:57-490 - accessed 2026-12-05; ours: scripts/check_prose.py:20-60; python tw-prose-probe.py @8f82e8a1 -> 0 hits for inflated/shallow-ing/sales/borrowed/cutoff/chatbot+, 1 legitimate underscore dropped
+- falsified by: a new rule fires on a legitimate technical sentence in the repo's own docs or a unit fixture, or the preservation check loses a number, identifier, URL or quote
+- consequences: adds regex families to an existing stdlib gate and a short AGENTS section; no dependency, no second mechanism
