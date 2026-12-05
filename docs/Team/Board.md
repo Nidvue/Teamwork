@@ -104,11 +104,12 @@ under two roles is two tasks.
 | developer | T-0015 | signing | done | P-0026 | c050fda4 |
 | developer | T-0016 | policy | done | P-0025 | 1880c930 |
 | developer | T-0017 | prose | done | P-0029 | 29632b21 |
+| developer | T-0018 | lanes | done | P-0032 | 9ffef54d |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | done | - | - |
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
-| release-engineer | T-0004 | make | done | P-0028 | 1a977192 |
-| release-engineer | T-0005 | make | done | P-0031 | da4920fb |
+| release-engineer | T-0004 | ci-matrix | done | P-0028 | 1a977192 |
+| release-engineer | T-0005 | ci-matrix | done | P-0031 | da4920fb |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | suite-certification | done | P-0024 | b40d881a |
