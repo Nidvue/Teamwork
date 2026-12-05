@@ -4203,3 +4203,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @1f50ccb -> _lane_cwd read; the launcher cwd and the LaneCommand {cwd} resolve to the task worktree when it exists, else the project root; run.cwd is recorded; pytest -q tests/unit/test_lanes.py -> 75 passed including the new worktree-cwd test; make ci-fast -> # problems found: 0; no product behavior change for a lane without a worktree
 - findings history: 
 - branch / merge: developer/t-0083-run-the-lane-launcher-from-the-task-work / 40ea1cb2
+
+## T-0010 · Design agent-in-container isolation for the sandbox  (architect)
+- date: 2026-12-05
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Read the T-0005 audit and the live probes. Chose the bubblewrap host-level jail for the agent plane and deferred Phase 4; the decision records the binds, env, network, outcome, fail-closed rule, status and tests, and the 24.10 contract makes the lane cwd and the worktree the default. Podman stays the command sandbox. No product code changed in this design lane. | test: teamwork.py links @290e42fc -> # issues: 0; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; make ci-fast -> # problems found: 0 | preflight: PF-860cbc1a7ff4 @290e42fc25c8 (11 checks, 0 failed)
+- author evidence: commit 290e42fc
+- reviewer evidence: worktree @290e42fc -> decision and 24.10 read; bwrap selected for the agent plane, Podman kept for commands, Phase 4 deferred; binds, env, network, outcome, fail-closed, status and tests specified; the M1 lane cwd fix is already merged at 40ea1cb2; teamwork.py links -> # issues: 0; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; make ci-fast -> # problems found: 0
+- findings history: 
+- branch / merge: architect/t-0010-design-agent-in-container-isolation-for / pending
