@@ -4397,4 +4397,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit bd2f89e5
 - reviewer evidence: python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @bd2f89e5 -> PASS - 0 finding(s); python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_sandbox_env_allowlist.py tests/unit/test_sandbox_exec_env.py @bd2f89e5 -> 73 passed, 1 skipped; python -m ruff check tests/unit/test_sandbox.py @bd2f89e5 -> All checks passed!; git merge-tree --write-tree main developer-2/t-0007 -> 69cf7994, exit 0 | replay: python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_sandbox_env_allowlist.py tests/unit/test_sandbox_exec_env.py
 - findings history: 
-- branch / merge: developer-2/t-0007-privacy-replace-the-token-shaped-github / pending
+- branch / merge: developer-2/t-0007-privacy-replace-the-token-shaped-github / 9cfd1ebf
