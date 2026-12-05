@@ -4320,3 +4320,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: preflight developer T-0011 @b88d43ff -> undo closed: src/teamwork/commands/review.py, no authorization; teamwork.py authorize -> needs a signing key; branch b88d43ff + test_...releases_every_other_live_review_lane -> 1 passed
 - falsified by: a future run with TEAMWORK_LEDGER_KEY_ENV still cannot authorize, or the branch stops applying
 - consequences: -
+
+## D-20261206-CEO - Allow the release push; CI on the pushed SHA is the gate
+
+- date: 2026-12-06
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: The Release Engineer may push reviewed main directly. Branch protection stays configured, but the automation identity is exempt; the gate is CI green on the pushed SHA plus the Reviewer pass before the push.
+- why: The Reviewer merges locally and the Release Engineer pushes; the direct push to b8ad03b4 and 302032f9 was accepted as an admin bypass. The alternative, a host PR merge, would change the two-stage gate the team runs. The pushed revisions were reviewed and CI is green on 302032f9 (27/27 jobs).
+- evidence: push ab1b6bbb..302032f9 accepted (A-0006); CI run 47577861604 @302032f9 -> success, 27/27 jobs; pre-push gates privacy/links/release-consistency/identity 0 problems
+- falsified by: a direct push lands a revision whose CI run is red, or an unreviewed commit reaches main
+- consequences: -
