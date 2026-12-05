@@ -85,7 +85,7 @@ under two roles is two tasks.
 | architect | T-0002 | docs-allow-env | done | P-0010 | b94d1b53 |
 | ceo | T-0001 | - | todo | - | - |
 | ceo | T-0002 | writing | done | P-0014 | b7bc9530 |
-| ceo | T-0003 | templates | review | P-0019 | - |
+| ceo | T-0003 | templates | done | P-0019 | 03f02e5d |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
@@ -123,7 +123,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| ceo | T-0003 · templates: mirror the writing standard | P1 | review | - |
 | developer | T-0012 · identity: update the import-direction and commit-signing guards for T-0010 | P0 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
