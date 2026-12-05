@@ -97,7 +97,7 @@ under two roles is two tasks.
 | developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
 | developer | T-0009 | prose | done | P-0015 | ba73ca4a |
 | developer | T-0010 | identity | done | P-0017 | c4dcb381 |
-| developer | T-0011 | review | review | P-0030 | - |
+| developer | T-0011 | review | done | P-0030 | 0d860a3c |
 | developer | T-0012 | identity | done | P-0020 | 912faaab |
 | developer | T-0013 | code-scanning | done | P-0021 | 02710779 |
 | developer | T-0014 | deploy | done | P-0022 | 2a15442f |
@@ -130,7 +130,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0011 · review: release sibling claims when a verdict lands | P2 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
