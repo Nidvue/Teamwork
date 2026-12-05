@@ -4086,3 +4086,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @0ebe1f1a -> teamwork.py links = # issues: 0; make ci-fast: the only audit rows are agent-text/unit, agent-text/integration and agent-text/acceptance coverage gaps plus the T-0003 and T-0011 preflight rows for the in-flight T-0011 study, with no security or code failure; git diff --check = clean; report 195 lines read (audited pin 1335d394; 11/18 actual/capable shared-history, 12 outside heuristic with 0 forbidden instruction text, 10 secret-shaped with 0 real credential tokens, 18/18 home paths redacted; _judge payload sends only id/task/diff/probes, key stripped, judge blind; H1 high blocks T-0018, H2 medium 3/3 vs 2/2, H3 medium batch-0 unparsed and unreproducible, H4 medium Scratch gone, H5 low home paths, H6 low secret heuristic, H7 info outside overcount; T-0011 rerun requirements in section 8); no security result forced; T-0011 rerun and T-0018 wait.
 - findings history: 
 - branch / merge: securityauditor/t-0003-audit-the-18-run-ablation-for-condition / e7076e74
+
+## T-0004 · Re-audit the clean 18-run ablation  (security-auditor)
+- date: 2026-12-05
+- priority: P1
+- owner: security-auditor role (work by: SecurityAuditor)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: agent-text
+- self-check: [pass] Read the clean state, all 18 session transcripts, the 18 diffs and the three judge batches. Isolation is real: each repo has one baseline commit, no fix hashes, no remote; 10 sessions ran history commands and saw only the baseline. 18/18 probes and 18/18 judged; batches 0-2 parsed. The study-doc flag is a filename heuristic: only docs-A-3 read line 88 of the pre-registration, so A is confounded and dropped. Judge payload is blind, but batch-1 used tools on the host worktree and read the fixed code/docs; that is a medium integrity finding, and the prune direction is unchanged when batch-1 is excluded. No open high; the clean run is admissible for T-0018. | test: pytest -q tests/unit/test_docs_contracts.py @26109372 -> 20 passed; teamwork.py links @26109372 -> # issues: 0; T-0011 state @d837022f -> 18/18 ok, 18/18 probes, 18/18 judged, 0 fix hashes, 0 real tokens | preflight: PF-46ffacde2fd2 @261093721685 (10 checks, 2 failed)
+- author evidence: commit 26109372
+- reviewer evidence: worktree @26109372 -> section 11 read (99 insertions, one file); T-0011 clean state @d837022f -> 18/18 ok, 18/18 focused+secondary probes, 18/18 judged, batches 0-2 parsed, 10 history commands, 0 saw_answer, 0 fix hashes; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; section 11 verdict admissible with M1 (judge batch-1 tool access) and docs-A-3 confound recorded | replay: pytest -q tests/unit/test_docs_contracts.py; teamwork.py links; python - <<'PY' read T-0011 state ...
+- findings history: 
+- branch / merge: securityauditor/t-0004-re-audit-the-clean-18-run-ablation / pending
