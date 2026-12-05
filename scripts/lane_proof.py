@@ -187,6 +187,8 @@ def tracked_files(project: Path) -> list:
             ["git", "-C", str(project), "ls-files", "-z"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
     except (OSError, subprocess.SubprocessError):
@@ -242,7 +244,15 @@ def start_lane(project: Path, agent: str) -> tuple[int, str, str]:
     ]
     env = {**os.environ, "TEAMWORK_ROOT": str(team_root(project))}
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=300, env=env)
+        done = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=300,
+            env=env,
+        )
     except subprocess.TimeoutExpired:
         return 1, "", "lane start timed out"
     text = done.stdout + done.stderr

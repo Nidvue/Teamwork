@@ -4,9 +4,10 @@ A ``text=True`` call with no ``encoding=`` decodes with the host locale. On a
 stock Windows host that is cp1252, which has no mapping for some UTF-8
 continuation bytes: the reader thread raises ``UnicodeDecodeError``, the
 subprocess result's ``stdout`` becomes ``None``, and the caller fails far from
-the command that caused it. T-0004 fixed the first batch; this file both drives
-one representative reader with a value that breaks cp1252 and guards the AST so
-a new reader cannot be added without naming its encoding.
+the command that caused it. T-0004 and T-0006 fixed the readers under
+``src/teamwork``; T-0008 fixed the two ``scripts`` trees. This file drives one
+representative reader with a value that breaks cp1252 and guards the AST of both
+trees so a new reader cannot be added without naming its encoding.
 
 Owner: developer. Layer: unit. Area: utf8.
 """
@@ -20,7 +21,7 @@ from pathlib import Path
 from teamwork import names
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "src" / "teamwork"
+SCAN_ROOTS = (ROOT / "src" / "teamwork", ROOT / "scripts")
 
 NON_ASCII = "\u8001"
 EMAIL = "lao@example.com"
@@ -90,7 +91,8 @@ def test_every_text_subprocess_reader_names_its_encoding() -> None:
         str(path.relative_to(ROOT)): text_readers_without_encoding(
             ast.parse(path.read_text(encoding="utf-8"))
         )
-        for path in sorted(SRC.rglob("*.py"))
+        for root in SCAN_ROOTS
+        for path in sorted(root.rglob("*.py"))
     }
     found = {path: lines for path, lines in offenders.items() if lines}
     assert found == {}, f"text-mode subprocess readers without encoding=: {found}"
