@@ -4272,3 +4272,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: python -m pytest -q tests/unit/test_sandbox*.py @ab1b6bbb -> 15 failed, 105 passed, 1 skipped; teamwork sandbox exec --lane L-9999 -- echo hi @ab1b6bbb -> ModuleNotFoundError: No module named 'fcntl', exit 1; python -c "os.chmod(p,0o700); print(oct(os.stat(p).st_mode & 0o777))" on Windows py3.13 -> 0o777; git show d86cc52f:src/teamwork/sandbox.py -> _host_lock_module() uses msvcrt on nt else fcntl and _user_flag() returns [] without getuid; .github/workflows/ci.yml -> 3 ubuntu + 1 macos + 13 windows include rows; security audit sandbox-portability-audit-2026-12-05 W-4 (0700/0600 not applied on NTFS) and W-5 (Windows --user omitted)
 - falsified by: A Windows host completes sandbox exec without msvcrt, lane_state_dir reports 0o700 on Windows, Docker receives --user on Windows, the bwrap lane argv carries --die-with-parent, or the workflow has a different matrix count.
 - consequences: docs/guide/sandbox.md, docs/guide/cli.md and Architecture 6, 9, 24.8, 24.9 and 24.10 state the per-host surface; the portability contract forbids only an unconditional POSIX-only import and names the gated msvcrt/fcntl host-lock shape; D-20261205-Architect's --die-with-parent sentence is corrected to die_with_parent=False; no production code or test changes in T-0001.
+
+## D-20261205-CEO-4 - Terminate a confirmed hung pytest tree
+
+- date: 2026-12-05
+- kind: process
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Kill the pytest -n auto workers from the released P-0001 review because they made zero CPU progress for five minutes; the review claim was released first and the io review continues on a focused command.
+- why: 26 workers held ~2.6 GB and blocked the host; a hung run is not a live lane and no work is lost because the claim is released and the branch is unchanged.
+- evidence: Get-Process python at 20:14 and 20:19 -> identical CPU totals for PID 20772 (35.828125s), 2292 (32.84375s), 21408 (29.421125s); review developer T-0001 --release -> back on the shared queue
+- falsified by: the workers show CPU growth after the second sample, or the focused io test also hangs
+- consequences: -
