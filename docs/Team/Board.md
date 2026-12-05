@@ -101,7 +101,7 @@ under two roles is two tasks.
 | developer | T-0012 | identity | done | P-0020 | 912faaab |
 | developer | T-0013 | code-scanning | done | P-0021 | 02710779 |
 | developer | T-0014 | deploy | done | P-0022 | 2a15442f |
-| developer | T-0015 | - | doing | - | - |
+| developer | T-0015 | signing | done | P-0026 | c050fda4 |
 | developer | T-0016 | policy | done | P-0025 | 1880c930 |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | blocked | - | - |
@@ -128,7 +128,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0015 · CI: py3.11 xdist worker crash in the commit-signing guard | P0 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | blocked | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
