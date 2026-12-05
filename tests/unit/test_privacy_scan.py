@@ -886,6 +886,10 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^postgresql://[^@]+@db\.internal:5432/teamwork$",
         r"^unit-test-secret$",
         r"^(?:token )?(?:ghp_)?01234567[8]9abcdefghijABCDEFGHIJ012345$",
+        r"^/home/pingz$",
+        r"^/home/alice$",
+        r"^/home/live-probe$",
+        r"^ghp_abcdefgh1234$",
     ]
     historical = {
         r"^s3[cc]r3t@db\.internal$",

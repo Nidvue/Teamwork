@@ -138,3 +138,13 @@
 # rewriting history, so the exact value is exempted and nothing else. One
 # character is written as a class so this file is not itself a finding.
 ^(?:token )?(?:ghp_)?01234567[8]9abcdefghijABCDEFGHIJ012345$
+
+# T-0085: the current tree is clean; these values survive only in
+# unpublished history and the local team store. /home/pingz is the operator
+# user name (not a credential; same shape as the /home/operator entry);
+# /home/alice, /home/live-probe and ghp_abcdefgh1234 are fabricated test
+# fixtures, not credentials. The credential rules still run on every other line.
+^/home/pingz$
+^/home/alice$
+^/home/live-probe$
+^ghp_abcdefgh1234$
