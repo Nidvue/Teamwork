@@ -114,6 +114,22 @@ def test_code_tables_headings_and_urls_are_not_prose(tmp_path: Path) -> None:
     assert done.returncode == 0, done.stdout
 
 
+def test_an_inline_code_span_wrapped_across_lines_is_exempt(tmp_path: Path) -> None:
+    text = "The note says no `underscores the\nimportance` here."
+    repo = changed_repo(tmp_path, text)
+    done = run("--diff", "HEAD~1", cwd=repo)
+    assert done.returncode == 0, done.stdout
+
+
+def test_a_tell_after_a_wrapped_inline_code_span_still_fails(tmp_path: Path) -> None:
+    text = "The note says no `underscores the\nimportance` here.\nThis release is a game-changer."
+    repo = changed_repo(tmp_path, text)
+    done = run("--diff", "HEAD~1", cwd=repo)
+    assert done.returncode == 1, done.stdout
+    assert "sales-language" in done.stdout
+    assert "inflated-significance" not in done.stdout
+
+
 def test_a_clean_paragraph_passes(tmp_path: Path) -> None:
     repo = changed_repo(tmp_path, "The build ran in 12 seconds and all 45 tests passed.")
     done = run("--diff", "HEAD~1", cwd=repo)

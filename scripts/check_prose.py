@@ -348,6 +348,25 @@ def prose(text: str) -> str:
     return text
 
 
+def prose_parts(parts: list[str]) -> list[str]:
+    """Clean a paragraph, treating a code span that wraps onto several lines.
+
+    ``prose`` reads one line, so a span that opens on one line and closes on a
+    later one keeps both backticks and a tell inside it fires. Pair the
+    backticks on the joined paragraph instead. The mask replaces the span with
+    the same number of spaces, and each line is sliced back at its own width,
+    so ``locate`` still maps a match to the line it started on.
+    """
+    joined = " ".join(parts)
+    masked = INLINE_CODE.sub(lambda match: " " * len(match.group(0)), joined)
+    cleaned = []
+    start = 0
+    for part in parts:
+        cleaned.append(prose(masked[start : start + len(part)]))
+        start += len(part) + 1
+    return cleaned
+
+
 def skipped(raw: str, fenced: bool, in_frontmatter: bool) -> bool:
     if fenced or in_frontmatter or "|" in raw or HEADING.match(raw):
         return True
@@ -388,6 +407,7 @@ def paragraph_findings(
     parts: list[str],
     has_list: bool,
 ) -> list[str]:
+    parts = prose_parts(parts)
     text = " ".join(parts)
     found: list[str] = []
     for tell_id, pattern, what in STRONG:
@@ -448,7 +468,7 @@ def check_diff(base: str) -> int:
                 continue
             checked += 1
             paragraph.append((line_no, raw))
-            parts.append(prose(raw))
+            parts.append(raw)
             has_list = has_list or bool(LIST_LINE.match(raw))
         flush()
     for finding in findings:
