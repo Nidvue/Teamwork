@@ -81,7 +81,7 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | docs-truth | review | P-0006 | - |
+| architect | T-0001 | docs-truth | done | P-0006 | 126db645 |
 | ceo | T-0001 | - | todo | - | - |
 | developer | T-0001 | io | review | P-0001 | - |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
@@ -111,7 +111,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0001 · docs truth: platform support and CI matrix match merged code | P1 | review | - |
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
 | developer | T-0001 · io: stale lock stealing leaves a temporary file | P0 | review | - |
 | developer | T-0005 · sandbox: close the allow-env and capability-secret findings | P1 | doing | - |
