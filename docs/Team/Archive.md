@@ -4371,4 +4371,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit c5a7687c; TS-0013 @c5a7687c -> passing
 - reviewer evidence: python scripts/teamwork.py links @c5a7687c -> # issues: 0; python -m mkdocs build --strict @c5a7687c -> exit 0; python -m pytest -q tests/unit/test_docs_contracts.py @c5a7687c -> 20 passed; probe @c5a7687c _container_env(env,[AWS_SECRET_ACCESS_KEY,HOME,TEAMWORK_CAPABILITY_SECRET,PROJECT_REGISTRY]) -> only PROJECT_REGISTRY added; scrub_env(env) -> AWS_SECRET_ACCESS_KEY and GITHUB_TOKEN removed, HOME and PROJECT_REGISTRY kept; pre-existing tree privacy finding tests/unit/test_sandbox.py:122 is identical on main 3ba0490f and outside this one-file docs diff (not this deliverable; follow-up recorded) | replay: python scripts/teamwork.py links; python -m mkdocs build --strict; python -m pytest -q tests/unit/test_docs_contracts.py
 - findings history: 
-- branch / merge: architect/t-0002-docs-state-that-a-credential-allow-env-i / pending
+- branch / merge: architect/t-0002-docs-state-that-a-credential-allow-env-i / b94d1b53
