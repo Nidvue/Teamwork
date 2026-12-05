@@ -85,6 +85,7 @@ under two roles is two tasks.
 | architect | T-0002 | docs-allow-env | done | P-0010 | b94d1b53 |
 | ceo | T-0001 | - | todo | - | - |
 | ceo | T-0002 | writing | done | P-0014 | b7bc9530 |
+| ceo | T-0003 | templates | review | P-0019 | - |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
@@ -96,13 +97,14 @@ under two roles is two tasks.
 | developer | T-0009 | prose | done | P-0015 | ba73ca4a |
 | developer | T-0010 | identity | done | P-0017 | c4dcb381 |
 | developer | T-0011 | review | dropped | - | - |
+| developer | T-0012 | identity | doing | - | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | - | todo | - | - |
-| tester | T-0003 | suite-hang | doing | - | - |
+| tester | T-0003 | suite-hang | done | P-0018 | f3f5b3ff |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -121,9 +123,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
+| ceo | T-0003 · templates: mirror the writing standard | P1 | review | - |
+| developer | T-0012 · identity: update the import-direction and commit-signing guards for T-0010 | P0 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
-| tester | T-0003 · locate and fix the full-suite hang on Windows | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
