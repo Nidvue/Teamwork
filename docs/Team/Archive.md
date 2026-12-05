@@ -4502,3 +4502,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: G1 @0a1ca9ad -> gitutil.py:14 imports names at module scope; names.py:246 imports gitutil only inside _git_config; probe: real tree pass, wrong module-scope config->engine CAUGHT, wrong call-time names->records CAUGHT, allowed call-time names->gitutil pass. G2 @0a1ca9ad -> src has 6 git commit -q calls, all _sign_args-signed; archive call carries *_sign_args(here) then commit -q -F; removing *_sign_args(here) makes 1 call unsigned, so the guard fails. Before: the two guard tests at main d7b022bb -> 2 failed in 0.14s. Branch: pytest -q -p no:xdist tests/unit/test_portability.py tests/unit/test_commit_signing.py -> 44 passed, 1 skipped in 37.79s. Merge tree e8d4e4e5: the 2 guards + signing self-test -> 3 passed in 33.73s. mypy -> Success 89 files; ruff check/format -> clean; git merge-tree 0a1ca9ad main -> e8d4e4e5 clean, main touched neither packet file nor src since bf5d2565. | replay: python -m pytest -q -p no:xdist tests/unit/test_portability.py tests/unit/test_commit_signing.py
 - findings history: 
 - branch / merge: developer-3/t-0012-identity-update-the-import-direction-and / 912faaab
+
+## T-0013 · code-scanning test: accept the UTF-8 kwargs in the gh stub  (developer)
+- date: 2026-12-05
+- priority: P1
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: code-scanning
+- self-check: [pass] Boundary: one stub in tests/unit/test_code_scanning.py. fake_run now takes **kwargs and the test asserts text is True, encoding is utf-8 and errors is replace, so the parse runs under the same decode policy the product uses. Empty/duplicate case: the stub returns one payload and is called once; a second call would overwrite the same calls dict, which the assertions do not depend on. Contract surface: no production call changed; no CLI flag, record shape or assertion removed. Concurrency/shared writes: none. Scope: tests/unit/test_code_scanning.py only. | test: python -m pytest -q -p no:xdist tests/unit/test_code_scanning.py @8a117926 -> 13 passed; python -m mypy src/teamwork @8a117926 -> Success: no issues found in 89 source files | preflight: PF-d1d5836d311f @8a1179269fc2 (9 checks, 0 failed)
+- author evidence: python -m pytest -q -p no:xdist tests/unit/test_code_scanning.py::test_json_payload_from_the_forge_is_parsed_into_alerts @9a49c168 -> 1 failed (fake_run() got an unexpected keyword argument 'encoding'); commit 8a117926
+- reviewer evidence: python -m pytest -q tests/unit/test_code_scanning.py @8a117926 -> 13 passed; python -m ruff check tests/unit/test_code_scanning.py @8a117926 -> All checks passed!; wrong-payload probe @8a117926 -> parsed number 99, unchanged assert number==7 -> False (test still fails on a wrong payload); git merge-tree --write-tree main developer-2/t-0013 -> 82f82086, exit 0 | replay: python -m pytest -q tests/unit/test_code_scanning.py
+- findings history: 
+- branch / merge: developer-2/t-0013-code-scanning-test-accept-the-utf-8-kwar / pending
