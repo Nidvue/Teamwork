@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,9 @@ class TimeoutRuntime:
         self.calls: list[list[str]] = []
         self.after_stop = after_stop
         self.inspections = 0
+        self.remove_code = 0
+        self.remove_stderr = ""
+        self.slow_rm = True
 
     def __call__(self, argv, capture_output=True, text=True, timeout=None):
         self.calls.append([str(part) for part in argv])
@@ -36,7 +40,9 @@ class TimeoutRuntime:
                 argv, float(timeout or 0), output="partial", stderr="slow"
             )
         if verb == "rm":
-            return subprocess.CompletedProcess(argv, 0, "", "")
+            if self.slow_rm and "--time" not in argv:
+                time.sleep(6)
+            return subprocess.CompletedProcess(argv, self.remove_code, "", self.remove_stderr)
         return subprocess.CompletedProcess(argv, 1, "", "unexpected")
 
 
@@ -68,6 +74,9 @@ def test_timeout_stops_the_container_and_reports_container_stopped() -> None:
     assert verbs(runtime).count("exec") == 1
     assert verbs(runtime)[-2:] == ["rm", "inspect"]
     assert "exec" not in verbs(runtime)[-2:]
+    rm_call = next(call for call in runtime.calls if call[1] == "rm")
+    assert rm_call == ["podman", "rm", "-f", "--time", "0", session().container]
+    assert result.duration_ms < 5000
 
 
 def test_a_fork_after_the_client_dies_has_no_cleanup_exec() -> None:
@@ -77,16 +86,11 @@ def test_a_fork_after_the_client_dies_has_no_cleanup_exec() -> None:
     assert verbs(runtime) == ["inspect", "exec", "inspect", "rm", "inspect"]
 
 
-def test_stop_failure_reports_container_stop_failed_and_raises(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_stop_failure_reports_container_stop_failed_and_raises() -> None:
     runtime = TimeoutRuntime()
+    runtime.remove_code = 1
+    runtime.remove_stderr = "permission denied"
     backend = PodmanBackend(runner=runtime)
-
-    def refuse(inner: SandboxSession) -> bool:
-        raise SandboxExecError("rm failed", container=inner.container)
-
-    monkeypatch.setattr(backend, "stop", refuse)
     with pytest.raises(SandboxExecError) as caught:
         backend.exec(session(), ["sleep", "300"], timeout=1)
     assert "cleanup failed" in str(caught.value)
@@ -145,3 +149,23 @@ def test_second_stop_after_timeout_cleanup_is_idempotent() -> None:
     assert backend.stop(session()) is False
     assert len(runtime.calls) == before + 1
     assert runtime.calls[-1][1] == "inspect"
+
+
+def test_normal_stop_keeps_the_graceful_argv() -> None:
+    runtime = TimeoutRuntime()
+    runtime.slow_rm = False
+    backend = PodmanBackend(runner=runtime)
+    assert backend.stop(session()) is True
+    assert runtime.calls[-1] == ["podman", "rm", "-f", session().container]
+
+
+def test_docker_force_stop_uses_immediate_rm_without_a_time_flag() -> None:
+    from teamwork.sandbox import DockerBackend
+
+    runtime = TimeoutRuntime()
+    runtime.slow_rm = False
+    backend = DockerBackend(runner=runtime)
+    backend.exec(session(), ["sleep", "300"], timeout=1)
+    rm_call = next(call for call in runtime.calls if call[1] == "rm")
+    assert rm_call == ["docker", "rm", "-f", session().container]
+    assert "--time" not in rm_call

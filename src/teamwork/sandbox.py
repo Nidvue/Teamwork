@@ -1485,7 +1485,7 @@ class _OciBackend:
 
     def _cleanup_timed_out(self, session: SandboxSession) -> str:
         try:
-            self.stop(session)
+            self._remove(session, force=True)
             current = self.status(session)
         except SandboxExecError as exc:
             raise SandboxExecError(
@@ -1566,7 +1566,7 @@ class _OciBackend:
             started_at="",
         )
 
-    def stop(self, session: SandboxSession) -> bool:
+    def _remove(self, session: SandboxSession, *, force: bool = False) -> bool:
         current, detail = self._inspect(session)
         if current.state == SESSION_STATE_ABSENT:
             lowered = detail.lower()
@@ -1587,7 +1587,10 @@ class _OciBackend:
                 exit_code=-1,
                 stderr=detail,
             )
-        argv = [self.runtime, "rm", "-f", session.container]
+        argv = [self.runtime, "rm", "-f"]
+        if force and self.name == "podman":
+            argv += ["--time", "0"]
+        argv.append(session.container)
         try:
             done = self._run(argv, timeout=30)
         except (OSError, subprocess.SubprocessError) as exc:
@@ -1618,6 +1621,9 @@ class _OciBackend:
             exit_code=code,
             stderr=stderr,
         )
+
+    def stop(self, session: SandboxSession) -> bool:
+        return self._remove(session)
 
 
 class PodmanBackend(_OciBackend):
