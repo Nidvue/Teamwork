@@ -1,7 +1,8 @@
 # Agent-text ablation: security audit of the 18-session run
 
 Owner: SecurityAuditor. Date: 2026-12-05.
-Related: [this report](#agent-text-ablation-security-audit-of-the-18-session-run).
+Related: [this report](#agent-text-ablation-security-audit-of-the-18-session-run)
+and [agent-text-ablation-2026-12-05](agent-text-ablation-2026-12-05.md).
 
 **Task:** T-0003, audit of the T-0011 first run at pin `1335d394`; T-0004,
 re-audit of the clean rerun at `d837022f`.

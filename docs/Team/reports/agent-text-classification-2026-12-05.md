@@ -1,7 +1,8 @@
 # Agent-facing text claim classification
 
 Owner: Architect. Date: 2026-12-05.
-Related: [Architecture](../Architecture.md).
+Related: [Architecture](../Architecture.md) and
+[agent-text-ablation-2026-12-05](agent-text-ablation-2026-12-05.md).
 
 Baseline: the T-0017 inventory at `db2348d4`, report
 `docs/Team/reports/agent-text-audit-2026-12-05.md`. This report performs the
