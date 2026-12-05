@@ -81,12 +81,13 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | - | doing | - | - |
+| architect | T-0001 | docs-truth | review | P-0006 | - |
 | ceo | T-0001 | - | todo | - | - |
 | developer | T-0001 | io | review | P-0001 | - |
 | developer | T-0002 | sandbox | review | P-0003 | - |
-| developer | T-0003 | suite-portability | review | P-0005 | - |
-| developer | T-0004 | - | doing | - | - |
+| developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
+| developer | T-0004 | utf8 | review | P-0007 | - |
+| developer | T-0005 | - | todo | - | - |
 | release-engineer | T-0001 | ci | doing | - | - |
 | release-engineer | T-0002 | - | todo | - | - |
 | security-auditor | T-0001 | sandbox-exec | review | P-0004 | - |
@@ -109,12 +110,12 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0001 · docs truth: platform support and CI matrix match merged code | P1 | doing | - |
+| architect | T-0001 · docs truth: platform support and CI matrix match merged code | P1 | review | - |
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
 | developer | T-0001 · io: stale lock stealing leaves a temporary file | P0 | review | - |
 | developer | T-0002 · sandbox: portable exec lock, Windows mypy, bwrap PATH | P0 | review | - |
-| developer | T-0003 · unit suite portability on stock Windows | P1 | review | - |
-| developer | T-0004 · product: decode every git and tool subprocess as UTF-8 | P2 | doing | - |
+| developer | T-0004 · product: decode every git and tool subprocess as UTF-8 | P2 | review | - |
+| developer | T-0005 · sandbox: close the allow-env and capability-secret findings | P1 | todo | - |
 | release-engineer | T-0001 · CI shards cover every sandbox test and local parity runs typecheck | P1 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | security-auditor | T-0001 · security audit of the sandbox exec boundary | P1 | review | - |
