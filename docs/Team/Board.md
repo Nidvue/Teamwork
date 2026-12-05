@@ -99,7 +99,7 @@ under two roles is two tasks.
 | developer | T-0011 | review | dropped | - | - |
 | developer | T-0012 | identity | done | P-0020 | 912faaab |
 | developer | T-0013 | code-scanning | done | P-0021 | 02710779 |
-| developer | T-0014 | deploy | review | P-0022 | - |
+| developer | T-0014 | deploy | done | P-0022 | 2a15442f |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
@@ -125,7 +125,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0014 · deploy: data_root ignores home on Windows | P1 | review | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | doing | - |
 
