@@ -27,7 +27,12 @@ _RE_PERSONAL = re.compile(r"@(?!agents\.nidvue\.com)[a-z0-9.-]+\.[a-z]{2,}$")
 
 def _git(*args: str) -> str:
     result = subprocess.run(
-        ["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False
+        ["git", "-C", str(ROOT), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     return result.stdout

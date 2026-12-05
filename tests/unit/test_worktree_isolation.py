@@ -18,12 +18,33 @@ The contract, in the order a lane meets it:
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+import pytest
 
 from support import in_lane, lane_cli, lane_tree, team_root
 from teamwork import engine
 
 AGENTS = ("ceo", "developer-1", "reviewer-1")
+
+
+def symlinks_supported(tmp_path: Path) -> bool:
+    """Whether this host may create a directory symlink without an extra privilege."""
+    target = tmp_path / "symlink-probe-target"
+    link = tmp_path / "symlink-probe-link"
+    target.mkdir()
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        return False
+    return link.is_symlink()
+
+
+def file_exists_check(name: str) -> str:
+    """A PreflightCommand any host can start that fails when ``name`` is absent."""
+    source = f"import pathlib,sys; sys.exit(0 if pathlib.Path('{name}').exists() else 1)"
+    return f'"{sys.executable}" -c "{source}"'
 
 
 def init_team(cli, project: Path) -> Path:
@@ -64,8 +85,15 @@ def test_branch_start_gives_the_task_its_own_worktree(cli, project: Path) -> Non
     assert engine.current_branch(tree) == task["branch"]
 
 
-def test_the_toolchain_link_lets_the_gate_command_run_in_the_worktree(cli, project: Path) -> None:
+def test_the_toolchain_link_lets_the_gate_command_run_in_the_worktree(
+    cli, project: Path, tmp_path: Path
+) -> None:
     """A worktree carries tracked files only; the venv is linked, not copied."""
+    if not symlinks_supported(tmp_path):
+        pytest.skip(
+            "this host cannot create directory symlinks (WinError 1314), "
+            "so the toolchain link cannot be measured"
+        )
     (project / ".venv" / "bin").mkdir(parents=True)
     (project / ".venv" / "bin" / "ruff").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     init_team(cli, project)
@@ -208,7 +236,7 @@ def test_the_gate_runs_in_the_task_tree(cli, project: Path) -> None:
     commit_feature(cli, project)
     settings = root / "Settings.json"
     data = json.loads(settings.read_text(encoding="utf-8"))
-    data["PreflightCommand"] = "test -f feature.txt"
+    data["PreflightCommand"] = file_exists_check("feature.txt")
     settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
     with in_lane(project, "T-0001"):

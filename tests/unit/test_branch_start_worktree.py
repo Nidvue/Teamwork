@@ -10,9 +10,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from teamwork import engine
 
 ROSTER = "ceo,developer-1,developer-10"
+
+
+def symlinks_supported(tmp_path: Path) -> bool:
+    """Whether this host may create a directory symlink without an extra privilege."""
+    target = tmp_path / "symlink-probe-target"
+    link = tmp_path / "symlink-probe-link"
+    target.mkdir()
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        return False
+    return link.is_symlink()
 
 
 def _team_root(project: Path) -> Path:
@@ -109,8 +123,15 @@ def test_the_check_matches_whole_paths_only(cli, project: Path) -> None:
     assert not engine._worktree_registered(project, project / ".pi" / "worktrees" / "Developer-1")
 
 
-def test_the_toolchain_link_never_leaves_the_branch_unreviewable(cli, project: Path) -> None:
+def test_the_toolchain_link_never_leaves_the_branch_unreviewable(
+    cli, project: Path, tmp_path: Path
+) -> None:
     """T-0064: `venv/` matches a directory only, so the link read as untracked work."""
+    if not symlinks_supported(tmp_path):
+        pytest.skip(
+            "this host cannot create directory symlinks (WinError 1314), "
+            "so the toolchain link cannot be measured"
+        )
     root = _repo(cli, project)
     (project / "venv").mkdir()
     (project / ".venv").mkdir()

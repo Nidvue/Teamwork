@@ -24,6 +24,18 @@ AGENTS = "ceo,developer-1,tester-1"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def python_check(source: str) -> str:
+    """A --check line any host can start: this interpreter, no shell builtin."""
+    return f'"{sys.executable}" -c "{source}"'
+
+
+GATE_PASSES = python_check("import sys; sys.exit(0)")
+GATE_FAILS = python_check("import sys; sys.exit(1)")
+GATE_FILE_EXISTS = python_check(
+    "import pathlib,sys; sys.exit(0 if pathlib.Path('AGENTS.md').exists() else 1)"
+)
+
+
 @pytest.fixture
 def ws(cli, project) -> Path:
     """A workspace with a developer and a tester lane."""
@@ -719,6 +731,8 @@ def test_concurrent_lesson_adds_persist_one_record_per_success(ws, tmp_path: Pat
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
             )
         )
     barrier.write_text("go", encoding="utf-8")
@@ -818,7 +832,7 @@ def test_a_check_that_does_not_fail_proves_nothing(cli, ws, capsys) -> None:
             "--by",
             "Developer-1",
             "--check",
-            "test -f a-file-that-does-not-exist",
+            GATE_FAILS,
             "--evidence",
             "pytest @abc -> 1 passed",
         )
@@ -843,7 +857,7 @@ def test_a_green_check_is_recorded_on_the_lesson_and_in_the_ledger(cli, ws, caps
             "--by",
             "Developer-1",
             "--check",
-            "test -f AGENTS.md",
+            GATE_FILE_EXISTS,
             "--evidence",
             "pytest @abc -> 1 passed",
         )
@@ -851,10 +865,10 @@ def test_a_green_check_is_recorded_on_the_lesson_and_in_the_ledger(cli, ws, caps
     )
     item = engine.parse_lessons(lessons_file(ws))[0]
     assert item["status"] == "fixed"
-    assert item["check"] == "test -f AGENTS.md"
+    assert item["check"] == GATE_FILE_EXISTS
     assert item["no_check"] == ""
     text = lessons_file(ws).read_text(encoding="utf-8")
-    assert "- check: test -f AGENTS.md" in text
+    assert f"- check: {GATE_FILE_EXISTS}" in text
     ledger = [
         json.loads(line)
         for line in (team_root(ws) / "Ledger.jsonl").read_text(encoding="utf-8").splitlines()
@@ -863,7 +877,7 @@ def test_a_green_check_is_recorded_on_the_lesson_and_in_the_ledger(cli, ws, caps
     fix = [row for row in ledger if row.get("action") == "lesson.fix"]
     assert len(fix) == 1
     assert fix[0]["target"] == "L-0001"
-    assert "check test -f AGENTS.md" in fix[0]["detail"]
+    assert f"check {GATE_FILE_EXISTS}" in fix[0]["detail"]
 
 
 def test_check_and_no_check_are_exclusive(cli, ws, capsys) -> None:
@@ -879,7 +893,7 @@ def test_check_and_no_check_are_exclusive(cli, ws, capsys) -> None:
             "--by",
             "Developer-1",
             "--check",
-            "true",
+            GATE_PASSES,
             "--no-check",
             "the code path is gone",
             "--evidence",

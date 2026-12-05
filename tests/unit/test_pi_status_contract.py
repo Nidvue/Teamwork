@@ -96,6 +96,8 @@ def node() -> str:
         [binary, "--experimental-strip-types", "--no-warnings", "-e", "0"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if probe.returncode != 0:
         pytest.skip(f"node {binary} cannot strip TypeScript types: {probe.stderr.strip()[:120]}")
@@ -122,6 +124,8 @@ def execute(script: str, env: dict) -> dict:
         [node(), "--experimental-strip-types", "--no-warnings", "-e", script],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=ROOT,
         env={
             **os.environ,
@@ -169,11 +173,20 @@ def real_payload(tmp_path: Path) -> dict:
             "a claimed row",
         ],
     ):
-        subprocess.run(command, capture_output=True, text=True, timeout=120)
+        subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
     listed = subprocess.run(
         [python, str(ENGINE), "--project", str(project), "status", "--json"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=120,
     )
     assert listed.returncode == 0, listed.stderr
