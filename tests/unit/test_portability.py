@@ -596,7 +596,14 @@ def test_architecture_section_2_does_not_quote_a_version():
 
 
 def test_architecture_dependency_direction_matches_the_imports():
-    """Section 3's arrows must describe the real level-1 relative imports."""
+    """Section 3's arrows describe module-scope imports; one call-time reach is named.
+
+    ``gitutil`` imports ``names`` at module scope, so ``names`` may reach it only
+    from inside a function: a module-scope ``names -> gitutil`` would close the
+    import cycle the architecture keeps out (``test_import_direction.py``). That
+    is the call-time shape ``engine``/``lanes``/``graph``/``hunt`` already use, so
+    it is recorded exactly here and the module-scope direction stays strict.
+    """
     allowed = {
         "config.py": {"resources"},
         "io.py": {"portable"},
@@ -604,17 +611,30 @@ def test_architecture_dependency_direction_matches_the_imports():
         "layout.py": {"config", "io", "names"},
         "records.py": {"config", "io", "layout", "names"},
     }
+    call_time = {"names.py": {"gitutil"}}
     for name, permitted in allowed.items():
         tree = _parse(SRC_TEAMWORK / name)
         imported = set()
+        at_module_scope = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.level == 1:
+                found = set()
                 if node.module:
-                    imported.add(node.module.split(".")[0])
+                    found.add(node.module.split(".")[0])
                 else:
-                    imported.update(alias.name.split(".")[0] for alias in node.names)
-        imported -= {"__future__"}
-        assert imported <= permitted, f"{name} imports {sorted(imported - permitted)}"
+                    found.update(alias.name.split(".")[0] for alias in node.names)
+                found -= {"__future__"}
+                imported |= found
+                if node in tree.body:
+                    at_module_scope |= found
+        assert at_module_scope <= permitted, (
+            f"{name} imports at module scope {sorted(at_module_scope - permitted)}"
+        )
+        inside = imported - at_module_scope
+        assert inside <= permitted | call_time.get(name, set()), (
+            f"{name} imports inside a function "
+            f"{sorted(inside - permitted - call_time.get(name, set()))}"
+        )
 
 
 def test_architecture_ownership_table_assigns_every_shipped_file():

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import os
 import subprocess
 from pathlib import Path
@@ -60,17 +61,45 @@ def test_an_unreadable_team_setting_falls_back_to_the_repository(tmp_path):
     assert engine._sign_args(_repo(tmp_path / "signed", "true")) == ["-S"]
 
 
+def record_commit_calls(source: str) -> list[str]:
+    """Every ``git commit -q`` call in ``source``, as the call's own source text.
+
+    The argv is sometimes one list literal (``["commit", "-q", ...]``) and
+    sometimes unpacked across several lines (``"commit", "-q", "-F", ...`` inside
+    a ``run_git`` call). Reading the call node covers both shapes, so a
+    consolidated path cannot hide from the signing guard.
+    """
+    tree = ast.parse(source)
+    calls = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        segment = ast.get_source_segment(source, node) or ""
+        if '"commit"' in segment and '"-q"' in segment:
+            calls.append(segment)
+    return calls
+
+
 def test_every_engine_record_commit_carries_the_signature_args():
-    lines = "\n".join(
-        p.read_text(encoding="utf-8") for p in Path(engine.__file__).parent.rglob("*.py")
-    ).splitlines()
-    commits = [index for index, line in enumerate(lines) if '"commit", "-q"' in line]
-    assert len(commits) >= 6, commits
-    for index in commits:
-        window = lines[max(0, index - 3) : index]
-        assert any("_sign_args(" in line for line in window), (
-            f"engine.py:{index + 1} commits without _sign_args"
+    sources = [
+        path.read_text(encoding="utf-8") for path in Path(engine.__file__).parent.rglob("*.py")
+    ]
+    calls = [call for source in sources for call in record_commit_calls(source)]
+    assert len(calls) >= 6, [call.splitlines()[0] for call in calls]
+    for call in calls:
+        assert "_sign_args(" in call, "a record commit does not pass _sign_args:\n  " + "\n  ".join(
+            call.splitlines()[:6]
         )
+
+
+def test_the_signing_guard_catches_an_unsigned_record_commit():
+    """The detector is proved on an unsigned call, not trusted because it is green."""
+    signed, *unsigned = record_commit_calls(
+        'run_git(here, *_sign_args(here), "commit", "-q", "-F", message)\n'
+        'subprocess.run(["git", "commit", "-q", "-F", "-"], input=message)\n'
+    )
+    assert "_sign_args(" in signed
+    assert "_sign_args(" not in unsigned[0]
 
 
 def test_audit_reports_an_unsigned_commit_when_signing_is_required(tmp_path, capsys):
