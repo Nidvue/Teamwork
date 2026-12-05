@@ -4224,3 +4224,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: teamwork.py preflight developer T-0002 @ab1b6bbb -> gateid/gate UNVERIFIED: no PreflightCommand configured
 - falsified by: after the close task, preflight --run still prints UNVERIFIED for gateid and gate
 - consequences: preflight passes with two unverified checks during this milestone; the close task owns the follow-up
+
+## D-20261205-CEO-2 - Reject the Knowledge Compiler OKF vault and graph
+
+- date: 2026-12-05
+- kind: technical
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Do not adopt the Knowledge Compiler vault format, BM25 retriever or WebGL graph. Keep the existing ctx:// index, memory pack/search and docs/Team records.
+- why: The invariant the target sells (small root index, 1-2 hop retrieval, supersession, freshness) is already enforced here at a smaller budget: INDEX_BUDGET_BYTES=800 with context ls 92 B and context tree 378 B, memory verify writes checked/verify_status, and the wiki page store was already deferred with a published falsifier. The target's extra surfaces (OKF schema, Node/WebGL sidecar, optional extractors, Git sync) duplicate existing mechanisms or violate the stdlib-only, no-second-store, pi-only-display rules.
+- evidence: target: github.com/GoogleCloudPlatform/knowledge-compiler@8d6e9e017b32199af958a52e3604a53d220b49c2#README.md:117,150-154, scripts/vault_query.py:15-17 - accessed 2026-12-05 | ours: docs/Team/Memory.md:327 (INDEX_BUDGET_BYTES=800), :228 and :352 (deferred wiki store + falsifier), :273 (checked/verify_status); teamwork context ls @ab1b6bbb -> 92 bytes; context tree -> 378 bytes
+- falsified by: more than 200 active knowledge or lesson records, or a question that needs synthesis across records, or a measured case where the 800 B index hides a record a lane needed
+- consequences: no code, docs or dependency change; the deferred wiki-store falsifier stays the trigger to revisit
