@@ -4336,3 +4336,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: push ab1b6bbb..302032f9 accepted (A-0006); CI run 47577861604 @302032f9 -> success, 27/27 jobs; pre-push gates privacy/links/release-consistency/identity 0 problems
 - falsified by: a direct push lands a revision whose CI run is red, or an unreviewed commit reaches main
 - consequences: -
+
+## D-20261206-CEO-2 - Workspace-local ledger signing key for closed-lane fixes
+
+- date: 2026-12-06
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Generate a random 32-byte key at .pi/Teamwork/Teams/Teamwork/Runtime/LedgerKey (user-only ACL) and read it by name through TEAMWORK_LEDGER_KEY_ENV to sign CEO authorizations for the two deferred closed-lane fixes.
+- why: The user asked to fix the rest; the environment had no signing key, so closed-lane authorizations could not be signed. The key is local, gitignored, never printed and never committed; the ledger signatures are opt-in.
+- evidence: authorize developer T-0011 and release-engineer T-0004 -> signed records; ledger verify intact; key file exists in Runtime
+- falsified by: the key is lost and a signed authorization no longer verifies, or the key appears in a commit
+- consequences: -
