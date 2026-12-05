@@ -208,12 +208,18 @@ def test_the_route_never_assigns_a_file_to_a_role_that_cannot_exist() -> None:
 
 
 def test_json_payload_from_the_forge_is_parsed_into_alerts(monkeypatch, tmp_path):
-    """The reading path itself: gh JSON -> alert dicts, with a provenance line."""
+    """The reading path itself: gh JSON -> alert dicts, with a provenance line.
+
+    The gh call decodes UTF-8 with ``errors="replace"`` (T-0004/T-0006). The stub
+    takes the reader kwargs and the test asserts them, so the parse it proves runs
+    under the same decode policy the product uses.
+    """
     raw = json.dumps([alert(7, "src/q.py")])
     calls = {}
 
-    def fake_run(cmd, capture_output=True, text=True, timeout=0):
+    def fake_run(cmd, **kwargs):
         calls["cmd"] = cmd
+        calls["kwargs"] = kwargs
 
         class Done:
             returncode = 0
@@ -228,3 +234,6 @@ def test_json_payload_from_the_forge_is_parsed_into_alerts(monkeypatch, tmp_path
     assert alerts[0]["number"] == 7
     assert "repos/acme/shop/code-scanning/alerts" in provenance
     assert "code-scanning" in calls["cmd"][2]
+    assert calls["kwargs"]["text"] is True
+    assert calls["kwargs"]["encoding"] == "utf-8"
+    assert calls["kwargs"]["errors"] == "replace"
