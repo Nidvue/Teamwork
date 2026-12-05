@@ -4138,3 +4138,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: TS-0081 acceptance/agent-text @95587f29 -> passing by Reviewer; report regeneration @95587f29 -> git diff --exit-code clean; state 18/18 ok, 18/18 probes, 18/18 judged, batches parsed; medians code 8.75/9.50/9.25 and docs 8.75/8.50/8.50; prune A/B dropped, C stays both; docs-A-3 confound and judge M1 recorded in T-0004 section 11
 - findings history: 
 - branch / merge: - / pending
+
+## T-0018 · Execute the pre-registered 18-session agent-text ablation  (ceo)
+- date: 2026-12-05
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: agent-text
+- self-check: [pass] Applied the pre-registered rule once to the clean run: C survives both tasks, A and B are dropped, docs-A is confounded by docs-A-3's line-88 read, and the T-0004 judge batch-1 M1 limitation is recorded. Added the helped/hurt/no-observed-effect/confounded labels, the never-opened groups, and the check-first deletion plan for the 27 restates-code groups. No code or gate was changed; the two reciprocal links are the only edits outside the report. | test: pytest -q tests/unit/test_docs_contracts.py @151d6cb -> 20 passed; teamwork.py links @151d6cb -> # issues: 0; make ci-fast @151d6cb -> # problems found: 0; medians code A/B/C 8.75/9.50/9.25, docs 8.75/8.50/8.50; prune A/B dropped, C survives | preflight: PF-411c211fd2c7 @151d6cb20d25 (10 checks, 0 failed)
+- author evidence: commit af600ad2
+- reviewer evidence: worktree @151d6cb -> T-0018 final decision read; scorecard code A/B/C 8.75/9.50/9.25, docs 8.75/8.50/8.50; prune A/B dropped and C survives both; docs-A-3 confound and T-0004 judge M1 recorded; labels and never-opened groups present; 27 restates-code check-first plan with four named tests; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0018 && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links
+- findings history: 
+- branch / merge: ceo/t-0018-execute-the-pre-registered-18-session-ag / pending
