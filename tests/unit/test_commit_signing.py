@@ -68,11 +68,27 @@ def record_commit_calls(source: str) -> list[str]:
     sometimes unpacked across several lines (``"commit", "-q", "-F", ...`` inside
     a ``run_git`` call). Reading the call node covers both shapes, so a
     consolidated path cannot hide from the signing guard.
+
+    The scan is bounded: a file without both literals is skipped, and
+    ``ast.get_source_segment`` - which splits the whole source per call - runs
+    only for a call whose span covers a ``"commit"`` line and a ``"-q"`` line.
+    Reading the segment for all 19,991 call nodes took 40 s on this tree, which
+    under coverage on py3.11 outlived the 600 s hang watchdog and killed the
+    xdist worker (T-0015).
     """
-    tree = ast.parse(source)
+    if '"commit"' not in source or '"-q"' not in source:
+        return []
+    lines = source.splitlines()
+    commit_lines = [index for index, line in enumerate(lines, 1) if '"commit"' in line]
+    quiet_lines = {index for index, line in enumerate(lines, 1) if '"-q"' in line}
     calls = []
-    for node in ast.walk(tree):
+    for node in ast.walk(ast.parse(source)):
         if not isinstance(node, ast.Call):
+            continue
+        last = node.end_lineno or node.lineno
+        if not any(node.lineno <= line <= last for line in commit_lines):
+            continue
+        if not any(node.lineno <= line <= last for line in quiet_lines):
             continue
         segment = ast.get_source_segment(source, node) or ""
         if '"commit"' in segment and '"-q"' in segment:
