@@ -4125,3 +4125,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: TS-0079 unit/agent-text @95587f29 -> passing by Developer; pytest -q tests/unit/test_ablation.py @95587f29 -> 2 passed; the unit layer is the harness helper test (redaction, median, repeat keys) and the record names the command and revision
 - findings history: 
 - branch / merge: - / pending
+
+## T-0001 · Verify and record the agent-text acceptance layer (TS-0081)  (reviewer)
+- date: 2026-12-05
+- priority: P1
+- owner: reviewer role (work by: Reviewer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: -
+- self-check: [pass] Verified the T-0011 report at the merged revision 95587f29: 18/18 sessions, 18/18 probes, 18/18 judged, all three batches parsed; medians code A/B/C 8.75/9.50/9.25, docs 8.75/8.50/8.50; prune A/B dropped and C stays both; docs-A-3 read pre-registration line 88 so A is confounded; T-0004 section 11 records the judge batch-1 tool-access limitation and the prune is robust when it is excluded. TS-0081 is passing at 95587f29. | test: pytest -q tests/unit/test_ablation.py @95587f29 -> 2 passed; python scripts/ablation.py report @95587f29 -> git diff --exit-code clean; TS-0081 acceptance/agent-text -> passing by Reviewer | preflight: PF-7d540cce8de9 @- (9 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: TS-0081 acceptance/agent-text @95587f29 -> passing by Reviewer; report regeneration @95587f29 -> git diff --exit-code clean; state 18/18 ok, 18/18 probes, 18/18 judged, batches parsed; medians code 8.75/9.50/9.25 and docs 8.75/8.50/8.50; prune A/B dropped, C stays both; docs-A-3 confound and judge M1 recorded in T-0004 section 11
+- findings history: 
+- branch / merge: - / pending
