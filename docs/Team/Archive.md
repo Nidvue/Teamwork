@@ -4150,4 +4150,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit af600ad2
 - reviewer evidence: worktree @151d6cb -> T-0018 final decision read; scorecard code A/B/C 8.75/9.50/9.25, docs 8.75/8.50/8.50; prune A/B dropped and C survives both; docs-A-3 confound and T-0004 judge M1 recorded; labels and never-opened groups present; 27 restates-code check-first plan with four named tests; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0018 && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links
 - findings history: 
-- branch / merge: ceo/t-0018-execute-the-pre-registered-18-session-ag / pending
+- branch / merge: ceo/t-0018-execute-the-pre-registered-18-session-ag / 6b7b63af
