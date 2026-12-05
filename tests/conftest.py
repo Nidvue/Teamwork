@@ -10,13 +10,20 @@ Responsibilities (see ``docs/Team/Architecture.md`` section 8):
 3. give every test an isolated ``tmp_path`` workspace and no ambient team state
    (``TEAMWORK_ROOT`` / ``TEAMWORK_TEAM`` are cleared, the cwd is the tmp dir);
 4. point ``TEAMWORK_LANE_CMD`` at ``/bin/true`` so a test that dispatches a lane
-   without installing a fake launcher cannot start the developer's own agent CLI.
+   without installing a fake launcher cannot start the developer's own agent CLI;
+5. bound every test with a hang watchdog (``TEAMWORK_TEST_HANG_SECONDS``, default
+   600) so a blocked call fails the run with its stack instead of parking it
+   (T-0003: a captured ``git`` child whose grandchild held the pipe blocked
+   ``subprocess.communicate()`` forever, and the worker never reported).
 """
 
 from __future__ import annotations
 
+import faulthandler
 import os
 import sys
+import tempfile
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -107,6 +114,62 @@ def hermetic_team_environment() -> Iterator[None]:
 def repo_root() -> Path:
     """Absolute path to the repository checkout (the skill bundle root)."""
     return REPO_ROOT
+
+
+HANG_SECONDS_ENV = "TEAMWORK_TEST_HANG_SECONDS"
+HANG_LOG_ENV = "TEAMWORK_TEST_HANG_LOG"
+DEFAULT_HANG_SECONDS = 600.0
+SLOW_HANG_SECONDS = 1800.0
+
+
+def hang_budget(request: pytest.FixtureRequest | None = None) -> float:
+    """The per-test wall clock; ``0`` disables the watchdog for a debugging run.
+
+    ``tests/unit/test_identity_legacy.py::test_the_whole_history_is_clean`` is
+    marked ``slow`` and measured 24 minutes on this host at 1d97546a (the product
+    cost is developer T-0010/D2), so a slow-marked test gets the larger budget:
+    the bound must sit above the legitimate work, or the guard would fail the
+    suite it is protecting.
+    """
+    raw = os.environ.get(HANG_SECONDS_ENV, "")
+    if raw.strip():
+        try:
+            return max(float(raw), 0.0)
+        except ValueError:
+            pass
+    if request is not None and request.node.get_closest_marker("slow") is not None:
+        return SLOW_HANG_SECONDS
+    return DEFAULT_HANG_SECONDS
+
+
+@pytest.fixture(autouse=True)
+def hang_watchdog(request: pytest.FixtureRequest) -> Iterator[None]:
+    """End a test that never returns, with its stack in a file a lane can read.
+
+    pytest's own capture replaces the process's stdout/stderr, so the stack goes
+    to an explicit log (``TEAMWORK_TEST_HANG_LOG``, default under the system temp
+    directory) and not to the captured fd. ``exit=True`` ends the process from
+    the watchdog: a blocked worker fails the run instead of parking the suite, and
+    the last header line in the log names the test that did it.
+    """
+    budget = hang_budget(request)
+    if budget <= 0:
+        yield
+        return
+    log = (
+        Path(os.environ.get(HANG_LOG_ENV, ""))
+        if os.environ.get(HANG_LOG_ENV)
+        else (Path(tempfile.gettempdir()) / "teamwork-test-hang.log")
+    )
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a", encoding="utf-8") as handle:
+        handle.write(f"# {time.strftime('%Y-%m-%dT%H:%M:%S')} {request.node.nodeid}\n")
+        handle.flush()
+        faulthandler.dump_traceback_later(budget, repeat=False, file=handle, exit=True)
+        try:
+            yield
+        finally:
+            faulthandler.cancel_dump_traceback_later()
 
 
 @pytest.fixture(autouse=True)
