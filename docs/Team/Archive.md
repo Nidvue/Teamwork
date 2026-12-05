@@ -4176,4 +4176,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 6c581242
 - reviewer evidence: worktree @6c581242 -> 14 role charters read: the duplicated escalation boilerplate is replaced by the bold parent name plus the config.ROLE_PARENT/map pointer; the Manages lines stay and test_every_manages_line_matches_the_tree passes; CEO and Team Leader unique supervision text untouched; pytest -q tests/unit/test_role_headers.py tests/unit/test_allroles_sync.py tests/unit/test_reporting_hierarchy.py -> 26 passed; make ci-fast -> # problems found: 0; tier costs 257/411/667 kB match test_roster_tiers | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Architect/T-0009 && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_role_headers.py tests/unit/test_allroles_sync.py tests/unit/test_reporting_hierarchy.py && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
 - findings history: 
-- branch / merge: architect/t-0009-delete-the-duplicated-role-reports-to-he / pending
+- branch / merge: architect/t-0009-delete-the-duplicated-role-reports-to-he / dd59ec6d
