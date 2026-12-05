@@ -4645,3 +4645,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest tests/unit/test_makefile_contracts.py @da934d5c -> 24 passed, 1 skipped; Makefile unchanged; typecheck added to the expected tuple; the author proved the guard fails when typecheck is stripped | replay: python -m pytest -q tests/unit/test_makefile_contracts.py
 - findings history: 
 - branch / merge: releaseengineer/t-0005-makefile-contract-pins-the-typecheck-pre / da4920fb
+
+## T-0011 · review: release sibling claims when a verdict lands  (developer)
+- date: 2026-12-06
+- priority: P2
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: review
+- self-check: [pass] Re-run after rebase onto main; the release path runs only after a passing verdict is written. Boundary: a pass stops each sibling review run for the same task and review_owner from another agent, marks it stopped with stopped_by and a reason, releases its slot, writes the run, messages the stopped reviewer, and appends review.release to the ledger; the passing lane keeps its own run. Empty case: a verdict with no sibling runs releases nothing and still merges. Duplicate/second claim: two live claims are allowed and the first passing verdict releases the other, never refused up front. Contract surface: same CLI, same review record shape, no gate weakened; commands/review.py is the CEO-authorized closed lane (record 604). Concurrency: sibling pid terminated after release, own run untouched, messages filtered to the roster with send errors swallowed. Scope: src/teamwork/commands/review.py and tests/unit/test_review_merges_on_pass.py. | test: python -m pytest -q -p no:xdist tests/unit/test_review_merges_on_pass.py tests/unit/test_review_merge.py tests/unit/test_review_fanout.py @52fa1cc7 -> 25 passed in 178.86s | preflight: PF-c5d5d7bf3369 @52fa1cc7397a (11 checks, 0 failed)
+- author evidence: commit b88d43ff
+- reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands in the branch worktree. pytest test_review_merges_on_pass.py test_review_merge.py test_review_fanout.py @52fa1cc7 -> 25 passed in 159.70s; diff is commands/review.py + the failing-first test; sibling run stopped with stopped_by, passer run untouched, task claim cleared, review.release in ledger; CEO authorization recorded and preflight undo passes | replay: python -m pytest -q -p no:xdist tests/unit/test_review_merges_on_pass.py tests/unit/test_review_merge.py tests/unit/test_review_fanout.py
+- findings history: 
+- branch / merge: developer-2/t-0011-review-release-sibling-claims-when-a-ver / pending
