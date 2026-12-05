@@ -90,6 +90,7 @@ under two roles is two tasks.
 | architect | T-0007 | sandbox | done | P-0107 | f11684ba |
 | architect | T-0008 | agent-text | done | P-0115 | cc4d84ab |
 | architect | T-0009 | agent-text | done | P-0121 | dd59ec6d |
+| architect | T-0010 | - | todo | - | - |
 | ceo | T-0001 | team-records | done | P-0001 | 8cc5ac7e |
 | ceo | T-0002 | records | done | P-0014 | 64ed98d9 |
 | ceo | T-0003 | records | done | P-0017 | 563ba6a9 |
@@ -190,6 +191,7 @@ under two roles is two tasks.
 | developer | T-0080 | sandbox | done | P-0111 | b2e6c5fb |
 | developer | T-0081 | - | done | - | - |
 | developer | T-0082 | agent-text | done | P-0120 | 681f159b |
+| developer | T-0083 | sandbox | done | P-0123 | 40ea1cb2 |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -233,6 +235,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| architect | T-0010 · Design agent-in-container isolation for the sandbox | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
