@@ -106,7 +106,7 @@ under two roles is two tasks.
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
-| tester | T-0002 | suite-certification | doing | - | - |
+| tester | T-0002 | suite-certification | done | P-0024 | b40d881a |
 | tester | T-0003 | suite-hang | done | P-0018 | f3f5b3ff |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -127,7 +127,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
-| tester | T-0002 · certify the full suite on a stock Windows host | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
