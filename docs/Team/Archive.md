@@ -4359,3 +4359,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_sandbox_cli.py tests/unit/test_sandbox_exec_timeout.py tests/unit/test_sandbox_backends.py tests/unit/test_sandbox_env_allowlist.py tests/unit/test_sandbox_exec_env.py tests/unit/test_lanes.py tests/unit/test_portability.py @7486ea13 -> 228 passed, 3 skipped in 54.28s; python -m mypy src/teamwork @7486ea13 -> Success: no issues found in 89 source files; python -m ruff check src/teamwork/lanes.py src/teamwork/sandbox.py tests/unit/test_lanes.py tests/unit/test_sandbox.py @7486ea13 -> All checks passed; python -m ruff format --check ... @7486ea13 -> 4 files already formatted; git merge-tree --write-tree 7486ea13 main @7486ea13 -> 72fab17a clean (exit 0), no overlap in the 8 packet modules | replay: python -m pytest -q tests/unit/test_sandbox.py tests/unit/test_sandbox_cli.py tests/unit/test_sandbox_exec_timeout.py tests/unit/test_sandbox_backends.py tests/unit/test_sandbox_env_allowlist.py tests/unit/test_sandbox_exec_env.py tests/unit/test_lanes.py tests/unit/test_portability.py
 - findings history: 
 - branch / merge: developer-2/t-0005-sandbox-close-the-allow-env-and-capabili / cc92bb2e
+
+## T-0002 · docs: state that a credential allow-env is denied  (architect)
+- date: 2026-12-05
+- priority: P2
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: docs-allow-env
+- self-check: [pass] One-line docs correction in docs/guide/sandbox.md section 4. Verified against cc92bb2e: _container_env adds an allowlist key only when _exec_env_denial(key) is empty, and prepare_command calls scrub_env(env) before it, so a credential name is skipped even when named by --allow-env. The text now states the reserved/TEAMWORK_*/credential deny-wins rule, the silent skip, and the unconditional scrub. No other behaviour claim changed; single file, no code or tests. Repeated links/mkdocs are idempotent; no duplicate record. Strong evidence: links 0 issues, mkdocs strict exit 0, docs contracts 20 passed, and a direct _container_env probe at c5a7687c. | test: python -m pytest -q tests/unit/test_docs_contracts.py @c5a7687c -> 20 passed; python scripts/teamwork.py links @c5a7687c -> # issues: 0; python -m mkdocs build --strict @c5a7687c -> exit 0 | preflight: PF-11d1d98e37a0 @c5a7687cabe5 (10 checks, 0 failed)
+- author evidence: commit c5a7687c; TS-0013 @c5a7687c -> passing
+- reviewer evidence: python scripts/teamwork.py links @c5a7687c -> # issues: 0; python -m mkdocs build --strict @c5a7687c -> exit 0; python -m pytest -q tests/unit/test_docs_contracts.py @c5a7687c -> 20 passed; probe @c5a7687c _container_env(env,[AWS_SECRET_ACCESS_KEY,HOME,TEAMWORK_CAPABILITY_SECRET,PROJECT_REGISTRY]) -> only PROJECT_REGISTRY added; scrub_env(env) -> AWS_SECRET_ACCESS_KEY and GITHUB_TOKEN removed, HOME and PROJECT_REGISTRY kept; pre-existing tree privacy finding tests/unit/test_sandbox.py:122 is identical on main 3ba0490f and outside this one-file docs diff (not this deliverable; follow-up recorded) | replay: python scripts/teamwork.py links; python -m mkdocs build --strict; python -m pytest -q tests/unit/test_docs_contracts.py
+- findings history: 
+- branch / merge: architect/t-0002-docs-state-that-a-credential-allow-env-i / pending
