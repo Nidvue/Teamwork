@@ -47,6 +47,8 @@ def node() -> str:
         [binary, "--experimental-strip-types", "--no-warnings", "-e", "0"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if probe.returncode != 0:
         pytest.skip(f"node {binary} cannot strip TypeScript types: {probe.stderr.strip()[:120]}")
@@ -64,6 +66,8 @@ def draw(payload: dict, width: int) -> list[str]:
         [node(), "--experimental-strip-types", "--no-warnings", "-e", SCRIPT],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         env=env,
     )
     assert run.returncode == 0, run.stderr.strip()[:400]
