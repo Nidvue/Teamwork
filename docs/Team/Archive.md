@@ -4345,4 +4345,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit dd453073
 - reviewer evidence: python -m pytest -q tests/unit/test_io.py @dd453073 -> 24 passed; pytest -q -k 'stale_steal_retries or taken_over_claim_retries' @dd453073 -> 2 passed; python -m ruff check src/teamwork/io.py tests/unit/test_io.py @dd453073 -> All checks passed!; python -m mypy src/teamwork/io.py @dd453073 -> Success: no issues found in 1 source file; git merge-tree --write-tree main developer/t-0001 -> 9a207432, exit 0 | credited: TS-0010 acceptance/io by Reviewer-1 @dd453073199f9fc4d216917e9b5ec3bdd338561b | replay: python -m pytest -q tests/unit/test_io.py
 - findings history: 
-- branch / merge: developer/t-0001-io-stale-lock-stealing-leaves-a-temporar / pending
+- branch / merge: developer/t-0001-io-stale-lock-stealing-leaves-a-temporar / a6ceef59
