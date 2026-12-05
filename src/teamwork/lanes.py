@@ -1153,6 +1153,8 @@ def terminate(pid: int) -> bool:
         try:
             os.killpg(pid, signal.SIGTERM)
             return True
+        except ProcessLookupError:
+            pass
         except OSError:
             return False
     try:

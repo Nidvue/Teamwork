@@ -1904,3 +1904,23 @@ def test_child_env_drops_the_capability_secret(
     assert "TEAMWORK_CAPABILITY_KEY" not in env
     assert env["TEAMWORK_LANE"] == "L-0001"
     assert env["TEAMWORK_AGENT"] == "Developer-1"
+
+
+def test_terminate_falls_back_to_the_pid_when_the_group_is_gone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+
+        def missing_group(pid: int, sig: int) -> None:
+            raise ProcessLookupError
+
+        monkeypatch.setattr(os, "killpg", missing_group, raising=False)
+
+        assert lanes.terminate(proc.pid) is True
+        proc.wait(timeout=5)
+        assert proc.poll() is not None
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)
