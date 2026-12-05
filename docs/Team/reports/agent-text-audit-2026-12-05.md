@@ -2,7 +2,8 @@
 
 Owner: CEO. Date: 2026-12-05.
 
-Related: [Architecture](../Architecture.md)
+Related: [Architecture](../Architecture.md) and
+[agent-text-ablation-2026-12-05](agent-text-ablation-2026-12-05.md)
 
 ## 1. Target and question
 

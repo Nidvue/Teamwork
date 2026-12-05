@@ -111,6 +111,7 @@ Teamwork/
 ├── scripts/
 │   ├── teamwork.py           # thin compat shim -> teamwork.cli.main
 │   ├── verify_release.py     # build + install + smoke-test a wheel
+│   ├── ablation.py           # agent-text ablation harness (T-0011)
 │   ├── build_pi_package.py   # assemble the pi-teamwork tarball (make package)
 │   ├── check_release_consistency.py  # the release-truth gate (make release-consistency)
 │   ├── check_comments.py      # the no-comment gate (make lint)
@@ -4252,6 +4253,9 @@ rootless Podman is unavailable; a skip is not a pass.
   socket, no in-container `teamwork` engine, no network.
 - This contract adds no production code in T-0006 and does not weaken a gate,
   test or existing sandbox check.
+
+The 18-session ablation that measures this instruction surface is recorded in
+[agent-text-ablation-2026-12-05](reports/agent-text-ablation-2026-12-05.md).
 
 ## 25. M49 B3 new surfaces (frozen)
 
