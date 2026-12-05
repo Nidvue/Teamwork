@@ -204,6 +204,7 @@ under two roles is two tasks.
 | security-auditor | T-0002 | sandbox | done | P-0113 | 0b078ba1 |
 | security-auditor | T-0003 | agent-text | done | P-0117 | e7076e74 |
 | security-auditor | T-0004 | agent-text | done | P-0118 | 1a1aeae8 |
+| security-auditor | T-0005 | sandbox | done | P-0122 | 4b036207 |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
