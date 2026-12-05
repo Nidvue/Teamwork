@@ -6,6 +6,7 @@ helper they call still lives in ``teamwork.engine`` and is imported from there.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from ..engine import (
@@ -313,6 +314,77 @@ def _review_next(root: Path, args) -> int:
         return 0
     print("# nothing awaiting review: the queue is empty")
     return 3
+
+
+def _release_sibling_reviews(root: Path, role: str, task_id: str, keeper: str) -> list[str]:
+    """Stop every other live review lane on a deliverable whose verdict landed.
+
+    Two Reviewers may work one deliverable; the second is a second opinion, not a
+    duplicate queue entry. Once a verdict is recorded the other lanes have nothing
+    left to verify, so each is stopped, its slot is handed back, and its instance is
+    told why. The lane that recorded the verdict is never stopped by its own pass.
+    """
+    from .. import lanes as lane_runtime
+    from .. import messages
+
+    released: list[str] = []
+    roster = instances_of(root, "reviewer")
+    known = {pascal(name) for name in roster}
+    for run in lane_runtime.load_runs(root):
+        if str(run.get("state") or "") not in lane_runtime.LIVE:
+            continue
+        if pascal(str(run.get("review_owner") or "")) != pascal(role):
+            continue
+        if str(run.get("task") or "") != task_id:
+            continue
+        agent = str(run.get("agent") or "")
+        if pascal(agent) == pascal(keeper):
+            continue
+        pid = int(run.get("pid") or 0)
+        lane_runtime.terminate(pid)
+        for _ in range(50):
+            if not lane_runtime.pid_alive(pid):
+                break
+            time.sleep(0.02)
+        now = time.strftime("%Y-%m-%dT%H:%M:%S")
+        run["state"] = lane_runtime.STOPPED
+        run["finished"] = now
+        run["stopped_by"] = keeper
+        run["reason"] = f"{role}/{task_id} passed review by {keeper}: this lane was released"
+        lane_runtime.release_slot(root, str(run.get("provider") or ""), agent, time.time())
+        lane_runtime.write_run(root, run)
+        if pascal(agent) in known:
+            try:
+                messages.send(
+                    root,
+                    sender=keeper,
+                    recipient=agent,
+                    priority="high",
+                    subject=f"{role}/{task_id} passed review: your lane was released",
+                    body=(
+                        f"{keeper} recorded the verdict for {role}/{task_id} at {now}. "
+                        f"Your review lane {run.get('id')} was stopped because the deliverable "
+                        "already passed; a second verdict would be refused as a duplicate."
+                    ),
+                    task=task_id,
+                    roster=roster,
+                )
+            except (OSError, ValueError):
+                pass
+        ledger_append(
+            root,
+            "review.release",
+            keeper,
+            task_id,
+            (
+                f"{role}/{task_id} released lane {run.get('id')} ({agent}): "
+                f"the verdict landed by {keeper}"
+            ),
+            "",
+            role,
+        )
+        released.append(f"{agent} ({run.get('id')})")
+    return released
 
 
 def _review_pass_detail(t: dict, args, claim_note: str, probe_note: str) -> str:
@@ -639,6 +711,10 @@ def cmd_review(args) -> int:
             t["review_mechanical"] = mechanical
             t["review_fail_rev"] = failed_rev
         write_tasks(path, tasks, role)
+        if args.result == "pass":
+            released = _release_sibling_reviews(root, role, t["id"], reviewer)
+            if released:
+                claim_note += f" | sibling lanes released: {', '.join(released)}"
 
         with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
             prs = parse_reviews(reviews_path(root))

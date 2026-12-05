@@ -14,6 +14,9 @@ reviews or merges their own work), not against a second Reviewer.
 
 from __future__ import annotations
 
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 from test_pr_merge_base_advance import (
@@ -25,7 +28,7 @@ from test_pr_merge_base_advance import (
     team_root,
 )
 
-from teamwork import engine
+from teamwork import engine, lanes, messages
 
 
 def reviews(project: Path) -> list:
@@ -278,3 +281,76 @@ def test_a_deliverable_without_a_pr_still_passes(cli, project, capsys) -> None:
     tasks = engine.parse_tasks(root / "Roles" / "Developer" / "TaskQueue.md")
     assert tasks[0]["status"] == "done"
     assert tasks[0]["review_status"] == "passed"
+
+
+def _live_review_lane(root: Path, lane: str, agent: str, pid: int) -> None:
+    lanes.write_run(
+        root,
+        {
+            "id": lane,
+            "agent": agent,
+            "role": "reviewer",
+            "task": "T-0001",
+            "title": "review the deliverable",
+            "review_owner": "developer",
+            "state": lanes.RUNNING,
+            "pid": pid,
+            "created": time.time(),
+            "minutes": 40,
+            "deadline": time.time() + 40 * 60,
+        },
+    )
+
+
+def test_a_pass_releases_every_other_live_review_lane(cli, project, capsys) -> None:
+    """A landed verdict stops the sibling lanes: two claims, one pass, one release.
+
+    A-0004: Reviewer-3 merged P-0001 while Reviewer-1's lane kept reviewing the
+    same deliverable, so 105 minutes bought a verdict that was refused as already
+    passed. Two Reviewers may still take one deliverable for a second opinion; the
+    pass releases the others instead of refusing the second review up front.
+    """
+    root = team_root(project)
+    ship(cli, project)
+    sibling = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    keeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        _live_review_lane(root, "L-9001", "reviewer-2", sibling.pid)
+        _live_review_lane(root, "L-9002", "reviewer-1", keeper.pid)
+        assert (
+            cli(
+                "--project",
+                project,
+                "review",
+                "developer",
+                "T-0001",
+                "--claim",
+                "--by",
+                "reviewer-2",
+            )
+            == 0
+        )
+        capsys.readouterr()
+        pass_review(cli, project)
+        capsys.readouterr()
+
+        runs = {run["id"]: run for run in lanes.load_runs(root)}
+        released = runs["L-9001"]
+        assert released["state"] == lanes.STOPPED
+        assert released["stopped_by"].lower() == "reviewer-1"
+        assert "passed review by" in released["reason"].lower()
+        sibling.wait(timeout=5)
+        assert sibling.poll() is not None, "the released lane process is still running"
+        assert runs["L-9002"]["state"] == lanes.RUNNING, "the passing lane stopped its own run"
+
+        task = engine.parse_tasks(root / "Roles" / "Developer" / "TaskQueue.md")[0]
+        assert task["review_claim"] == ""
+        ledger = (root / "Ledger.jsonl").read_text(encoding="utf-8")
+        assert "review.release" in ledger and "L-9001" in ledger
+        told = messages.inbox(root, "reviewer-2")
+        assert any("passed review" in str(row.get("subject") or "") for row in told), told
+    finally:
+        for proc in (sibling, keeper):
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
