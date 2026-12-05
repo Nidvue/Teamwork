@@ -4476,3 +4476,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest -q tests/integration/test_hang_guard.py @09a9a239 -> 2 passed in 10.31s; same with TEAMWORK_TEST_HANG_SECONDS=0 -> 2 passed in 10.24s (disable path); ruff check <3 files> @09a9a239 -> All checks passed; bounded_run.py <temp suite with a child-spawning hang> --timeout 6 -> HANG named, rc=1, child killed (no survivor); code: slow=1800s normal=600s, faulthandler exit=True in-process, no src/ change | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Tester/T-0003 && python -m pytest -q tests/integration/test_hang_guard.py && python -m ruff check tests/conftest.py tests/bounded_run.py tests/integration/test_hang_guard.py
 - findings history: 
 - branch / merge: tester/t-0003-locate-and-fix-the-full-suite-hang-on-wi / f3f5b3ff
+
+## T-0003 · templates: mirror the writing standard  (ceo)
+- date: 2026-12-05
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-5
+- task / issue: -
+- area: templates
+- self-check: [pass] Mirrors the reviewed AGENTS section into the template; template tests compare the managed block and pass; no other text changed. | test: pytest tests/unit/test_agents_md_template.py @6c059e90 -> 2 passed; check_prose --diff main -> 0 findings | preflight: PF-7a8de6eafa6c @6c059e90b5ff (11 checks, 0 failed) || [pass] Syncs the template and root AGENTS wrapping so every inline-code span is on one line; the template/root match test passes; check_prose now 0 findings on the added prose. | test: python scripts/check_prose.py --diff main @ddd8d201 -> 0 findings; python -m pytest -q tests/unit/test_agents_md_template.py -> 1 passed | preflight: PF-b82793cfcf86 @ddd8d201c759 (11 checks, 0 failed)
+- author evidence: commit 6c059e90
+- reviewer evidence: python scripts/check_prose.py --diff main @ddd8d201 -> 0 findings in 27 added prose lines; python -m pytest -q tests/unit/test_agents_md_template.py @ddd8d201 -> 1 passed; python scripts/teamwork.py links @ddd8d201 -> # issues: 0; python scripts/teamwork.py preflight ceo T-0003 @ddd8d201 -> 11 checks, 0 failed; template vs root managed block @ddd8d201 -> identical (test_root_managed_block_matches_template); Write like a person section -> 27 lines in both, 25 inline spans, 0 spanning a line break; privacy tree -> PASS 0 | replay: python scripts/check_prose.py --diff main; python -m pytest -q tests/unit/test_agents_md_template.py; python scripts/teamwork.py links
+- findings history: 
+- branch / merge: ceo/t-0003-templates-mirror-the-writing-standard / pending
