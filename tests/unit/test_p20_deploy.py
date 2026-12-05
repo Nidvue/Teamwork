@@ -36,6 +36,30 @@ def test_plan_generates_a_native_service_definition(
     assert not Path(plan["key_path"]).exists(), "plan must not write anything"
 
 
+def test_the_windows_data_root_honors_the_home_seam(tmp_path: Path, monkeypatch) -> None:
+    """An injected home wins over LOCALAPPDATA, so a test never reads the real host key."""
+    decoy = tmp_path / "decoy-localappdata"
+    (decoy / "Teamwork").mkdir(parents=True)
+    (decoy / "Teamwork" / "webhook.key").write_text("real-host key", encoding="utf-8")
+    monkeypatch.setenv("LOCALAPPDATA", str(decoy))
+    home = tmp_path / "home"
+    home.mkdir()
+
+    plan = deploy.plan(ROOT, "Teamwork", home=home, system="Windows")
+    key = Path(plan["key_path"])
+
+    assert key == home / "AppData" / "Local" / "Teamwork" / "Teamwork" / "webhook.key"
+    assert not key.exists(), "plan must not write anything under the injected home"
+
+
+def test_the_windows_data_root_reads_localappdata_only_when_home_is_absent(
+    tmp_path: Path, monkeypatch
+) -> None:
+    local = tmp_path / "local"
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    assert deploy.data_root(home=None, system="Windows") == local / "Teamwork"
+
+
 def test_the_linux_unit_is_under_the_users_config_tree(tmp_path: Path) -> None:
     plan = deploy.plan(ROOT, "Teamwork", home=tmp_path, system="Linux")
     expected = tmp_path / ".config" / "systemd" / "user" / "teamwork-Teamwork.service"

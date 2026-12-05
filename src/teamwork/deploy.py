@@ -25,11 +25,20 @@ RUN_WINDOWS = "run.ps1"
 
 
 def data_root(home: Path | None = None, system: str | None = None) -> Path:
-    """Return the per-user configuration root for ``system``."""
+    """Return the per-user configuration root for ``system``.
+
+    ``home`` is the injection seam: when it is given the root is derived from it
+    on every OS, so a test cannot read or write the real host's key. Windows
+    reads ``LOCALAPPDATA`` only when no home is injected, which keeps the real
+    data root unchanged for the product.
+    """
     system = system or platform.system()
-    base = Path(home) if home is not None else Path.home()
     if system == "Windows":
-        return Path(os.environ.get("LOCALAPPDATA", base / "AppData" / "Local")) / "Teamwork"
+        if home is not None:
+            return Path(home) / "AppData" / "Local" / "Teamwork"
+        local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return Path(local) / "Teamwork"
+    base = Path(home) if home is not None else Path.home()
     if system == "Darwin":
         return base / "Library" / "Application Support" / "Teamwork"
     return base / ".local" / "share" / "teamwork"
