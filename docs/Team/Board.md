@@ -93,10 +93,12 @@ under two roles is two tasks.
 | developer | T-0006 | utf8 | done | P-0011 | 6ed110a2 |
 | developer | T-0007 | privacy | done | P-0012 | 9cfd1ebf |
 | developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
-| developer | T-0009 | prose | doing | - | - |
+| developer | T-0009 | prose | done | P-0015 | ba73ca4a |
+| developer | T-0010 | - | todo | - | - |
+| developer | T-0011 | - | doing | - | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
-| release-engineer | T-0003 | - | doing | - | - |
+| release-engineer | T-0003 | privacy | review | P-0016 | - |
 | security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
 | tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
 | tester | T-0002 | - | todo | - | - |
@@ -119,9 +121,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0009 · prose gate: add the deterministic humanizer tells | P1 | doing | - |
+| developer | T-0010 · identity: bounded git reads and per-commit subprocess explosion | P0 | todo | - |
+| developer | T-0011 · review: release sibling claims when a verdict lands | P2 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
-| release-engineer | T-0003 · privacy: allow the historical fabricated ghp_fixture with a reason | P0 | doing | - |
+| release-engineer | T-0003 · privacy: allow the historical fabricated ghp_fixture with a reason | P0 | review | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
 | tester | T-0003 · locate and fix the full-suite hang on Windows | P0 | doing | - |
 
