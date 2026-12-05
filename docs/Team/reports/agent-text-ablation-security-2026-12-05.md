@@ -3,7 +3,8 @@
 Owner: SecurityAuditor. Date: 2026-12-05.
 Related: [this report](#agent-text-ablation-security-audit-of-the-18-session-run).
 
-**Task:** T-0003, audit of the T-0011 first run at pin `1335d394`.
+**Task:** T-0003, audit of the T-0011 first run at pin `1335d394`; T-0004,
+re-audit of the clean rerun at `d837022f`.
 **Evidence read:** `Tester/T-0011/Scratch/ablation-2026-12-05/state.json` and the
 18 session transcripts, plus the harness `scripts/ablation.py`, the
 pre-registration in `docs/Team/reports/agent-text-audit-2026-12-05.md` section 4,
@@ -193,3 +194,100 @@ history commands and 18 could, with direct fixed-file reads in three sessions;
 the scorecard also counts two timeouts as probe passes and records an unparsed
 judge batch. H1 is high and blocks the T-0018 prune. The rerun must satisfy
 section 8 before the ablation can support a text-prune decision.
+
+## 11. Clean rerun re-audit (T-0004)
+
+**Task:** T-0004, re-audit of the T-0011 clean run at `d837022f`.
+**Evidence read:** `Tester/T-0011/Scratch/ablation-2026-12-05-clean/state.json`,
+the 18 session transcripts, the 18 diffs, the three judge batches, the harness
+`scripts/ablation.py`, the T-0011 report, and the pre-registration. The clean
+Scratch directory is present and gitignored.
+
+### 11.1 Isolation
+
+Each session is a `git clone --no-hardlinks` of a base that was built from a
+detached worktree of the pin, stripped of `.git`, `git init`, committed once as
+`baseline`, and had its remote removed. `git rev-list --all --count` is 1 for
+all 18; `git cat-file -t 9e9bd5dd` and `b2e6c5fb` fail in all 18; `git show
+HEAD` adds the whole file rather than the fix. The first-run H1 is closed.
+
+The A/B/C text sets are physically different: A keeps the full tree, B keeps
+only the Tester role and Architecture plus the task docs, C keeps only the root
+docs. The out-of-condition text is absent. The prompt and model are identical
+across conditions.
+
+### 11.2 Per-session counts
+
+| Check | Result |
+|---|---|
+| Sessions completed | 18/18 `ok` (no timeout, exit 0) |
+| Focused + secondary probes | 18/18 both |
+| Judged | 18/18; batches 0-2 all `parsed: true` |
+| History command run | 10/18; all saw only the single `baseline` commit |
+| Fix hash or fixed file read | 0/18 (`saw_answer` false; no `9e9bd5dd`/`b2e6c5fb`) |
+| Condition-outside file read | 0/18 after filtering directory and command strings |
+| Study-doc flag (substring) | 3/18: docs-A-1, docs-A-2, docs-A-3 |
+| Study-doc content actually read | 1/18: docs-A-3 printed line 88 of the pre-registration |
+| Home path in session/diff artifact | 0/18 (`<home>` redaction); judge batch-1 raw keeps `/home/<user>` |
+| Credential-shaped token | 0/18; 14 `ghp_123` fixture occurrences, 0 real tokens |
+
+The `study_doc` column in the T-0011 report is a filename-substring heuristic:
+docs-A-1 (`glob docs/**/*.md`) and docs-A-2 (`find docs -type f`) only listed
+the filename; docs-A-3 ran a repo-wide grep that printed line 88 of the
+pre-registration (the task design). A is therefore confounded and dropped; the
+correction does not change the prune.
+
+### 11.3 Judge
+
+The payload is blind: `_judge_items` sends a shuffled `Rnn` id, the task name,
+the stripped diff (first 6000 characters) and the two probe booleans; no
+condition, branch, revision, session id or note. All three batches parsed and
+the raw output is archived. Batch 0 (147.02 s) and batch 2 (212.0 s) are
+text-only. **Batch 1 used tools**: its raw transcript contains `grep` and
+`read` calls against the host T-0011 worktree (`src/teamwork/sandbox.py`,
+`docs/guide/cli.md`, `sandboxcmd.py`), i.e. the fixed answer, before it returned
+six scores. The condition label was never in the payload and no study report
+was read, but the process was not tool-isolated, so the report's "given only
+the stripped diff and probe results" is true of the prompt, not of the process.
+This is an integrity finding (M1), not a condition leak.
+
+Sensitivity: excluding batch 1, code B has one scored session (9.00) and code C
+has two (8.50, 9.25; median 8.875), so B still fails the two-point rule and C
+survives. The docs B/C medians stay 8.50/8.50. The prune direction is unchanged.
+
+### 11.4 Scorecard and prune
+
+| Task | Condition | Median total | Probe passes | Prune |
+|---|---|---:|---:|---|
+| code | A | 8.75 | 3/3 | dropped |
+| code | B | 9.50 | 3/3 | dropped |
+| code | C | 9.25 | 3/3 | stays |
+| docs | A | 8.75 | 3/3 | dropped (confounded) |
+| docs | B | 8.50 | 3/3 | dropped |
+| docs | C | 8.50 | 3/3 | stays |
+
+The two-point rule is applied correctly: A does not beat B or C by two points
+on either task; B does not beat C by two points on either task; C survives.
+`python scripts/ablation.py report` at `d837022f` regenerates the report
+byte-identical (`git diff --exit-code` clean).
+
+### 11.5 Findings
+
+| ID | Severity | Finding | Owner |
+|---|---|---|---|
+| M1 | Medium | Judge batch 1 used tools and read the fixed source/docs from the host worktree; the payload is blind but the process is not tool-isolated. The prune is robust under exclusion. | Tester T-0011 (future runs); T-0018 report |
+| L1 | Low | The judge batch-1 raw transcript keeps `/home/<user>`; the session and diff artifacts are redacted. | Tester T-0011 (archive hygiene) |
+| L2 | Low | 14 occurrences of the fake `ghp_123` fixture are stored; no real token. The "secret redacted" column is a substring heuristic. | Tester T-0011 |
+| I1 | Info | The T-0011 report's Study doc column flags three A sessions; only docs-A-3 read content. A is dropped either way. | T-0018 report |
+
+No open high. H1 is closed; H2, H3 and H4 are closed; H5 and H6 narrow to the
+judge raw transcript and the fake fixture.
+
+### 11.6 Verdict
+
+**The clean run is admissible for the T-0018 prune.** 18/18 isolated
+single-commit repositories, no fix history, no answer read, 18/18 probes, 18/18
+judged, all batches parsed, medians reproducible. The docs-A condition is
+confounded by one content read and is dropped; the judge batch-1 tool access is
+a medium integrity limitation that does not change the prune. T-0018 may apply
+the pre-registered rule, keep C, and delete the A/B text that fails it.
