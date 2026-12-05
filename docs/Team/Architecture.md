@@ -4257,6 +4257,53 @@ rootless Podman is unavailable; a skip is not a pass.
 The 18-session ablation that measures this instruction surface is recorded in
 [agent-text-ablation-2026-12-05](reports/agent-text-ablation-2026-12-05.md).
 
+### 24.10 Agent-plane sandbox: `SandboxMode=bwrap` contract
+
+`SandboxMode=bwrap` is the agent plane on Linux. It is separate from the 24.8
+and 24.9 Podman command sandbox: the Podman session isolates `sandbox exec`
+commands, and the bubblewrap jail isolates the lane host itself. The decision is
+D-20261205-Architect.
+
+1. **Launch.** `lane start` resolves the task worktree through `_lane_cwd`
+   (24.10.1), builds the lane wrapper, and starts it inside one
+   `bwrap --unshare-all --share-net --die-with-parent --new-session --clearenv`
+   jail. The agent CLI, the model client and every tool command run inside that
+   jail. There is no host wrapper outside it.
+2. **Binds.** Exactly these host sources cross the jail boundary:
+   the task worktree at `/workspace` (read-write), the lane state at `/state`
+   (read-write), the host system roots read-only (`/nix/store`,
+   `/run/current-system/sw`, `/usr`, `/bin`, `/lib`, `/lib64`, `/sbin` and the
+   minimal `/etc` files), the opencode binary and package read-only, the
+   opencode config read-only at `/state/home/.config/opencode`, and the project
+   venv and `src` read-only so the wrapper and the project tests can run. The
+   host home, the project root, the other worktrees, `.pi` except the lane
+   state, the container sockets and the rest of `/home` are absent.
+3. **Environment and cwd.** `HOME=/state/home`, `TMPDIR=/tmp`,
+   `PYTHONPATH=/workspace/src`, `PATH` is the bound toolchain, and
+   `TEAMWORK_SANDBOX=1`; the host environment is cleared. The cwd is
+   `/workspace`. A `LaneCommand` `{cwd}` is the same worktree.
+4. **Network.** `--share-net` is required for the model API; the network is the
+   one shared host resource. The model key stays in the read-only opencode
+   config the agent already needs; the jail does not add a credential path.
+5. **Outcome.** The wrapper writes `<state>/outcome.json`; `lane status`,
+   `lane wait` and `lane reap` read the state outcome when the standard
+   `Runtime/Lanes/<lane>.outcome.json` is absent. The run record carries
+   `sandbox_backend=bwrap`, `sandbox_state` and `cwd`.
+6. **Fail closed.** `SandboxMode=bwrap` with no `bwrap` binary is a lane-start
+   error, never a silent `local`. A jail that cannot start stops the lane and
+   releases the slot. `lane stop` kills the bwrap process; `--die-with-parent`
+   removes the children; a second stop is a no-op.
+7. **Status and tests.** `lane status` is the bwrap surface; `sandbox status`
+   stays the Podman session surface. The live test runs a fake lane inside
+   bwrap and asserts `pwd=/workspace`, `HOME=/state/home`, PID 1 in the jail,
+   the host home/project root absent, the own worktree visible and the model
+   network reachable. The unit test pins the argv and the binds.
+
+**24.10.1 `_lane_cwd`.** The lane launcher and the `LaneCommand` `{cwd}` use the
+task worktree when `engine.lane_worktree` (or the review worktree) exists; a lane
+with no worktree keeps the project root for compatibility. The run record stores
+the resolved `cwd`. This is the T-0083 fix and applies to every mode.
+
 ## 25. M49 B3 new surfaces (frozen)
 
 This section ratifies the public contracts the M49 B3 implementation lanes build
