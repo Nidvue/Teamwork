@@ -4514,4 +4514,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q -p no:xdist tests/unit/test_code_scanning.py::test_json_payload_from_the_forge_is_parsed_into_alerts @9a49c168 -> 1 failed (fake_run() got an unexpected keyword argument 'encoding'); commit 8a117926
 - reviewer evidence: python -m pytest -q tests/unit/test_code_scanning.py @8a117926 -> 13 passed; python -m ruff check tests/unit/test_code_scanning.py @8a117926 -> All checks passed!; wrong-payload probe @8a117926 -> parsed number 99, unchanged assert number==7 -> False (test still fails on a wrong payload); git merge-tree --write-tree main developer-2/t-0013 -> 82f82086, exit 0 | replay: python -m pytest -q tests/unit/test_code_scanning.py
 - findings history: 
-- branch / merge: developer-2/t-0013-code-scanning-test-accept-the-utf-8-kwar / pending
+- branch / merge: developer-2/t-0013-code-scanning-test-accept-the-utf-8-kwar / 02710779
