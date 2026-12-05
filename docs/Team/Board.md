@@ -195,7 +195,7 @@ under two roles is two tasks.
 | release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
 | release-engineer | T-0009 | gates | done | P-0094 | 736354c5 |
 | security-auditor | T-0001 | sandbox | done | P-0105 | e7531515 |
-| security-auditor | T-0002 | - | doing | - | - |
+| security-auditor | T-0002 | sandbox | done | P-0113 | 0b078ba1 |
 | tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
 | tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
 | tester | T-0003 | tests | done | P-0040 | 509c6b1b |
@@ -224,7 +224,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | doing | - |
-| security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
