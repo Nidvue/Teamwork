@@ -4240,3 +4240,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: target: github.com/GoogleCloudPlatform/knowledge-compiler@8d6e9e017b32199af958a52e3604a53d220b49c2#README.md:117,150-154, scripts/vault_query.py:15-17 - accessed 2026-12-05 | ours: docs/Team/Memory.md:327 (INDEX_BUDGET_BYTES=800), :228 and :352 (deferred wiki store + falsifier), :273 (checked/verify_status); teamwork context ls @ab1b6bbb -> 92 bytes; context tree -> 378 bytes
 - falsified by: more than 200 active knowledge or lesson records, or a question that needs synthesis across records, or a measured case where the 800 B index hides a record a lane needed
 - consequences: no code, docs or dependency change; the deferred wiki-store falsifier stays the trigger to revisit
+
+## D-20261205-CEO-3 - Reject the agy-fast MCP accelerator
+
+- date: 2026-12-05
+- kind: technical
+- status: rejected
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Do not adopt agy-fast or its MCP tools, SessionStart hook, updater or rules file. Keep host-native parallel tool calls, tw read --budget and the bounded memory index.
+- why: The mechanism depends on Antigravity MCP tools and a SessionStart hook (a precondition false in OpenCode/pi); its three levers are either host-provided here (parallel tool calls), already implemented (tw read --budget, 200-byte index under an 800 B cap) or unmeasured on this host. The headline numbers are vendor-measured on Antigravity transcripts, so they are not evidence of a gain here.
+- evidence: target: github.com/INK-Q/agy-fast@55160df9fc9ca47030f38f67d9c948fd1480025d#README.md:136-141,157-164,168-179,182,189-191 - accessed 2026-12-05 | ours: teamwork load CEO @ab1b6bbb -> 200-byte index (budget 800); tw read --budget/--query exist; parallel tool calls used in this session
+- falsified by: a measured lane baseline on this host showing more than 3 exploration tool calls before the first edit, or tool-return bytes dominating the context, and a bounded snapshot or harness wrapper that reduces it without adding a store
+- consequences: no code, dependency or workflow change; the falsifier is the trigger to revisit a bounded session snapshot
