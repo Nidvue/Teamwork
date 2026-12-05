@@ -87,7 +87,7 @@ under two roles is two tasks.
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
 | developer | T-0004 | utf8 | done | P-0007 | 26a5bd78 |
-| developer | T-0005 | sandbox | review | P-0009 | - |
+| developer | T-0005 | sandbox | done | P-0009 | cc92bb2e |
 | developer | T-0006 | - | todo | - | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
@@ -113,7 +113,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
-| developer | T-0005 · sandbox: close the allow-env and capability-secret findings | P1 | review | - |
 | developer | T-0006 · utf8: cover the remaining parsed-text subprocess calls | P2 | todo | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
