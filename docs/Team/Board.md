@@ -184,7 +184,7 @@ under two roles is two tasks.
 | developer | T-0077 | sandbox | done | P-0103 | 9e9bd5dd |
 | developer | T-0078 | sandbox | done | P-0109 | 5145bb52 |
 | developer | T-0079 | sandbox | done | P-0110 | 0a1abb3f |
-| developer | T-0080 | - | todo | - | - |
+| developer | T-0080 | sandbox | done | P-0111 | b2e6c5fb |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -224,7 +224,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0017 · Study agent-facing text for executable enforcement and context value | P1 | doing | - |
-| developer | T-0080 · Sandbox exec timeout cleanup takes 11.4s, over the 5s contract | P0 | todo | - |
 | security-auditor | T-0002 · Delta security audit of Phase 3 sandbox exec | P0 | todo | - |
 | tester | T-0009 · Live proof of Phase 3 sandbox exec | P0 | doing | - |
 
