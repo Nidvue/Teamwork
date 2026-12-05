@@ -4098,4 +4098,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 26109372
 - reviewer evidence: worktree @26109372 -> section 11 read (99 insertions, one file); T-0011 clean state @d837022f -> 18/18 ok, 18/18 focused+secondary probes, 18/18 judged, batches 0-2 parsed, 10 history commands, 0 saw_answer, 0 fix hashes; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; section 11 verdict admissible with M1 (judge batch-1 tool access) and docs-A-3 confound recorded | replay: pytest -q tests/unit/test_docs_contracts.py; teamwork.py links; python - <<'PY' read T-0011 state ...
 - findings history: 
-- branch / merge: securityauditor/t-0004-re-audit-the-clean-18-run-ablation / pending
+- branch / merge: securityauditor/t-0004-re-audit-the-clean-18-run-ablation / 1a1aeae8
