@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -107,7 +108,11 @@ def test_oci_plan_mounts_only_worktree_and_state(backend: str, tmp_path: Path) -
     if backend == "podman":
         assert "--userns=keep-id" in joined and "--cap-drop=ALL" in joined
     if backend == "docker":
-        assert "--init" in joined and "--user" in joined
+        assert "--init" in joined
+        if os.name == "nt":
+            assert "--user" not in joined
+        else:
+            assert f"--user {os.getuid()}:{os.getgid()}" in joined
     if backend == "apple-container":
         assert "-v" in argv and "--init" in argv
 

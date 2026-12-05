@@ -324,9 +324,11 @@ def test_lane_state_dir_is_private_and_below_the_team(tmp_path: Path) -> None:
     state = lane_state_dir(team, "L-0171")
     assert state == (team / "Runtime" / "Lanes" / "L-0171" / "state").resolve()
     assert state.is_dir()
-    assert oct(state.stat().st_mode & 0o777) == "0o700"
     with pytest.raises(ValueError):
         lane_state_dir(team, "../escape")
+    if os.name == "nt":
+        pytest.skip("Windows does not expose POSIX directory mode bits")
+    assert oct(state.stat().st_mode & 0o777) == "0o700"
 
 
 def _info(name: str, available: bool, reason: str = "") -> sandbox.BackendInfo:
@@ -433,10 +435,13 @@ def test_create_passes_the_frozen_hardening_and_two_mounts(
     if backend_cls is PodmanBackend:
         assert "--userns=keep-id" in argv
     else:
-        assert ["--user", f"{os.getuid()}:{os.getgid()}"] == argv[
-            argv.index("--user") : argv.index("--user") + 2
-        ]
         assert "--init" in argv
+        if os.name == "nt":
+            assert "--user" not in argv
+        else:
+            assert ["--user", f"{os.getuid()}:{os.getgid()}"] == argv[
+                argv.index("--user") : argv.index("--user") + 2
+            ]
     assert "SAFE_VAR=kept" in argv
     assert "HOME=/state/home" in argv
     assert "TEAMWORK_SANDBOX=1" in argv
@@ -654,7 +659,8 @@ def test_spawn_in_container_mode_creates_the_session_before_the_host_wrapper(
 
     assert backend.record_at_create["sandbox_backend"] == "podman"
     assert backend.record_at_create["sandbox_container"] == container_name(root.name, "L-0001")
-    assert backend.record_at_create["sandbox_state"].endswith("Runtime/Lanes/L-0001/state")
+    state_parts = Path(backend.record_at_create["sandbox_state"]).parts[-4:]
+    assert state_parts == ("Runtime", "Lanes", "L-0001", "state")
     assert calls and calls[0][0] == [
         sys.executable,
         "-m",

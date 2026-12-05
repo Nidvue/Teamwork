@@ -13,6 +13,7 @@ code. The plan says so; a microVM (Kata/gVisor) is the hostile-code tier.
 
 from __future__ import annotations
 
+import errno
 import importlib
 import os
 import platform
@@ -330,10 +331,19 @@ def _container_env(env: Mapping[str, str], allowlist: Sequence[str] = ()) -> dic
     return safe
 
 
+def _host_ids() -> tuple[int, int] | None:
+    getuid = getattr(os, "getuid", None)
+    getgid = getattr(os, "getgid", None)
+    if getuid is None or getgid is None:
+        return None
+    return getuid(), getgid()
+
+
 def _user_flag() -> list[str]:
-    if not hasattr(os, "getuid"):
+    ids = _host_ids()
+    if ids is None:
         return []
-    return ["--user", f"{os.getuid()}:{os.getgid()}"]
+    return ["--user", f"{ids[0]}:{ids[1]}"]
 
 
 def build_container_argv(
@@ -434,8 +444,15 @@ def _bwrap_roots(env: Mapping[str, str], exists=None) -> list[str]:
     return [path for path in candidates if probe(path)]
 
 
+LINUX_PATH_SEPARATOR = ":"
+
+
 def _bwrap_path(env: Mapping[str, str], roots: Sequence[str]) -> str:
-    host = [entry for entry in str(env.get("PATH", "")).split(os.pathsep) if entry.startswith("/")]
+    host = [
+        entry
+        for entry in str(env.get("PATH", "")).split(LINUX_PATH_SEPARATOR)
+        if entry.startswith("/")
+    ]
     defaults = (
         "/run/current-system/sw/bin",
         "/run/wrappers/bin",
@@ -452,7 +469,7 @@ def _bwrap_path(env: Mapping[str, str], roots: Sequence[str]) -> str:
             continue
         if any(entry == root or entry.startswith(root + "/") for root in roots):
             ordered.append(entry)
-    return os.pathsep.join(ordered) or "/usr/bin:/bin"
+    return LINUX_PATH_SEPARATOR.join(ordered) or "/usr/bin:/bin"
 
 
 def build_bwrap_argv(
@@ -1167,31 +1184,64 @@ def exec_lock_path(team_root: Path, lane: str) -> Path:
     return Path(team_root).resolve() / "Runtime" / "Lanes" / lane_id / EXEC_LOCK_NAME
 
 
+def _host_lock_module() -> Any:
+    return importlib.import_module("msvcrt" if os.name == "nt" else "fcntl")
+
+
+def _host_lock_contended(exc: OSError) -> bool:
+    if os.name != "nt":
+        return isinstance(exc, BlockingIOError)
+    return exc.errno in {errno.EACCES, errno.EAGAIN}
+
+
+def _try_host_lock(handle: Any) -> bool:
+    """One non-blocking exclusive host lock attempt; True when this handle holds it."""
+    module = _host_lock_module()
+    try:
+        if os.name == "nt":
+            handle.seek(0)
+            module.locking(handle.fileno(), module.LK_NBLCK, 1)
+        else:
+            module.flock(handle.fileno(), module.LOCK_EX | module.LOCK_NB)
+    except OSError as exc:
+        if _host_lock_contended(exc):
+            return False
+        raise
+    return True
+
+
+def _release_host_lock(handle: Any) -> None:
+    module = _host_lock_module()
+    if os.name == "nt":
+        handle.seek(0)
+        module.locking(handle.fileno(), module.LK_UNLCK, 1)
+        return
+    module.flock(handle.fileno(), module.LOCK_UN)
+
+
 @contextmanager
 def exec_lock(team_root: Path, lane: str, wait: float | None = None):
-    """Host-only exclusive flock beside the lane state, outside every mount."""
+    """Host-only exclusive lock beside the lane state, outside every mount."""
     limited = EXEC_LOCK_WAIT if wait is None else wait
     path = exec_lock_path(team_root, lane)
     path.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
-    lock_module: Any = importlib.import_module("fcntl")
     handle = os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR, 0o600), "a+")
+    acquired = False
     try:
         deadline = time.monotonic() + max(limited, 0.0)
-        while True:
-            try:
-                lock_module.flock(handle.fileno(), lock_module.LOCK_EX | lock_module.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    raise SandboxExecLocked("another exec is running") from None
-                time.sleep(0.05)
+        while not _try_host_lock(handle):
+            if time.monotonic() >= deadline:
+                raise SandboxExecLocked("another exec is running")
+            time.sleep(0.05)
+        acquired = True
         yield path
     finally:
-        try:
-            lock_module.flock(handle.fileno(), lock_module.LOCK_UN)
-        except OSError:
-            pass
+        if acquired:
+            try:
+                _release_host_lock(handle)
+            except OSError:
+                pass
         handle.close()
 
 
@@ -1329,9 +1379,7 @@ class _OciBackend:
     def _identity(self) -> list[str]:
         if self.name == "podman":
             return ["--userns=keep-id"]
-        if hasattr(os, "getuid"):
-            return ["--user", f"{os.getuid()}:{os.getgid()}"]
-        return []
+        return _user_flag()
 
     def _create_argv(
         self,
