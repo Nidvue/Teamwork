@@ -84,6 +84,7 @@ under two roles is two tasks.
 | architect | T-0001 | docs-truth | done | P-0006 | 126db645 |
 | architect | T-0002 | docs-allow-env | done | P-0010 | b94d1b53 |
 | ceo | T-0001 | - | todo | - | - |
+| ceo | T-0002 | writing | done | P-0014 | b7bc9530 |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
@@ -92,6 +93,7 @@ under two roles is two tasks.
 | developer | T-0006 | utf8 | done | P-0011 | 6ed110a2 |
 | developer | T-0007 | privacy | done | P-0012 | 9cfd1ebf |
 | developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
+| developer | T-0009 | prose | doing | - | - |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | todo | - | - |
 | release-engineer | T-0003 | - | doing | - | - |
@@ -117,6 +119,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | ceo | T-0001 · close the review milestone from records | P1 | todo | - |
+| developer | T-0009 · prose gate: add the deterministic humanizer tells | P1 | doing | - |
 | release-engineer | T-0002 · push the reviewed stage and certify CI green on the SHA | P0 | todo | - |
 | release-engineer | T-0003 · privacy: allow the historical fabricated ghp_fixture with a reason | P0 | doing | - |
 | tester | T-0002 · certify the full suite on a stock Windows host | P0 | todo | - |
