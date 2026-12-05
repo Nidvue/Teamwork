@@ -4229,3 +4229,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @e0edb3a -> bwrap plan and lane wiring read; the lane test runs a real bwrap lane and asserts pwd=/workspace, HOME=/state/home, PID 1 bwrap/NSpid 1, worktree evidence and the state outcome; pytest -q tests/unit/test_sandbox.py tests/unit/test_hard_timeouts.py tests/unit/test_protocols.py tests/unit/test_lanes.py::test_bwrap_lane_runs_the_agent_in_the_jail -> 70 passed; TEAMWORK_LIVE=1 pytest -q tests/integration/test_bwrap_lane_live.py tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py -> 4 passed in 46.69s; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0; the host home/project root/ssh are absent and the Podman command sandbox is unchanged | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0084 && TEAMWORK_LIVE=1 /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/integration/test_bwrap_lane_live.py tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
 - findings history: 
 - branch / merge: developer/t-0084-implement-the-bwrap-agent-plane-sandbox / 100d0202
+
+## T-0085 · Allow the historical operator path and fabricated privacy fixture  (developer)
+- date: 2026-12-05
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Added four fully escaped, anchored allowlist entries with a justification: the operator user name (/home/pingz, same shape as the existing /home/operator entry) and three fabricated fixtures (/home/alice, /home/live-probe, ghp_abcdefgh1234). The current tree is clean; these values survive only in unpublished history and the local store. K-0082 is sanitized to <home>. Updated the shipped-allowlist test expected list; no other entry changed. | test: make privacy @f34e1931 -> PASS 0 findings (tree, history, stores); pytest -q tests/unit/test_privacy_scan.py -> 199 passed; make ci-fast -> # problems found: 0 | preflight: PF-32451aac7e31 @f34e1931a6a3 (11 checks, 0 failed)
+- author evidence: commit f34e1931
+- reviewer evidence: worktree @f34e1931 -> the four allowlist entries read; each is one anchored escaped literal; /home/pingz is the operator user name (same shape as /home/operator), the other three are fabricated fixtures; K-0082 is sanitized; make privacy -> PASS 0 findings in tree, history, stores; pytest -q tests/unit/test_privacy_scan.py -> 199 passed; make ci-fast -> # problems found: 0; no other allowlist entry changed and the current tree is clean | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0085 && make privacy PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
+- findings history: 
+- branch / merge: developer/t-0085-allow-the-historical-operator-path-and-f / pending
