@@ -4215,4 +4215,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 290e42fc
 - reviewer evidence: worktree @290e42fc -> decision and 24.10 read; bwrap selected for the agent plane, Podman kept for commands, Phase 4 deferred; binds, env, network, outcome, fail-closed, status and tests specified; the M1 lane cwd fix is already merged at 40ea1cb2; teamwork.py links -> # issues: 0; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; make ci-fast -> # problems found: 0
 - findings history: 
-- branch / merge: architect/t-0010-design-agent-in-container-isolation-for / pending
+- branch / merge: architect/t-0010-design-agent-in-container-isolation-for / b3e4002b
