@@ -4177,3 +4177,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: worktree @6c581242 -> 14 role charters read: the duplicated escalation boilerplate is replaced by the bold parent name plus the config.ROLE_PARENT/map pointer; the Manages lines stay and test_every_manages_line_matches_the_tree passes; CEO and Team Leader unique supervision text untouched; pytest -q tests/unit/test_role_headers.py tests/unit/test_allroles_sync.py tests/unit/test_reporting_hierarchy.py -> 26 passed; make ci-fast -> # problems found: 0; tier costs 257/411/667 kB match test_roster_tiers | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Architect/T-0009 && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_role_headers.py tests/unit/test_allroles_sync.py tests/unit/test_reporting_hierarchy.py && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
 - findings history: 
 - branch / merge: architect/t-0009-delete-the-duplicated-role-reports-to-he / dd59ec6d
+
+## T-0005 · Audit whether the container sandbox isolates agents and the host  (security-auditor)
+- date: 2026-12-05
+- priority: P1
+- owner: security-auditor role (work by: SecurityAuditor)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Read the sandbox code, the guide and the lane path. Ran the Phase 3 live suite (3 passed) and two probes: a two-session Podman isolation probe (mounts, env, network, caps, PID, CPU/memory/pids limits, cleanup, concurrency) and a scratch container-mode lane with a fake launcher. The data plane is real, effective and fast; the agent host is outside at the project root with host HOME and PID 1, and the team default is SandboxMode=local. The report states the boundary and files H1/H2 high, M1 medium, L1/L2 low and L3 info. No product code changed. | test: TEAMWORK_LIVE=1 pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py @128c1e9a -> 3 passed in 46.42s; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0 | preflight: PF-cb4eed1bd54e @128c1e9ab547 (11 checks, 0 failed)
+- author evidence: commit 128c1e9a
+- reviewer evidence: worktree @128c1e9a -> report read; TEAMWORK_LIVE=1 pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py -> 3 passed in 46.45s; pytest -q tests/unit/test_docs_contracts.py -> 20 passed; teamwork.py links -> # issues: 0; make ci-fast -> # problems found: 0; the data-plane table matches the live probe and the lane host evidence (cwd=project root, HOME=/home/<user>, host PID 1, TEAMWORK_SANDBOX unset); the H1/H2 boundary is stated correctly and the report does not claim agent isolation | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/SecurityAuditor/T-0005 && TEAMWORK_LIVE=1 /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/integration/test_sandbox_exec_live.py tests/integration/test_sandbox_session.py && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links
+- findings history: 
+- branch / merge: securityauditor/t-0005-audit-whether-the-container-sandbox-isol / pending
