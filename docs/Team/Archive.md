@@ -4618,7 +4618,7 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q tests/unit/test_prose_lint.py @8f09e20d -> 46 passed in 29.03s; python scripts/check_prose.py --diff main @8f09e20d -> 0 findings; split-span probe @8f09e20d -> 0 findings, was 1 inflated-significance at f33a18fd; real-tell test @8f09e20d -> 1 finding, sales-language only; ruff -> All checks passed
 - reviewer evidence: python -m pytest -q tests/unit/test_prose_lint.py @8f09e20d -> 46 passed; two new tests pass (split span 0 findings, real tell after still exit 1 sales-language); hand probe: split span -> []; tell on same/closing/preceding line, between two spans, and after an unmatched backtick -> each flagged with the right line; prose()/URL/link/html and check_preservation untouched (diff only adds prose_parts + 1 line, 0 test deletions); check_prose --diff main -> 0 findings; ruff check -> All checks passed, format -> 2 files already formatted; preflight -> 10 checks 0 failed; privacy tree -> PASS 0 | replay: python -m pytest -q tests/unit/test_prose_lint.py; python scripts/check_prose.py --diff main; python -m ruff check scripts/check_prose.py tests/unit/test_prose_lint.py
 - findings history: 
-- branch / merge: developer-3/t-0017-prose-clean-inline-code-across-wrapped-l / pending
+- branch / merge: developer-3/t-0017-prose-clean-inline-code-across-wrapped-l / 29632b21
 
 ## T-0004 · make release-check run the CI typecheck  (release-engineer)
 - date: 2026-12-06
