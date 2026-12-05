@@ -74,11 +74,13 @@ def record_commit_calls(source: str) -> list[str]:
     only for a call whose span covers a ``"commit"`` line and a ``"-q"`` line.
     Reading the segment for all 19,991 call nodes took 40 s on this tree, which
     under coverage on py3.11 outlived the 600 s hang watchdog and killed the
-    xdist worker (T-0015).
+    xdist worker (T-0015). Lines split on ``"\\n"`` only, because that is what
+    ``ast`` counts: ``str.splitlines`` also splits on form feed, which would
+    shift every span after a U+000C inside a string and hide a commit call.
     """
     if '"commit"' not in source or '"-q"' not in source:
         return []
-    lines = source.splitlines()
+    lines = source.split("\n")
     commit_lines = [index for index, line in enumerate(lines, 1) if '"commit"' in line]
     quiet_lines = {index for index, line in enumerate(lines, 1) if '"-q"' in line}
     calls = []
@@ -116,6 +118,16 @@ def test_the_signing_guard_catches_an_unsigned_record_commit():
     )
     assert "_sign_args(" in signed
     assert "_sign_args(" not in unsigned[0]
+
+
+def test_a_form_feed_inside_a_string_does_not_hide_a_commit_call():
+    """AST line numbers count only ``\\n``; ``str.splitlines`` also splits on U+000C."""
+    source = (
+        'MESSAGE = "page\fbreak"\nrun_git(here, *_sign_args(here), "commit", "-q", "-F", MESSAGE)\n'
+    )
+    calls = record_commit_calls(source)
+    assert len(calls) == 1, calls
+    assert "_sign_args(" in calls[0]
 
 
 def test_audit_reports_an_unsigned_commit_when_signing_is_required(tmp_path, capsys):
