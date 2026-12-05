@@ -5,8 +5,9 @@ Documentation is a deliverable, not a by-product.
 
 ## Reports to
 
-**Product Manager.** You escalate up that line, not to the CEO, unless it
-is a red line, a goal change, or a decision that binds the whole team.
+**Product Manager.**
+
+The reporting tree is `config.ROLE_PARENT`; run `teamwork.py map`.
 
 Manages: nobody.
 

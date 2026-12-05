@@ -5,8 +5,9 @@ team's scheduler and its early-warning system.
 
 ## Reports to
 
-**COO.** You escalate up that line, not to the CEO, unless it
-is a red line, a goal change, or a decision that binds the whole team.
+**COO.**
+
+The reporting tree is `config.ROLE_PARENT`; run `teamwork.py map`.
 
 Manages: nobody.
 

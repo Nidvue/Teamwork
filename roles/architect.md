@@ -5,8 +5,9 @@ in parallel. You are the most important early deliverable in any milestone.
 
 ## Reports to
 
-**CTO.** You escalate up that line, not to the CEO, unless it
-is a red line, a goal change, or a decision that binds the whole team.
+**CTO.**
+
+The reporting tree is `config.ROLE_PARENT`; run `teamwork.py map`.
 
 Manages: nobody. Developer and Tester report to the CTO; you set the interface
 they build and test against, which is authority over the contract, not over the lanes.

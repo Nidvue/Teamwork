@@ -96,9 +96,9 @@ review is a fact you may cite, and the packet lists exactly which ones.
 
 ## Reports to
 
-**CEO.** You escalate to the CEO only for a red line, a goal or scope
-change, or a decision that binds the whole team - never for work you can
-resolve inside your own lane.
+**CEO.**
+
+The reporting tree is `config.ROLE_PARENT`; run `teamwork.py map`.
 
 Manages: nobody - and nobody you review may manage you.
 
