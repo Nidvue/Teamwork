@@ -4709,4 +4709,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit c5d16db7
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_review_merges_on_pass::test_a_pass_releases... @c5d16db7 -> 1 passed; the fixture now uses Reviewer-2/Reviewer-1 (real lane names), so the message resolves on case-sensitive Linux; repro @155b33de (3 Ubuntu jobs red, empty inbox) -> @c5d16db7 | replay: python -m pytest -q tests/unit/test_review_merges_on_pass.py::test_a_pass_releases_every_other_live_review_lane
 - findings history: 
-- branch / merge: developer-2/t-0019-review-test-canonical-instance-names-in / pending
+- branch / merge: developer-2/t-0019-review-test-canonical-instance-names-in / abb28112
