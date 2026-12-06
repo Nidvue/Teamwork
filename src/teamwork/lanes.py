@@ -551,6 +551,8 @@ def launcher_ready(root: Path, override: str = "") -> tuple[bool, str]:
             [runtime, "image", "inspect", sandbox.AGENT_IMAGE],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
         if done.returncode != 0:

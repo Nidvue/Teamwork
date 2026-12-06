@@ -178,6 +178,8 @@ def cmd_agent_auth(args: argparse.Namespace) -> int:
             [runtime, "image", "inspect", image],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         ).returncode
         != 0
