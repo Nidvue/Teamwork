@@ -196,7 +196,7 @@ under two roles is two tasks.
 | developer | T-0085 | release-gates | done | P-0126 | 01a8d898 |
 | developer | T-0086 | gates | done | P-0127 | 7c16ed11 |
 | developer | T-0087 | gates | done | P-0129 | 2cdf7293 |
-| developer | T-0088 | gates | todo | P-0128 | - |
+| developer | T-0088 | gates | done | P-0128 | 0e7b6cb7 |
 | developer | T-0089 | - | todo | - | - |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
@@ -241,7 +241,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0088 · CI flake: alive() reports a dead child alive when /proc read races the exit | P1 | todo | - |
 | developer | T-0089 · commit --area can create an uncovered area and wedge the gate | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
