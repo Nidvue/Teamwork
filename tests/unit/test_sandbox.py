@@ -1079,3 +1079,74 @@ def test_bwrap_agent_launcher_unshares_and_binds_only_the_task_tree(
     assert env["PYTHONPATH"].startswith("/workspace/src")
     assert env["TEAMWORK_SANDBOX"] == "1"
     assert str(host_home) not in argv
+
+
+def test_spawn_container_mode_updates_host_cwd_to_created_worktree(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+    assert cli("--project", project, "task", "add", "developer", "a task", "--priority", "P1") == 0
+    assignment = lanes.Assignment("Developer-1", "developer", "T-0001", "a task")
+    (root / "Settings.json").write_text(json.dumps({"SandboxMode": "container"}), encoding="utf-8")
+    tree = engine.lane_worktree(root, "Developer-1", "T-0001")
+
+    def branch_start(root_arg: Path, agent: str, task: str):
+        tree.mkdir(parents=True)
+        return subprocess.CompletedProcess(["branch", "start"], 0, "", "")
+
+    backend = FakeSessionBackend(root)
+    monkeypatch.setattr(lanes, "_start_task_worktree", branch_start)
+    monkeypatch.setattr(sandbox, "backend_for", lambda *a, **k: backend)
+    observed: list[str] = []
+    monkeypatch.setattr(
+        lanes.lanerun,
+        "detach",
+        lambda argv, stdout, env, cwd: observed.append(cwd) or 4242,
+    )
+    monkeypatch.setattr(lanes, "launcher_argv", lambda *args, **kwargs: ["fake-host", "run", "p"])
+
+    run = lanes.spawn(root, [assignment], minutes=7, prompt="do it")
+
+    assert observed == [str(tree)]
+    assert run["cwd"] == str(tree)
+
+
+def test_spawn_readonly_mode_detaches_to_log_with_scrubbed_env(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, assignment = prepared(cli, project)
+    (root / "Settings.json").write_text(json.dumps({"SandboxMode": "readonly"}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_TOKEN", "must-not-leak")
+    calls: list[tuple[list[str], dict[str, str], str]] = []
+
+    def fake_detach(argv: list[str], stdout, env: dict[str, str], cwd: str) -> int:
+        calls.append((list(argv), dict(env), cwd))
+        return 6161
+
+    monkeypatch.setattr(lanes.lanerun, "detach", fake_detach)
+    monkeypatch.setattr(lanes, "launcher_argv", lambda *args, **kwargs: ["fake-host", "run", "p"])
+
+    run = lanes.spawn(root, [assignment], minutes=7, prompt="do it")
+
+    assert run["pid"] == 6161
+    assert len(calls) == 1
+    assert "GITHUB_TOKEN" not in calls[0][1]
+    assert calls[0][1]["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert calls[0][1]["GIT_OPTIONAL_LOCKS"] == "0"
+
+
+def test_stop_lane_sandbox_skips_bwrap_without_probing_oci(
+    cli, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = init(cli, project)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("bwrap teardown must not probe podman/docker")
+
+    monkeypatch.setattr(sandbox, "backend_for", forbidden)
+    run = {
+        "id": "L-0001",
+        "sandbox_backend": "bwrap",
+        "sandbox_state": str(root / "Runtime" / "Lanes" / "L-0001" / "state"),
+    }
+    assert lanes._stop_lane_sandbox(root, run) is False
