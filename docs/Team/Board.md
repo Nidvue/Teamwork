@@ -198,6 +198,7 @@ under two roles is two tasks.
 | developer | T-0087 | gates | done | P-0129 | 2cdf7293 |
 | developer | T-0088 | gates | done | P-0128 | 0e7b6cb7 |
 | developer | T-0089 | - | todo | - | - |
+| developer | T-0090 | gates | done | P-0130 | 1c43afa2 |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
