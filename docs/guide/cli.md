@@ -1390,7 +1390,7 @@ with CPU, memory and PID limits and `--network=none` by default. `--dry-run`
 prints the exact argv and starts nothing.
 
 `auth` prepares the `agent-container` plane: with `--build` it builds
-`Dockerfile.agent`, then runs the agent's login command once in the agent image and
+`Dockerfile.agent`, then runs the image's provider login once in a container and
 writes the credential to `Runtime/AgentAuth` (never the repository or image).
 `--dry-run` prints the exact docker command. The image is
 `teamwork-agent:local`; `--image` overrides it. See
