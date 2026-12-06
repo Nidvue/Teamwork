@@ -416,7 +416,7 @@ its own engine. There is no `sandbox exec` hop; the agent runs `tw` directly.
 `git worktree add` normally records an absolute host path. `branch start` and
 the lane launcher rewrite both the worktree `.git` file and
 `.git/worktrees/<name>/gitdir` to relative paths, so a worktree created inside
-the container works on the host and the reverse (T-0020 probe, see A11).
+the container works on the host and the reverse (pilot probe).
 
 The image is `teamwork-agent:local` (`Dockerfile.agent`): Debian slim, git,
 git-lfs, make, ripgrep, the teamwork package, pytest/ruff/mypy, and one
