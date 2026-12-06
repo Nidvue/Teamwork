@@ -4696,4 +4696,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit f2d46adb
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_ci_contracts.py test_ci_typecheck_gate.py @f2d46adb -> 91 passed; the failure-only annotation appends the first junit message line; no job, trigger, gate or check changed | replay: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_typecheck_gate.py
 - findings history: 
-- branch / merge: releaseengineer/t-0007-ci-annotation-carries-the-failure-messag / pending
+- branch / merge: releaseengineer/t-0007-ci-annotation-carries-the-failure-messag / 884ccba8
