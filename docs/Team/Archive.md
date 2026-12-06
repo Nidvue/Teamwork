@@ -4787,4 +4787,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 9a433b34
 - reviewer evidence: Independent Reviewer-2 run: TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_session.py -k parallel @9a433b348a42 -> 1 passed; verified AC-SB4-2 concurrent container /workspace, /state, /tmp, PID, host-secret isolation and independent teardown
 - findings history: 
-- branch / merge: tester/t-0012-add-and-execute-live-rootless-podman-par / pending
+- branch / merge: tester/t-0012-add-and-execute-live-rootless-podman-par / 9ad133d8
