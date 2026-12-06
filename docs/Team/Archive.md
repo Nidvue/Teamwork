@@ -4762,3 +4762,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: cd <tree>/T-0090 && .venv/bin/pytest -q -rs tests/unit/test_bounded_git_reads.py @4d6e1d7a -> 6 passed, 0 skipped (both /proc tests PASSED); make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @4d6e1d7a -> exit 0; git diff main..developer/t-0090-... @4d6e1d7a -> 1 file, 2 insertions(+), 0 deletions (only the two skipif decorators) | replay: cd /home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0090 && .venv/bin/pytest -q -rs tests/unit/test_bounded_git_reads.py && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
 - findings history: 
 - branch / merge: developer/t-0090-windows-the-proc-liveness-tests-take-the / 1c43afa2
+
+## T-0091 · Fix container isolation, parallel lane spawning, and lifecycle defects  (developer)
+- date: 2026-12-06
+- priority: P0
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Boundary: handles empty/missing runtime fail-closed, relative .git pointers from any cwd, non-OCI bwrap teardown skip. Contract: preserves local/container byte-identical records and Podman/Docker hardening flags while adding --ulimit nofile=1024:1024, Podman+Docker auto-selection for agent-container/auth, and host-env separation for detached runtime CLIs. Concurrency: pre-creates host-owned state/home/.local/share/opencode, ensures per-task worktrees and unique PID-scoped sandbox run names, detaches readonly/docker without pipe deadlock, and disables Linux /proc silence false kills on agent-container. Scope: 6 declared files only. | test: preflight Developer T-0091 --run @1f46a5737f19 -> 11 checks, 0 failed (PF-3921fd873930); pytest tests/unit/test_sandbox*.py tests/unit/test_agent_container.py @1f46a5737f19 -> 139 passed | preflight: PF-3921fd873930 @1f46a5737f19 (11 checks, 0 failed)
+- author evidence: commit 1f46a573
+- reviewer evidence: Independent Reviewer run: pytest tests/acceptance/test_sandbox_contract.py tests/unit/test_agent_container.py tests/unit/test_sandbox.py tests/unit/test_sandbox_cli.py @1f46a5737f19 -> 84 passed; verified AC-SB4-1 diff scope (6 files), fail-closed spawn, host-env separation, state/home pre-creation, silence-skip, Podman+Docker auto-selection, and readonly/docker detach
+- findings history: 
+- branch / merge: developer/t-0091-fix-container-isolation-parallel-lane-sp / pending
