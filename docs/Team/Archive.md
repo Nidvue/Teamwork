@@ -4722,4 +4722,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: CI 47648052647 @ce6812f5 -> docs contract + 4 test jobs red; fix @1860aa3 -> 121 passed, ci-fast 0 problems
 - reviewer evidence: grep -in opencode docs/guide/cli.md @1860aa35 -> no match; pytest test_skill_contracts.py test_m49_cli.py @1860aa35 -> 121 passed; drop sandbox auth from NEW_LEAVES -> 1 failed (load-bearing); repro @ce6812f5 -> 2 failed/119 passed (host in cli.md + missing leaf); make ci-fast @1860aa35 -> exit 0, problems 0; bounded tests -> 22 passed | replay: .venv/bin/python -m pytest -q tests/unit/test_skill_contracts.py tests/unit/test_m49_cli.py
 - findings history: 
-- branch / merge: developer/t-0086-ci-red-on-the-pulled-sandbox-work-host-n / pending
+- branch / merge: developer/t-0086-ci-red-on-the-pulled-sandbox-work-host-n / 7c16ed11
