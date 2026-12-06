@@ -4710,3 +4710,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_review_merges_on_pass::test_a_pass_releases... @c5d16db7 -> 1 passed; the fixture now uses Reviewer-2/Reviewer-1 (real lane names), so the message resolves on case-sensitive Linux; repro @155b33de (3 Ubuntu jobs red, empty inbox) -> @c5d16db7 | replay: python -m pytest -q tests/unit/test_review_merges_on_pass.py::test_a_pass_releases_every_other_live_review_lane
 - findings history: 
 - branch / merge: developer-2/t-0019-review-test-canonical-instance-names-in / abb28112
+
+## T-0086 · CI red on the pulled sandbox work: host name in cli.md and a missing new leaf  (developer)
+- date: 2026-12-06
+- priority: P1
+- owner: developer role (work by: Developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: gates
+- self-check: [pass] Two CI failures from the pulled sandbox commits. cli.md no longer names the host; the surface test allows the new sandbox auth leaf while the 189 baseline and both digests stay frozen. Bounded-git failure is a CI-only timing flake (3 passed locally); out of scope. | test: pytest tests/unit/test_m49_cli.py tests/unit/test_skill_contracts.py @1860aa3 -> 121 passed; make ci-fast @1860aa3 -> exit 0, problems 0 | preflight: PF-b33ef5dfded6 @1860aa356559 (10 checks, 0 failed)
+- author evidence: CI 47648052647 @ce6812f5 -> docs contract + 4 test jobs red; fix @1860aa3 -> 121 passed, ci-fast 0 problems
+- reviewer evidence: grep -in opencode docs/guide/cli.md @1860aa35 -> no match; pytest test_skill_contracts.py test_m49_cli.py @1860aa35 -> 121 passed; drop sandbox auth from NEW_LEAVES -> 1 failed (load-bearing); repro @ce6812f5 -> 2 failed/119 passed (host in cli.md + missing leaf); make ci-fast @1860aa35 -> exit 0, problems 0; bounded tests -> 22 passed | replay: .venv/bin/python -m pytest -q tests/unit/test_skill_contracts.py tests/unit/test_m49_cli.py
+- findings history: 
+- branch / merge: developer/t-0086-ci-red-on-the-pulled-sandbox-work-host-n / pending
