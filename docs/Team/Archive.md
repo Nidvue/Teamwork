@@ -4683,4 +4683,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 3db6eac8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_ci_contracts.py test_ci_typecheck_gate.py @3db6eac8 -> 91 passed; the step is if: failure(), parses reports/junit.xml and prints one error annotation per failing case; no job, trigger, gate or check changed | replay: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_typecheck_gate.py
 - findings history: 
-- branch / merge: releaseengineer/t-0006-ci-publish-failed-test-ids-as-annotation / pending
+- branch / merge: releaseengineer/t-0006-ci-publish-failed-test-ids-as-annotation / e29d9edc
