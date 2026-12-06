@@ -4671,3 +4671,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_lanes::test_terminate_falls_back... test_review_merges_on_pass::test_a_pass_releases... @c60d1290 -> 2 passed; the fallback only runs when killpg reports no group; the real-lane group path is unchanged; repro @78e55429 (4 POSIX CI jobs red) -> @c60d1290 (focused pass) | replay: python -m pytest -q tests/unit/test_lanes.py::test_terminate_falls_back_to_the_pid_when_the_group_is_gone tests/unit/test_review_merges_on_pass.py::test_a_pass_releases_every_other_live_review_lane
 - findings history: 
 - branch / merge: developer-2/t-0018-lanes-terminate-falls-back-to-the-pid-wh / 9ffef54d
+
+## T-0006 · ci: publish failed test ids as annotations  (release-engineer)
+- date: 2026-12-06
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: ci
+- self-check: [pass] Adds a failure-only annotation step that parses reports/junit.xml and prints ::error::FAILED per case; no job, trigger or gate changed; the workflow contract suite passes. | test: pytest test_ci_contracts.py test_ci_typecheck_gate.py @3db6eac8 -> 91 passed | preflight: PF-916f4264d1b5 @3db6eac8a13d (11 checks, 0 failed)
+- author evidence: commit 3db6eac8
+- reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_ci_contracts.py test_ci_typecheck_gate.py @3db6eac8 -> 91 passed; the step is if: failure(), parses reports/junit.xml and prints one error annotation per failing case; no job, trigger, gate or check changed | replay: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_typecheck_gate.py
+- findings history: 
+- branch / merge: releaseengineer/t-0006-ci-publish-failed-test-ids-as-annotation / pending
