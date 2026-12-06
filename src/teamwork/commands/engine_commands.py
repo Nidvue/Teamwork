@@ -501,6 +501,9 @@ def cmd_branch(args) -> int:
             r = run_git(project, "worktree", "add", "--", str(wt), branch)
             if r.returncode != 0:
                 die(f"worktree add failed for {branch}: {r.stderr.strip()}")
+        from ..gitutil import relative_gitfile
+
+        relative_gitfile(wt)
         _link_toolchain(project, wt)
         worktree_note = team_relative(root, wt)
         worktree_abs = str(wt)

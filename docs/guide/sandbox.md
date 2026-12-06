@@ -86,6 +86,7 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
     [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--allow-env NAME] \
     [--dry-run] -- CMD...
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
+$ teamwork sandbox auth [--image IMAGE] [--build] [--dry-run]
 $ teamwork sandbox status --lane <run-id> [--json]
 $ teamwork sandbox stop --lane <run-id> [--json]
 $ teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECONDS] [--json] -- <command>
@@ -367,22 +368,85 @@ The lane launcher passes `die_with_parent=False`, so the jail carries no
 - The host kernel and the network are shared. The mode is a process jail, not a
   container and not a microVM; Phase 4 remains the container-agent path.
 
+### 6.2 Agent plane: `SandboxMode=agent-container`
+
+`SandboxMode=agent-container` is the container agent-plane mode. The lane
+wrapper, the agent CLI, the model client and every tool command run inside one
+Docker container; the host runs only the supervisor and the ledger.
+
+Setup, once:
+
+```console
+$ docker build -f Dockerfile.agent -t teamwork-agent:local .
+$ teamwork sandbox auth --build        # interactive `opencode auth login`, once
+```
+
+`teamwork sandbox auth` mounts the team's persistent `Runtime/AgentAuth` volume at
+`/state/home` and runs `opencode auth login` in the agent image. Lanes mount only
+its `.local/share/opencode/auth.json` read-only; every other file under
+`~/.local/share/opencode` is the lane's own state, so parallel lanes do not share
+a session database. The credential lands in the team tree, never in the
+repository and never in the image. Every later lane reuses it.
+
+Enable the mode in the team's `Settings.json` (or export
+`TEAMWORK_SANDBOX_MODE=agent-container` for one run):
+
+```json
+{ "SandboxMode": "agent-container" }
+```
+
+The lane runs `docker run --rm` with a deterministic per-lane name
+(`teamwork-<team>-<lane>`), `--network=bridge`, `--cap-drop=ALL`,
+`--security-opt=no-new-privileges`, `--read-only` root, `--tmpfs /tmp`,
+`--tmpfs /run`, and these mounts:
+
+| Host | Container | Mode | Why |
+|---|---|---|---|
+| the whole project | `/project` | rw | git, `.pi` team tree and the task worktree in one mount |
+| `Runtime/Lanes/<lane>/state` | `/state` | rw | lane log, outcome and `HOME` |
+| `Runtime/AgentAuth/.local/share/opencode/auth.json` | `/state/home/.local/share/opencode/auth.json` | ro | one provider login, reused by every lane |
+
+`HOME=/state/home`, `TEAMWORK_ROOT=/project/.pi/Teamwork/Teams/<team>`,
+`TEAMWORK_TEAM=<team>` and `TEAMWORK_SANDBOX=1`; no host variable crosses the
+boundary. The lane packet is generated on the host and rewritten to container
+paths: the project prefix becomes `/project`, and the CLI line becomes
+`teamwork` or `python /project/.../scripts/teamwork.py` when the branch carries
+its own engine. There is no `sandbox exec` hop; the agent runs `tw` directly.
+
+`git worktree add` normally records an absolute host path. `branch start` and
+the lane launcher rewrite both the worktree `.git` file and
+`.git/worktrees/<name>/gitdir` to relative paths, so a worktree created inside
+the container works on the host and the reverse (T-0020 probe, see A11).
+
+The image is `teamwork-agent:local` (`Dockerfile.agent`): Debian slim, git,
+make, ripgrep, the teamwork package, pytest/ruff/mypy, and one self-contained
+OpenCode 1.19.6 Linux binary. Measured 774 MB uncompressed; the OpenCode binary
+is 216 MB of that. The auth credential is not in the image.
+
+Two parallel lanes are two containers with two names and two state directories;
+they share the project mount read-write, so the board's one-writer rules still
+decide who writes a file. `lane stop`, a timeout and reap call `docker stop` by
+the recorded name; `--rm` removes the container.
+
 ## 7. Phase boundary
 
 | Phase | Runs in the container | Status |
 |---|---|---|
 | 2 | Lifecycle only; the lane wrapper stays on the host | Enabled |
 | 3 | Tool commands, through `sandbox exec`; the agent host stays outside | Enabled |
-| 4 | The agent CLI and its model proxy | Not enabled |
+| 4 | The agent CLI and its model client, in one lane container | Enabled (`agent-container`, pilot) |
 
 Phase 2 creates, inspects and removes the container. Phase 3 adds the exec entry
 point: repository and tool commands run inside the session through
 `teamwork sandbox exec`, while the lane wrapper, agent host, agent CLI and model
 client stay outside. The exec environment is allowlisted (§4.1), execs are
 serialized by the host-only lock (§3.1), and every timeout removes the container.
-Phase 4 - the agent CLI, a model proxy, a host control-plane socket or an
-in-container `teamwork` engine - is not enabled here. The container remains a
-namespace and cgroup boundary, not a kernel boundary.
+Phase 4 runs the agent CLI and model client inside one container
+(`agent-container`); the host keeps the supervisor and the ledger. The mode is a
+pilot: the control plane shares the writable project mount, so it isolates the
+host filesystem and process table, not the team's records. The container remains
+a namespace and cgroup boundary, not a kernel boundary; hostile code needs the
+microVM tier.
 
 ## 8. Images
 
@@ -394,7 +458,14 @@ $ teamwork sandbox run --image ghcr.io/acme/dev@sha256:<digest> -- make test
 ```
 
 Do not use `:latest` in an enterprise lane. Build the project image in CI or use
-a digest-pinned base; the sandbox does not build images.
+a digest-pinned base; `teamwork sandbox auth --build` is the only builder, and it
+builds `Dockerfile.agent` into the default agent image.
+
+The agent image is deliberately one layer per tool: Debian slim, the project
+package from a wheel, pytest/ruff/mypy from the index, and the single OpenCode
+Linux binary. The npm package's 412 MB tree is not copied; only the 216 MB
+self-contained binary is. Reproducibility is by the pinned `opencode-ai@1.19.6`
+in `Dockerfile.agent`; pin the base images by digest before an enterprise lane.
 
 ## 9. Bootstrap
 
@@ -416,6 +487,7 @@ command for the operator to run.
 | Backend | Boundary | Suitable for |
 |---|---|---|
 | Podman/Docker session | namespaces, mounts, caps, cgroups | semi-trusted agent commands and prompt-injected code |
+| `agent-container` | namespaces, mounts, caps, cgroups, read-only root | trusted code; the project mount is read-write, so the team records are not separated |
 | Podman/Docker one-shot | namespaces, mounts, caps, cgroups | a manual smoke test |
 | bubblewrap | namespaces, no daemon | Linux, trusted host toolchain |
 | Apple `container` | one lightweight VM per container | macOS 26 Apple silicon, stronger local boundary |
@@ -449,6 +521,23 @@ host project root absent, root read-only, no unlisted environment variable,
 that run Docker was reported unavailable because its daemon was not running. The
 live tests run with `TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_flow.py`
 and are skipped by default; they prove runtime isolation, not a kernel boundary.
+
+The `agent-container` pilot was validated on Windows 11 with Docker 29.10.1
+(Linux 6.x guest) at 2026-12-06:
+
+- `docker run` with the lane plan mounted only the project at `/project`, the
+  lane state at `/state` and the auth volume; `host-secret.txt` outside the
+  project was absent, the root filesystem was read-only, and `/project` was
+  writable.
+- `teamwork board` and `teamwork branch start` ran inside the container against
+  the mounted team tree. The worktree created inside the container
+  (`Runtime/Worktrees/Developer/T-0020`, relative `.git` and relative
+  `gitdir`) was readable and removable from the host afterwards.
+- A full lane (`lane start`, `teamwork.lanerun`, `opencode run`) ran inside the
+  container and wrote its log and `outcome.json` back to the lane state; the
+  free default model answered and exited 0. A configured provider needs the
+  one-time `teamwork sandbox auth` login.
+- The image measured 774 MB uncompressed; no credential is baked in.
 
 ## 12. References
 

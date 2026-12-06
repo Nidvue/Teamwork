@@ -543,6 +543,25 @@ def launcher_ready(root: Path, override: str = "") -> tuple[bool, str]:
     completes with one agent wearing the hats, and an exit 2 would stop a loop over
     a missing launcher rather than over the work.
     """
+    if sandbox_mode(root) == "agent-container":
+        runtime = sandbox.runtime_binary("docker")
+        if not shutil.which(runtime) and not Path(runtime).is_file():
+            return False, "agent-container needs docker on PATH"
+        done = subprocess.run(
+            [runtime, "image", "inspect", sandbox.AGENT_IMAGE],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode != 0:
+            return (
+                False,
+                f"agent image {sandbox.AGENT_IMAGE!r} is not built: "
+                "run `teamwork sandbox auth --build`",
+            )
+        if not agent_auth_file(root).is_file():
+            return False, "agent-container has no provider login: run `teamwork sandbox auth`"
+        return True, ""
     if lane_command(root):
         return True, ""
     resolved = lane_host(root, override)
@@ -638,6 +657,78 @@ def sandbox_mode(root: Path) -> str:
         return "readonly"
 
 
+AGENT_CONTAINER_PROJECT = "/project"
+
+
+def agent_auth_dir(root: Path) -> Path:
+    """The persistent model-auth volume one hosted agent container logs into once."""
+    path = root / DIR_RUNTIME / "AgentAuth"
+    path.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path, 0o700)
+    except OSError:
+        pass
+    return path
+
+
+def agent_auth_mount(root: Path) -> Path:
+    """The OpenCode data directory a lane mounts at ``~/.local/share/opencode``."""
+    path = agent_auth_dir(root) / ".local" / "share" / "opencode"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def agent_auth_file(root: Path) -> Path:
+    """The credential file ``opencode auth login`` writes into the team volume."""
+    return agent_auth_mount(root) / "auth.json"
+
+
+def container_path(root: Path, path: Path | str) -> str:
+    """A host path under the project as the agent container sees it (``/project``)."""
+    project = project_of(root)
+    target = Path(path)
+    try:
+        rel = target.resolve().relative_to(project.resolve())
+    except (OSError, ValueError):
+        return AGENT_CONTAINER_PROJECT
+    return f"{AGENT_CONTAINER_PROJECT}/{rel.as_posix()}" if rel.parts else AGENT_CONTAINER_PROJECT
+
+
+def _relative_gitfile(worktree: Path) -> None:
+    """Keep a worktree's ``.git`` pointer portable across host and container mounts."""
+    gitutil.relative_gitfile(worktree)
+
+
+def _agent_container_adapter(
+    root: Path,
+    worktree: Path,
+    state: Path,
+) -> sandbox.SandboxLauncher:
+    """The Docker launcher that runs the agent CLI inside one lane container."""
+    project = project_of(root)
+    auth = agent_auth_file(root)
+    ro_binds: list[tuple[str, str]] = []
+    if auth.is_file():
+        ro_binds.append((str(auth), "/state/home/.local/share/opencode/auth.json"))
+    extra_env = {
+        "TEAMWORK_ROOT": container_path(root, root),
+        "TEAMWORK_TEAM": root.name,
+    }
+    return sandbox.SandboxLauncher(
+        sandbox_mode="docker",
+        backend="docker",
+        docker_image=sandbox.AGENT_IMAGE,
+        network="bridge",
+        worktree=project,
+        state=state,
+        ro_binds=ro_binds,
+        extra_env=extra_env,
+        worktree_target=AGENT_CONTAINER_PROJECT,
+        container_cwd=container_path(root, worktree),
+        team=root.name,
+    )
+
+
 def sandbox_adapter(
     root: Path,
     *,
@@ -668,6 +759,10 @@ def sandbox_adapter(
             extra_env=extra_env,
             die_with_parent=False,
         )
+    if mode == "agent-container":
+        if worktree is None or state is None:
+            raise ValueError("agent-container needs the lane worktree and state")
+        return _agent_container_adapter(root, worktree, state)
     return launcher_for_mode(mode)
 
 
@@ -924,6 +1019,13 @@ def _sandbox_packet_lines(root: Path, run_id: str) -> list[str]:
             "Sandbox: bwrap process jail. The agent runs inside; /workspace is the "
             "task worktree and /state is the lane state."
         ]
+    if mode == "agent-container":
+        return [
+            "Sandbox: the agent runs inside a Docker container. The whole project is "
+            f"mounted at `{AGENT_CONTAINER_PROJECT}` (git, `.pi` team tree and your "
+            "worktree), so every path below is the in-container form. Run repository "
+            "commands directly; there is no `sandbox exec` hop."
+        ]
     if mode != "container":
         return []
     container = sandbox.container_name(root.name, run_id)
@@ -931,6 +1033,34 @@ def _sandbox_packet_lines(root: Path, run_id: str) -> list[str]:
         f"Sandbox: container {container}. Run every repository command through: "
         f"teamwork sandbox exec --lane {run_id} -- <command>"
     ]
+
+
+CLI_PACKET_RE = re.compile(r"The CLI for every command is `[^`]*`;")
+
+
+def containerize_packet(text: str, root: Path) -> str:
+    """Rewrite host paths in a lane packet to the mounted container paths.
+
+    The packet is written on the host but executed inside the container, where the
+    project is mounted at ``/project``. Every generated path sits under the project,
+    so one prefix replacement covers the workspace, the team tree, the task files
+    and the worktree. The CLI line is rewritten on its own: a branch engine under the
+    project becomes ``python /project/.../scripts/teamwork.py``, and any other host
+    copy becomes the image's installed ``teamwork`` entry point.
+    """
+    project = project_of(root)
+    prefix = shown_path(project)
+    text = text.replace(prefix + "/", AGENT_CONTAINER_PROJECT + "/")
+    text = re.sub(re.escape(prefix) + r"(?![A-Za-z0-9_.-])", AGENT_CONTAINER_PROJECT, text)
+
+    def cli_line(match: re.Match) -> str:
+        found = re.search(r"/project/[^`\"]*scripts/teamwork\.py", match.group(0))
+        command = f"python {found.group(0)}" if found else "teamwork"
+        return f"The CLI for every command is `{command}`;"
+
+    text = CLI_PACKET_RE.sub(cli_line, text)
+    text = text.replace(shown_path(Path(sys.executable)), "python")
+    return text
 
 
 def build_packet(
@@ -1085,7 +1215,10 @@ def build_packet(
         "- `failed` - the work does not hold; name the check that fails.",
         "",
     ]
-    return "\n".join(out)
+    text = "\n".join(out)
+    if sandbox_mode(root) == "agent-container":
+        text = containerize_packet(text, root)
+    return text
 
 
 def slot_cap(root: Path, provider: str) -> int:
@@ -1440,27 +1573,33 @@ def spawn(
     text = prompt or build_packet(
         root, assignments, run_id, attempt, attempts, minutes, tool_budget, host, model, provider
     )
+    if prompt and mode == "agent-container":
+        text = containerize_packet(prompt, root)
     if len(text) > MAX_PROMPT_BYTES and not prompt:
+        shown_packet = container_path(root, packet) if mode == "agent-container" else packet
         text = (
-            f"Read the lane packet at {packet} and execute it exactly as written. "
+            f"Read the lane packet at {shown_packet} and execute it exactly as written. "
             f"End the run with a `{RESULT_MARKER} <ok|blocked|failed> <sentence>` line."
         )
     write_lf(packet, text if text.endswith("\n") else text + "\n")
     lane_cwd = _lane_cwd(root, agent, first.task, first.review_owner)
-    argv = launcher_argv(
-        root,
-        agent,
-        text,
-        packet,
-        log,
-        run_id,
-        model,
-        provider,
-        session,
-        host,
-        print_only,
-        cwd=lane_cwd,
-    )
+    if mode == "agent-container":
+        argv = _builtin_argv("opencode", "opencode", text, model, provider, session)
+    else:
+        argv = launcher_argv(
+            root,
+            agent,
+            text,
+            packet,
+            log,
+            run_id,
+            model,
+            provider,
+            session,
+            host,
+            print_only,
+            cwd=lane_cwd,
+        )
     if print_only:
         print(f"# packet: {packet}")
         print(f"# log:    {log}")
@@ -1470,18 +1609,33 @@ def spawn(
     if not ok:
         print(f"# {agent}: no free {provider} slot (cap {cap}) - left queued for the next wave")
         return {}
-    wrapper = [
-        sys.executable,
-        "-m",
-        "teamwork.lanerun",
-        "--run",
-        str(run_path(root, run_id)),
-        "--timeout",
-        str(minutes * 60),
-    ]
-    if mode == "bwrap":
-        wrapper += ["--outcome", "/state/outcome.json"]
-    wrapper += ["--", *argv]
+    if mode == "agent-container":
+        wrapper = [
+            "python",
+            "-m",
+            "teamwork.lanerun",
+            "--run",
+            container_path(root, run_path(root, run_id)),
+            "--timeout",
+            str(minutes * 60),
+            "--outcome",
+            "/state/outcome.json",
+            "--",
+            *argv,
+        ]
+    else:
+        wrapper = [
+            sys.executable,
+            "-m",
+            "teamwork.lanerun",
+            "--run",
+            str(run_path(root, run_id)),
+            "--timeout",
+            str(minutes * 60),
+        ]
+        if mode == "bwrap":
+            wrapper += ["--outcome", "/state/outcome.json"]
+        wrapper += ["--", *argv]
     run = {
         "id": run_id,
         "agent": pascal(agent),
@@ -1515,6 +1669,12 @@ def spawn(
         run["sandbox_backend"] = "bwrap"
         run["sandbox_state"] = str(state)
         ro_binds, rw_binds, extra_env = _bwrap_agent_binds(state, packet)
+    elif mode == "agent-container":
+        state = sandbox.lane_state_dir(root, run_id)
+        run["sandbox_backend"] = "docker"
+        run["sandbox_container"] = sandbox.container_name(root.name, run_id)
+        run["sandbox_state"] = str(state)
+        _relative_gitfile(lane_cwd)
     write_run(root, run)
     log.parent.mkdir(parents=True, exist_ok=True)
     if mode == "container":
@@ -1545,6 +1705,14 @@ def spawn(
             pid = lanerun.detach(wrapper, handle, env, str(cwd))
         elif mode == "bwrap":
             prepared, prepared_env = adapter.prepare_command(wrapper, cwd, env)
+            pid = lanerun.detach(prepared, handle, prepared_env, str(cwd))
+        elif mode == "agent-container":
+            prepared, prepared_env = adapter.prepare_command(
+                wrapper,
+                cwd,
+                env,
+                name=str(run["sandbox_container"]),
+            )
             pid = lanerun.detach(prepared, handle, prepared_env, str(cwd))
         else:
             info = adapter.start(run_id, wrapper, cwd, env, float(minutes * 60))

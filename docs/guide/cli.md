@@ -1313,6 +1313,7 @@ $ teamwork sandbox run [--backend NAME] [--worktree PATH] [--state PATH] [--imag
     [--network none|bridge] [--memory 2g] [--cpus 2] [--pids 512] [--allow-env NAME] \
     [--dry-run] -- CMD...
 $ teamwork sandbox bootstrap [--backend NAME] [--offline PATH] [--vm-image PATH] [--dry-run | --yes] [--json]
+$ teamwork sandbox auth [--image IMAGE] [--build] [--dry-run]
 $ teamwork sandbox status --lane <run-id> [--json]
 $ teamwork sandbox stop --lane <run-id> [--json]
 $ teamwork sandbox exec --lane <run-id> [--env NAME=VALUE ...] [--timeout SECONDS] [--json] -- <command>
@@ -1388,14 +1389,23 @@ socket. The container plan is read-only-root, cap-drop-all, no-new-privileges,
 with CPU, memory and PID limits and `--network=none` by default. `--dry-run`
 prints the exact argv and starts nothing.
 
+`auth` prepares the `agent-container` plane: with `--build` it builds
+`Dockerfile.agent`, then runs `opencode auth login` once in the agent image and
+writes the credential to `Runtime/AgentAuth` (never the repository or image).
+`--dry-run` prints the exact docker command. The image is
+`teamwork-agent:local`; `--image` overrides it. See
+[sandboxed execution](sandbox.md) 6.2 for the mounts and the one-time login.
+
 With `SandboxMode=container`, lane start creates one session after the task
 worktree exists and writes `sandbox_backend`, `sandbox_container` and
 `sandbox_state` to the lane record. The lane packet then points every repository
 command at `teamwork sandbox exec --lane <run-id> -- <command>`; a `local` or
 `readonly` packet is unchanged. A create failure stops any partial container
 and fails the lane closed: no host wrapper starts and no command runs locally.
-Teardown runs on stop, normal finish, reap and supervisor timeout. The agent CLI
-and its model proxy stay on the host until Phase 4. See
+Teardown runs on stop, normal finish, reap and supervisor timeout. With
+`SandboxMode=agent-container`, the wrapper, agent CLI and model client start in
+the lane container itself; the project is mounted at `/project`, the packet is
+rewritten to container paths, and the host keeps only the supervisor. See
 [sandboxed execution](sandbox.md) for the lifecycle, mount contract, hardening
 flags, exec environment and bootstrap.
 

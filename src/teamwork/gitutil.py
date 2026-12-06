@@ -15,6 +15,55 @@ from .names import slugify
 
 DEFAULT_BASE = "main"
 
+
+def relative_gitfile(worktree: Path) -> None:
+    """Make a worktree's ``.git`` pointer portable across host and container mounts.
+
+    ``git worktree add`` writes an absolute path. A relative ``gitdir:`` resolves
+    the same on the host and under a bind mount (the agent container mounts the
+    project at ``/project``), so a worktree created inside the container stays
+    usable on the host and the reverse. A non-file ``.git`` (the main checkout)
+    is left alone.
+    """
+    gitfile = Path(worktree) / ".git"
+    try:
+        text = gitfile.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return
+    prefix = "gitdir:"
+    if not text.startswith(prefix):
+        return
+    target = Path(text[len(prefix) :].strip())
+    if target.is_absolute():
+        rel = os.path.relpath(target, gitfile.parent).replace("\\", "/")
+        _rewrite_pointer(gitfile, f"{prefix} {rel}\n")
+    registration = target / "gitdir"
+    try:
+        recorded = registration.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return
+    if Path(recorded).is_absolute():
+        back = os.path.relpath(recorded, registration.parent).replace("\\", "/")
+        _rewrite_pointer(registration, back + "\n")
+
+
+def _rewrite_pointer(path: Path, text: str) -> None:
+    """Rewrite a git pointer file, including the hidden ``.git`` file on Windows.
+
+    Python's ``open(..., "w")`` is refused on a hidden file on Windows, and git
+    marks a worktree's ``.git`` file hidden. Write a sibling and replace it, which
+    keeps the content and drops only the cosmetic hidden bit.
+    """
+    try:
+        write_lf(path, text)
+        return
+    except PermissionError:
+        pass
+    temporary = path.with_name(path.name + ".teamwork-tmp")
+    write_lf(temporary, text)
+    os.replace(temporary, path)
+
+
 GIT_TIMEOUT_SECONDS = 120.0
 GIT_TIMEOUT_ENV = "TEAMWORK_GIT_TIMEOUT"
 GIT_TIMEOUT_EXIT = 124

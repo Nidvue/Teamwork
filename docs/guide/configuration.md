@@ -157,11 +157,17 @@ signing key named by `TEAMWORK_LEDGER_KEY_ENV` and the signature sidecar.
 |---|---|
 | `local` | the default; run the wrapper directly on the host, no runtime call |
 | `container` | one hardened Podman or Docker session per lane; Podman first, Docker second |
+| `agent-container` | the wrapper, agent CLI and model client run inside one Docker lane; project at `/project` |
+| `bwrap` | the Linux process jail for the wrapper and agent CLI |
 | `readonly` | the local launcher with a read-only, credential-scrubbed environment |
 
-Only `container` creates a session and writes the three lane keys
-(`sandbox_backend`, `sandbox_container`, `sandbox_state`). `local` and `readonly`
-lane records are unchanged. An unsupported policy value is a policy failure, and
+`container` creates a session and writes the three lane keys
+(`sandbox_backend`, `sandbox_container`, `sandbox_state`). `agent-container`
+writes the same keys for its ephemeral lane container and needs a built agent
+image plus one `teamwork sandbox auth` login. `local`, `readonly` and `bwrap`
+lane records keep their own shapes. An unsupported policy value is a policy
+failure, and a configured `container` or `agent-container` mode with no ready
+backend fails the lane closed: it never substitutes `local`. An unsupported policy value is a policy failure, and
 a configured `container` mode with no ready backend fails the lane closed: it
 never substitutes `local`. See [sandboxed execution](sandbox.md) for the
 lifecycle, mounts and hardening flags.

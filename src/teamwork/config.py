@@ -714,6 +714,7 @@ ROSTER_REQUIRED = ("ceo", "developer", "tester", "reviewer")
 ROSTER_INSTANCE_COUNT = {"reviewer": 2, "developer": 1, "tester": 1, "team-leader": 1}
 
 SETTINGS_NON_PROVIDER = (
+    "SandboxMode",
     "PulseMinutes",
     "PulseMode",
     "Criteria",

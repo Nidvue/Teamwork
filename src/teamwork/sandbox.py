@@ -33,6 +33,7 @@ VALID_MODES: tuple[str, ...] = (
     "local",
     "docker",
     "container",
+    "agent-container",
     "readonly",
     "bwrap",
 )
@@ -82,7 +83,46 @@ ISOLATION = {
 }
 
 RUNTIMES = {"podman": "podman", "docker": "docker", "apple-container": "container"}
+
+
+def _runtime_candidates(exe: str) -> tuple[str, ...]:
+    """Install locations a desktop install may use without putting the binary on PATH."""
+    home = Path.home()
+    local = os.environ.get("LOCALAPPDATA", str(home / "AppData" / "Local"))
+    program = os.environ.get("ProgramFiles", "C:/Program Files")
+    if exe == "docker":
+        return (
+            str(Path(local) / "Programs" / "DockerDesktop" / "resources" / "bin" / "docker.exe"),
+            str(Path(program) / "Docker" / "Docker" / "resources" / "bin" / "docker.exe"),
+            "/usr/local/bin/docker",
+            "/usr/bin/docker",
+            "/opt/homebrew/bin/docker",
+            "/Applications/Docker.app/Contents/Resources/bin/docker",
+        )
+    if exe == "podman":
+        return (
+            str(Path(local) / "Programs" / "Podman" / "podman.exe"),
+            str(Path(program) / "RedHat" / "Podman" / "podman.exe"),
+            "/usr/local/bin/podman",
+            "/usr/bin/podman",
+            "/opt/homebrew/bin/podman",
+        )
+    return ()
+
+
+def runtime_binary(backend: str) -> str:
+    """The runtime command name, or an install path when PATH does not carry it."""
+    exe = RUNTIMES.get(backend, backend)
+    if shutil.which(exe):
+        return exe
+    for candidate in _runtime_candidates(exe):
+        if Path(candidate).is_file():
+            return candidate
+    return exe
+
+
 DEFAULT_IMAGE = "docker.io/library/python:3.12-slim"
+AGENT_IMAGE = "teamwork-agent:local"
 DEFAULT_NETWORK = "none"
 DEFAULT_MEMORY = "2g"
 DEFAULT_CPUS = "2"
@@ -208,6 +248,9 @@ def probe_backends(
     for name in names:
         exe = RUNTIMES.get(name, name)
         path = which(exe) or ""
+        if not path and which is shutil.which:
+            candidate = runtime_binary(name)
+            path = candidate if candidate != exe else ""
         available = bool(path)
         reason = "" if available else f"{exe} is not on PATH"
         if available:
@@ -354,6 +397,11 @@ def build_container_argv(
     cpus: str = DEFAULT_CPUS,
     pids: int = DEFAULT_PIDS,
     readonly_root: bool = True,
+    ro_binds: Sequence[tuple[str, str]] = (),
+    rw_binds: Sequence[tuple[str, str]] = (),
+    extra_env: Mapping[str, str] | None = None,
+    worktree_target: str = "/workspace",
+    container_cwd: str = "",
 ) -> SandboxPlan:
     """Hardened Podman/Docker/Apple-container argv: only worktree and state are mounted."""
     runtime = RUNTIMES.get(backend)
@@ -361,6 +409,7 @@ def build_container_argv(
         raise SandboxUnavailable(f"{backend!r} is not an OCI backend")
     safe_name = _safe_name(name)
     safe_env = _container_env(env, allow_env)
+    safe_env.update(extra_env or {})
     argv = [
         runtime,
         "run",
@@ -385,15 +434,25 @@ def build_container_argv(
     if readonly_root:
         argv += ["--read-only", "--tmpfs", "/tmp", "--tmpfs", "/run"]
     if backend == "apple-container":
-        argv += ["-v", f"{worktree}:/workspace", "-v", f"{state}:/state"]
+        argv += ["-v", f"{worktree}:{worktree_target}", "-v", f"{state}:/state"]
     else:
         argv += [
             "--mount",
-            f"type=bind,source={worktree},target=/workspace",
+            f"type=bind,source={worktree},target={worktree_target}",
             "--mount",
             f"type=bind,source={state},target=/state",
         ]
-    argv += ["-w", "/workspace"]
+    for source, target in ro_binds:
+        if backend == "apple-container":
+            argv += ["-v", f"{source}:{target}:ro"]
+        else:
+            argv += ["--mount", f"type=bind,source={source},target={target},readonly"]
+    for source, target in rw_binds:
+        if backend == "apple-container":
+            argv += ["-v", f"{source}:{target}"]
+        else:
+            argv += ["--mount", f"type=bind,source={source},target={target}"]
+    argv += ["-w", container_cwd or worktree_target]
     for key in sorted(safe_env):
         argv += ["-e", f"{key}={safe_env[key]}"]
     argv.append(image)
@@ -551,6 +610,8 @@ def plan_for(
     rw_binds: Sequence[tuple[str, str]] = (),
     extra_env: Mapping[str, str] | None = None,
     die_with_parent: bool = True,
+    worktree_target: str = "/workspace",
+    container_cwd: str = "",
 ) -> SandboxPlan:
     """Build the plan for one backend, without starting anything."""
     if backend in ("podman", "docker", "apple-container"):
@@ -568,6 +629,11 @@ def plan_for(
             cpus=cpus,
             pids=pids,
             readonly_root=readonly_root,
+            ro_binds=ro_binds,
+            rw_binds=rw_binds,
+            extra_env=extra_env,
+            worktree_target=worktree_target,
+            container_cwd=container_cwd,
         )
     if backend == "bwrap":
         return build_bwrap_argv(
@@ -810,6 +876,9 @@ class SandboxLauncher:
         rw_binds: Sequence[tuple[str, str]] = (),
         extra_env: Mapping[str, str] | None = None,
         die_with_parent: bool = True,
+        worktree_target: str = "/workspace",
+        container_cwd: str = "",
+        team: str = "",
     ) -> None:
         resolved = backend or (
             sandbox_mode
@@ -833,6 +902,9 @@ class SandboxLauncher:
         self.rw_binds = tuple(rw_binds)
         self.extra_env = dict(extra_env or {})
         self.die_with_parent = die_with_parent
+        self.worktree_target = worktree_target
+        self.container_cwd = container_cwd
+        self.team = team
         self._procs: dict[str, subprocess.Popen[str]] = {}
         self._plans: dict[str, SandboxPlan] = {}
 
@@ -844,6 +916,8 @@ class SandboxLauncher:
         command: Sequence[str],
         cwd: Path,
         env: Mapping[str, str],
+        *,
+        name: str = "",
     ) -> tuple[list[str], dict[str, str]]:
         safe_env = scrub_env(env)
         if self.readonly:
@@ -861,6 +935,7 @@ class SandboxLauncher:
             env=safe_env,
             allow_env=self.allow_env,
             network=self.network,
+            name=name or "teamwork-sandbox",
             memory=self.memory,
             cpus=self.cpus,
             pids=self.pids,
@@ -869,9 +944,14 @@ class SandboxLauncher:
             rw_binds=self.rw_binds,
             extra_env=self.extra_env,
             die_with_parent=self.die_with_parent,
+            worktree_target=self.worktree_target,
+            container_cwd=self.container_cwd,
         )
         self._plans["__prepared__"] = plan
-        return list(plan.argv), dict(plan.env)
+        argv = list(plan.argv)
+        if self.team and argv:
+            argv[0] = runtime_binary(self._backend)
+        return argv, dict(plan.env)
 
     def start(
         self,
@@ -883,7 +963,8 @@ class SandboxLauncher:
     ) -> dict[str, Any]:
         merged_env = dict(os.environ)
         merged_env.update(env)
-        argv, safe_env = self.prepare_command(command, cwd, merged_env)
+        name = container_name(self.team, lane_id) if self.team else f"teamwork-{lane_id}"
+        argv, safe_env = self.prepare_command(command, cwd, merged_env, name=name)
         plan = self._plans.pop("__prepared__", None)
         if plan is not None:
             self._plans[lane_id] = plan
@@ -918,7 +999,7 @@ class SandboxLauncher:
     def stop(self, lane_id: str) -> bool:
         plan = self._plans.get(lane_id)
         if plan is not None and plan.backend in ("podman", "docker", "apple-container"):
-            runtime = RUNTIMES[plan.backend]
+            runtime = runtime_binary(plan.backend) if self.team else RUNTIMES[plan.backend]
             with_name = next(
                 (
                     plan.argv[index + 1]
@@ -963,6 +1044,12 @@ def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> 
     resolved = str(mode).strip().lower()
     if resolved == "container":
         return SandboxLauncher(sandbox_mode="docker")
+    if resolved == "agent-container":
+        return SandboxLauncher(
+            sandbox_mode="docker",
+            docker_image=AGENT_IMAGE,
+            network="bridge",
+        )
     if resolved == "readonly":
         return SandboxLauncher(sandbox_mode="local", readonly=True)
     if resolved == "bwrap":
@@ -1437,8 +1524,16 @@ class _OciBackend:
         return container, argv
 
     def _run(self, argv: Sequence[str], *, timeout: float):
+        command = list(argv)
+        if (
+            self._runner is subprocess.run
+            and command
+            and command[0] == self.runtime
+            and shutil.which(self.runtime) is None
+        ):
+            command[0] = runtime_binary(self.name)
         return self._runner(
-            list(argv),
+            command,
             capture_output=True,
             text=True,
             timeout=timeout,

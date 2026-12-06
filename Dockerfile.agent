@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+# Lightweight agent image: teamwork engine + git/make + pytest/ruff/mypy + OpenCode CLI.
+# OpenCode ships as one self-contained Linux binary; copy only that, not the npm tree.
+# The model auth is NOT baked in; it lives in the persistent Runtime/AgentAuth volume.
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS cli
+
+RUN npm install -g --no-fund --no-audit opencode-ai@1.19.6
+
+
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS wheels
+
+WORKDIR /src
+COPY pyproject.toml README.md LICENSE SKILL.md ./
+COPY src ./src
+COPY roles ./roles
+COPY references ./references
+COPY templates ./templates
+COPY scripts ./scripts
+RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels .
+
+
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+
+RUN apt-get update && \
+    apt-get install --no-install-recommends --yes \
+        git make ca-certificates ripgrep libstdc++6 && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=cli /usr/local/lib/node_modules/opencode-ai/bin/opencode.exe /usr/local/bin/opencode
+RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels \
+    python -m pip install --no-cache-dir --no-compile /wheels/*.whl pytest ruff mypy
+
+ENV HOME=/state/home
+WORKDIR /workspace
+
+LABEL org.opencontainers.image.title="Nidvue Teamwork agent" \
+      org.opencontainers.image.description="Teamwork engine, git/make, test tools and the OpenCode CLI for one lane" \
+      org.opencontainers.image.license="AGPL-3.0-or-later"
+
+CMD ["opencode", "--version"]

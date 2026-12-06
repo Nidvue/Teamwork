@@ -41,6 +41,7 @@ MODE_ROWS = (
     ("local", "local", False),
     ("docker", "docker", False),
     ("container", "docker", False),
+    ("agent-container", "docker", False),
     ("readonly", "local", True),
 )
 
@@ -214,7 +215,14 @@ def test_local_sandbox_starts_and_stops_process(tmp_path: Path) -> None:
 
 
 def test_valid_modes_match_the_policy_mode_names() -> None:
-    assert VALID_MODES == ("local", "docker", "container", "readonly", "bwrap")
+    assert VALID_MODES == (
+        "local",
+        "docker",
+        "container",
+        "agent-container",
+        "readonly",
+        "bwrap",
+    )
     assert set(policy.VALID_SANDBOX_MODES).issubset(VALID_MODES)
 
 

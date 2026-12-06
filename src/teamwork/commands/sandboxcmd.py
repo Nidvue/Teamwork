@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -155,6 +156,77 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
     return 0 if verdict["ok"] else 2
 
 
+def cmd_agent_auth(args: argparse.Namespace) -> int:
+    """Log one hosted agent container into its provider, once, into the team volume."""
+    root = project_root(args)
+    project = root.parents[3]
+    image = str(getattr(args, "image", "") or sandbox.AGENT_IMAGE)
+    runtime = sandbox.runtime_binary("docker")
+    if not shutil.which(runtime) and not Path(runtime).is_file():
+        print("teamwork: docker is not on PATH; agent-container needs Docker", file=sys.stderr)
+        return 2
+    if getattr(args, "build", False):
+        built = subprocess.run(
+            [runtime, "build", "-f", "Dockerfile.agent", "-t", image, "."],
+            cwd=str(project),
+            check=False,
+        )
+        if built.returncode != 0:
+            return built.returncode
+    if (
+        subprocess.run(
+            [runtime, "image", "inspect", image],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).returncode
+        != 0
+    ):
+        print(
+            f"teamwork: image {image!r} is not built. Run:\n"
+            f"  cd {project} && docker build -f Dockerfile.agent -t {image} .\n"
+            "or re-run with --build.",
+            file=sys.stderr,
+        )
+        return 2
+    auth = root / "Runtime" / "AgentAuth"
+    auth.mkdir(parents=True, exist_ok=True)
+    command = [
+        runtime,
+        "run",
+        "--rm",
+        "-it",
+        "--init",
+        "--name",
+        "teamwork-agent-auth",
+        "--network",
+        "bridge",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--tmpfs",
+        "/tmp",
+        "--mount",
+        f"type=bind,source={auth},target=/state/home",
+        "-e",
+        "HOME=/state/home",
+        "-w",
+        "/state/home",
+        image,
+        "opencode",
+        "auth",
+        "login",
+    ]
+    if getattr(args, "dry_run", False):
+        print(" ".join(shlex.quote(part) for part in command))
+        return 0
+    try:
+        done = subprocess.run(command, check=False)
+    except OSError as exc:
+        print(f"teamwork: could not start the auth container: {exc}", file=sys.stderr)
+        return 2
+    return int(done.returncode)
+
+
 def cmd_sandbox(args: argparse.Namespace) -> int:
     verb = str(getattr(args, "sandbox_command", "") or "")
     if verb == "probe":
@@ -163,6 +235,8 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
         return cmd_run(args)
     if verb == "bootstrap":
         return cmd_bootstrap(args)
+    if verb == "auth":
+        return cmd_agent_auth(args)
     if verb == "status":
         return cmd_lane_status(args)
     if verb == "stop":
@@ -410,6 +484,15 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     run.add_argument("command", nargs=argparse.REMAINDER, help="command after `--`")
     run.set_defaults(func=cmd_sandbox)
+
+    auth = sub_s.add_parser(
+        "auth",
+        help="log the agent-container image into its provider once, into Runtime/AgentAuth",
+    )
+    auth.add_argument("--image", default=sandbox.AGENT_IMAGE, help="agent image to log in")
+    auth.add_argument("--build", action="store_true", help="build the agent image first")
+    auth.add_argument("--dry-run", action="store_true", help="print the login command only")
+    auth.set_defaults(func=cmd_sandbox)
 
     bootstrap = sub_s.add_parser(
         "bootstrap",

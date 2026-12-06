@@ -61,6 +61,7 @@ ROOT_ALLOWLIST = {
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "Dockerfile",
+    "Dockerfile.agent",
     "LICENSE",
     "Makefile",
     "README.md",
@@ -100,6 +101,10 @@ ROOT_ALLOWLIST_REASONS = {
     ),
     ".dockerignore": ("M50/B4 non-root container build context from P-0018 / D-20261130-CEO-3"),
     "Dockerfile": ("M50/B4 non-root container image build from P-0018 / D-20261130-CEO-3"),
+    "Dockerfile.agent": (
+        "agent-container image for the Phase 4 agent plane; the one-time provider "
+        "login is a team-local volume, never baked in (D-20261206-CEO-3)"
+    ),
     "docker-compose.yml": (
         "M50/B4 non-root container loopback deployment from P-0018 / D-20261130-CEO-3"
     ),

@@ -50,6 +50,8 @@ class LauncherAdapter(Protocol):
         command: Sequence[str],
         cwd: Path,
         env: Mapping[str, str],
+        *,
+        name: str = "",
     ) -> tuple[list[str], dict[str, str]]: ...
 
     def start(

@@ -4352,3 +4352,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: authorize developer T-0011 and release-engineer T-0004 -> signed records; ledger verify intact; key file exists in Runtime
 - falsified by: the key is lost and a signed authorization no longer verifies, or the key appears in a commit
 - consequences: -
+
+## D-20261206-CEO-3 - Agent-container pilot: one Docker lane runs the agent CLI
+
+- date: 2026-12-06
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Add SandboxMode=agent-container: one ephemeral Docker container per lane runs the wrapper, OpenCode CLI and model client; mount the whole project at /project, the lane state at /state, and only Runtime/AgentAuth/.local/share/opencode/auth.json read-only; network bridge; read-only root; cap-drop ALL; no-new-privileges. Keep SandboxMode=container as the data-plane session and bwrap as the Linux process jail.
+- why: The user asked for complete agent containerization, as lightweight as possible, and the host has Docker. The existing container mode keeps the agent on the host, so it does not containerize the model client or tool calls.
+- evidence: docker build -f Dockerfile.agent -t teamwork-agent:local . @9098f24d -> 774 MB image; container lane L-0004 in tw-projcopy -> exit 0, LANE-RESULT ok final-container, outcome.json state=exited; teamwork branch start inside container -> host git status clean and relative .git/gitdir
+- falsified by: A lane that reads a host file outside /project, writes the host project outside the mount, or cannot commit/selfcheck from inside the container invalidates the pilot.
+- consequences: Trusted-code isolation only: the project mount is read-write, so the container can edit .pi records and .git; not a hard boundary for hostile code. Parallel lanes share the project mount but have separate containers, state dirs and container names. A missing Docker image or auth login fails the lane closed; no automatic local fallback.
