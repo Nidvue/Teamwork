@@ -4684,3 +4684,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_ci_contracts.py test_ci_typecheck_gate.py @3db6eac8 -> 91 passed; the step is if: failure(), parses reports/junit.xml and prints one error annotation per failing case; no job, trigger, gate or check changed | replay: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_typecheck_gate.py
 - findings history: 
 - branch / merge: releaseengineer/t-0006-ci-publish-failed-test-ids-as-annotation / e29d9edc
+
+## T-0007 · ci: annotation carries the failure message  (release-engineer)
+- date: 2026-12-06
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: ci
+- self-check: [pass] The failure-only annotation now appends the first junit message line; no gate or job changed; the contract suite passes. | test: pytest test_ci_contracts.py test_ci_typecheck_gate.py @f2d46adb -> 91 passed | preflight: PF-e90dc569f2f8 @f2d46adb4599 (11 checks, 0 failed)
+- author evidence: commit f2d46adb
+- reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_ci_contracts.py test_ci_typecheck_gate.py @f2d46adb -> 91 passed; the failure-only annotation appends the first junit message line; no job, trigger, gate or check changed | replay: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_typecheck_gate.py
+- findings history: 
+- branch / merge: releaseengineer/t-0007-ci-annotation-carries-the-failure-messag / pending
