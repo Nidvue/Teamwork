@@ -285,6 +285,8 @@ def activity(run: dict, now: float) -> tuple[float, float | None]:
     ``now`` when the tree advanced in this sample, and when no sample can be
     taken at all: an unobservable lane is never called silent.
     """
+    if run.get("sandbox_mode") == "agent-container":
+        return now, None
     when = max(last_activity(run), float(run.get("activity_at") or 0))
     cpu = child_cpu(int(run.get("pid") or 0))
     if cpu is None:
@@ -544,9 +546,13 @@ def launcher_ready(root: Path, override: str = "") -> tuple[bool, str]:
     a missing launcher rather than over the work.
     """
     if sandbox_mode(root) == "agent-container":
-        runtime = sandbox.runtime_binary("docker")
+        try:
+            backend = sandbox.backend_for("auto")
+        except sandbox.SandboxUnavailable as exc:
+            return False, f"agent-container needs Podman or Docker: {exc}"
+        runtime = sandbox.runtime_binary(backend.name)
         if not shutil.which(runtime) and not Path(runtime).is_file():
-            return False, "agent-container needs docker on PATH"
+            return False, f"agent-container needs {backend.name} on PATH"
         done = subprocess.run(
             [runtime, "image", "inspect", sandbox.AGENT_IMAGE],
             capture_output=True,
@@ -701,13 +707,26 @@ def _relative_gitfile(worktree: Path) -> None:
     gitutil.relative_gitfile(worktree)
 
 
+def _agent_container_backend(preferred: str = "") -> str:
+    """Resolve the OCI backend for agent-container: explicit, or Podman then Docker."""
+    if preferred:
+        return preferred
+    try:
+        return sandbox.backend_for("auto").name
+    except sandbox.SandboxUnavailable:
+        return "docker"
+
+
 def _agent_container_adapter(
     root: Path,
     worktree: Path,
     state: Path,
+    *,
+    backend: str = "",
 ) -> sandbox.SandboxLauncher:
-    """The Docker launcher that runs the agent CLI inside one lane container."""
+    """The OCI launcher (Podman or Docker) that runs the agent CLI inside one lane container."""
     project = project_of(root)
+    resolved_backend = _agent_container_backend(backend)
     auth = agent_auth_file(root)
     ro_binds: list[tuple[str, str]] = []
     if auth.is_file():
@@ -717,8 +736,8 @@ def _agent_container_adapter(
         "TEAMWORK_TEAM": root.name,
     }
     return sandbox.SandboxLauncher(
-        sandbox_mode="docker",
-        backend="docker",
+        sandbox_mode=resolved_backend,
+        backend=resolved_backend,
         docker_image=sandbox.AGENT_IMAGE,
         network="bridge",
         worktree=project,
@@ -741,6 +760,7 @@ def sandbox_adapter(
     ro_binds: Sequence[tuple[str, str]] = (),
     rw_binds: Sequence[tuple[str, str]] = (),
     extra_env: Mapping[str, str] | None = None,
+    backend: str = "",
 ) -> LauncherAdapter | None:
     """The launcher for a configured sandbox mode, or None for the direct path."""
     if mode is None:
@@ -764,7 +784,15 @@ def sandbox_adapter(
     if mode == "agent-container":
         if worktree is None or state is None:
             raise ValueError("agent-container needs the lane worktree and state")
-        return _agent_container_adapter(root, worktree, state)
+        return _agent_container_adapter(root, worktree, state, backend=backend)
+    if mode == "docker" and (worktree is not None or state is not None):
+        return sandbox.SandboxLauncher(
+            sandbox_mode="docker",
+            backend="docker",
+            worktree=worktree,
+            state=state,
+            team=root.name,
+        )
     return launcher_for_mode(mode)
 
 
@@ -1325,6 +1353,9 @@ def _has_lane_sandbox(run: dict) -> bool:
 
 def _stop_lane_sandbox(root: Path, run: dict) -> bool:
     """Stop the lane's container by its recorded name, deriving it when empty."""
+    backend_name = str(run.get("sandbox_backend") or "")
+    if backend_name and backend_name not in sandbox.PHASE2_BACKENDS:
+        return False
     container = str(run.get("sandbox_container") or "")
     if not container:
         if not _has_lane_sandbox(run):
@@ -1334,7 +1365,7 @@ def _stop_lane_sandbox(root: Path, run: dict) -> bool:
             return False
         container = sandbox.container_name(root.name, lane)
     try:
-        backend = sandbox.backend_for(str(run.get("sandbox_backend") or "auto"))
+        backend = sandbox.backend_for(backend_name or "auto")
     except sandbox.SandboxUnavailable:
         return False
     try:
@@ -1666,6 +1697,7 @@ def spawn(
     ro_binds: list[tuple[str, str]] = []
     rw_binds: list[tuple[str, str]] = []
     extra_env: dict[str, str] = {}
+    agent_backend = ""
     if mode == "bwrap":
         state = sandbox.lane_state_dir(root, run_id)
         run["sandbox_backend"] = "bwrap"
@@ -1673,15 +1705,30 @@ def spawn(
         ro_binds, rw_binds, extra_env = _bwrap_agent_binds(state, packet)
     elif mode == "agent-container":
         state = sandbox.lane_state_dir(root, run_id)
+        (state / "home" / ".local" / "share" / "opencode").mkdir(parents=True, exist_ok=True)
+        run["sandbox_mode"] = "agent-container"
+        run["sandbox_container"] = sandbox.container_name(root.name, run_id)
+        run["sandbox_state"] = str(state)
+        try:
+            agent_backend = sandbox.backend_for("auto").name
+            run["sandbox_backend"] = agent_backend
+            if first.task and (project_of(root) / ".git").exists():
+                lane_cwd = _ensure_lane_worktree(root, run)
+        except (sandbox.SandboxUnavailable, LaneSandboxError, ValueError, OSError) as exc:
+            _fail_lane_sandbox(root, run, provider, exc)
+        _relative_gitfile(lane_cwd)
+    elif mode == "docker":
+        state = sandbox.lane_state_dir(root, run_id)
+        (state / "home").mkdir(parents=True, exist_ok=True)
         run["sandbox_backend"] = "docker"
         run["sandbox_container"] = sandbox.container_name(root.name, run_id)
         run["sandbox_state"] = str(state)
-        _relative_gitfile(lane_cwd)
     write_run(root, run)
     log.parent.mkdir(parents=True, exist_ok=True)
     if mode == "container":
         try:
-            _create_lane_sandbox(root, run)
+            session_obj = _create_lane_sandbox(root, run)
+            lane_cwd = Path(session_obj.worktree)
         except (sandbox.SandboxUnavailable, LaneSandboxError, ValueError, OSError) as exc:
             _fail_lane_sandbox(root, run, provider, exc)
         write_run(root, run)
@@ -1696,6 +1743,7 @@ def spawn(
             ro_binds=ro_binds,
             rw_binds=rw_binds,
             extra_env=extra_env,
+            backend=agent_backend,
         )
     )
     env = child_env(root, agent, run_id)
@@ -1705,17 +1753,17 @@ def spawn(
     try:
         if adapter is None:
             pid = lanerun.detach(wrapper, handle, env, str(cwd))
-        elif mode == "bwrap":
+        elif mode in ("bwrap", "readonly"):
             prepared, prepared_env = adapter.prepare_command(wrapper, cwd, env)
             pid = lanerun.detach(prepared, handle, prepared_env, str(cwd))
-        elif mode == "agent-container":
-            prepared, prepared_env = adapter.prepare_command(
+        elif mode in ("agent-container", "docker"):
+            prepared, _prepared_env = adapter.prepare_command(
                 wrapper,
                 cwd,
                 env,
                 name=str(run["sandbox_container"]),
             )
-            pid = lanerun.detach(prepared, handle, prepared_env, str(cwd))
+            pid = lanerun.detach(prepared, handle, os.environ.copy(), str(cwd))
         else:
             info = adapter.start(run_id, wrapper, cwd, env, float(minutes * 60))
             pid = int(info["pid"])

@@ -34,10 +34,11 @@ def relative_gitfile(worktree: Path) -> None:
     if not text.startswith(prefix):
         return
     target = Path(text[len(prefix) :].strip())
+    resolved_target = target if target.is_absolute() else (gitfile.parent / target).resolve()
     if target.is_absolute():
         rel = os.path.relpath(target, gitfile.parent).replace("\\", "/")
         _rewrite_pointer(gitfile, f"{prefix} {rel}\n")
-    registration = target / "gitdir"
+    registration = resolved_target / "gitdir"
     try:
         recorded = registration.read_text(encoding="utf-8").strip()
     except (OSError, UnicodeError):

@@ -90,7 +90,7 @@ def _plan(args: argparse.Namespace) -> sandbox.SandboxPlan:
         env=dict(os.environ),
         allow_env=tuple(getattr(args, "allow_env", []) or []),
         network=str(getattr(args, "network", "") or sandbox.DEFAULT_NETWORK),
-        name=f"teamwork-{worktree.name}",
+        name=f"teamwork-{worktree.name}-{os.getpid()}",
         memory=str(getattr(args, "memory", "") or sandbox.DEFAULT_MEMORY),
         cpus=str(getattr(args, "cpus", "") or sandbox.DEFAULT_CPUS),
         pids=int(getattr(args, "pids", 0) or sandbox.DEFAULT_PIDS),
@@ -161,9 +161,18 @@ def cmd_agent_auth(args: argparse.Namespace) -> int:
     root = project_root(args)
     project = root.parents[3]
     image = str(getattr(args, "image", "") or sandbox.AGENT_IMAGE)
-    runtime = sandbox.runtime_binary("docker")
+    requested = str(getattr(args, "backend", "") or "auto")
+    try:
+        backend = sandbox.backend_for(requested)
+    except sandbox.SandboxUnavailable as exc:
+        print(f"teamwork: {exc}", file=sys.stderr)
+        return 2
+    runtime = sandbox.runtime_binary(backend.name)
     if not shutil.which(runtime) and not Path(runtime).is_file():
-        print("teamwork: docker is not on PATH; agent-container needs Docker", file=sys.stderr)
+        print(
+            f"teamwork: {backend.name} is not on PATH; agent-container needs Podman or Docker",
+            file=sys.stderr,
+        )
         return 2
     if getattr(args, "build", False):
         built = subprocess.run(
@@ -186,28 +195,33 @@ def cmd_agent_auth(args: argparse.Namespace) -> int:
     ):
         print(
             f"teamwork: image {image!r} is not built. Run:\n"
-            f"  cd {project} && docker build -f Dockerfile.agent -t {image} .\n"
+            f"  cd {project} && {backend.name} build -f Dockerfile.agent -t {image} .\n"
             "or re-run with --build.",
             file=sys.stderr,
         )
         return 2
     auth = root / "Runtime" / "AgentAuth"
     auth.mkdir(parents=True, exist_ok=True)
+    identity = (
+        ["--userns=keep-id"] if backend.name == "podman" else ["--init", *sandbox._user_flag()]
+    )
     command = [
         runtime,
         "run",
         "--rm",
         "-it",
-        "--init",
-        *sandbox._user_flag(),
+        *identity,
         "--name",
-        "teamwork-agent-auth",
+        f"teamwork-agent-auth-{os.getpid()}",
         "--network",
         "bridge",
+        "--read-only",
         "--cap-drop=ALL",
         "--security-opt=no-new-privileges",
         "--tmpfs",
         "/tmp",
+        "--tmpfs",
+        "/run",
         "--mount",
         f"type=bind,source={auth},target=/state/home",
         "-e",
@@ -492,6 +506,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
         "auth",
         help="log the agent-container image into its provider once, into Runtime/AgentAuth",
     )
+    auth.add_argument("--backend", default="auto", help="auto, podman or docker")
     auth.add_argument("--image", default=sandbox.AGENT_IMAGE, help="agent image to log in")
     auth.add_argument("--build", action="store_true", help="build the agent image first")
     auth.add_argument("--dry-run", action="store_true", help="print the login command only")
