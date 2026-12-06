@@ -226,7 +226,7 @@ under two roles is two tasks.
 | tester | T-0009 | sandbox | done | P-0112 | a93be4e4 |
 | tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
 | tester | T-0011 | sandbox | done | P-0116 | 95587f29 |
-| tester | T-0012 | - | todo | - | - |
+| tester | T-0012 | sandbox | done | P-0132 | 9ad133d8 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -245,7 +245,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0089 · commit --area can create an uncovered area and wedge the gate | P2 | todo | - |
-| tester | T-0012 · Add and execute live rootless Podman parallel-container isolation integration test | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
