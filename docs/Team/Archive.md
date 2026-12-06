@@ -4761,4 +4761,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: run 47665748624 @0400e33e windows unit-a-c red; fix @4d6e1d7a -> 6 passed, ci-fast 0
 - reviewer evidence: cd <tree>/T-0090 && .venv/bin/pytest -q -rs tests/unit/test_bounded_git_reads.py @4d6e1d7a -> 6 passed, 0 skipped (both /proc tests PASSED); make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python @4d6e1d7a -> exit 0; git diff main..developer/t-0090-... @4d6e1d7a -> 1 file, 2 insertions(+), 0 deletions (only the two skipif decorators) | replay: cd /home/pingz/Code/Nidvue/Teamwork/.pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/Developer/T-0090 && .venv/bin/pytest -q -rs tests/unit/test_bounded_git_reads.py && make ci-fast PYTHON=/home/pingz/Code/Nidvue/Teamwork/.venv/bin/python
 - findings history: 
-- branch / merge: developer/t-0090-windows-the-proc-liveness-tests-take-the / pending
+- branch / merge: developer/t-0090-windows-the-proc-liveness-tests-take-the / 1c43afa2
