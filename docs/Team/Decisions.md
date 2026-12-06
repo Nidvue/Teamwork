@@ -4368,3 +4368,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: docker build -f Dockerfile.agent -t teamwork-agent:local . @9098f24d -> 774 MB image; container lane L-0004 in tw-projcopy -> exit 0, LANE-RESULT ok final-container, outcome.json state=exited; teamwork branch start inside container -> host git status clean and relative .git/gitdir
 - falsified by: A lane that reads a host file outside /project, writes the host project outside the mount, or cannot commit/selfcheck from inside the container invalidates the pilot.
 - consequences: Trusted-code isolation only: the project mount is read-write, so the container can edit .pi records and .git; not a hard boundary for hostile code. Parallel lanes share the project mount but have separate containers, state dirs and container names. A missing Docker image or auth login fails the lane closed; no automatic local fallback.
+
+## D-20261206-CEO-4 - User authorized pushing the agent-container stage
+
+- date: 2026-12-06
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Push the local agent-container commits from 9098f24d to origin/main, then confirm CI is green on the pushed SHA. This is the user's explicit authorization for the external push action.
+- why: The push policy reserves pushes to the Release Engineer and a reviewed revision; the user said 'done and push' and the independent review lane is unavailable, so the CEO records the authorization and the degraded review.
+- evidence: user message '@tw done and push' 2026-12-06; local HEAD c18c172d; origin/main 9098f24d; focused suite 283 passed, ruff/mypy/prose/links/ledger/audit green
+- falsified by: A red CI run on the pushed SHA, or a push that changes history rather than adding commits, invalidates this authorization.
+- consequences: origin/main moves to the pushed SHA; CI runs the full matrix. The agent-container pilot is still trusted-code isolation only, and the one-time provider login remains a local manual step.
