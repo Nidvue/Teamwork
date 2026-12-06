@@ -39,6 +39,7 @@ NEW_LEAVES = frozenset(
         "sandbox probe",
         "sandbox run",
         "sandbox bootstrap",
+        "sandbox auth",
         "sandbox exec",
         "sandbox status",
         "sandbox stop",
