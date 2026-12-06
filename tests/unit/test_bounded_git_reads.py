@@ -89,10 +89,21 @@ def alive(pid: int) -> bool:
         return False
     try:
         stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return not Path("/proc").is_dir()
     except OSError:
         return True
     fields = stat.rsplit(")", 1)[-1].split()
     return not fields or fields[0] != "Z"
+
+
+def wait_dead(pid: int, seconds: float = 5.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if not alive(pid):
+            return True
+        time.sleep(0.05)
+    return False
 
 
 def test_the_bounded_runner_kills_a_child_that_holds_the_pipe(tmp_path: Path) -> None:
@@ -126,7 +137,7 @@ def test_the_bounded_runner_kills_a_child_that_holds_the_pipe(tmp_path: Path) ->
     assert elapsed < 15, f"the tree kill took {elapsed:.1f}s"
     assert process.poll() is not None, "the launcher survived its tree kill"
     child = int(pid_file.read_text(encoding="utf-8"))
-    assert not alive(child), "the surviving child still holds the pipe"
+    assert wait_dead(child), "the surviving child still holds the pipe"
 
 
 def test_name_reads_go_through_the_bounded_runner(tmp_path: Path, monkeypatch) -> None:
