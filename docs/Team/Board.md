@@ -105,6 +105,7 @@ under two roles is two tasks.
 | developer | T-0016 | policy | done | P-0025 | 1880c930 |
 | developer | T-0017 | prose | done | P-0029 | 29632b21 |
 | developer | T-0018 | lanes | done | P-0032 | 9ffef54d |
+| developer | T-0019 | review | done | P-0035 | abb28112 |
 | release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
 | release-engineer | T-0002 | - | done | - | - |
 | release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
