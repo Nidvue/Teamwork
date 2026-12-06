@@ -419,9 +419,9 @@ the lane launcher rewrite both the worktree `.git` file and
 the container works on the host and the reverse (T-0020 probe, see A11).
 
 The image is `teamwork-agent:local` (`Dockerfile.agent`): Debian slim, git,
-make, ripgrep, the teamwork package, pytest/ruff/mypy, and one self-contained
-OpenCode 1.19.6 Linux binary. Measured 774 MB uncompressed; the OpenCode binary
-is 216 MB of that. The auth credential is not in the image.
+git-lfs, make, ripgrep, the teamwork package, pytest/ruff/mypy, and one
+self-contained OpenCode 1.19.6 Linux binary. Measured 792 MB uncompressed; the
+OpenCode binary is 216 MB of that. The auth credential is not in the image.
 
 Two parallel lanes are two containers with two names and two state directories;
 they share the project mount read-write, so the board's one-writer rules still
@@ -537,7 +537,7 @@ The `agent-container` pilot was validated on Windows 11 with Docker 29.10.1
   container and wrote its log and `outcome.json` back to the lane state; the
   free default model answered and exited 0. A configured provider needs the
   one-time `teamwork sandbox auth` login.
-- The image measured 774 MB uncompressed; no credential is baked in.
+- The image measured 792 MB uncompressed; no credential is baked in.
 
 ## 12. References
 
