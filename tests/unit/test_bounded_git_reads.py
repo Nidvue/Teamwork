@@ -18,9 +18,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from contextlib import redirect_stdout
 from pathlib import Path
+
+import pytest
 
 from teamwork import engine, gitutil, names
 
@@ -73,7 +76,20 @@ def first_commit(repo: Path) -> str:
     return done.stdout.split()[0]
 
 
-def alive(pid: int) -> bool:
+def proc_start(pid: int) -> int | None:
+    """Field 22 of /proc/<pid>/stat: the boot-relative start time, a pid-reuse guard."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    fields = stat.rsplit(")", 1)[-1].split()
+    try:
+        return int(fields[19])
+    except (IndexError, ValueError):
+        return None
+
+
+def alive(pid: int, start: int | None = None) -> bool:
     if os.name == "nt":
         listed = subprocess.run(
             ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
@@ -89,14 +105,46 @@ def alive(pid: int) -> bool:
         return False
     try:
         stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return False
     except OSError:
         return True
     fields = stat.rsplit(")", 1)[-1].split()
-    return not fields or fields[0] != "Z"
+    if not fields:
+        return True
+    if start is not None:
+        try:
+            if int(fields[19]) != start:
+                return False
+        except (IndexError, ValueError):
+            return True
+    return fields[0] not in ("Z", "X", "x")
+
+
+def test_a_reaped_pid_is_not_alive() -> None:
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait(timeout=10)
+    assert not alive(child.pid)
+
+
+def test_a_dead_state_is_not_alive(monkeypatch: pytest.MonkeyPatch) -> None:
+    def dead(*_args, **_kwargs):
+        return "123 (python) X 1 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 650466572 0 0\n"
+
+    monkeypatch.setattr(Path, "read_text", dead)
+    assert not alive(os.getpid())
+
+
+def test_a_vanished_proc_read_is_not_alive(monkeypatch: pytest.MonkeyPatch) -> None:
+    def gone(*_args, **_kwargs):
+        raise FileNotFoundError("no such process")
+
+    monkeypatch.setattr(Path, "read_text", gone)
+    assert not alive(os.getpid())
 
 
 def test_the_bounded_runner_kills_a_child_that_holds_the_pipe(tmp_path: Path) -> None:
-    """The launcher times out; the surviving child can no longer park the reader."""
+    """The launcher times out; a survivor cannot keep the pipe open."""
     pid_file = tmp_path / "child.pid"
     parent = tmp_path / "parent.py"
     parent.write_text(
@@ -108,10 +156,18 @@ def test_the_bounded_runner_kills_a_child_that_holds_the_pipe(tmp_path: Path) ->
         encoding="utf-8",
     )
 
-    with (
-        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out,
-        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err,
-    ):
+    read_fd, write_fd = os.pipe()
+    out = os.fdopen(write_fd, "w", encoding="utf-8", errors="replace")
+    result: dict[str, bool] = {}
+
+    def reader() -> None:
+        while True:
+            chunk = os.read(read_fd, 4096)
+            if chunk == b"":
+                result["eof"] = True
+                return
+
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err:
         process = gitutil._spawn([sys.executable, str(parent)], out, err)
         start = time.perf_counter()
         try:
@@ -120,13 +176,19 @@ def test_the_bounded_runner_kills_a_child_that_holds_the_pipe(tmp_path: Path) ->
             pass
         else:
             raise AssertionError("the parent exited before the budget; the fixture held no child")
+        assert pid_file.exists(), "the fixture spawned no child"
         gitutil._kill_tree(process)
         elapsed = time.perf_counter() - start
 
+    out.close()
+    thread = threading.Thread(target=reader, daemon=True)
+    thread.start()
+    thread.join(timeout=3)
+    os.close(read_fd)
+
     assert elapsed < 15, f"the tree kill took {elapsed:.1f}s"
     assert process.poll() is not None, "the launcher survived its tree kill"
-    child = int(pid_file.read_text(encoding="utf-8"))
-    assert not alive(child), "the surviving child still holds the pipe"
+    assert result.get("eof"), "a surviving child still holds the pipe"
 
 
 def test_name_reads_go_through_the_bounded_runner(tmp_path: Path, monkeypatch) -> None:
