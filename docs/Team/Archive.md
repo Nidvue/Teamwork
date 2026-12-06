@@ -4774,4 +4774,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 1f46a573
 - reviewer evidence: Independent Reviewer run: pytest tests/acceptance/test_sandbox_contract.py tests/unit/test_agent_container.py tests/unit/test_sandbox.py tests/unit/test_sandbox_cli.py @1f46a5737f19 -> 84 passed; verified AC-SB4-1 diff scope (6 files), fail-closed spawn, host-env separation, state/home pre-creation, silence-skip, Podman+Docker auto-selection, and readonly/docker detach
 - findings history: 
-- branch / merge: developer/t-0091-fix-container-isolation-parallel-lane-sp / pending
+- branch / merge: developer/t-0091-fix-container-isolation-parallel-lane-sp / 894ee7bd
