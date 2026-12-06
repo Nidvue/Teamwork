@@ -460,3 +460,83 @@ def test_live_podman_cli_status_stop_and_unknown_lane(tmp_path: Path) -> None:
         }
     finally:
         _cleanup(backend, session)
+
+
+def test_live_podman_parallel_containers_are_isolated_from_each_other_and_host(
+    tmp_path: Path,
+) -> None:
+    backend = _backend()
+    image = _image()
+    project = tmp_path / "project"
+    team_root = project / ".pi" / "Teamwork" / "Teams" / "ParallelTeam"
+    wt_a = team_root / "Runtime" / "Worktrees" / "Developer-1" / "T-0001"
+    wt_b = team_root / "Runtime" / "Worktrees" / "Developer-2" / "T-0002"
+    wt_a.mkdir(parents=True)
+    wt_b.mkdir(parents=True)
+    state_a = sandbox.lane_state_dir(team_root, "L-9991")
+    state_b = sandbox.lane_state_dir(team_root, "L-9992")
+    (wt_a / "lane-a.txt").write_text("secret-a\n", encoding="utf-8")
+    (wt_b / "lane-b.txt").write_text("secret-b\n", encoding="utf-8")
+    (project / "host-secret.txt").write_text("host-only\n", encoding="utf-8")
+
+    session_a: sandbox.SandboxSession | None = None
+    session_b: sandbox.SandboxSession | None = None
+    try:
+        session_a = backend.create(
+            lane="L-9991", worktree=wt_a, state=state_a, team="ParallelTeam", image=image
+        )
+        session_b = backend.create(
+            lane="L-9992", worktree=wt_b, state=state_b, team="ParallelTeam", image=image
+        )
+        assert session_a.container != session_b.container
+        assert backend.status(session_a).state == sandbox.SESSION_STATE_RUNNING
+        assert backend.status(session_b).state == sandbox.SESSION_STATE_RUNNING
+
+        write_tmp_a = _exec(
+            backend,
+            session_a,
+            ["sh", "-c", "echo only-in-a > /tmp/lane-marker && echo only-in-a > /state/home/a"],
+        )
+        assert write_tmp_a.exit_code == 0, write_tmp_a.stderr
+
+        check_b = _exec(
+            backend,
+            session_b,
+            [
+                "sh",
+                "-c",
+                "test -f /workspace/lane-b.txt && echo own-ws=yes || echo own-ws=no\n"
+                "test -e /workspace/lane-a.txt && echo other-ws=yes || echo other-ws=no\n"
+                "test -e /tmp/lane-marker && echo other-tmp=yes || echo other-tmp=no\n"
+                "test -e /state/home/a && echo other-state=yes || echo other-state=no\n"
+                f"test -e {shlex.quote(str(project / 'host-secret.txt'))} "
+                "&& echo host-secret=yes || echo host-secret=no\n"
+                f"test -e {shlex.quote(str(wt_a / 'lane-a.txt'))} "
+                "&& echo host-other-wt=yes || echo host-other-wt=no\n"
+                "ls /proc | grep -E '^[0-9]+$' | wc -l",
+            ],
+        )
+        assert check_b.exit_code == 0, check_b.stderr
+        lines = check_b.stdout.splitlines()
+        flags = dict(line.split("=", 1) for line in lines[:-1])
+        assert flags == {
+            "own-ws": "yes",
+            "other-ws": "no",
+            "other-tmp": "no",
+            "other-state": "no",
+            "host-secret": "no",
+            "host-other-wt": "no",
+        }
+        assert int(lines[-1].strip()) < 15
+
+        assert backend.stop(session_a) is True
+        session_a = None
+        assert backend.status(session_b).state == sandbox.SESSION_STATE_RUNNING
+        still_ok = _exec(backend, session_b, ["cat", "/workspace/lane-b.txt"])
+        assert still_ok.exit_code == 0
+        assert still_ok.stdout.strip() == "secret-b"
+        assert backend.stop(session_b) is True
+        session_b = None
+    finally:
+        _cleanup(backend, session_a)
+        _cleanup(backend, session_b)
