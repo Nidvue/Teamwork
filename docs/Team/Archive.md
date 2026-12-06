@@ -4775,3 +4775,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Independent Reviewer run: pytest tests/acceptance/test_sandbox_contract.py tests/unit/test_agent_container.py tests/unit/test_sandbox.py tests/unit/test_sandbox_cli.py @1f46a5737f19 -> 84 passed; verified AC-SB4-1 diff scope (6 files), fail-closed spawn, host-env separation, state/home pre-creation, silence-skip, Podman+Docker auto-selection, and readonly/docker detach
 - findings history: 
 - branch / merge: developer/t-0091-fix-container-isolation-parallel-lane-sp / 894ee7bd
+
+## T-0012 · Add and execute live rootless Podman parallel-container isolation integration test  (tester)
+- date: 2026-12-06
+- priority: P0
+- owner: tester role (work by: Tester)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: sandbox
+- self-check: [pass] Boundary: two concurrent rootless Podman containers (L-9991, L-9992) checked for empty/cross-lane /workspace, /state, /tmp, PID namespace, and host-secret isolation, plus partial teardown leaving sibling alive and finally cleanup removing both. Contract: skips cleanly when TEAMWORK_LIVE!=1 or Podman unavailable. Concurrency: simultaneous container sessions with distinct names, worktrees and state dirs. Scope: tests/integration/test_sandbox_session.py only. | test: TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_session.py @9a433b348a42 -> 3 passed; preflight Tester T-0012 --run @9a433b348a42 -> 11 checks, 0 failed (PF-06f5ef7c3b7e) | preflight: PF-06f5ef7c3b7e @9a433b348a42 (11 checks, 0 failed)
+- author evidence: commit 9a433b34
+- reviewer evidence: Independent Reviewer-2 run: TEAMWORK_LIVE=1 pytest tests/integration/test_sandbox_session.py -k parallel @9a433b348a42 -> 1 passed; verified AC-SB4-2 concurrent container /workspace, /state, /tmp, PID, host-secret isolation and independent teardown
+- findings history: 
+- branch / merge: tester/t-0012-add-and-execute-live-rootless-podman-par / pending
