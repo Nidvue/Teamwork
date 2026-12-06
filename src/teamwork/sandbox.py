@@ -425,9 +425,21 @@ def build_container_argv(
         cpus,
     ]
     if backend == "podman":
-        argv += ["--userns=keep-id", "--security-opt=no-new-privileges", "--cap-drop=ALL"]
+        argv += [
+            "--userns=keep-id",
+            "--security-opt=no-new-privileges",
+            "--cap-drop=ALL",
+            "--ulimit",
+            f"nofile={DEFAULT_NOFILE}:{DEFAULT_NOFILE}",
+        ]
     elif backend == "docker":
-        argv += ["--init", "--security-opt=no-new-privileges", "--cap-drop=ALL"]
+        argv += [
+            "--init",
+            "--security-opt=no-new-privileges",
+            "--cap-drop=ALL",
+            "--ulimit",
+            f"nofile={DEFAULT_NOFILE}:{DEFAULT_NOFILE}",
+        ]
         argv += _user_flag()
     else:
         argv += ["--init"]
@@ -1557,6 +1569,7 @@ class _OciBackend:
         worktree_path, state_path = _session_paths(lane, worktree, state)
         state_path.mkdir(parents=True, exist_ok=True)
         os.chmod(state_path, 0o700)
+        (state_path / "home").mkdir(parents=True, exist_ok=True)
         container, argv = self._create_argv(
             lane=lane,
             worktree=worktree_path,
