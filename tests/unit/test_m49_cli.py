@@ -27,6 +27,7 @@ NEW_LEAVES = frozenset(
         "deploy plan",
         "deploy apply",
         "deploy status",
+        "sandbox auth",
         "contribute propose",
         "contribute export",
         "contribute keygen",
