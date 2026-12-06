@@ -315,8 +315,8 @@ def test_a_pass_releases_every_other_live_review_lane(cli, project, capsys) -> N
     sibling = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
     keeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
     try:
-        _live_review_lane(root, "L-9001", "reviewer-2", sibling.pid)
-        _live_review_lane(root, "L-9002", "reviewer-1", keeper.pid)
+        _live_review_lane(root, "L-9001", "Reviewer-2", sibling.pid)
+        _live_review_lane(root, "L-9002", "Reviewer-1", keeper.pid)
         assert (
             cli(
                 "--project",
@@ -347,7 +347,7 @@ def test_a_pass_releases_every_other_live_review_lane(cli, project, capsys) -> N
         assert task["review_claim"] == ""
         ledger = (root / "Ledger.jsonl").read_text(encoding="utf-8")
         assert "review.release" in ledger and "L-9001" in ledger
-        told = messages.inbox(root, "reviewer-2")
+        told = messages.inbox(root, "Reviewer-2")
         assert any("passed review" in str(row.get("subject") or "") for row in told), told
     finally:
         for proc in (sibling, keeper):
