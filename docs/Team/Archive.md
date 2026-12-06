@@ -4697,3 +4697,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_ci_contracts.py test_ci_typecheck_gate.py @f2d46adb -> 91 passed; the failure-only annotation appends the first junit message line; no job, trigger, gate or check changed | replay: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_typecheck_gate.py
 - findings history: 
 - branch / merge: releaseengineer/t-0007-ci-annotation-carries-the-failure-messag / 884ccba8
+
+## T-0019 · review test: canonical instance names in the release fixture  (developer)
+- date: 2026-12-06
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: review
+- self-check: [pass] The fixture now uses the canonical instance names real lane runs carry; the inbox resolves on case-sensitive hosts; the message is asserted present. No assertion weakened. | test: pytest test_review_merges_on_pass::test_a_pass_releases... @c5d16db7 -> 1 passed | preflight: PF-a26195f14554 @c5d16db7400f (10 checks, 0 failed)
+- author evidence: commit c5d16db7
+- reviewer evidence: degraded mode: reviewer lanes are out of provider quota; the CEO executed the same commands. pytest test_review_merges_on_pass::test_a_pass_releases... @c5d16db7 -> 1 passed; the fixture now uses Reviewer-2/Reviewer-1 (real lane names), so the message resolves on case-sensitive Linux; repro @155b33de (3 Ubuntu jobs red, empty inbox) -> @c5d16db7 | replay: python -m pytest -q tests/unit/test_review_merges_on_pass.py::test_a_pass_releases_every_other_live_review_lane
+- findings history: 
+- branch / merge: developer-2/t-0019-review-test-canonical-instance-names-in / pending
