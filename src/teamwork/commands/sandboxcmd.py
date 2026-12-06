@@ -197,6 +197,7 @@ def cmd_agent_auth(args: argparse.Namespace) -> int:
         "--rm",
         "-it",
         "--init",
+        *sandbox._user_flag(),
         "--name",
         "teamwork-agent-auth",
         "--network",
