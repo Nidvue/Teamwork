@@ -251,7 +251,7 @@ def test_a_clean_single_commit_branch_is_green(cli, project, capsys):
     code, out = preflight(cli, capsys, project)
 
     assert code == 0, out
-    assert f"PREFLIGHT pass @{sha[:12]} :: 9 checks, 0 failed" in out
+    assert f"PREFLIGHT pass @{sha[:12]} :: 10 checks, 0 failed" in out
     assert "1 commit over main" in out
     assert "UNVERIFIED: no PreflightCommand configured" in out
     assert "does not carry docs/Team/Board.md" in out
@@ -415,7 +415,7 @@ def test_a_task_with_no_branch_is_a_warning_so_the_shipped_flow_still_runs(cli, 
     assert code == 0, out
     assert "warn" in out
     assert "names no branch" in out
-    assert "PREFLIGHT pass @- :: 9 checks, 0 failed" in out
+    assert "PREFLIGHT pass @- :: 10 checks, 0 failed" in out
     assert "teamwork.py branch start --agent developer" in out
     assert (
         cli(
@@ -696,7 +696,7 @@ def test_selfcheck_refuses_a_red_preflight_and_records_a_forced_exception(cli, p
     queue = (root / "Roles" / "Developer" / "TaskQueue.md").read_text(encoding="utf-8")
     assert "self_check: passed" in queue
     assert "preflight red (" in queue and "the sha is a doc link, tracked as T-0009" in queue
-    assert re.search(r"preflight: PF-[0-9a-f]+ @[0-9a-f]+ \(9 checks, 1 failed\)", queue)
+    assert re.search(r"preflight: PF-[0-9a-f]+ @[0-9a-f]+ \(10 checks, 1 failed\)", queue)
 
 
 def test_the_digest_is_stable_and_moves_when_a_check_flips(cli, project, capsys):
@@ -862,7 +862,7 @@ def test_a_green_selfcheck_digest_reproduces_at_its_own_revision(cli, project, c
     recorded = re.search(r"preflight: (PF-[0-9a-f]+) @([0-9a-f]+) ", queue)
     assert recorded, queue
     assert recorded.group(2) == sha[:12]
-    assert "(9 checks, 0 failed)" in queue
+    assert "(10 checks, 0 failed)" in queue
 
     code, live = preflight(cli, capsys, project)
     assert code == 0, live
@@ -957,7 +957,7 @@ def test_the_recorded_value_flips_when_the_preflight_line_leaves_the_evidence(cl
         == 0
     )
     queue = queue_text(root)
-    assert re.search(r"preflight: PF-[0-9a-f]+ @[0-9a-f]+ \(9 checks, 0 failed\)", queue)
+    assert re.search(r"preflight: PF-[0-9a-f]+ @[0-9a-f]+ \(10 checks, 0 failed\)", queue)
 
     assert review_fail(cli, project) == 0
     assert "review_mechanical: no" in queue_text(root)
@@ -1092,7 +1092,7 @@ def test_a_slice_over_the_profile_warns_but_does_not_fail_preflight(cli, project
         r"- warn\s+slice\s+780 changed lines over 13 file\(s\) vs the standard budget", out
     ), out
     assert "PREFLIGHT pass" in out
-    assert "10 checks, 0 failed" in out
+    assert "11 checks, 0 failed" in out
 
 
 def test_evidence_naming_a_rebased_away_commit_is_red(cli, project, capsys):

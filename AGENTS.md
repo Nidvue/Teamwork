@@ -464,7 +464,8 @@ real deliverables and evidence.
   nothing recorded says `not recorded at this revision` rather than inventing a
   value, because a fabricated result makes the history lie. No field names an
   instance: the role mailbox is the identity. `teamwork.py commit` builds the block
-  from `--goal`, `--deliverable`, `--why`, `--status`, `--result`.
+  from `--goal`, `--deliverable`, `--why`, `--status`, `--result`. A merge commit
+  uses a `chore(merge): <summary>` subject and the same seven fields.
 - **GIT LFS** - binaries, media, datasets and weights go through Git LFS
   (`.gitattributes`); `commit` refuses an uncovered file above 1 MB.
 - **ONE TASK, ONE WORKTREE** - never commit on `main`. `branch start --agent <you>

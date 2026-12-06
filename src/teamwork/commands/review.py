@@ -927,6 +927,7 @@ PREFLIGHT_ORDER = (
     "features",
     "slice",
     "gateid",
+    "commitstyle",
     "gate",
 )
 

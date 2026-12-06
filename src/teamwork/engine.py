@@ -4170,6 +4170,54 @@ def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool 
 
 COMMIT_FIELDS = ("Role", "Producers", "Goal", "Deliverable", "Why", "Status", "Result")
 
+_RE_COMMIT_SUBJECT = re.compile("^(?:" + "|".join(COMMIT_TYPES) + r")\([a-z0-9-]+\): \S")
+
+
+def _commit_field_value(body: str, label: str) -> str | None:
+    """One field's value from a commit body, continuation lines included.
+
+    ``None`` means the label is absent; ``""`` means it is present but empty.
+    A value ends at the next field label, so a wrapped or multi-line value is
+    read whole rather than cut at its first line.
+    """
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith(f"{label}:"):
+            continue
+        parts = [line[len(label) + 1 :]]
+        for follow in lines[index + 1 :]:
+            if any(follow.startswith(f"{other}:") for other in COMMIT_FIELDS):
+                break
+            parts.append(follow)
+        return "\n".join(parts).strip()
+    return None
+
+
+def commit_style_problem(subject: str, body: str, parent_count: int) -> str:
+    """Why a commit message is off the canonical shape, or ``""`` when it fits.
+
+    The subject is ``<type>(<area>): <summary>`` of at most 72 characters; a merge
+    (more than one parent) uses the same seven fields and a ``chore(merge): ``
+    subject. Every :data:`COMMIT_FIELDS` key must carry a non-empty value. The pure
+    rule lives here so the preflight check and the tests cannot drift from it.
+    """
+    subject = (subject or "").strip()
+    problems = []
+    if len(subject) > 72:
+        problems.append(f"subject is {len(subject)} characters, the cap is 72")
+    if parent_count > 1:
+        if not subject.startswith("chore(merge): "):
+            problems.append("a merge subject must start 'chore(merge): '")
+    elif not _RE_COMMIT_SUBJECT.match(subject):
+        problems.append("subject must be '<type>(<area>): <summary>'")
+    for label in COMMIT_FIELDS:
+        value = _commit_field_value(body, label)
+        if value is None:
+            problems.append(f"missing field '{label}:'")
+        elif not value:
+            problems.append(f"empty field '{label}:'")
+    return "; ".join(problems)
+
 
 def _commit_field(label: str, value: str, width: int = 76) -> list:
     """One field of a commit message, wrapped on its own indent.
@@ -4227,7 +4275,7 @@ def build_commit_message(role: str, meta: dict) -> str:
     typ = (meta.get("type") or "chore").lower()
     if typ not in COMMIT_TYPES:
         typ = "chore"
-    area = one_line(meta.get("area") or meta.get("task") or role)
+    area = one_line(meta.get("area") or meta.get("task") or role).lower()
     summary = one_line(meta.get("deliverable") or meta.get("goal") or "update")
     prefix = f"{typ}({area}): "
     summary = summary[: max(0, 72 - len(prefix))]
@@ -12289,6 +12337,52 @@ def _preflight_gateid(root: Path, project: Path, task: dict) -> PreflightCheck:
     )
 
 
+def _preflight_commitstyle(project: Path, base: str, branch: str) -> PreflightCheck:
+    """Every commit in ``base..HEAD`` carries the canonical message shape.
+
+    The canonical shape is enforced where a commit is written, but a merge, a
+    forced message or a hand commit can slip past it, so preflight measures the
+    branch's own commits and fails with the SHA, the problem and the fix. The
+    range starts at the task's base, so a violation already in history is never
+    blamed on this branch.
+    """
+    name = "commitstyle"
+    if not base or not branch:
+        return PreflightCheck(name, PREFLIGHT_WARN, "not measured: no base or branch")
+    proc = run_git(project, "rev-list", "--parents", f"{base}..{branch}")
+    if proc.returncode != 0:
+        return PreflightCheck(
+            name,
+            PREFLIGHT_WARN,
+            f"not measured: git rev-list {base}..{branch} failed",
+        )
+    offenders = []
+    count = 0
+    for line in proc.stdout.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        count += 1
+        sha, parents = parts[0], parts[1:]
+        message = run_git(project, "log", "-1", "--format=%B", sha).stdout
+        subject, _, body = message.partition("\n")
+        problem = commit_style_problem(subject, body, len(parents))
+        if problem:
+            offenders.append(f"{sha[:12]} {problem}")
+    if not count:
+        return PreflightCheck(name, PREFLIGHT_WARN, f"not measured: no commits in {base}..{branch}")
+    if offenders:
+        return PreflightCheck(
+            name,
+            PREFLIGHT_FAIL,
+            f"{len(offenders)} of {count} commits off the canonical shape: " + "; ".join(offenders),
+            "rewrite each message to '<type>(<area>): <summary>' (<=72) with Role, "
+            "Producers, Goal, Deliverable, Why, Status, Result; a merge uses "
+            "'chore(merge): ' and the same fields; see AGENTS.md COMMIT MESSAGE STYLE",
+        )
+    return PreflightCheck(name, PREFLIGHT_OK, f"{count} commit(s) match the canonical shape")
+
+
 def _soften_behind_branch(checks: list, base: str, ahead: int) -> None:
     """A branch behind the base is a WARN when it merges cleanly and the gate is green.
 
@@ -12399,6 +12493,7 @@ def run_preflight(
             checks.append(undo_check)
     checks.append(_preflight_tree(root, project, task))
     checks.append(_preflight_gateid(root, project, task))
+    checks.append(_preflight_commitstyle(project, base, branch))
     checks.append(_preflight_gate(root, project, run_gate, task))
     ahead = 0 if blocked else _rev_count(project, f"{base}..{branch}")
     _soften_behind_branch(checks, base, ahead)
