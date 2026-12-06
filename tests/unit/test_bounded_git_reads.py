@@ -127,6 +127,7 @@ def test_a_reaped_pid_is_not_alive() -> None:
     assert not alive(child.pid)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX /proc liveness probe")
 def test_a_dead_state_is_not_alive(monkeypatch: pytest.MonkeyPatch) -> None:
     def dead(*_args, **_kwargs):
         return "123 (python) X 1 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 650466572 0 0\n"
@@ -135,6 +136,7 @@ def test_a_dead_state_is_not_alive(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not alive(os.getpid())
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX /proc liveness probe")
 def test_a_vanished_proc_read_is_not_alive(monkeypatch: pytest.MonkeyPatch) -> None:
     def gone(*_args, **_kwargs):
         raise FileNotFoundError("no such process")
