@@ -442,10 +442,15 @@ jobs:
               except ET.ParseError:
                   continue
               for case in root.iter("testcase"):
-                  if case.find("failure") is None and case.find("error") is None:
+                  failure = case.find("failure")
+                  if failure is None:
+                      failure = case.find("error")
+                  if failure is None:
                       continue
                   name = f"{case.get('classname', '')}::{case.get('name', '')}"
-                  print(f"::error::FAILED {name}")
+                  detail = (failure.get("message") or "").splitlines()
+                  reason = detail[0][:300] if detail else ""
+                  print(f"::error::FAILED {name}: {reason}")
           PY
       - name: Upload junit + coverage artifact
         if: always()
