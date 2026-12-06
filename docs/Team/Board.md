@@ -199,6 +199,7 @@ under two roles is two tasks.
 | developer | T-0088 | gates | done | P-0128 | 0e7b6cb7 |
 | developer | T-0089 | - | todo | - | - |
 | developer | T-0090 | gates | done | P-0130 | 1c43afa2 |
+| developer | T-0091 | sandbox | done | P-0131 | 894ee7bd |
 | release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
 | release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
 | release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
@@ -225,6 +226,7 @@ under two roles is two tasks.
 | tester | T-0009 | sandbox | done | P-0112 | a93be4e4 |
 | tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
 | tester | T-0011 | sandbox | done | P-0116 | 95587f29 |
+| tester | T-0012 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -243,6 +245,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0089 · commit --area can create an uncovered area and wedge the gate | P2 | todo | - |
+| tester | T-0012 · Add and execute live rootless Podman parallel-container isolation integration test | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
