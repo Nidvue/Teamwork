@@ -45,6 +45,29 @@ enough to scan.
 - Rewrite, do not append. Documents and memory entries are kept current, not
   accumulated; stale text is deleted rather than left below new text.
 
+### Prose pass (hard)
+
+One style-only edit per page, after the facts are verified and before review.
+
+- **Report, then edit.** `make prose` lists the hits; fix those, re-run, and record
+  the pass in the self-check. Whole-page shape is reported, not rewritten.
+- **Minimal edit.** Change only the hit. Every content word in the rewrite traces
+  to the source; no invented detail.
+- **No manufactured rhythm.** Do not split, merge or pad sentences to vary length.
+  Sentence-length spread did not separate human from model text in the study below.
+- **No forced bridges.** Not every paragraph needs to hook the previous one.
+- **No conclusion colon.** State the fact instead of `the core is:`.
+- **No word list as the mechanism.** A model can avoid every banned word and still
+  read as a model.
+- **Per-model fingerprints differ** (dashes, semicolons, quotes); identify the
+  writer before applying a style rule.
+- **Debunked as tells, never edit for them:** `first/second/in conclusion`
+  connectors, precise numbers, `this means` restatements, summary-for-specifics.
+- **Metaphor quality is a human judgement.** Leave it alone by default.
+
+Source: [lieflat-less-ai-tone](https://github.com/larashero3-dotcom/lieflat-less-ai-tone)
+(CC BY-NC 4.0) - accessed 2026-12-07. Findings cited, wording ours.
+
 ### Links
 
 - **External references always carry a direct, working link plus an access date**:
