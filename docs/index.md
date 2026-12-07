@@ -41,6 +41,12 @@ One engine backs all three; the skill is how people install and use it.
   over every record, and a promotion rule that keeps startup reads small.
 - **Real parallelism, no plugin.** `swarm run` sizes a wave from the work in hand
   and detaches one budgeted host process per lane.
+- **Per-lane isolation.** A lane runs in its own container (Docker/Podman), a
+  `bwrap` jail on Linux, or a local worktree. Container mode is fail-closed: if no
+  backend is ready the lane fails, and `local` is never substituted.
+- **Measured prose.** Documentation passes a deterministic AI-tell gate
+  (`make prose`) plus a written standard for rhythm, transitions and information
+  conservation.
 - **Agents that talk to each other.** A prioritised, preemptible mailbox, so a
   review finding or a blocked fact reaches its owner before the next task.
 - **Watchable state.** `status` and `status --json` report every instance, task,
@@ -80,6 +86,11 @@ reports `CONTINUE` until every criterion and test layer passes. Full walkthrough
 - Two-stage quality gate: author self-check, then independent Reviewer verdict.
 - Parallel lanes with no host plugin: `swarm run` measures the work and sizes the
   wave, then `lane start` detaches one budgeted process per unit.
+- Per-lane sandboxing: `agent-container` runs one container per lane with only the
+  task worktree and lane state mounted, `bwrap` is the Linux jail, and `local` is an
+  explicit no-isolation choice.
+- A prose gate for every document: deterministic AI-tell families, a written
+  standard, and a rewrite check that keeps every number, identifier, URL and quote.
 - An agent-to-agent mailbox (`message send|inbox|take|done`) whose `urgent`
   priority preempts the recipient's lane and pauses its task.
 - Live state for an operator or a UI: `status`, `status --json` (schema 2) and the
@@ -120,7 +131,7 @@ reports `CONTINUE` until every criterion and test layer passes. Full walkthrough
 ## Repository
 
 - Source and releases: [github.com/Nidvue/Teamwork](https://github.com/Nidvue/Teamwork)
-- npm package: [@nidvue/teamwork](https://www.npmjs.com/package/@nidvue/teamwork) - accessed 2026-10-28
+- npm package: [@nidvue/teamwork](https://www.npmjs.com/package/@nidvue/teamwork) - accessed 2026-12-07
 - README and demo: [README.md](https://github.com/Nidvue/Teamwork/blob/main/README.md)
 - Contributions: [CONTRIBUTING.md](https://github.com/Nidvue/Teamwork/blob/main/CONTRIBUTING.md)
 - Security policy: [SECURITY.md](https://github.com/Nidvue/Teamwork/blob/main/SECURITY.md)

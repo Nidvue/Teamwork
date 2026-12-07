@@ -153,6 +153,7 @@ def test_the_differentiator_block_is_bounded_and_links_its_proof(lines):
 def test_the_top_hooks_point_at_the_evidence(readme):
     """The three hooks above the fold each carry a link, not a paragraph."""
     intro = readme.split("## What makes it different", 1)[0]
+    intro = re.sub(r"\s+", " ", intro)
     for hook in (
         "Developed by AI agents, for AI agents",
         "One prompt in, a whole company out",
@@ -165,7 +166,7 @@ def test_the_top_hooks_point_at_the_evidence(readme):
     assert "confounded" in intro, "EV-0004 is confounded, not no-observed-effect"
     assert "no observed effect" not in intro
     assert "refuses a close" not in intro, "a routine is not a gate at this revision"
-    assert "all but two commits" in intro, "the author claim must be bounded"
+    assert "every commit is authored by a role mailbox" in intro, "the author claim must be bounded"
 
 
 def test_the_readme_has_one_title(lines, readme):
