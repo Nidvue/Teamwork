@@ -149,6 +149,17 @@ deterministic tells; the writer removes the rest.
 - Prefer `is`, `are` and `has` over `serves as`, `stands as`, `functions as`.
 - Keep the writer's voice: contractions, short sentences, one idea each. Do not
   pad to a template, and do not add a section the facts do not fill.
+- Detect before you edit: `make prose` lists the hits, fix only those, then run it
+  again. Whole-page shape (section count, heading density, sentence spread) is
+  reported, never restructured to look human.
+- Keep every content word traceable to the source; add no detail the source does
+  not have. An invented fact is a defect, not a style.
+- Do not manufacture rhythm: no splitting, merging or padding sentences to vary
+  length. Measured spread is not a reliable AI signal.
+- Do not bridge every paragraph. A new topic may start without a hook; forced
+  `this also explains` transitions are a tell.
+- State the fact; do not stage it with `the core is:` or a colon that announces a
+  conclusion.
 - Rewrite by hand: mark the tells, rewrite from the facts, then run `make prose`
   and `check_prose.py --before A --after B` to prove no number, identifier, URL or
   quote was lost.
