@@ -29,6 +29,7 @@ STRONG = (
     ("The landscape is wide.", "ai-word"),
     ("The gate is not just fast but correct.", "not-x-but-y"),
     ("It is not a script. It is a gate.", "not-x-but-y"),
+    ("The reality is: the gate fails.", "conclusion-colon"),
     ("This stands as a testament to the work.", "inflated-significance"),
     ("The gate saves time, highlighting the value of tests.", "shallow-ing"),
     (
@@ -53,6 +54,7 @@ CLEAN = (
     ("The guide documents the flags for version 3.", "knowledge-cutoff"),
     ("The report lists each failed check and its owner.", "chatbot-residue"),
     ("The build writes a log to the project directory.", "ai-word"),
+    ("The reality is that the gate fails.", "conclusion-colon"),
 )
 
 

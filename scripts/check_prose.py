@@ -248,6 +248,8 @@ NOT_X_BUT_Y = (
     re.compile(r"\bit(?:'s| is)\s+not\b[^.!?\n]{0,160}[,;]\s*it(?:'s| is)\b", re.I),
 )
 
+CONCLUSION_COLON = (re.compile(r"\bthe (?:core|point|reality|truth|key) (?:of it )?is\s*:", re.I),)
+
 WEAK_OPENER = re.compile(
     r"(?:^|[.!?][\"')\]]*\s+)(?:moreover|furthermore|additionally)\b", re.I | re.M
 )
@@ -417,6 +419,11 @@ def paragraph_findings(
         for match in pattern.finditer(text):
             found.append(
                 f"{path}:{lines[locate(parts, match.start())][0]}: not-x-but-y 'not X but Y'"
+            )
+    for pattern in CONCLUSION_COLON:
+        for match in pattern.finditer(text):
+            found.append(
+                f"{path}:{lines[locate(parts, match.start())][0]}: conclusion-colon 'the ... is:'"
             )
     dashes = text.count("—")
     total = words(text)
