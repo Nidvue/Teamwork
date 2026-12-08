@@ -11,8 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-08
+
 ### Added
 
+- **Sandboxed lane execution** - `agent-container` runs one container per lane
+  (Docker or Podman) with the task worktree and lane state mounted and nothing
+  else; `bwrap` is the Linux jail; `local` is an explicit no-isolation mode. The
+  mode is fail-closed: with no ready backend, lane start fails and `local` is never
+  substituted. `sandbox probe` reports every backend with its reason, and the
+  matrix covers Linux, macOS and Windows (Docker Desktop's Linux engine).
+- **A prose gate for every document** - `scripts/check_prose.py` fails an added
+  line on a high-precision AI tell and refuses a rewrite that drops a number,
+  identifier, URL or quote. The written standard in `AGENTS.md` covers rhythm,
+  transitions, conclusion colons and information conservation, and records the
+  measured non-tells as refusals.
 - **OpenCode status/footer display** - alongside the pi `extensions/tw-status.ts`
   widget (setWidget/setStatus), OpenCode now renders a compact agent-state line
   in its status/footer slot via the `plugins/tw-status` TUI plugin claiming
@@ -22,6 +35,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and prints a config hint without editing `opencode.json`/`cli.json`, and
   `ui status` stays a read-only diagnostic everywhere. `TEAMWORK_AGENT_HOST` pins
   detection; npm remains the install/update path.
+
+### Changed
+
+- **README and front-page docs refreshed** - the README fits the 10 KiB
+  front-door contract with proof links, install channels and requirements; the
+  docs home and the feature matrix document per-lane isolation and the prose gate.
+- **GitHub Actions pins** - `softprops/action-gh-release` and
+  `actions/setup-node` moved to their current v3 and v7 commits.
+
+### Fixed
+
+- **Hard-timeout test startup race** - the bound rises from 0.3 s to 2 s, and an
+  empty pid file fails with a named assertion instead of `ValueError`.
 
 ## [1.7.0] - 2026-11-24
 
