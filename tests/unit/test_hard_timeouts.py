@@ -89,11 +89,13 @@ def test_a_hung_launcher_is_killed_and_reported_as_a_timeout(tmp_path: Path) -> 
     run_path = tmp_path / "hung.run"
     started = time.monotonic()
 
-    code = lanerun.run(run_path, 0.3, [sys.executable, "-c", script, str(pid_file)])
+    code = lanerun.run(run_path, 2.0, [sys.executable, "-c", script, str(pid_file)])
 
     elapsed = time.monotonic() - started
     outcome = lanerun.outcome_path(run_path).read_text(encoding="utf-8")
-    pid = int(pid_file.read_text(encoding="utf-8").strip())
+    pid_text = pid_file.read_text(encoding="utf-8").strip()
+    assert pid_text, "the child never wrote its pid file; the bound killed it before startup"
+    pid = int(pid_text)
 
     assert code == lanerun.TIMEOUT_EXIT
     assert '"state": "timeout"' in outcome
