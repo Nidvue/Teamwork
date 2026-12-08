@@ -710,20 +710,20 @@ def test_r3_an_admitted_non_semver_published_version_is_ok_end_to_end(tmp_path):
 def test_r4_release_without_a_tag_is_drift(tmp_path):
     root = make_repo(tmp_path / "repo", version="1.1.0")
     git(root, "tag", "v1.1.0")
-    fetch = fake_http({crc.GITHUB_RELEASES: [{"tag_name": "v1.9.9"}]})
+    fetch = fake_http({crc.GITHUB_RELEASES_PAGE.format(page=1): [{"tag_name": "v1.9.9"}]})
 
     result = crc.rule_r4_releases_have_tags(root, fetch)
 
     assert result.status == "DRIFT"
     assert "v1.9.9" in result.detail
-    assert fetch.asked == [crc.GITHUB_RELEASES]
+    assert fetch.asked == [crc.GITHUB_RELEASES_PAGE.format(page=1)]
 
 
 def test_r5_tag_without_a_release_is_drift(tmp_path):
     root = make_repo(tmp_path / "repo", version="1.1.0")
     git(root, "tag", "v1.1.0")
     git(root, "tag", "v1.2.0")
-    fetch = fake_http({crc.GITHUB_RELEASES: [{"tag_name": "v1.1.0"}]})
+    fetch = fake_http({crc.GITHUB_RELEASES_PAGE.format(page=1): [{"tag_name": "v1.1.0"}]})
 
     result = crc.rule_r5_tags_have_releases(root, fetch)
 
@@ -735,10 +735,29 @@ def test_r5_tag_without_a_release_is_drift(tmp_path):
 def test_r4_and_r5_are_ok_when_the_two_lists_agree(tmp_path):
     root = make_repo(tmp_path / "repo", version="1.1.0")
     git(root, "tag", "v1.1.0")
-    fetch = fake_http({crc.GITHUB_RELEASES: [{"tag_name": "v1.1.0"}]})
+    fetch = fake_http({crc.GITHUB_RELEASES_PAGE.format(page=1): [{"tag_name": "v1.1.0"}]})
 
     assert crc.rule_r4_releases_have_tags(root, fetch).status == "ok"
     assert crc.rule_r5_tags_have_releases(root, fetch).status == "ok"
+
+
+def test_the_release_list_is_paginated():
+    first = [{"tag_name": f"v0.{index}.0"} for index in range(100)]
+    second = [{"tag_name": "v9.9.9"}]
+    fetch = fake_http(
+        {
+            crc.GITHUB_RELEASES_PAGE.format(page=1): first,
+            crc.GITHUB_RELEASES_PAGE.format(page=2): second,
+        }
+    )
+
+    names = crc._all_github_release_names(fetch)
+
+    assert "v9.9.9" in names
+    assert fetch.asked == [
+        crc.GITHUB_RELEASES_PAGE.format(page=1),
+        crc.GITHUB_RELEASES_PAGE.format(page=2),
+    ]
 
 
 def test_r6_reports_an_older_project_version(tmp_path):
