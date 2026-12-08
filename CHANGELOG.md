@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-08
+
+### Fixed
+
+- **Release gate pagination** - R4 and R5 read every page of the GitHub
+  releases API instead of the first 30. With 31 releases the oldest was
+  invisible, so the v1.8.0 post-publish re-check reported a false
+  "tag v1.0.0 has no GitHub Release".
+
 ## [1.8.0] - 2026-12-08
 
 ### Added

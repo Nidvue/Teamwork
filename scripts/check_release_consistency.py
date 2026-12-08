@@ -188,6 +188,7 @@ GITHUB_BEARER_HOSTS = ("api.github.com", "github.com")
 
 NPM_REGISTRY = "https://registry.npmjs.org/@nidvue%2Fteamwork"
 GITHUB_RELEASES = "https://api.github.com/repos/Nidvue/Teamwork/releases"
+GITHUB_RELEASES_PAGE = GITHUB_RELEASES + "?per_page=100&page={page}"
 PYPI_JSON = "https://pypi.org/pypi/teamwork-agents/json"
 USER_AGENT = "teamwork-release-consistency/1.0 (+https://github.com/Nidvue/Teamwork)"
 HTTP_TIMEOUT = 20
@@ -1411,6 +1412,22 @@ def _github_release_names(data: object) -> list[str]:
     return names
 
 
+def _all_github_release_names(fetch: Callable[[str], Any]) -> list[str]:
+    """Every release name, across the API's pages.
+
+    The releases endpoint returns 30 items unless asked otherwise; with 31
+    releases the oldest was invisible and every release reported a false drift.
+    """
+    names: list[str] = []
+    page = 1
+    while True:
+        batch = fetch(GITHUB_RELEASES_PAGE.format(page=page))
+        names.extend(_github_release_names(batch))
+        if len(batch) < 100:
+            return names
+        page += 1
+
+
 def rule_r4_releases_have_tags(
     repo_root: Path, fetch: Callable[[str], Any] | None = None
 ) -> RuleResult:
@@ -1428,7 +1445,7 @@ def rule_r4_releases_have_tags(
     if fetch is None:
         return _skip("R4", f"offline: GitHub releases API not queried; {len(tags)} tag(s) local")
     try:
-        names = _github_release_names(fetch(GITHUB_RELEASES))
+        names = _all_github_release_names(fetch)
     except InputError as exc:
         return _skip("R4", f"online: GitHub API unreadable: {exc}", fatal=True)
     tag_set = set(tags)
@@ -1454,7 +1471,7 @@ def rule_r5_tags_have_releases(
             f"offline: GitHub releases API not queried; cannot confirm {len(tags)} tag(s) are released",
         )
     try:
-        names = set(_github_release_names(fetch(GITHUB_RELEASES)))
+        names = set(_all_github_release_names(fetch))
     except InputError as exc:
         return _skip("R5", f"online: GitHub API unreadable: {exc}", fatal=True)
     findings = [f"tag {tag} has no GitHub Release" for tag in tags if tag not in names]
