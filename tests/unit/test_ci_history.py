@@ -435,3 +435,122 @@ def test_writes_json_and_markdown_files(tmp_path):
     assert result.stdout == ""
     assert json.loads(output.read_text())["schema_version"] == 2
     assert markdown.read_text().startswith("# CI reliability history")
+
+
+FAKE_RUN = {
+    "id": 2001,
+    "name": "CI",
+    "event": "push",
+    "head_branch": "main",
+    "head_sha": "a" * 40,
+    "created_at": "2026-11-20T10:00:00Z",
+    "conclusion": "failure",
+    "run_attempt": 1,
+    "actor": {"login": "developer"},
+    "pull_requests": [],
+}
+FAKE_JOB = {
+    "id": 3001,
+    "name": "unit",
+    "conclusion": "failure",
+    "started_at": "2026-11-20T10:00:00Z",
+    "completed_at": "2026-11-20T10:01:00Z",
+    "runner_name": "ubuntu-latest",
+    "labels": ["ubuntu-latest"],
+    "steps": [{"name": "pytest", "conclusion": "failure"}],
+}
+
+
+class FakeGH:
+    def __init__(self, jobs="ok", log="ok", runs="ok"):
+        self.jobs = jobs
+        self.log = log
+        self.runs = runs
+        self.calls = {"runs": 0, "jobs": 0, "logs": 0}
+
+    def _fail(self, command):
+        return subprocess.CompletedProcess(command, 1, "", "gh: Server Error (HTTP 502)")
+
+    def _ok(self, command, payload):
+        return subprocess.CompletedProcess(command, 0, json.dumps(payload), "")
+
+    def __call__(self, command, capture_output=True, text=True, check=False):
+        path = command[-1]
+        if path.endswith("/logs"):
+            self.calls["logs"] += 1
+            if self.log == "fail" or (self.log == "once" and self.calls["logs"] == 1):
+                return self._fail(command)
+            return subprocess.CompletedProcess(command, 0, "assert failed: boom", "")
+        if "/jobs" in path:
+            self.calls["jobs"] += 1
+            if self.jobs == "fail" or (self.jobs == "once" and self.calls["jobs"] == 1):
+                return self._fail(command)
+            return self._ok(command, {"jobs": [FAKE_JOB]})
+        if "/actions/runs" in path:
+            self.calls["runs"] += 1
+            if self.runs == "fail":
+                return self._fail(command)
+            return self._ok(command, {"workflow_runs": [FAKE_RUN]})
+        return subprocess.CompletedProcess(command, 0, "[]", "")
+
+
+def install_gh(monkeypatch, fake):
+    sleeps = []
+    monkeypatch.setattr(ci.subprocess, "run", fake)
+    monkeypatch.setattr(ci.time, "sleep", sleeps.append)
+    return sleeps
+
+
+def run_gh_audit(tmp_path, *extra):
+    output = tmp_path / "report.json"
+    code = ci.main(["--input", "gh", "--repo", "Nidvue/Teamwork", "--json", str(output), *extra])
+    payload = json.loads(output.read_text()) if output.exists() else None
+    return code, payload
+
+
+def test_gh_502_on_jobs_retries_then_continues(tmp_path, monkeypatch):
+    fake = FakeGH(jobs="once")
+    sleeps = install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path)
+    assert code == 0
+    assert fake.calls["jobs"] == 2
+    assert sleeps == [ci.RETRY_DELAYS[0]]
+    assert doc["window"]["runs"] == 1
+    assert doc["window"]["incomplete_jobs"] == 0
+    assert len(doc["failures"]) == 1
+
+
+def test_gh_log_502_degrades_to_one_incomplete_job(tmp_path, monkeypatch):
+    fake = FakeGH(log="fail")
+    sleeps = install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path)
+    assert code == 0
+    assert fake.calls["logs"] == 1 + len(ci.RETRY_DELAYS)
+    assert sleeps == list(ci.RETRY_DELAYS)
+    assert doc["window"]["incomplete_jobs"] == 1
+    assert doc["failures"][0]["class"] == "unknown"
+    assert doc["failures"][0]["evidence"].startswith("log unavailable")
+
+
+def test_gh_jobs_502_keeps_the_run_as_unknown(tmp_path, monkeypatch):
+    fake = FakeGH(jobs="fail")
+    sleeps = install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path)
+    assert code == 0
+    assert fake.calls["jobs"] == 1 + len(ci.RETRY_DELAYS)
+    assert sleeps == list(ci.RETRY_DELAYS)
+    assert doc["window"]["runs"] == 1
+    assert doc["window"]["incomplete_jobs"] == 1
+    assert len(doc["failures"]) == 1
+    assert doc["failures"][0]["job"] == "<jobs unavailable>"
+    assert doc["failures"][0]["class"] == "unknown"
+
+
+def test_gh_run_list_failure_exits_two_with_the_endpoint(tmp_path, monkeypatch, capsys):
+    fake = FakeGH(runs="fail")
+    sleeps = install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path)
+    assert code == 2
+    assert doc is None
+    assert sleeps == list(ci.RETRY_DELAYS)
+    assert "actions/runs" in capsys.readouterr().err

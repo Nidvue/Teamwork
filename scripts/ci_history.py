@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -281,6 +282,15 @@ def _load_dir(path):
     return runs, jobs_by_run, logs, log_errors, commits_raw, refs_raw
 
 
+TRANSIENT_STATUSES = ("http 429", "http 502", "http 503")
+
+RETRY_DELAYS = (0.25, 0.5, 1.0)
+
+
+class _TransientError(ValueError):
+    pass
+
+
 def _gh_raw(path, *, paginate=False, slurp=False):
     command = ["gh", "api"]
     if paginate:
@@ -291,14 +301,29 @@ def _gh_raw(path, *, paginate=False, slurp=False):
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         message = result.stderr.strip() or "gh api failed"
-        if "rate limit" in message.lower():
-            raise ValueError(f"rate limit exceeded: {message}")
+        lowered = message.lower()
+        if "rate limit" in lowered:
+            raise _TransientError(f"rate limit exceeded: {message}")
+        if any(token in lowered for token in TRANSIENT_STATUSES):
+            raise _TransientError(message)
         raise ValueError(message)
     return result.stdout
 
 
+def _gh_retry(path, *, paginate=False, slurp=False):
+    attempt = 0
+    while True:
+        try:
+            return _gh_raw(path, paginate=paginate, slurp=slurp)
+        except _TransientError as exc:
+            if attempt >= len(RETRY_DELAYS):
+                raise ValueError(f"{path}: {exc}") from exc
+            time.sleep(RETRY_DELAYS[attempt])
+            attempt += 1
+
+
 def _gh_json(path, *, paginate=False, slurp=False):
-    output = _gh_raw(path, paginate=paginate, slurp=slurp)
+    output = _gh_retry(path, paginate=paginate, slurp=slurp)
     return json.loads(output) if output.strip() else None
 
 
@@ -324,7 +349,7 @@ def _gh_items(path):
 
 def _gh_log(repo, job_id):
     try:
-        text = _gh_raw(f"repos/{repo}/actions/jobs/{job_id}/logs")
+        text = _gh_retry(f"repos/{repo}/actions/jobs/{job_id}/logs")
     except ValueError as exc:
         return None, f"log unavailable: {exc}"
     if text:
@@ -393,28 +418,50 @@ def _load_gh(repo, since, until):
     logs = {}
     log_errors = {}
     for run in runs:
-        jobs_raw = _gh_items(f"repos/{repo}/actions/runs/{run['run_id']}/jobs?per_page=100")
         jobs = []
-        for raw in jobs_raw:
-            jobs.append(
+        try:
+            jobs_raw = _gh_items(f"repos/{repo}/actions/runs/{run['run_id']}/jobs?per_page=100")
+            for raw in jobs_raw:
+                jobs.append(
+                    _normalise_job(
+                        {
+                            "run_id": run["run_id"],
+                            "job_id": raw.get("id"),
+                            "name": raw.get("name"),
+                            "conclusion": raw.get("conclusion"),
+                            "started_at": raw.get("started_at"),
+                            "completed_at": raw.get("completed_at"),
+                            "runner": raw.get("runner_name"),
+                            "labels": raw.get("labels"),
+                            "steps": raw.get("steps"),
+                        }
+                    )
+                )
+        except ValueError as exc:
+            key = (run["run_id"], 0)
+            logs[key] = None
+            log_errors[key] = f"log unavailable: jobs unavailable: {exc}"
+            jobs = [
                 _normalise_job(
                     {
                         "run_id": run["run_id"],
-                        "job_id": raw.get("id"),
-                        "name": raw.get("name"),
-                        "conclusion": raw.get("conclusion"),
-                        "started_at": raw.get("started_at"),
-                        "completed_at": raw.get("completed_at"),
-                        "runner": raw.get("runner_name"),
-                        "labels": raw.get("labels"),
-                        "steps": raw.get("steps"),
+                        "job_id": 0,
+                        "name": "<jobs unavailable>",
+                        "conclusion": "failure",
+                        "started_at": run["created_at"],
+                        "completed_at": None,
+                        "runner": None,
+                        "labels": [],
+                        "steps": [],
                     }
                 )
-            )
+            ]
         jobs_by_run[run["run_id"]] = jobs
         for job in jobs:
             if job["conclusion"] in FAIL_CONCLUSIONS:
                 key = (run["run_id"], job["job_id"])
+                if key in logs:
+                    continue
                 logs[key], log_errors[key] = _gh_log(repo, job["job_id"])
 
     commits_raw = []
