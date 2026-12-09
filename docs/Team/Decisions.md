@@ -4416,3 +4416,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: gh run view 48290689594 @74b27418 -> success 27/27, unit shards green incl. test_release_consistency.py and test_traceability_matrix.py; scripts/check_release_consistency.py --offline @74b27418 -> 0 problems
 - falsified by: A red unit shard or a release-consistency problem on the tagged SHA would make this close wrong.
 - consequences: -
+
+## D-20261209-CEO-3 - v1.8.2 image tag is v-prefixed; the bare 1.8.2 in the task line named the version
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: The published image tags are ghcr.io/nidvue/teamwork:v1.8.2 and :latest. The bare 1.8.2 in the T-0001 acceptance named the version, not a tag; the workflow uses github.ref_name and the repository tag convention is v*, so :v1.8.2 is the intended artifact. No retag or republish is needed.
+- why: The ghcr run pushed both tags at digest sha256:8fabb98e...; the acceptance wording was imprecise, not the artifact.
+- evidence: gh run view 48293293735 --log -> image.name=ghcr.io/nidvue/teamwork:v1.8.2,ghcr.io/nidvue/teamwork:latest, digest sha256:8fabb98e56ab6ccfda9ea33ed10068260f104ae29cd08baa7b7628a133bdc8d8
+- falsified by: An absent v1.8.2 tag or a different published name would make the ruling wrong.
+- consequences: -
