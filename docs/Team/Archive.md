@@ -5073,4 +5073,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: ci_history classes lack closed @8e755bdf; defect filed to developer, system test TS-0028 fail; commit 4f5b151b
 - reviewer evidence: tree HEAD @4f5b151b clean; pytest tests/system/test_ci_reliability.py @4f5b151b -> 5 passed; ruff check + format --check @4f5b151b -> All checks passed, 1 file already formatted; TS-0030 acceptance/ci -> passing by Reviewer-2; frozen contract checked by reading Architecture 27.10.1-27.10.4 and D-20261209-CEO-7: episodes[] is the only additive root key, no stored classes[].closed, section-5 columns episodes|open / closed|recurrences|failures covered all asserted against JSON
 - findings history: 
-- branch / merge: architect/t-0003-test-system-certify-the-ci-history-tool / pending
+- branch / merge: architect/t-0003-test-system-certify-the-ci-history-tool / 34e302f5
