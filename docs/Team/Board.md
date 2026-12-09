@@ -86,7 +86,7 @@ under two roles is two tasks.
 | architect | T-0003 | ci | done | P-0024 | 34e302f5 |
 | architect | T-0004 | ci-history | done | P-0014 | 4ba97b27 |
 | architect | T-0005 | architecture | review | P-0029 | - |
-| architect | T-0006 | reliability | review | P-0032 | - |
+| architect | T-0006 | reliability | done | P-0032 | d81d3d99 |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | developer | T-0002 | docs-release | done | - | - |
 | developer | T-0003 | ci-history | done | P-0012 | 9f69b9a2 |
@@ -140,7 +140,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test | P1 | review | - |
-| architect | T-0006 · docs(reliability): add the measured 300-run live baseline | P0 | review | - |
 | developer | T-0013 · Root cause: T-0012 timed out (budget) on Developer-1 | P1 | review | - |
 | developer | T-0014 · test(engine,ci,ci-history): record the missing unit layers for merged work | P2 | review | - |
 | reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | review | - |
