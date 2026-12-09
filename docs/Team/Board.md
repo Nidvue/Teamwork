@@ -81,14 +81,14 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | ci-history | review | P-0009 | - |
+| architect | T-0001 | ci-history | done | P-0009 | 9229f6b3 |
 | architect | T-0002 | - | todo | - | - |
 | architect | T-0003 | - | todo | - | - |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | developer | T-0002 | docs-release | done | - | - |
-| developer | T-0003 | - | todo | - | - |
+| developer | T-0003 | - | doing | - | - |
 | developer | T-0004 | identity-tests | done | P-0008 | 13c4b098 |
-| developer | T-0005 | - | blocked | - | - |
+| developer | T-0005 | platform-tests | review | P-0011 | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -99,7 +99,7 @@ under two roles is two tasks.
 | release-engineer | T-0008 | - | done | - | - |
 | release-engineer | T-0009 | - | done | - | - |
 | release-engineer | T-0010 | - | done | - | - |
-| release-engineer | T-0011 | ci-workflow | blocked | - | - |
+| release-engineer | T-0011 | ci | blocked | P-0010 | - |
 | release-engineer | T-0012 | - | todo | - | - |
 | release-engineer | T-0013 | - | todo | - | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
@@ -121,11 +121,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0001 · design: freeze the CI-history taxonomy, data model and report schema | P0 | review | - |
 | architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
 | architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | todo | - |
-| developer | T-0003 · feat(ci-history): audit GitHub runs, commits and releases into a classified report | P0 | todo | - |
-| developer | T-0005 · fix(tests): make the platform gates deterministic (fcntl, UTF-8, bounded reads) | P1 | blocked | - |
+| developer | T-0003 · feat(ci-history): audit GitHub runs, commits and releases into a classified report | P0 | doing | - |
+| developer | T-0005 · fix(tests): make the platform gates deterministic (fcntl, UTF-8, bounded reads) | P1 | review | - |
 | release-engineer | T-0011 · fix(ci): fast PR identity gate and installed hooks | P0 | blocked | - |
 | release-engineer | T-0012 · fix(release): eliminate tag/version drift between releases | P0 | todo | - |
 | release-engineer | T-0013 · ci: scheduled ci-audit workflow and reliability runbook | P1 | todo | - |
