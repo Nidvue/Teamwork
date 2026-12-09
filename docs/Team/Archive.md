@@ -5165,3 +5165,29 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: make links @794020cf -> # issues: 0; make prose @794020cf -> 0 finding(s) in 525 added prose line(s); git diff main...HEAD @794020cf -> 1 file, 2 non-fixture hunks (intro + Limitations), sections 1-9 byte-unchanged; table arithmetic recomputed @794020cf -> 54+246=300, 5+54=59, 99+93+3+3+79=277, 47+9+2+1+0=59, rates 9.3/22.0/47.5/9.7/66.7/33.3 all round from the counts; D-20261209-CEO-8 present at docs/Team/Decisions.md:4549; grep actions/runs/ @794020cf -> 8 links, matching the eight worked-case claim
 - findings history: 
 - branch / merge: architect/t-0006-docs-reliability-add-the-measured-300-ru / d81d3d99
+
+## T-0016 · Record the pending-release bump deadline in Release.md release steps  (release-engineer)
+- date: 2026-12-09
+- priority: P2
+- owner: release-engineer role (work by: Release-Engineer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Docs-only: one new section in docs/Team/Release.md; no code, workflow, version or test change. Contract: the section documents the existing gate vocabulary (PENDING before the bump, DRIFT past PENDING_RELEASE_MAX_DAYS=7) and adds a numbered release step; it changes no gate output. Empty/duplicate/second-call: static prose with no runtime path; there is one canonical section and this is the only edit. Shared writes: Release.md only; T-0015 carries the same wording and this single section satisfies it, so no second copy was written. Scope: exactly docs/Team/Release.md. | test: python scripts/check_release_consistency.py --offline @7b3983d8 -> 0 problem(s); grep -c 'Post-tag version bump' docs/Team/Release.md @7b3983d8 -> 1 | preflight: PF-71ea5da0d13a @7b3983d873b9 (11 checks, 0 failed)
+- author evidence: commit 7b3983d8
+- reviewer evidence: git diff --stat main...release-engineer-1/t-0016-record-the-pending-release-bump-deadline @efa4b138 -> docs/Team/Release.md only, 15 insertions, no code/workflow/test file; pr list @efa4b138 -> P-0015 open, P-0016 changes-requested carries the same section; A-0032 (M-0001) -> T-0016 dropped as duplicate, close without merge, no duplicate text lands
+- findings history: detects: two PRs landing the same release-step section for one Release.md bullet, the duplicate overwriting or contradicting the first | Duplicate PR: P-0015 restates the Release.md step that P-0016/T-0015 already carries; T-0016 is dropped per A-0032. Closing without merge so the duplicate does not land.
+- branch / merge: release-engineer-1/t-0016-record-the-pending-release-bump-deadline / pending
+
+## T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test  (architect)
+- date: 2026-12-09
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: A-0022
+- area: architecture
+- self-check: [pass] Scope: one line added to docs/Team/Architecture.md section 2; the tree now lists every shipped scripts/*.py name. Measured at main 7c310304 the portability guard failed because ci_history.py was absent from the listing (verify_release.py was already listed at that revision, so the second omission in A-0022 is stale). The deterministic-state test failed on AC-21 because its proof command is that portability module, so one drift caused both; no matrix edit was needed and no check weakened. Did not touch tests/unit/test_portability.py or Project.md. Contract surface: the file-ownership table still assigns scripts/verify_release.py to developer-3; the new line is documentation only. Concurrency: single writer in worktree Architect/T-0005, architect-owned document only. Empty/duplicate cases: the tree block is the only Teamwork/ fenced block, so the parser cannot pick a stale duplicate and no second script listing was introduced. | test: pytest tests/unit/test_portability.py::test_architecture_lists_exactly_the_shipped_scripts tests/unit/test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run @afede337 -> 2 passed; make links @afede337 -> # issues: 0; preflight Architect T-0005 --run @afede337 -> 11 checks, 0 failed | preflight: PF-9f05e8fe3d00 @afede337e0a1 (11 checks, 0 failed)
+- author evidence: git status --short @wake -> empty; primary checkout clean, so the docs/Team/Decisions.md blocker no longer exists.; commit afede337
+- reviewer evidence: at afede337: pytest tests/unit/test_portability.py::test_architecture_lists_exactly_the_shipped_scripts tests/unit/test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run -q -> 2 passed in 12.19s; pytest -q tests/unit/test_portability.py -> 37 passed in 1.32s, AC-21 proof command green; make links -> # issues: 0. Baseline 7c310304 carried ci_history.py only in prose (lines 4738,4743) outside the scripts tree block the guard parses, so the guard could not pass until this one-line insertion.
+- findings history: 
+- branch / merge: architect/t-0005-docs-architecture-list-exactly-the-shipp / pending
