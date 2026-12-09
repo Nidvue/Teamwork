@@ -28,9 +28,11 @@ and `PYTHONPATH=src`. The area `ci` cites the two CI suites that pass on main; t
 | ci-reliability-report | `pytest tests/unit/test_ci_history.py -k 'markdown or failure_rates or recurrence or release_outcomes or section or backlog or mttr'` | 8 passed, 42 deselected | TS-0045 |
 | reliability | `pytest tests/unit/test_ci_history.py` | 50 passed | TS-0041 |
 
-The four `-k` selections partition `tests/unit/test_ci_history.py`; all 50 of its
-tests also run whole under the reliability record, so no test is skipped, weakened
-or added.
+The four `-k` selections overlap: their union collects 36 of the file's 50 tests.
+The other 14 tests, for example `test_two_runs_are_byte_identical` and
+`test_dir_mode_never_opens_a_socket`, match none of the four filters and run only
+under the whole-file reliability record (TS-0041), which collects and passes all
+50. No test is skipped, weakened or added.
 
 ## 3. The pre-existing red, and why the ci record does not cite it
 
