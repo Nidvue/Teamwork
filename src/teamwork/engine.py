@@ -900,6 +900,22 @@ def _ledger_key() -> bytes | None:
     return value.encode("utf-8") if value else None
 
 
+def ledger_key_hint() -> str:
+    """Why the signing key is unreadable, naming the variable to export; ``""`` when set."""
+    if _ledger_key() is not None:
+        return ""
+    name = _env_value("TEAMWORK_LEDGER_KEY_ENV")
+    if name:
+        return (
+            "the ledger signing key is missing: TEAMWORK_LEDGER_KEY_ENV names "
+            f"{name}, but {name} is empty in this lane"
+        )
+    return (
+        "the ledger signing key is missing: TEAMWORK_LEDGER_KEY_ENV is not set "
+        "in this lane, so a signed authorization cannot be verified"
+    )
+
+
 def ledger_signatures_path(root: Path) -> Path:
     """The opt-in sidecar of signatures over appended ledger lines."""
     return root / SIGNED_LEDGER_NAME

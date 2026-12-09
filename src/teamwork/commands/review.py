@@ -49,6 +49,7 @@ from ..engine import (
     instances_of,
     is_git_repo,
     ledger_append,
+    ledger_key_hint,
     lock,
     merge_after_pass,
     merge_tree_blockers,
@@ -567,6 +568,15 @@ def cmd_review(args) -> int:
                 t["undo"] = undo_cls
                 t["undo_reason"] = undo_why
             if undo_cls == "closed" and not authorized_reason(root, t):
+                hint = ledger_key_hint()
+                if hint:
+                    die(
+                        f"refusing to pass {t['id']}: this is a closed lane "
+                        f"({undo_why}) and {hint}.\n"
+                        "  A reviewing lane verifies the CEO's signature, so export "
+                        "the key before the lane starts.",
+                        2,
+                    )
                 die(
                     f"refusing to pass {t['id']}: this is a closed lane ({undo_why}).\n"
                     "  A closed lane has no score to lower, so it needs a person: the CEO\n"

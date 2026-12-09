@@ -438,7 +438,7 @@ def cli_command() -> str:
     return "teamwork"
 
 
-def child_env(root: Path, agent: str, run_id: str) -> dict:
+def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> dict:
     env = dict(os.environ)
     env["TEAMWORK_ROOT"] = str(root)
     env["TEAMWORK_TEAM"] = root.name
@@ -446,6 +446,7 @@ def child_env(root: Path, agent: str, run_id: str) -> dict:
     env["TEAMWORK_LANE_AGENT"] = agent
     env["TEAMWORK_AGENT"] = agent
     key_name = env.get("TEAMWORK_LEDGER_KEY_ENV", "")
+    key_value = env.get(key_name, "") if key_name else ""
     for secret in (
         "TEAMWORK_LEDGER_KEY_ENV",
         "TEAMWORK_WEBHOOK_KEY",
@@ -457,6 +458,9 @@ def child_env(root: Path, agent: str, run_id: str) -> dict:
         env.pop(secret, None)
     if key_name:
         env.pop(key_name, None)
+    if review and key_name and key_value:
+        env["TEAMWORK_LEDGER_KEY_ENV"] = key_name
+        env[key_name] = key_value
     src = Path(__file__).resolve().parents[1]
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = str(src) + (os.pathsep + existing if existing else "")
@@ -1746,7 +1750,7 @@ def spawn(
             backend=agent_backend,
         )
     )
-    env = child_env(root, agent, run_id)
+    env = child_env(root, agent, run_id, review=bool(first.review_owner))
     cwd = lane_cwd
     run["cwd"] = str(cwd)
     handle = io.FileIO(log, "a")

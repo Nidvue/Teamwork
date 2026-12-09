@@ -147,3 +147,16 @@ def test_ledger_verify_with_the_key_catches_the_forged_line(
     with_key = engine.ledger_verify(root, _locked=True)
     assert with_key, "the signature sidecar must catch the edited line"
     assert any("sign" in problem or "payload" in problem for problem in with_key), with_key
+
+
+def test_the_missing_key_is_named_instead_of_reported_as_unsigned(monkeypatch) -> None:
+    monkeypatch.delenv("TEAMWORK_LEDGER_KEY_ENV", raising=False)
+    assert "TEAMWORK_LEDGER_KEY_ENV is not set" in engine.ledger_key_hint()
+
+    monkeypatch.setenv("TEAMWORK_LEDGER_KEY_ENV", KEY_NAME)
+    monkeypatch.delenv(KEY_NAME, raising=False)
+    hint = engine.ledger_key_hint()
+    assert KEY_NAME in hint and "empty" in hint
+
+    keyed(monkeypatch)
+    assert engine.ledger_key_hint() == ""

@@ -48,6 +48,44 @@ def test_a_lane_environment_carries_the_agent_and_no_signing_secret(
     assert "TEAMWORK_REDIS_URL" not in env
 
 
+def test_a_review_lane_carries_the_ledger_key_and_an_author_lane_does_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TEAMWORK_LEDGER_KEY_ENV", "TWKEY")
+    monkeypatch.setenv("TWKEY", "secret")
+
+    reviewer = lanes.child_env(tmp_path, "Reviewer-1", "L-0002", review=True)
+    author = lanes.child_env(tmp_path, "Developer-1", "L-0001")
+
+    assert reviewer["TEAMWORK_LEDGER_KEY_ENV"] == "TWKEY"
+    assert reviewer["TWKEY"] == "secret"
+    assert "TEAMWORK_WEBHOOK_KEY" not in reviewer
+    assert "TEAMWORK_LEDGER_KEY_ENV" not in author
+    assert "TWKEY" not in author
+
+
+def test_a_review_lane_with_no_key_set_carries_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("TEAMWORK_LEDGER_KEY_ENV", raising=False)
+
+    reviewer = lanes.child_env(tmp_path, "Reviewer-1", "L-0002", review=True)
+
+    assert "TEAMWORK_LEDGER_KEY_ENV" not in reviewer
+
+
+def test_a_review_lane_whose_named_key_is_empty_carries_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TEAMWORK_LEDGER_KEY_ENV", "TWKEY")
+    monkeypatch.delenv("TWKEY", raising=False)
+
+    reviewer = lanes.child_env(tmp_path, "Reviewer-1", "L-0002", review=True)
+
+    assert "TEAMWORK_LEDGER_KEY_ENV" not in reviewer
+    assert "TWKEY" not in reviewer
+
+
 def test_a_developer_lane_cannot_pass_a_review_as_a_reviewer(
     cli, project: Path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:

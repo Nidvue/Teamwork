@@ -330,6 +330,24 @@ def test_a_review_pass_refuses_a_forged_field_and_merges_nothing(
     assert task_record(root)["status"] == "review"
 
 
+def test_a_closed_lane_pass_names_the_missing_key(cli, project: Path, monkeypatch, capsys) -> None:
+    from teamwork.commands import review as reviewcmd
+
+    root, lane, _ = reviewable(cli, project)
+    monkeypatch.setattr(
+        reviewcmd, "_task_undo_class", lambda root, project, task: ("closed", "a deleted file")
+    )
+    monkeypatch.setattr(reviewcmd, "merge_after_pass", lambda *a, **k: None)
+    monkeypatch.delenv("TEAMWORK_LEDGER_KEY_ENV", raising=False)
+
+    code = run_review(cli, project, lane, capsys)
+
+    err = capsys.readouterr().err
+    assert code != 0
+    assert "TEAMWORK_LEDGER_KEY_ENV is not set" in err
+    assert "no authorization is recorded" not in err
+
+
 def test_a_real_ledger_authorization_passes_the_review_closed_check(
     cli, project: Path, monkeypatch, capsys
 ) -> None:
