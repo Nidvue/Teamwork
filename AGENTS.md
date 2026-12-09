@@ -126,47 +126,7 @@ bullets over paragraphs; one fact per line; numbers over adjectives; rewrite rat
 than append stale text; delete filler. Every external reference carries a direct
 URL and an access date (`- [title](https://url) - accessed YYYY-MM-DD`); unlinked
 external claims are `UNVERIFIED`. Internal links are relative, and if A links to B,
-B links back. Check with `teamwork links`. Added prose also passes `make prose`
-(`scripts/check_prose.py`): no high-precision tell, and a rewrite keeps every number,
-identifier, URL and quote (`--before`/`--after`).
-
-### Write like a person (hard)
-
-A reader should not be able to tell a model wrote the page. The gate catches the
-deterministic tells; the writer removes the rest.
-
-- Lead with the fact or the decision. Cut the staged run-up.
-- Do not inflate a detail. No `testament`, `pivotal moment`, `underscores the importance`,
-  `setting the stage`, `the future looks bright`.
-- State the fact instead of a shallow `-ing` tail: not `, highlighting ...`, but
-  the sentence that says what happened.
-- No sales language: `game-changer`, `unlock the potential`, `cutting-edge`,
-  `world-class`.
-- Name the source. `experts say` or `studies show` without a URL is `UNVERIFIED`;
-  cite it or cut it.
-- No knowledge-limit disclaimer or guess: `as of my training`,
-  `based on available information`, `it is believed that`. Say what the source
-  does not show, or leave it out.
-- Prefer `is`, `are` and `has` over `serves as`, `stands as`, `functions as`.
-- Keep the writer's voice: contractions, short sentences, one idea each. Do not
-  pad to a template, and do not add a section the facts do not fill.
-- Detect before you edit: `make prose` lists the hits, fix only those, then run it
-  again. Whole-page shape (section count, heading density, sentence spread) is
-  reported, never restructured to look human.
-- Keep every content word traceable to the source; add no detail the source does
-  not have. An invented fact is a defect, not a style.
-- Do not manufacture rhythm: no splitting, merging or padding sentences to vary
-  length. Measured spread is not a reliable AI signal.
-- Do not bridge every paragraph. A new topic may start without a hook; forced
-  `this also explains` transitions are a tell.
-- State the fact; do not stage it with `the core is:` or a colon that announces a
-  conclusion.
-- Rewrite by hand: mark the tells, rewrite from the facts, then run `make prose`
-  and `check_prose.py --before A --after B` to prove no number, identifier, URL or
-  quote was lost.
-
-The deterministic taxonomy comes from [blader/humanizer](https://github.com/blader/humanizer) -
-accessed 2026-12-05. Rhythm and voice are the writer's judgement, not a gate.
+B links back. Check with `teamwork links`.
 
 ## Shared skills (hard)
 
@@ -259,16 +219,10 @@ means nothing was reported.
 **A closed lane has no score to lower.** The diff is sorted by how hard it is to undo:
 `closed` (a migration or schema path, a payment, a secret or auth path, a workflow
 that fires on merge, a release exception, any deleted file) fails `preflight` until
-the CEO records who authorized it - `teamwork.py authorize <role> <T-id> --reason
-'<who said yes + evidence>' --by <CEO instance>`. An authorization is signed with
-the key named by `TEAMWORK_LEDGER_KEY_ENV` (read from the environment, never
-committed), and a record that does not verify does not open a lane. `evidence` (the constitution, the frozen contract, the
+the CEO records who authorized it - `task set <role> <T-id> --by ceo --authorize
+'<who said yes + evidence>'`. `evidence` (the constitution, the frozen contract, the
 shared record layer, the build config) warns and asks for strong evidence. A threshold
 is a number someone can lower on a busy Friday.
-
-The evaluator is frozen at branch start: `branch start` records the `PreflightCommand`
-and its gate-defining files on the task and in the ledger, and a mid-task move fails
-`gateid` until the CEO records the authorization.
 
 - Author: `task set <you> <T-id> --status selfcheck`, then `selfcheck <you> <T-id>
   --by <you> --note '<what you proved>' --test '<cmd @rev -> result>'`. A passing
@@ -410,9 +364,7 @@ through the CEO.
 
 1. Read `<Team>/Roles/<YourRole>/Role.md`. 2. `teamwork load <your-name>`.
 3. `teamwork task next <your-name>` and start the highest-priority executable task
-immediately. The first `task next` runs a cheap base check (`ledger verify`, the
-identity test, `doctor`) and refuses a red revision, so fix it before claiming.
-4. Before asking anyone: `teamwork recall "<topic>" --global`.
+immediately. 4. Before asking anyone: `teamwork recall "<topic>" --global`.
 Never wait for another role before doing work you can do yourself.
 
 ## Task rules
@@ -467,16 +419,14 @@ real deliverables and evidence.
   declares `teamwork.identity.name`/`teamwork.identity.email` wins; the machine's
   ambient `user.name`/`user.email` is never used, because the identity audit refuses
   it on every commit after the published boundary. `TEAMWORK_COMMIT_IDENTITY=role`
-  selects the mailbox explicitly. A task commit with `--role` uses the role mailbox,
-  and `TEAMWORK_COMMIT_IDENTITY=ambient` is the only override.
+  selects the mailbox explicitly.
 - **COMMIT MESSAGE STYLE** - the subject is `<type>(<area>): <summary>`, at most 72
   characters, then the seven fields: `Role`, `Producers`, `Goal`, `Deliverable`,
   `Why`, `Status`, `Result`. The fields are the record the commit is; a field with
   nothing recorded says `not recorded at this revision` rather than inventing a
   value, because a fabricated result makes the history lie. No field names an
   instance: the role mailbox is the identity. `teamwork.py commit` builds the block
-  from `--goal`, `--deliverable`, `--why`, `--status`, `--result`. A merge commit
-  uses a `chore(merge): <summary>` subject and the same seven fields.
+  from `--goal`, `--deliverable`, `--why`, `--status`, `--result`.
 - **GIT LFS** - binaries, media, datasets and weights go through Git LFS
   (`.gitattributes`); `commit` refuses an uncovered file above 1 MB.
 - **ONE TASK, ONE WORKTREE** - never commit on `main`. `branch start --agent <you>

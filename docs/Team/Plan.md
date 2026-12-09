@@ -1130,3 +1130,19 @@ record schema changes.
 Native `teamwork mcp serve`; local daemon lifecycle; optional Postgres/Redis
 `StorageBackend`/`LockBackend` extras; continuation of the `engine.py` parser
 and command-family extraction under ADR D-20261102-Architect-ADR.
+
+## M49 - CI red repair (live)
+
+Owner: CEO. Source: P-0001 (`fix the ci errors`), Q-0001 choice 1 (cut v1.8.2).
+Interfaces: none new - job names, triggers and branch protection are frozen.
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| T-0001 ghcr lowercase | Developer-1 | `.github/workflows/ghcr.yml`, `tests/unit/test_p20_image.py` | - |
+| T-0001 macOS re-run + record | Release-Engineer-1 | `docs/Team/Release.md` | - |
+| T-0002 release v1.8.2 prep | Release-Engineer-1 | `src/teamwork/version.py`, `CHANGELOG.md` | developer T-0001 |
+| T-0001 CI certification | Tester-1 | run records, `docs/Team/Release.md` evidence | developer T-0001, release-engineer T-0002 |
+
+The macOS lane is re-run on the same SHA; the check keeps its name and stays
+required. The CEO cuts `v1.8.2` only after the Reviewer merges the release
+commit. Publication is proven by the Release and ghcr runs on that tag.

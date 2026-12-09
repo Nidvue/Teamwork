@@ -1220,3 +1220,28 @@ a red result, the project gate was advisory, identity was a string rather than a
 binding, and several advertised enterprise controls (policy, config, webhook,
 manifest) were inert or leaked credentials. The residual findings in the report
 are tracked, not silently closed.
+
+## Brief (M49 - CI red repair)
+
+Owner: CEO. Intake record P-0001 is the ground truth: original prompt, one
+research round (the failing run logs and the GitHub runner incident) and the
+enhanced brief. Machine criteria `AC-1`..`AC-7` are the stop condition.
+
+### Original prompt (verbatim)
+
+- 2026-12-09: `fix the ci errors`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Make the repository's CI truth green again on the current line and on a release tag: publish a valid GHCR image name, clear the starved required macOS check, and prove both. |
+| 2 | User and job | The owner wants red CI runs fixed, not explained away or muted. |
+| 3 | Deliverables | `.github/workflows/ghcr.yml` lowercases the image name with a regression test; the 2026-12-08 macOS arm64 runner-acquisition incident is re-run on the same SHA and recorded in `Release.md`; v1.8.2 is cut to exercise the publish path. |
+| 4 | Acceptance criteria | `AC-1` lowercase + regression test; `AC-2` tag-only trigger and multi-arch contract unchanged; `AC-3` local gates green; `AC-4` required macOS check green on the merge SHA; `AC-5` incident and root cause recorded; `AC-6` Release + ghcr green on v1.8.2 with the image tags present; `AC-7` independent review and merge, no gate weakened. |
+| 5 | Non-goals | No workflow_dispatch on ghcr, no required-check removal or `continue-on-error`, no force-push, no tag rewrite, no unrelated refactor. |
+| 6 | Constraints and invariants | GHCR publishes only on `v*` tags; the macOS lane keeps its name and subset and is re-run, never suppressed (2026-11-04 precedent); the Reviewer merges, the Release Engineer pushes, the CEO cuts the tag. |
+| 7 | Interfaces to freeze | None new: the CI job names, trigger surface and branch protection are existing contracts and must not move. |
+| 8 | Lanes | Developer (ghcr fix + test), Release Engineer (macOS re-run + record, v1.8.2 preparation), Tester (local + CI certification), Reviewer-1 and Reviewer-2 (independent verdicts). |
+| 9 | Unknowns and assumptions | The macOS starvation is a GitHub-hosted arm64 capacity fault, not our workflow; a same-SHA re-run recovers it (measured before and re-measured here). The user authorised cutting v1.8.2 (Q-0001 choice 1). |
+| 10 | Evidence plan | Run ids, SHAs, command outputs, pytest records per owning role, Reviewer verdicts, `gh api` package tags, `teamwork.py` criteria/loop/audit. |
