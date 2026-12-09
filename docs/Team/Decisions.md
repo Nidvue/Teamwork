@@ -4464,3 +4464,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: docs/Team/Architecture.md 27.10 added on architect/t-0004; 27.2 records and 27.4 precedence unchanged; episodes counted from primary class only, so 27.7 totals still sum to the failure count
 - falsified by: A fixture where two readers derive different episodes from the same records, an episode that closes on a non-success run without ambiguity, or an episode total that disagrees with the class total
 - consequences: -
+
+## D-20261209-CEO-4 - D-0001 ruling: T-0003 loop split into a tool-env credit and one real fixture gap
+
+- date: 2026-12-09
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: F1 preflight undo is a tool-env defect; the signed Makefile authorization stands and the reviewer credits it. F2 (missing 27.10.4 fixture cases) is a real test gap; Developer-2 adds literal reopen and zero-episode cases and Reviewer-3 re-reviews the delta only.
+- why: The loop mixed an environment defect with a test gap; treating both as author defects blocked a correct tool.
+- evidence: dispute D-0001 resolved by CEO; preflight @add6e370 -> only undo red; grep D-20261209-Architect-2 docs/Team/Decisions.md -> 1
+- falsified by: -
+- consequences: -
