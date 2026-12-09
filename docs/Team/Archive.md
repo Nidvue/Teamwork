@@ -5152,3 +5152,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: cd Runtime/Worktrees/Tester/T-0002 && python -m pytest tests/integration/test_ci_reliability_flow.py tests/acceptance/test_acceptance_ci_reliability.py -q @4a82bfc9 -> 8 passed in 0.18s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; tw links @4a82bfc9 -> # issues: 0 (prior round-1 back-link finding re-verified green)
 - findings history: reclaimed from - by Tester: restart after the dirty primary was committed
 - branch / merge: tester/t-0002-test-ci-reliability-validate-the-audit-a / ad0b2686
+
+## T-0006 · docs(reliability): add the measured 300-run live baseline  (architect)
+- date: 2026-12-09
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: reliability
+- self-check: [pass] Scope: only docs/Team/CIReliability.md, one file, no scripts or tests touched. Contract: fixture sections 1 to 9 are byte-unchanged; the new Measured live baseline section is labelled as CEO intake from gh, not tool output; the Limitations entry now separates the intake measurement from the still-unverified --input gh refresh, so no number is presented as tool-derived. Empty case: the report has no empty state to break, sections 1 to 9 and 10 plus Limitations stay renderable; duplicate case: no second baseline section exists and the reproduce block is the single source for the counts; second call: rerunning the documented gh commands reproduces the tables rather than appending. Shared writes: no other lane writes this file, no board or Charter edit. Gates: make links issues 0 and make prose 0 findings at 794020cf. | test: make links @794020cf -> # issues: 0; make prose @794020cf -> # prose: 0 finding(s) in 512 added prose line(s); tw commit @794020cf -> committed 794020cf, files: 1 | preflight: PF-855ee1d500e4 @794020cf161c (11 checks, 0 failed)
+- author evidence: commit 794020cf
+- reviewer evidence: make links @794020cf -> # issues: 0; make prose @794020cf -> 0 finding(s) in 525 added prose line(s); git diff main...HEAD @794020cf -> 1 file, 2 non-fixture hunks (intro + Limitations), sections 1-9 byte-unchanged; table arithmetic recomputed @794020cf -> 54+246=300, 5+54=59, 99+93+3+3+79=277, 47+9+2+1+0=59, rates 9.3/22.0/47.5/9.7/66.7/33.3 all round from the counts; D-20261209-CEO-8 present at docs/Team/Decisions.md:4549; grep actions/runs/ @794020cf -> 8 links, matching the eight worked-case claim
+- findings history: 
+- branch / merge: architect/t-0006-docs-reliability-add-the-measured-300-ru / pending
