@@ -572,6 +572,20 @@ cannot read the API, the token scope or the repository, so repair the audit
 before reading its tables. `--fail-on-unknown` stays off so a new failure shape
 is reported as `unknown` instead of failing the run that discovered it.
 
+### Pending-release window
+
+The same workflow fails when a release tag has no post-tag bump. The step runs
+`python scripts/check_release_consistency.py --offline --json` on the default
+branch: `PENDING` inside `PENDING_RELEASE_MAX_DAYS` (7) exits 0; past the window
+the gate reports `DRIFT` and the step exits non-zero, writing the R2 detail to
+the job summary with an `::error` annotation that names the tag, version and age.
+This is the schedule T-0012's mechanism (b) needed: a push or tag runs the gate
+only when someone pushes, so an idle repository would otherwise stay pending
+forever. The check is read-only - `contents: read` and `actions: read`, no task
+or issue creation, no stored secret. Stop condition: a red pending-release step
+routes to the Release Engineer, who files the bump and re-runs; the window
+closes when `version.py` is the next patch above the tag.
+
 ### How a class becomes a task
 
 The report is read-only; it creates no issue and holds no write token. For each

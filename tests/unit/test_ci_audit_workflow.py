@@ -3,9 +3,10 @@
 `.github/workflows/ci-audit.yml` is the only scheduled observation of the CI
 history, so its shape is a contract: a weekly cron plus a manual dispatch, the
 two read-only scopes the run history needs, the audit tool invoked against the
-live API, and a report that reaches the job summary and an artefact. The audit
-must fail only when it cannot read the history, never on a history finding, so
-`--fail-on-unknown` stays absent.
+live API, and a report that reaches the job summary and an artefact. The history
+audit must fail only when it cannot read the history, never on a history finding,
+so `--fail-on-unknown` stays absent; the pending-release step is the one check
+that must fail, past the bump window, and it must annotate rather than mutate.
 
 Each clause has a mutant twin: the mutant applies one targeted edit to the
 workflow text, parses the result and asserts the contract reports a violation.
@@ -82,6 +83,16 @@ def contract_problems(document_text: str) -> list[str]:
     if "--fail-on-unknown" in command:
         problems.append("the audit must not fail on a history finding")
 
+    if "scripts/check_release_consistency.py" not in command:
+        problems.append("no step runs the pending-release check")
+    if "--offline" not in command:
+        problems.append("the pending-release check is not offline")
+    if "::error" not in command:
+        problems.append("the pending-release failure is not annotated")
+    for mutation in ("gh issue", "task add", "issues: write"):
+        if mutation in document_text:
+            problems.append(f"the audit must stay read-only: {mutation!r} found")
+
     if "github.token" not in document_text:
         problems.append("the audit does not pass the scoped job token to gh")
     if "${{ secrets." in document_text:
@@ -124,3 +135,11 @@ def test_failing_on_unknown_is_a_violation() -> None:
         "--json ci-audit.json", "--fail-on-unknown --json ci-audit.json"
     )
     assert any("history finding" in problem for problem in contract_problems(mutated))
+
+
+def test_a_missing_pending_release_check_is_a_violation() -> None:
+    mutated = workflow_text().replace(
+        "scripts/check_release_consistency.py",
+        "scripts/check_release_consistency_disabled.py",
+    )
+    assert any("pending-release check" in problem for problem in contract_problems(mutated))

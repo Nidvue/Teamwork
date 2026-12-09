@@ -70,6 +70,27 @@ jobs:
             --since "$since" \
             --json ci-audit.json \
             --md ci-audit.md
+      - name: Pending-release window (fails past the bound)
+        run: |
+          set +e
+          python scripts/check_release_consistency.py --offline --json > release-consistency.json
+          status=$?
+          if [ -s release-consistency.json ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("release-consistency.json").read_text(encoding="utf-8"))
+          for problem in report.get("problems", []):
+              if problem.get("rule") == "R2":
+                  print(f"::error title=Pending release window exceeded::{problem['detail']}")
+          for rule in report.get("rules", []):
+              if rule.get("id") == "R2":
+                  print(f"R2 {rule.get('status')}: {rule.get('detail')}")
+          PY
+            cat release-consistency.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
       - name: Write the job summary
         if: hashFiles('ci-audit.md') != ''
         run: cat ci-audit.md >> "$GITHUB_STEP_SUMMARY"
