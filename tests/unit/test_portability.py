@@ -510,6 +510,26 @@ def test_engine_writes_a_generated_workspace_without_cr_bytes(tmp_path):
         if path.is_file() and b"\r" in path.read_bytes()
     ]
     assert offenders == [], f"generated files contain CR bytes: {offenders}"
+    leaked = [
+        path.relative_to(project).as_posix()
+        for path in project.rglob("*")
+        if path.is_file() and b"TEAMWORK_LANE_AGENT" in path.read_bytes()
+    ]
+    assert leaked == [], f"generated files carry the lane identity key: {leaked}"
+
+
+def test_the_suite_clears_the_ambient_lane_identity():
+    """A lane's identity must not reach a generated workspace's task author.
+
+    A-0022: inside lane Developer-2 the workspace test above failed with "unknown
+    task author 'Developer-2'", because the conftest cleared ``TEAMWORK_ROOT`` and
+    ``TEAMWORK_TEAM`` but not the identity, so ``task add`` attributed the new
+    workspace's task to the outer lane. Clearing it is the isolation the suite
+    already applies to the team and the root.
+    """
+    assert os.environ.get("TEAMWORK_AGENT") is None
+    assert os.environ.get("TEAMWORK_LANE_AGENT") is None
+    assert os.environ.get("TEAMWORK_LANE") is None
 
 
 def test_portable_invocation_never_contains_a_machine_path():

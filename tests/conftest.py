@@ -53,7 +53,13 @@ _first_on_path(SRC_DIR)
 os.environ["TEAMWORK_SKILL_DIR"] = str(REPO_ROOT)
 
 
-TEAM_ENV = ("TEAMWORK_ROOT", "TEAMWORK_TEAM")
+TEAM_ENV = (
+    "TEAMWORK_ROOT",
+    "TEAMWORK_TEAM",
+    "TEAMWORK_AGENT",
+    "TEAMWORK_LANE",
+    "TEAMWORK_LANE_AGENT",
+)
 LAUNCHER_ENV = "TEAMWORK_LANE_CMD"
 SAFE_LAUNCHER = "/bin/true"
 LEDGER_KEY_ENV = "TEAMWORK_LEDGER_KEY_ENV"
@@ -65,7 +71,8 @@ TEST_LEDGER_KEY = "test-ledger-key"
 def hermetic_team_environment() -> Iterator[None]:
     """3+4: no fixture, whatever its scope, is built with a lane's team environment.
 
-    A lane process exports ``TEAMWORK_ROOT`` and ``TEAMWORK_TEAM``, and
+    A lane process exports ``TEAMWORK_ROOT``, ``TEAMWORK_TEAM`` and its own
+    identity (``TEAMWORK_AGENT``/``TEAMWORK_LANE_AGENT``), and
     ``engine.team_slug`` reads ``TEAMWORK_TEAM``, so an in-process team lookup made
     from a module- or session-scoped fixture - which pytest builds *before* the
     function-scoped ``isolated_workspace`` below - resolved the live team instead
