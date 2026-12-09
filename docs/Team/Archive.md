@@ -5021,4 +5021,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 1d714a6c
 - reviewer evidence: pytest tests/unit/test_ci_history.py @1d714a6c -> 47 passed; ruff format --check + ruff check @1d714a6c -> clean; scripts/ci_history.py --input dir @1d714a6c -> JSON+MD byte-identical to main 8e755bdf; acceptance TS-0029 fake-gh @1d714a6c -> jobs-once exit 0/incomplete 0, logs-always exit 0/incomplete 1 class unknown, runs-always exit 2 endpoint named; privacy --tree @1d714a6c -> 0 findings
 - findings history: 
-- branch / merge: developer-2/t-0006-fix-ci-history-degrade-on-a-github-502-i / pending
+- branch / merge: developer-2/t-0006-fix-ci-history-degrade-on-a-github-502-i / 34fdce85
