@@ -61,6 +61,48 @@ def test_publish_is_restricted_to_version_tags() -> None:
     assert "push: true" in ghcr
 
 
+LOWERCASE_IMAGE_STEP = 'echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"'
+
+
+def simulate_image_name(workflow: str, repository: str) -> str:
+    for line in workflow.splitlines():
+        if "IMAGE=ghcr.io/" in line:
+            expression = line.split("IMAGE=", 1)[1].split('"', 1)[0]
+            return expression.replace("${GITHUB_REPOSITORY,,}", repository.lower()).replace(
+                "${GITHUB_REPOSITORY}", repository
+            )
+    raise AssertionError("ghcr.yml exports no IMAGE")
+
+
+def test_publish_lowercases_the_image_name() -> None:
+    ghcr = (ROOT / ".github/workflows/ghcr.yml").read_text(encoding="utf-8")
+    assert "ghcr.io/${{ github.repository }}" not in ghcr
+    assert LOWERCASE_IMAGE_STEP in ghcr
+    assert "steps.image.outputs.name" not in ghcr
+    assert ghcr.count("${{ env.IMAGE }}") == 2
+    assert (
+        "tags: |\n"
+        "            ${{ env.IMAGE }}:${{ github.ref_name }}\n"
+        "            ${{ env.IMAGE }}:latest"
+    ) in ghcr
+
+
+def test_simulate_nidvue_teamwork_lowercases_the_image_name() -> None:
+    ghcr = (ROOT / ".github/workflows/ghcr.yml").read_text(encoding="utf-8")
+    assert simulate_image_name(ghcr, "Nidvue/Teamwork") == "ghcr.io/nidvue/teamwork"
+
+
+def test_mutant_raw_repository_keeps_case_and_is_rejected() -> None:
+    ghcr = (ROOT / ".github/workflows/ghcr.yml").read_text(encoding="utf-8")
+    mutant = ghcr.replace(
+        LOWERCASE_IMAGE_STEP,
+        'echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY}" >> "$GITHUB_ENV"',
+    )
+    assert mutant != ghcr
+    assert simulate_image_name(mutant, "Nidvue/Teamwork") == "ghcr.io/Nidvue/Teamwork"
+    assert simulate_image_name(mutant, "Nidvue/Teamwork") != "ghcr.io/nidvue/teamwork"
+
+
 def test_compose_contract_is_unchanged() -> None:
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     for fragment in (
