@@ -11,7 +11,7 @@ RUN python -m pip install --no-cache-dir pip==24.0 build==1.6.1 && \
 FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 RUN apt-get update && \
-    apt-get install --no-install-recommends --yes git=1:2.47.3-0+deb13u1 ca-certificates=20250419+deb13u1 libzstd1=1.5.7+dfsg-1+deb13u1 openssl=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 && \
+    apt-get install --no-install-recommends --yes git=1:2.47.3-0+deb13u1 ca-certificates=20250419+deb13u1 libzstd1=1.5.7+dfsg-1+deb13u1 openssl=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 && \
     rm -rf /var/lib/apt/lists/* && \
     groupadd --system tw && useradd --system --gid tw --create-home tw
 COPY --from=builder /wheels /wheels
