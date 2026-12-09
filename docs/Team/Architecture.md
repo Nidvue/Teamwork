@@ -5052,7 +5052,7 @@ layer for the report; this section does not duplicate them.
 This section amends 27.6 additively. No record of 27.2 and no existing key of the
 document changes; the root `schema_version` moves from `1` to `2` and one root key,
 `episodes`, is added. The reason is recorded as
-`D-20261209-Architect-Episodes` in [Decisions](Decisions.md).
+`D-20261209-Architect-2` in [Decisions](Decisions.md).
 
 Class totals in 27.7 answer "how many failures". They do not answer "how long did
 this class stay broken" or "did it come back", and a report cannot compute either
