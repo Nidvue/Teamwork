@@ -4905,3 +4905,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: git rev-parse origin/main @f0d0b71a -> f0d0b71a; git merge-base --is-ancestor 74b27418 f0d0b71a -> ff, 6 commits, no rewrite; git tag v1.8.2 -> 74b27418, no v1.8.3 tag, version.py @f0d0b71a -> 1.8.3 (untagged bump per D-20261209-CEO-3); gh run view 48295200059 @f0d0b71a -> completed/success, 27/27 jobs success incl test (macos-latest / py3.13) and container; Docs 48295200201 + CodeQL 48295202803 @f0d0b71a -> success; code-scanning open -> [] ; TS-0016: worktree @f0d0b71a python scripts/check_release_consistency.py --offline -> 0 problems + pytest test_release_consistency/test_release_traceability -> 150 passed 1 skipped. Refused: local main 2 records commits ahead of origin/main (d2d5103d) is T-0008 scope, not this push.
 - findings history: 
 - branch / merge: - / pending
+
+## T-0008 · release: push the final records and certify the last main CI  (release-engineer)
+- date: 2026-12-09
+- priority: P1
+- owner: release-engineer role (work by: Release-Engineer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: -
+- self-check: [pass] Push duty only: no file edits, no branch, no tag, no version change. Scope: the six docs/record commits on local main between origin/main f0d0b71a and 9dd06c30 (Tester P-0007 merge 27acc1f3, Release.md certification section, Archive/Board/Decisions records). Boundary: docs/Team only; no src, tests or workflow change. Empty/duplicate/second-call: the range is non-empty and strictly ahead of origin/main; the push was a fast-forward f0d0b71a..9dd06c30, no force and no history rewrite; no second push remains, origin/main is now 9dd06c30. Contract: ci_scope classifies the change prose-only, so the matrix jobs skip by design while scope, release-consistency, privacy, docs, docs-contract and committer guard run; v1.8.2 stays tagged at 74b27418 and 1.8.3 stays untagged. Shared writes: none; this lane wrote no file. Preflight PF-3a4fc91f92b6 pass. | test: gh run view 48300522161 --repo Nidvue/Teamwork @9dd06c30 -> CI success (6 executed jobs all success; 5 matrix jobs skipped prose-only); Docs 48300522440 -> success; CodeQL 48300522019 -> success; code-scanning @9dd06c30 -> 0 open | preflight: PF-3a4fc91f92b6 @- (10 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: deep review @9dd06c30: origin/main=local HEAD=9dd06c30 (git ls-remote + rev-parse agree); git merge-base --is-ancestor f0d0b71a origin/main -> true, so the push was a fast-forward with no rewrite; git diff --stat f0d0b71a..9dd06c30 -> 4 files under docs/Team only (Archive/Board/Decisions/Release), 98+/2-, no src/tests/workflow; git log authors -> ceo/tester/release-engineer mailboxes, no ambient identity; tags: refs/tags/v1.8.2 -> 6e92f838 peeling to 74b27418, no refs/tags/v1.8.3, version.py __version__="1.8.3"; release consistency offline @9dd06c30 -> 0 problem(s); gh run view 48300522161 -> success on 9dd06c30, 6 executed jobs green incl. privacy scan (tree+history) and docs contract, 5 code matrix jobs skipped by ci_scope prose-only on an unchanged code base; Docs 48300522440 and CodeQL 48300522019 -> success on 9dd06c30; open code-scanning alerts -> 0; git status --porcelain -> clean; all six commits carry role mailboxes and the seven-field style
+- findings history: 
+- branch / merge: - / pending
