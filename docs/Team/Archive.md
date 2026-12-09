@@ -5047,4 +5047,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: A-0022: main 889d4290 clean checkout -> test_portability.py::test_engine_writes_a_generated_workspace_without_cr_bytes FAIL; TEAMWORK_LANE_AGENT present in a generated workspace; commit 988fc6e6
 - reviewer evidence: pytest tests/unit/test_portability.py -q with TEAMWORK_AGENT/TEAMWORK_LANE/TEAMWORK_LANE_AGENT set @988fc6e6 -> 36 passed, 1 failed (test_architecture_lists_exactly_the_shipped_scripts, same failure on main 74335a0a) | pytest tests -q @988fc6e6 -> 4392 passed, 28 skipped, 8 failed; identity vars unset in that run so the diff is inert, and the named failures reproduce on main 74335a0a (7 failed) | ruff check + ruff format --check @988fc6e6 -> All checks passed!, 2 files already formatted | mypy error test_portability.py:475 reproduces on main -> pre-existing | acceptance TS-0031 passing @988fc6e6 | gh run list --branch -> [] so no branch CI to cite
 - findings history: 
-- branch / merge: developer-2/t-0007-fix-engine-stop-teamwork-lane-agent-leak / pending
+- branch / merge: developer-2/t-0007-fix-engine-stop-teamwork-lane-agent-leak / d9d2dbc7
