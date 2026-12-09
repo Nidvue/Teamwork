@@ -3,9 +3,12 @@ import json
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
+
+_SLEEP = time.sleep
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "ci_history.py"
@@ -462,32 +465,47 @@ FAKE_JOB = {
 
 
 class FakeGH:
-    def __init__(self, jobs="ok", log="ok", runs="ok"):
+    def __init__(self, jobs="ok", log="ok", runs="ok", hangs=()):
         self.jobs = jobs
         self.log = log
         self.runs = runs
+        self.hangs = set(hangs)
         self.calls = {"runs": 0, "jobs": 0, "logs": 0}
+        self.timeouts = []
 
     def _fail(self, command):
         return subprocess.CompletedProcess(command, 1, "", "gh: Server Error (HTTP 502)")
 
+    def _hang(self, command, timeout):
+        _SLEEP((timeout or 0) + 0.01)
+        raise subprocess.TimeoutExpired(command, timeout)
+
     def _ok(self, command, payload):
         return subprocess.CompletedProcess(command, 0, json.dumps(payload), "")
 
-    def __call__(self, command, capture_output=True, text=True, check=False):
+    def __call__(
+        self, command, capture_output=True, text=True, encoding=None, check=False, timeout=None
+    ):
+        self.timeouts.append(timeout)
         path = command[-1]
         if path.endswith("/logs"):
             self.calls["logs"] += 1
+            if "logs" in self.hangs:
+                self._hang(command, timeout)
             if self.log == "fail" or (self.log == "once" and self.calls["logs"] == 1):
                 return self._fail(command)
             return subprocess.CompletedProcess(command, 0, "assert failed: boom", "")
         if "/jobs" in path:
             self.calls["jobs"] += 1
+            if "jobs" in self.hangs:
+                self._hang(command, timeout)
             if self.jobs == "fail" or (self.jobs == "once" and self.calls["jobs"] == 1):
                 return self._fail(command)
             return self._ok(command, {"jobs": [FAKE_JOB]})
         if "/actions/runs" in path:
             self.calls["runs"] += 1
+            if "runs" in self.hangs:
+                self._hang(command, timeout)
             if self.runs == "fail":
                 return self._fail(command)
             return self._ok(command, {"workflow_runs": [FAKE_RUN]})
@@ -548,6 +566,39 @@ def test_gh_jobs_502_keeps_the_run_as_unknown(tmp_path, monkeypatch):
 
 def test_gh_run_list_failure_exits_two_with_the_endpoint(tmp_path, monkeypatch, capsys):
     fake = FakeGH(runs="fail")
+    sleeps = install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path)
+    assert code == 2
+    assert doc is None
+    assert sleeps == list(ci.RETRY_DELAYS)
+    assert "actions/runs" in capsys.readouterr().err
+
+
+def test_every_gh_call_is_bounded_by_a_timeout(tmp_path, monkeypatch):
+    fake = FakeGH()
+    install_gh(monkeypatch, fake)
+    code, _ = run_gh_audit(tmp_path)
+    assert code == 0
+    assert fake.timeouts
+    assert set(fake.timeouts) == {ci.GH_TIMEOUT_SECONDS}
+
+
+def test_gh_log_timeout_degrades_to_one_incomplete_job(tmp_path, monkeypatch):
+    monkeypatch.setattr(ci, "GH_TIMEOUT_SECONDS", 0.01)
+    fake = FakeGH(hangs={"logs"})
+    sleeps = install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path)
+    assert code == 0
+    assert fake.calls["logs"] == 1 + len(ci.RETRY_DELAYS)
+    assert sleeps == list(ci.RETRY_DELAYS)
+    assert doc["window"]["incomplete_jobs"] == 1
+    assert doc["failures"][0]["class"] == "unknown"
+    assert doc["failures"][0]["evidence"].startswith("log unavailable")
+
+
+def test_gh_run_list_timeout_exits_two_with_the_endpoint(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(ci, "GH_TIMEOUT_SECONDS", 0.01)
+    fake = FakeGH(hangs={"runs"})
     sleeps = install_gh(monkeypatch, fake)
     code, doc = run_gh_audit(tmp_path)
     assert code == 2

@@ -286,6 +286,8 @@ TRANSIENT_STATUSES = ("http 429", "http 502", "http 503")
 
 RETRY_DELAYS = (0.25, 0.5, 1.0)
 
+GH_TIMEOUT_SECONDS = 60.0
+
 
 class _TransientError(ValueError):
     pass
@@ -298,7 +300,17 @@ def _gh_raw(path, *, paginate=False, slurp=False):
     if slurp:
         command.append("--slurp")
     command.append(path)
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            timeout=GH_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise _TransientError(f"timeout after {GH_TIMEOUT_SECONDS}s") from exc
     if result.returncode != 0:
         message = result.stderr.strip() or "gh api failed"
         lowered = message.lower()
