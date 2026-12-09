@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 from pathlib import Path
 
 import pytest
 
+from teamwork import sandbox
 from teamwork.sandbox import (
     ExecResult,
     PodmanBackend,
@@ -169,3 +171,19 @@ def test_docker_force_stop_uses_immediate_rm_without_a_time_flag() -> None:
     rm_call = next(call for call in runtime.calls if call[1] == "rm")
     assert rm_call == ["docker", "rm", "-f", session().container]
     assert "--time" not in rm_call
+
+
+def test_the_host_lock_module_follows_the_host_os(monkeypatch: pytest.MonkeyPatch) -> None:
+    chosen: list[str] = []
+    fake = object()
+
+    def record(name: str, package: str | None = None):
+        chosen.append(name)
+        return fake
+
+    monkeypatch.setattr(sandbox.importlib, "import_module", record)
+    monkeypatch.setattr(os, "name", "nt")
+    assert sandbox._host_lock_module() is fake
+    monkeypatch.setattr(os, "name", "posix")
+    assert sandbox._host_lock_module() is fake
+    assert chosen == ["msvcrt", "fcntl"]

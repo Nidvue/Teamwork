@@ -171,23 +171,23 @@ def test_the_bounded_runner_kills_a_child_that_holds_the_pipe(tmp_path: Path) ->
 
     with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err:
         process = gitutil._spawn([sys.executable, str(parent)], out, err)
-        start = time.perf_counter()
-        try:
-            process.wait(timeout=1)
-        except subprocess.TimeoutExpired:
-            pass
-        else:
-            raise AssertionError("the parent exited before the budget; the fixture held no child")
+        deadline = time.monotonic() + 15
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
         assert pid_file.exists(), "the fixture spawned no child"
+        assert process.poll() is None, "the launcher exited before it could be killed"
+        start = time.perf_counter()
         gitutil._kill_tree(process)
+        process.wait(timeout=15)
         elapsed = time.perf_counter() - start
 
     out.close()
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
-    thread.join(timeout=3)
+    thread.join(timeout=15)
     os.close(read_fd)
 
+    assert not thread.is_alive(), "the pipe reader never reached EOF"
     assert elapsed < 15, f"the tree kill took {elapsed:.1f}s"
     assert process.poll() is not None, "the launcher survived its tree kill"
     assert result.get("eof"), "a surviving child still holds the pipe"
