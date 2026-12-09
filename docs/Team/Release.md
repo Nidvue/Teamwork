@@ -532,6 +532,28 @@ cold runner and the proof re-runs its history scan, so the budget is thin, not
 the proof. Filed: `developer` T-0002 - raise or platform-scale the budget, never
 exempt the row.
 
+## Runner incident: starved macOS job (2026-12-08)
+
+Run `48175559083` on `634dc00f2a43cd24927bb235af0b4f2cfb660b43` (attempt 1)
+failed as a whole while every other lane passed. The only red cell is
+`test (macos-latest / py3.13)`: `conclusion=cancelled` after 15m28s
+(`22:22:10Z` -> `22:37:38Z`), `steps: []` and `runner_name` empty. The
+check-run annotation is
+"The job was not acquired by Runner of type hosted even after multiple attempts",
+with the notice "Due to capacity constraints, jobs targeting macOS arm64 runners
+may experience longer queue times." No test ran, so this is runner starvation,
+not a code defect - the same class as the 2026-11-04 `macos-latest / py3.9`
+cell above.
+
+The fix is a re-run of the failed cell, not a suppressed gate:
+`gh run rerun 48175559083 --failed` -> attempt 2. The 26 other jobs are left
+alone; they already passed on this revision. Measure the split with
+`gh run view 48175559083 --attempt 1 --json jobs --jq
+'{total: (.jobs | length), conclusions: ([.jobs[].conclusion] | group_by(.) |
+map({(.[0]): length}) | add)}'`: attempt 1 is 27 jobs, 26 `success` and 1
+`cancelled`. Attempt 2 is `conclusion=success` with 27/27 jobs `success`.
+Measured with `gh run view 48175559083 --json status,conclusion,attempt,jobs`.
+
 ## Release assets: one manifest, one name
 
 A published Release carries exactly **one** asset per name. The build job writes
