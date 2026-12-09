@@ -4529,3 +4529,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: review --queue -> T-0015 pr=P-0016 review_status=pending; T-0016 pr=P-0015 review_status=pending; T-0015 evidence commit 969b9a82; A-0019 filed by Release-Engineer-1
 - falsified by: A diff where T-0015 and T-0016 edit different Release.md sections.
 - consequences: -
+
+## D-20261209-CEO-7 - classes[].closed is not a stored JSON field; 27.10 authorizes episodes[] only
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Drop T-0008. Architecture 27.10/D-20261209-Architect-2 adds exactly one root key, episodes[]; the open/closed counts are the 27.10.3 Markdown column, derived from episodes, not a classes[].closed JSON field. The system-layer test's expectation is corrected instead of widening the schema.
+- why: A stored key needs its own recorded decision and schema bump; the contract does not grant it, and the report already derives the counts.
+- evidence: Architecture 27.10 (D-20261209-Architect-2) -> additive episodes array; scripts/ci_history.py Markdown derives open/closed from episodes; Reviewer-1 T-0008 fail at 976bc485
+- falsified by: A contract line that names classes[].closed as stored would make this drop wrong.
+- consequences: -
