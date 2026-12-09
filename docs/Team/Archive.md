@@ -4853,3 +4853,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: env -u TEAMWORK_AGENT PYTHONPATH=src pytest tests/unit/test_p20_image.py @1926f018 -> 9 passed; acceptance ci-workflow 10 passed @1926f018; podman apt-get install libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 in python@sha256:7032841 @1926f018 -> install-exit=0; trixie-security amd64+arm64 Packages indexes each carry 2.41-12+deb13u6; privacy_scan --tree --history --stores -> 0 findings; teamwork links -> # issues: 0; check_comments -> 0 explanatory commentary
 - findings history: 
 - branch / merge: release-engineer-1/t-0005-fix-container-upgrade-libc6-libc-bin-for / d4f018df
+
+## T-0004 · release: push main and certify CI on the pushed SHA  (release-engineer)
+- date: 2026-12-09
+- priority: P1
+- owner: release-engineer role (work by: Release-Engineer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: -
+- self-check: [pass] Push duty only: no file edits, no branch, no tag. Boundary: the revision pushed is local main 74b27418 = origin/main 191c5019 + reviewed P-0005 merge d4f018df (Reviewer-2 pass) + CEO/tooling record commits; the check that failed last attempt (container trivy job) is fixed by the T-0005 Dockerfile pin now in that revision. Empty case: no untracked or uncommitted files at HEAD (git status clean), so the push carries exactly those 5 commits and nothing local-state; duplicate: a second push is a no-op because origin/main == HEAD; second call: CI runs once per pushed SHA and the rerun path is unused. Contract surface: no code, workflow, severity or ignore-list change in this task; verify_release/privacy/links/prose/ruff/mypy gates all read the tree at 74b27418. Concurrency: push is serialized by git and one lane holds T-0004; no other lane writes main. Scope: pushed main and certified CI only; did not tag, publish v1.8.2 (CEO step), and made no file edit. | test: gh run view 48290689594 --json conclusion,jobs @74b27418 -> completed/success 27/27 jobs; python scripts/check_release_consistency.py --offline @74b27418 -> 0 problem(s); privacy_scan --tree --history @74b27418 -> PASS 0 findings; teamwork.py code-scanning @74b27418 -> 0 open | preflight: PF-3a4fc91f92b6 @- (10 checks, 0 failed)
+- author evidence: push 191c5019..74b27418 -> origin/main; CI run 48290689594 @74b27418 -> success 27/27 jobs (container job green, trivy 0 HIGH/CRITICAL); gates on 74b27418: release consistency 0, privacy PASS 0, links 0, prose 0, ruff/mypy clean, code-scanning 0 open
+- reviewer evidence: git ls-remote origin refs/heads/main @74b27418 -> 74b27418d67301d1138088956b1e29b95ba1c7d8 == local HEAD, git status --porcelain empty; gh run view 48290689594 @74b27418 -> success 27/27 jobs, 0 failed (incl. release consistency, scope, committer guard, privacy tree+history, mypy, ruff, mkdocs --strict, build, container build/lint/scan/compose, full unit+integration+acceptance matrix); gh api code-scanning/alerts?state=open -> 0; git diff --stat 191c5019..74b27418 -> Dockerfile+3 docs records only (Dockerfile from reviewed P-0005 merge d4f018df); pytest acceptance ci-contracts+release-workflow @74b27418 -> 10 passed in 0.64s (TS-0003 re-recorded at this rev)
+- findings history: reclaimed from Release-Engineer-1 by Release-Engineer-1: restarting after the CEO dismissed the false-positive code-scanning alert
+- branch / merge: - / pending
