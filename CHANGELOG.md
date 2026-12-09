@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-09
+
+### Fixed
+
+- **Container image publication** - `ghcr.yml` lowercases the repository name
+  before it builds the tag. Every `v1.8.0` and `v1.8.1` publish died with
+  `invalid tag ghcr.io/Nidvue/Teamwork:...: repository name must be lowercase`,
+  so the package was never created.
+
 ## [1.8.1] - 2026-12-08
 
 ### Fixed

@@ -122,6 +122,38 @@ reports all three alerts as `fixed`, not `dismissed`, so `teamwork code-scanning
 prints `- no open alert`. The decision stays in [Decisions](Decisions.md) as the record
 of that triage; it is not the current answer.
 
+## Release candidate: v1.8.2 (2026-12-09) <!-- release-consistency: illustrative -->
+
+The candidate moves `src/teamwork/version.py` to `1.8.2`, adds the `[1.8.2]`
+CHANGELOG section for the GHCR lowercase fix, and runs the gate in the table above
+on the branch head. No tag exists yet: the CEO cuts `v1.8.2` <!-- release-consistency: illustrative -->
+after the Reviewer merges, and the Release and ghcr runs on that tag are the proof.
+
+| gate | result on the candidate |
+|---|---|
+| build + verify | `python -m build && python scripts/verify_release.py` -> `verify_release: OK - release verified`, exit 0 |
+| artefact digests | wheel `808310b807f5dc996067b1058d37379f96e8a93d9bca01678d9b3611aa55b42e`, the digest of the 1.8.2 wheel built from this revision; the sdist digest is written by the build to `dist/SHA256SUMS` and cannot be embedded here, since the sdist contains this page |
+| pytest (release surface) | `pytest -q tests/acceptance/test_acceptance_ci_contracts.py tests/unit/test_release_consistency.py` -> 129 passed; the full suite fails inside a lane worktree because the inherited lane agent (`Release-Engineer-1`) is not a member of each fixture roster (`unknown task author`), which is environment, not this diff |
+| lint + format | `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `578 files already formatted` |
+| typecheck | `mypy src/teamwork` -> `Success: no issues found in 89 source files` |
+| release consistency | `scripts/check_release_consistency.py --offline` -> exit 0, `# release consistency: 0 problem(s)` |
+| privacy | `scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt` -> `PASS - 0 finding(s) in tree, history` |
+
+The gate is green on this revision. `R9` reads the two planned-version lines above
+as illustrative with the house marker, the same one `docs/Team/Project.md:97` uses;
+the marker is required because the tag does not exist until the CEO cuts it after
+the merge, so a pre-tag candidate cannot satisfy the rule from the tag side. `R2`
+reads HEAD `1.8.2` as newer than the newest tag.
+
+Measured in the task worktree under
+`Runtime/Worktrees/Release-Engineer-1/T-0002`. The lane environment must be cleared
+first: with `TEAMWORK_AGENT=Release-Engineer-1` and the main checkout's `PYTHONPATH`
+inherited, the suite fails, because the test fixtures build sample
+projects whose roster does not contain the lane agent (`unknown task author
+'Release-Engineer-1'`). `env -u TEAMWORK_AGENT -u TEAMWORK_LANE
+-u TEAMWORK_LANE_AGENT -u TEAMWORK_TEAM -u TEAMWORK_ROOT -u PYTHONPATH pytest -q`
+is the run the table above records.
+
 ### The Windows shard map covers every test file
 
 The Windows cell runs 13 path shards, and a shard's `paths` glob is the only
