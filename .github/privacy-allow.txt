@@ -155,3 +155,15 @@
 # reword without rewriting history, so the exact value is exempted and nothing
 # else. One character is written as a class so this file is not itself a finding.
 ^ghp_[f]ixture$
+
+# T-0003: one public path in the M49 incident record at docs/Team/Archive.md:4799
+# and :4802, and in the history blobs that quote it. It is not a credential: it is
+# the public GitHub Actions run path that the record cites, which anyone can read.
+# The high-entropy rule flags it because a 32+ character token with separators
+# reads like a base64 run, and the archive is append-only, so the quote cannot be
+# reworded without invalidating the SHAs the archive cites. The entry is one
+# anchored, fully escaped literal, so a token, key or password on the same line is
+# still reported. The checkout path the same record quotes is not an entry: the
+# high-entropy rule already filters it as a path fragment, so an entry for it would
+# exempt nothing.
+^repos/Nidvue/Teamwork/actions/runs/48175559083/attempts/1/jobs$

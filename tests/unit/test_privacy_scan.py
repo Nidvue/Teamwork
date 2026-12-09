@@ -891,6 +891,7 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^/home/live-probe$",
         r"^ghp_abcdefgh1234$",
         r"^ghp_[f]ixture$",
+        r"^repos/Nidvue/Teamwork/actions/runs/48175559083/attempts/1/jobs$",
     ]
     historical = {
         r"^s3[cc]r3t@db\.internal$",
