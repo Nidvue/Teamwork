@@ -81,16 +81,29 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
+| architect | T-0001 | ci-history | review | P-0009 | - |
+| architect | T-0002 | - | todo | - | - |
+| architect | T-0003 | - | todo | - | - |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | developer | T-0002 | docs-release | done | - | - |
+| developer | T-0003 | - | todo | - | - |
+| developer | T-0004 | identity-tests | done | P-0008 | 13c4b098 |
+| developer | T-0005 | - | blocked | - | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
 | release-engineer | T-0004 | - | done | - | - |
 | release-engineer | T-0005 | ci-workflow | done | P-0005 | d4f018df |
 | release-engineer | T-0006 | release-gates | done | P-0006 | a11b9b16 |
-| release-engineer | T-0007 | - | review | - | - |
+| release-engineer | T-0007 | - | done | - | - |
+| release-engineer | T-0008 | - | done | - | - |
+| release-engineer | T-0009 | - | done | - | - |
+| release-engineer | T-0010 | - | done | - | - |
+| release-engineer | T-0011 | ci-workflow | blocked | - | - |
+| release-engineer | T-0012 | - | todo | - | - |
+| release-engineer | T-0013 | - | todo | - | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
+| tester | T-0002 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -108,7 +121,15 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0007 · release: push the 1.8.3 post-tag bump and certify main CI | P1 | review | - |
+| architect | T-0001 · design: freeze the CI-history taxonomy, data model and report schema | P0 | review | - |
+| architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
+| architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | todo | - |
+| developer | T-0003 · feat(ci-history): audit GitHub runs, commits and releases into a classified report | P0 | todo | - |
+| developer | T-0005 · fix(tests): make the platform gates deterministic (fcntl, UTF-8, bounded reads) | P1 | blocked | - |
+| release-engineer | T-0011 · fix(ci): fast PR identity gate and installed hooks | P0 | blocked | - |
+| release-engineer | T-0012 · fix(release): eliminate tag/version drift between releases | P0 | todo | - |
+| release-engineer | T-0013 · ci: scheduled ci-audit workflow and reliability runbook | P1 | todo | - |
+| tester | T-0002 · test(ci-reliability): validate the audit and certify the fixes on CI | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
