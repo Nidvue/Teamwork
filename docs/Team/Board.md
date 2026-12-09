@@ -96,8 +96,9 @@ under two roles is two tasks.
 | developer | T-0008 | ci-history | dropped | P-0022 | - |
 | developer | T-0009 | ci-history | done | P-0023 | f17b7d6a |
 | developer | T-0010 | - | dropped | - | - |
-| developer | T-0011 | engine | blocked | - | - |
-| developer | T-0012 | ci-history | doing | - | - |
+| developer | T-0011 | engine | done | P-0027 | b971b4c7 |
+| developer | T-0012 | ci-history | todo | P-0026 | - |
+| developer | T-0013 | lanes | todo | - | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -137,8 +138,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test | P1 | blocked | - |
-| developer | T-0011 · fix(engine): pass the ledger key into review lanes and name it when missing | P1 | blocked | - |
-| developer | T-0012 · feat(ci-history): add a --no-logs fast snapshot mode | P0 | doing | - |
+| developer | T-0012 · feat(ci-history): add a --no-logs fast snapshot mode | P0 | todo | - |
+| developer | T-0013 · Root cause: T-0012 timed out (budget) on Developer-1 | P1 | todo | - |
 | release-engineer | T-0018 · test(release-consistency): record the unit layer for the merged release gate | P2 | review | - |
 | reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | doing | - |
 | tester | T-0002 · test(ci-reliability): validate the audit and certify the fixes on CI | P0 | todo | - |
