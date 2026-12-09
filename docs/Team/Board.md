@@ -86,7 +86,7 @@ under two roles is two tasks.
 | architect | T-0003 | - | todo | - | - |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | developer | T-0002 | docs-release | done | - | - |
-| developer | T-0003 | ci-history | review | P-0012 | - |
+| developer | T-0003 | ci-history | todo | P-0012 | - |
 | developer | T-0004 | identity-tests | done | P-0008 | 13c4b098 |
 | developer | T-0005 | platform-tests | done | P-0011 | fcc54340 |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
@@ -99,7 +99,7 @@ under two roles is two tasks.
 | release-engineer | T-0008 | - | done | - | - |
 | release-engineer | T-0009 | - | done | - | - |
 | release-engineer | T-0010 | - | done | - | - |
-| release-engineer | T-0011 | ci | review | P-0010 | - |
+| release-engineer | T-0011 | ci | done | P-0010 | 8af25ab2 |
 | release-engineer | T-0012 | - | doing | - | - |
 | release-engineer | T-0013 | - | todo | - | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
@@ -123,8 +123,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
 | architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | todo | - |
-| developer | T-0003 · feat(ci-history): audit GitHub runs, commits and releases into a classified report | P0 | review | - |
-| release-engineer | T-0011 · fix(ci): fast PR identity gate and installed hooks | P0 | review | - |
+| developer | T-0003 · feat(ci-history): audit GitHub runs, commits and releases into a classified report | P0 | todo | - |
 | release-engineer | T-0012 · fix(release): eliminate tag/version drift between releases | P0 | doing | - |
 | release-engineer | T-0013 · ci: scheduled ci-audit workflow and reliability runbook | P1 | todo | - |
 | tester | T-0002 · test(ci-reliability): validate the audit and certify the fixes on CI | P0 | todo | - |
