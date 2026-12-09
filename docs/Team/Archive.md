@@ -5060,4 +5060,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: 3aa55417 rebased onto main 97edb662; pytest tests/unit/test_ci_audit_workflow.py @3aa55417 -> 6 passed; pytest tests/unit/test_release_consistency.py -k 'pending or r2' @3aa55417 -> 18 passed; bash -n on the pending-release step -> ok; ruff check/format @3aa55417 -> clean; preflight PF-a01940901949 @3aa55417 -> only undo/evidence (undo: .github/workflows/ closed lane, no signed CEO task.authorize; A-0027)
 - reviewer evidence: pytest tests/unit/test_ci_audit_workflow.py -q @3aa55417 -> pass; R2 PENDING past window exits non-zero, inside exits 0; read-only
 - findings history: 
-- branch / merge: release-engineer-1/t-0017-deliver-the-scheduled-pending-release-ch / pending
+- branch / merge: release-engineer-1/t-0017-deliver-the-scheduled-pending-release-ch / 3b336caa
