@@ -554,6 +554,37 @@ T-0010 and measured in section 4 above, not restated here. Items 1-2 are not cha
 this document: a branch-protection change is a forge governance event and belongs to the
 CEO. Item 3 is this lane's own file and is scheduled, not silently reverted.
 
+## Scheduled CI audit (M50)
+
+Owner: Release Engineer. Workflow: `.github/workflows/ci-audit.yml`.
+
+| field | value |
+|---|---|
+| trigger | `schedule` weekly Monday 06:00 UTC; `workflow_dispatch` with `days` (default 90) |
+| scope | the last `days` of GitHub Actions runs for `Nidvue/Teamwork`: every job, its log, and the commit, tag and release metadata the taxonomy needs |
+| permissions | `actions: read`, `contents: read`; no write scope, no stored secret |
+| report | the job summary plus the `ci-audit` artefact (`ci-audit.json`, `ci-audit.md`); locally `python scripts/ci_history.py --input gh --json ci-audit.json --md ci-audit.md` |
+| exit | 0 on findings and on a clean history; 2 when the audit cannot read the history |
+| stop condition | stop and route to the Release Engineer when the run is red; stop the loop when a class has an owner, a task id and a fix or a recorded acceptance |
+
+A red run is a broken audit, not a bad history: the tool exits 2 only when it
+cannot read the API, the token scope or the repository, so repair the audit
+before reading its tables. `--fail-on-unknown` stays off so a new failure shape
+is reported as `unknown` instead of failing the run that discovered it.
+
+### How a class becomes a task
+
+The report is read-only; it creates no issue and holds no write token. For each
+class in `ci-audit.md`:
+
+1. the class row names the owning role from the taxonomy table in
+   `docs/Team/Architecture.md` section 27;
+2. the Release Engineer files one task with `teamwork.py task add` carrying the
+   run id, the failing job, the revision and the class - one task per class, not
+   per run;
+3. a duplicate class is the same task; the next report cites it rather than
+   filing again.
+
 ## CI failure classes (2026-11-04)
 
 Three `main` runs failed in a row after M18. They are two classes, and only one of

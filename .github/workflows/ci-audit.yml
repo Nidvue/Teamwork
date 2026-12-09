@@ -1,0 +1,84 @@
+# Scheduled CI reliability audit: classify the run history, publish a summary.
+#
+# Contract: docs/Team/Architecture.md section 27 (taxonomy and report schema),
+# docs/Team/Release.md "Scheduled CI audit". Task T-0013, milestone M50.
+#
+# This is an observation, not a merge gate. `scripts/ci_history.py` exits 0 when
+# the history is bad and 2 only when it cannot read the history at all (no gh,
+# no token, an unreadable API). A red run therefore means the audit itself
+# broke: the owner repairs the tool or the credential, and a past failure never
+# blocks a merge. `--fail-on-unknown` is deliberately absent - an unclassified
+# run is reported, not fatal, so the taxonomy can lag a new failure shape.
+#
+# No secrets. `actions: read` is all the run history needs; `${{ github.token }}`
+# is the ephemeral job token GitHub issues for that scope and nothing else.
+
+name: CI audit
+
+on:
+  schedule:
+    # Weekly, Monday 06:00 UTC, so the report is fresh before the week's merges.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days of run history to audit"
+        required: false
+        default: "90"
+        type: string
+
+concurrency:
+  group: ci-audit
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  audit:
+    name: run history audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (full history and tags for the release checks)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          lfs: true
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Audit the run history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_DAYS: ${{ inputs.days || '90' }}
+        run: |
+          since="$(date -u -d "${AUDIT_DAYS} days ago" +%Y-%m-%dT%H:%M:%SZ)"
+          python scripts/ci_history.py \
+            --input gh \
+            --repo "$GITHUB_REPOSITORY" \
+            --since "$since" \
+            --json ci-audit.json \
+            --md ci-audit.md
+      - name: Write the job summary
+        if: hashFiles('ci-audit.md') != ''
+        run: cat ci-audit.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ci-audit
+          path: |
+            ci-audit.json
+            ci-audit.md
+          if-no-files-found: warn
