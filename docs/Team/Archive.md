@@ -5151,4 +5151,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 4a82bfc9
 - reviewer evidence: cd Runtime/Worktrees/Tester/T-0002 && python -m pytest tests/integration/test_ci_reliability_flow.py tests/acceptance/test_acceptance_ci_reliability.py -q @4a82bfc9 -> 8 passed in 0.18s; ruff check -> All checks passed; ruff format --check -> 2 files already formatted; tw links @4a82bfc9 -> # issues: 0 (prior round-1 back-link finding re-verified green)
 - findings history: reclaimed from - by Tester: restart after the dirty primary was committed
-- branch / merge: tester/t-0002-test-ci-reliability-validate-the-audit-a / pending
+- branch / merge: tester/t-0002-test-ci-reliability-validate-the-audit-a / ad0b2686
