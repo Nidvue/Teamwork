@@ -60,8 +60,8 @@ The `dev` extra installs `pytest`, `pytest-cov`, `ruff`, `mypy` and `build`;
 that file:
 
 ```text
-scope -> lint -> committer-guard -> typecheck -> test -> build -> privacy
-      -> release-consistency -> docs
+scope -> identity -> lint -> committer-guard -> typecheck -> test -> build
+      -> privacy -> release-consistency -> docs
 ```
 
 `scope` is the classifier the rest hang off. The logic lives in
@@ -78,9 +78,9 @@ and both still run when only documentation changed: a documentation leak is
 still a leak, so the privacy scan reads prose too, and the `docs` job is the link
 check plus the strict site build of the very pages the push edited.
 * A pull request and a manual run execute every job.
-* A tag push runs only the consistency gate and `committer-guard`, because the
-tagged commit already passed the matrix as a `main` push (neither of those two
-jobs is filtered by `scope`, so neither can be skipped).
+* A tag push runs only the consistency gate, `identity` and `committer-guard`,
+because the tagged commit already passed the matrix as a `main` push (none of
+those three jobs is filtered by `scope`, so none can be skipped).
 
 Prose is exactly `scripts/ci_scope.py::prose_paths()`: `docs/`, `assets/`, and
 these root files - `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`,
@@ -102,7 +102,8 @@ configure the build. `NOTICE` beside `LICENSE` is the asymmetry to remember:
 | Job | Matrix | Step |
 |---|---|---|
 | `scope` | ubuntu | `scripts/ci_scope.py` classifies the changed paths and publishes `code=true/false` and `prose=true/false` |
-| `lint` | ubuntu | `ruff check .`, then `ruff format --check .`, then `python scripts/check_comments.py` (the no-comment rule), then the commit identity audit on a full-history checkout |
+| `identity` | ubuntu | `teamwork.py identity --audit --strict-authors --range ...` then `--guard-committer --range ...` on every push and pull request, including a prose-only push |
+| `lint` | ubuntu | `ruff check .`, then `ruff format --check .`, then `python scripts/check_comments.py` (the no-comment rule) |
 | `committer-guard` | ubuntu | `teamwork.py identity --guard-committer --range ...` on every push, naming a forge-stamped committer before it reaches `main` |
 | `typecheck` | ubuntu | `mypy src/teamwork` with `continue-on-error: true` - a report, not a gate |
 | `test` | 5 cells: ubuntu 3.11/3.12/3.13, macOS 3.13, Windows 3.13 | `pytest -q`, with the coverage gate on ubuntu 3.11 only |

@@ -417,6 +417,7 @@ def test_no_gating_job_runs_a_command_this_comparison_cannot_see():
     """Anti-vacuity: a job whose gate is invisible would pass the parity check free."""
     gates = ci_gates()
     assert set(gates) == {
+        "identity",
         "lint",
         "committer-guard",
         "typecheck",
