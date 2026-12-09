@@ -85,7 +85,7 @@ under two roles is two tasks.
 | architect | T-0002 | reliability | done | P-0017 | f657a1d4 |
 | architect | T-0003 | ci | done | P-0024 | 34e302f5 |
 | architect | T-0004 | ci-history | done | P-0014 | 4ba97b27 |
-| architect | T-0005 | - | blocked | - | - |
+| architect | T-0005 | - | doing | - | - |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | developer | T-0002 | docs-release | done | - | - |
 | developer | T-0003 | ci-history | done | P-0012 | 9f69b9a2 |
@@ -97,8 +97,9 @@ under two roles is two tasks.
 | developer | T-0009 | ci-history | done | P-0023 | f17b7d6a |
 | developer | T-0010 | - | dropped | - | - |
 | developer | T-0011 | engine | done | P-0027 | b971b4c7 |
-| developer | T-0012 | ci-history | todo | P-0026 | - |
-| developer | T-0013 | lanes | todo | - | - |
+| developer | T-0012 | ci-history | doing | P-0026 | - |
+| developer | T-0013 | lanes | doing | - | - |
+| developer | T-0014 | - | doing | - | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -116,10 +117,10 @@ under two roles is two tasks.
 | release-engineer | T-0015 | release-gates | dropped | P-0016 | - |
 | release-engineer | T-0016 | release-gates | dropped | P-0015 | - |
 | release-engineer | T-0017 | ci | done | P-0020 | 3b336caa |
-| release-engineer | T-0018 | - | review | P-0025 | - |
+| release-engineer | T-0018 | - | done | P-0025 | 7ee2e2ea |
 | reviewer | T-0001 | lanes | doing | - | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
-| tester | T-0002 | - | todo | - | - |
+| tester | T-0002 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -137,12 +138,12 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test | P1 | blocked | - |
-| developer | T-0012 · feat(ci-history): add a --no-logs fast snapshot mode | P0 | todo | - |
-| developer | T-0013 · Root cause: T-0012 timed out (budget) on Developer-1 | P1 | todo | - |
-| release-engineer | T-0018 · test(release-consistency): record the unit layer for the merged release gate | P2 | review | - |
+| architect | T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test | P1 | doing | - |
+| developer | T-0012 · feat(ci-history): add a --no-logs fast snapshot mode | P0 | doing | - |
+| developer | T-0013 · Root cause: T-0012 timed out (budget) on Developer-1 | P1 | doing | - |
+| developer | T-0014 · test(engine,ci,ci-history): record the missing unit layers for merged work | P2 | doing | - |
 | reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | doing | - |
-| tester | T-0002 · test(ci-reliability): validate the audit and certify the fixes on CI | P0 | todo | - |
+| tester | T-0002 · test(ci-reliability): validate the audit and certify the fixes on CI | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
