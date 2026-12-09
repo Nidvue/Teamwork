@@ -4448,3 +4448,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: gh run view 48167233351 --json jobs -> 31 jobs, 30 success, macos cell cancelled steps=0; gh run view 47892448363 --log-failed -> identity is not a role mailbox: dependabot[bot]; gh run view 47697931263 --log-failed -> committer guard red + [high/personal-email] committer email on 1e617f2dad27; gh run view 48156942490 --log-failed -> assert r8.status != DRIFT; gh run view 47534091905 --log-failed -> No module named fcntl on windows-latest; gh run view 48287925353 --log-failed -> Total: 2 (HIGH: 2), CVE-2026-136270; gh run view 47920242385 --log-failed -> test_readme_layout in docs contract; gh run view 47891710884 --log-failed -> [high/personal-email] committer email; commit 62354d1c, TS-0018 pass, preflight PF-04d467c45a4e
 - falsified by: A failing job in the window whose evidence proves a class other than its first matching rule assigns, or a fixture pair the precedence cannot separate deterministically, or two runs over one fixture differing byte for byte
 - consequences: -
+
+## D-20261209-Architect-2 - CI history keeps per-class closed episodes: an episode...
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: Architect (architect)
+- decided by: Architect
+- task: T-0004
+- context: -
+- options considered: -
+- decision: CI history keeps per-class closed episodes: an episode opens at the first run with a primary failure of a class and closes at the earliest later success of the opening workflow; open episodes are reported with age, never dropped; document schema_version moves to 2 with an additive episodes array (Architecture 27.10).
+- why: Class totals cannot yield MTTR or recurrence, and each reader would otherwise define closure differently; one deterministic closure rule (success of the same workflow) makes both a stored field, keeps class totals unchanged, and stays byte-identical across re-runs.
+- evidence: docs/Team/Architecture.md 27.10 added on architect/t-0004; 27.2 records and 27.4 precedence unchanged; episodes counted from primary class only, so 27.7 totals still sum to the failure count
+- falsified by: A fixture where two readers derive different episodes from the same records, an episode that closes on a non-success run without ambiguity, or an episode total that disagrees with the class total
+- consequences: -

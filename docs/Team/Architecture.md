@@ -5046,3 +5046,116 @@ layer for the report; this section does not duplicate them.
 - **Failure is a record, not an exception**: an unreadable log, an absent tag or a
   missing field degrades to `unknown` or `null` and appears in `gaps`; the run only
   fails on an ingest error (exit 2) or on `--fail-on-unknown` (exit 1).
+
+### 27.10 Per-class closed episodes (amends 27.6; `schema_version` 2)
+
+This section amends 27.6 additively. No record of 27.2 and no existing key of the
+document changes; the root `schema_version` moves from `1` to `2` and one root key,
+`episodes`, is added. The reason is recorded as
+`D-20261209-Architect-Episodes` in [Decisions](Decisions.md).
+
+Class totals in 27.7 answer "how many failures". They do not answer "how long did
+this class stay broken" or "did it come back", and a report cannot compute either
+from the failure list without a second pass that each reader would write differently.
+An episode fixes one definition of the interval, so MTTR and recurrence are a field,
+not a reading.
+
+#### 27.10.1 Definition
+
+- A run is **positive** for class `C` when at least one of its failure records has
+  `class: C`.
+- Runs are ordered by `(created_at, run_id)`. `run_id` is unique, so the order is
+  total and stable.
+- An episode for `C` opens at the first positive run after the previous episode for
+  `C` closed, or at the first positive run of the window when there is none.
+- The episode's failure set is every positive run from the opening run up to and
+  including the run that closes it. Co-occurrence does not merge episodes: a run
+  positive for two classes contributes one episode to each class.
+- The **closing run** is the earliest run, ordered by `(created_at, run_id)`, with
+  `created_at` strictly later than the episode's last positive run, whose
+  `conclusion` is `success` and whose `workflow` equals the opening run's
+  `workflow`. Only `success` closes: a `cancelled`, `timed_out`, `skipped` or `neutral`
+  run proves nothing about the class, and a later failure of the same workflow that
+  is not positive for `C` does not close it either.
+- An episode with no closing run inside the window is `open`, with `closed_at` and
+  `closing_run_id` null. It is reported, never dropped.
+- A positive run after an episode closed opens a new episode with `reopened_from`
+  set to the previous episode id. The previous episode keeps `status: closed`; a
+  reopen never rewrites history.
+- When a run is positive for several classes, `failure_count` still counts only
+  jobs whose **primary** class is `C`, so class totals in 27.7 and episode totals
+  agree and no job is counted twice.
+
+#### 27.10.2 The episode record
+
+Sorted by `(class, opened_at, opening_run_id)`. Ids are assigned after sorting,
+1-based per class, as `<class>#<n>`; the same fixture therefore re-runs byte for
+byte.
+
+| field | type | meaning |
+|---|---|---|
+| `class` | str | taxonomy id of 27.3 |
+| `episode_id` | str | `<class>#<n>`, stable for a fixture |
+| `status` | str | `closed` or `open` |
+| `opened_at` | str | `created_at` of the opening run |
+| `opening_run_id` | int | run id of the opening run |
+| `opening_sha` | str | `sha` of the opening run |
+| `closed_at` | str or null | `created_at` of the closing run, null when open |
+| `closing_run_id` | int or null | run id of the closing run, null when open |
+| `closing_sha` | str or null | `sha` of the closing run, null when open |
+| `last_failure_at` | str | `created_at` of the episode's last positive run |
+| `failure_count` | int | failure records with primary class `C` in the episode |
+| `run_count` | int | positive runs in the episode |
+| `duration_hours` | float or null | `closed_at - opened_at` in hours, one decimal; null when open |
+| `reopened_from` | str or null | previous episode id for `C` |
+| `signatures` | list of str | distinct `signature` values in the episode, sorted |
+| `evidence` | list of str | up to three redacted log lines, in run order |
+
+```json
+"episodes": [
+  {"class": "identity-committer", "episode_id": "identity-committer#1",
+   "status": "closed", "opened_at": "2026-01-05T09:12:00Z", "opening_run_id": 9001,
+   "opening_sha": "0f1e...", "closed_at": "2026-01-06T07:40:00Z",
+   "closing_run_id": 9007, "closing_sha": "2a3b...",
+   "last_failure_at": "2026-01-05T09:12:00Z", "failure_count": 1, "run_count": 1,
+   "duration_hours": 22.5, "reopened_from": null,
+   "signatures": ["S-identity-committer"],
+   "evidence": ["identity is not a role mailbox: ..."]}
+]
+```
+
+The ids above are fixture ids; the fixture must carry the case, not this text. A
+window with no failure records yields `"episodes": []`.
+
+#### 27.10.3 Report (amends 27.7)
+
+One table, after the class totals, one row per class that has at least one episode:
+
+| column | value |
+|---|---|
+| class | taxonomy id |
+| episodes | total in the window |
+| open / closed | counts by `status` |
+| median closed hours | median `duration_hours` over closed episodes, one decimal |
+| longest closed hours | maximum `duration_hours` over closed episodes |
+| open age hours | `--now` minus `opened_at` for each open episode, largest first |
+| recurrences | episodes with `reopened_from` not null |
+| failures covered | sum of `failure_count` |
+
+Open episodes have no duration; the table reports their age at `--now` instead and
+never substitutes the window end for a close.
+
+#### 27.10.4 Seams and constraints (amends 27.8, 27.9)
+
+The fixture of 27.1 must add: one class with a closed episode followed by a reopen
+(two episodes, the second carrying `reopened_from`), one class whose episode stays
+open at the window edge, one class with zero episodes, and one run positive for two
+classes that produces one episode in each. Cases assert the record fields, the sort
+order, the one-decimal duration, the open-at-edge nulls and a byte-identical second
+run.
+
+Episode computation is a sort plus one linear pass over runs and failures, standard
+library only, from the existing inputs. It adds no network call and no new flag. A
+change to a stored field here follows the 27 preamble: a recorded decision and a
+`schema_version` bump.
+
