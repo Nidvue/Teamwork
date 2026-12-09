@@ -1149,7 +1149,7 @@ commit. Publication is proven by the Release and ghcr runs on that tag.
 
 ## M50 - CI reliability loop (live)
 
-Owner: CEO. Source: P-0002. Interfaces: Architecture section 25 (taxonomy, records,
+Owner: CEO. Source: P-0002. Interfaces: Architecture section 27 (taxonomy, records,
 JSON schema, report sections), frozen before the tool lane starts.
 
 | Task | Role | Owns | Depends on |

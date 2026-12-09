@@ -4722,3 +4722,324 @@ pushes an image or changes system-wide state without an explicit operator
 command. The generated command line uses `resources.self_invocation_argv()`
 so a space in the interpreter path cannot break it.
 
+
+## 27. CI history audit: taxonomy, records and report schema (frozen for M50)
+
+Owner: Architect. Frozen for the M50 lanes: the audit tool (developer T-0003), the
+report (architect T-0002) and the scheduled audit (release-engineer T-0013) build
+against this section. A change to a class id, the precedence order or a stored field
+needs a recorded decision in [Decisions](Decisions.md); a change to a stored field
+also bumps `schema_version`.
+
+Related: [Plan](Plan.md) · [Decisions](Decisions.md) · [Release](Release.md) · [Research](Research.md).
+
+### 27.1 The tool and its inputs
+
+`scripts/ci_history.py` is a standalone script: standard library only, no import of
+the `teamwork` package (it must run before `pip install .` and on a bare runner), no
+network access from tests, and no token handling in the script itself.
+
+```text
+python scripts/ci_history.py --input gh|dir [--dir PATH] [--repo OWNER/REPO]
+    [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--json PATH] [--md PATH]
+    [--now ISO8601] [--fail-on-unknown]
+```
+
+- `--input gh` reads the live API through `gh api --paginate`, using the caller's
+  credentials. The script never reads `GITHUB_TOKEN`, `GH_TOKEN` or any key file.
+- `--input dir` reads a fixture directory and never invokes `gh`, never opens a
+  socket, never calls a remote. Every test uses this mode.
+- `--since` and `--until` filter on `run.created_at` in UTC, both inclusive. The
+  default window is the full history the source returns.
+- `--json` writes the document of 27.6; `--md` writes the tables of 27.7. With
+  neither, the JSON goes to stdout.
+- Exit `0` when a document is produced, `2` on an ingest or schema error. Finding
+  failures is not an error, because the audit must not fail because the history is
+  red. `--fail-on-unknown` exits `1` when at least one failure is classified
+  `unknown`, so a scheduled job can notice a taxonomy gap.
+- Each failing step contributes at most its last 200 lines or 64 KiB. A job whose
+  log cannot be fetched (404, 403, no log yet) becomes a failure record with
+  `class: unknown`, `confidence: unknown`, `evidence: log unavailable: <reason>`,
+  counted in `window.incomplete_jobs`. It is never dropped.
+
+Fixture layout, frozen; the Developer writes the loader, the Tester writes the cases:
+
+```text
+tests/fixtures/ci_history/
+  runs.json                  # [run] of 27.2 A
+  jobs/<run_id>.json         # [job] of 27.2 B
+  logs/<run_id>/<job_id>.txt # the failing step's log tail, verbatim
+  commits.json               # [commit] of 27.2 C
+  refs.json                  # [ref] of 27.2 D
+```
+
+One fixture directory must be small enough to review by hand (target: 12 runs,
+3 workflows, 2 tags, 40 commits) and must contain one case per class plus one
+two-rule collision and one job without a log.
+
+### 27.2 The records
+
+A run record, one per workflow run:
+
+| field | type | meaning |
+|---|---|---|
+| `run_id` | int | API run id; the join key for jobs |
+| `workflow` | str | workflow name as displayed, e.g. `CI`, `Docs` |
+| `event` | str | `pull_request`, `push`, `schedule`, `workflow_dispatch`, `release` |
+| `branch` | str | `head_branch`, `""` when absent |
+| `sha` | str | `head_sha`, lowercase 40 hex |
+| `created_at` | str | ISO-8601 UTC with `Z` |
+| `conclusion` | str | `success`, `failure`, `cancelled`, `timed_out`, `skipped`, `action_required`, `stale`, `neutral` |
+| `attempt` | int | `run_attempt` |
+| `actor` | str | login that triggered the run, e.g. `dependabot[bot]` |
+| `pr_number` | int or null | pull request number |
+| `pr_author` | str or null | pull request author login |
+
+A job record, one per job attempt:
+
+| field | type | meaning |
+|---|---|---|
+| `run_id` | int | owning run |
+| `job_id` | int | API job id; the log file name |
+| `name` | str | job name, including the matrix cell, e.g. `test (windows-latest / py3.13 / unit-s-z)` |
+| `conclusion` | str | as on the run, plus `""` while running |
+| `started_at` | str or null | ISO-8601 UTC with `Z` |
+| `completed_at` | str or null | ISO-8601 UTC with `Z` |
+| `runner` | str or null | `runner_name`; null when never assigned |
+| `labels` | list of str | runner labels requested, in API order |
+| `steps` | list of `{name, number, conclusion}` | all steps, in order |
+
+A commit record, one per commit in the window's history:
+
+| field | type | meaning |
+|---|---|---|
+| `sha` | str | commit id |
+| `parents` | list of str | parent ids |
+| `author_name`, `author_email` | str | author identity |
+| `committer_name`, `committer_email` | str | committer identity |
+| `subject` | str | first line of the message |
+| `committed_at` | str | ISO-8601 UTC with `Z` |
+
+A ref record, one per `v*` tag:
+
+| field | type | meaning |
+|---|---|---|
+| `tag` | str | tag name, e.g. `v1.8.2` |
+| `tag_sha` | str | commit the tag points at |
+| `tag_date` | str | tag creation date, ISO-8601 UTC |
+| `version` | str or null | the version asserted at `tag_sha`, null when unreadable |
+| `release` | object or null | `{published_at, draft, prerelease, target_sha}` |
+| `ghcr` | object or null | `{run_id, conclusion, image_names, image_digest}` |
+
+Every failure record, emitted for each job with `conclusion` in `failure`,
+`timed_out`, `cancelled`:
+
+| field | type | meaning |
+|---|---|---|
+| `run_id`, `job_id`, `workflow`, `job`, `sha`, `created_at` | as above | joins back to the records |
+| `class` | str | the primary taxonomy id, 27.3 |
+| `matched` | list of str | every matching class, in precedence order, `class` first |
+| `signature` | str | the rule id that decided the primary, `S-...` |
+| `evidence` | str | the matched log line after redaction, at most 300 chars |
+| `confidence` | str | `proven`, `heuristic`, `unknown` |
+
+A failure has exactly one primary class. Secondary matches are kept so
+co-occurrence stays visible, and they are never counted twice: the class totals
+count primaries only.
+
+### 27.3 The twelve classes
+
+| id | what it names | a fix changes |
+|---|---|---|
+| `infra-runner` | the job never ran: no hosted runner was assigned, or the runner died before step 1 | runner labels, retry policy, `runs-on` |
+| `identity-committer` | a human or ambient identity was stamped into a commit and a gate rejected it | the committer's setup, the guard, `teamwork.py commit` usage |
+| `identity-bot` | the identity test rejects a bot account (`*[bot]`) that the repository must accept | the test's canonical identity set |
+| `release-drift` | the offline release-consistency checker disagrees with the tag/version/docs state | the version bump, the AC-20/AC-21 pending-release state |
+| `platform` | the code assumes a POSIX module, a default encoding or a timing bound the runner does not have | the test or the code path, with a portability seam |
+| `flaky-test` | the same test id passes and fails on the same SHA or on an immediate retry | the test's isolation or its timing |
+| `code-defect` | a reproducible assertion failure in our code that no other rule explains | the code under test |
+| `dependency-cve` | the image or dependency scan reports a published CVE with a fix available | the base image or the pinned dependency |
+| `docs-contract` | a test that reads prose fails on a layout, section or length contract | the prose, or the contract it broke |
+| `privacy` | the privacy scan reports a personal email, private domain, secret or account id | the commit identity or the redaction |
+| `config` | the workflow or repository configuration is invalid or lacks a permission/secret | the workflow file, a permission, a repository setting |
+| `unknown` | no signature matched, or the log was unavailable | the taxonomy: add a rule, never drop the failure |
+
+### 27.4 Signature rules and precedence
+
+A rule matches a failure record by a structural condition on the job and its steps,
+a regular expression over the failing step's log tail, or both. Rules are numbered;
+`PRECEDENCE` is this order, first match is the primary class, and every later match
+is appended to `matched`. The order is causal, not alphabetical: a class outranks
+another when fixing it removes the other's symptom.
+
+| # | class | why it outranks the classes below it |
+|---|---|---|
+| 1 | `infra-runner` | no step executed, so no log exists and no other rule has evidence |
+| 2 | `config` | the pipeline never reached the code; every code class below is unproven |
+| 3 | `dependency-cve` | an upstream package with a published CVE is the named cause; the scan is not our code |
+| 4 | `release-drift` | the claim/tag mismatch fails every matrix cell, so it is the upstream cause of the test reds |
+| 5 | `identity-bot` | the commit is a bot's; the identity test is the defective rule |
+| 6 | `identity-committer` | the commit identity is the cause; privacy findings below are its symptom |
+| 7 | `privacy` | the scanner names the offending value; it outranks a prose or portability symptom |
+| 8 | `docs-contract` | the prose contract is the named cause; test cells inherited from it come later |
+| 9 | `platform` | the failure names an OS module, encoding or timing, not our logic |
+| 10 | `flaky-test` | pass and fail on one SHA is history-derived, so it needs the rules above ruled out |
+| 11 | `code-defect` | the residual: a reproducible failure with a stack and no other signature |
+| 12 | `unknown` | nothing matched; the record survives with its reason |
+
+Signature rules, frozen:
+
+| id | class | match | what it proves |
+|---|---|---|---|
+| `S-RUNNER-NOT-ACQUIRED` | `infra-runner` | `conclusion in {cancelled, timed_out}` and (`steps == []` or the job annotation matches `(not acquired by Runner of type|no runner matching the specified labels|received no communication|runner.*offline)`) | zero steps ran, so no test or build output can exist |
+| `S-WORKFLOW-INVALID` | `config` | the run's `conclusion` is `startup_failure`/`action_required`, or a failed step log matches `(Invalid workflow file|Unrecognized named-value|Resource not accessible by integration|Missing required secret)` | the workflow never parsed or lacked a permission/secret |
+| `S-CVE-SCAN` | `dependency-cve` | the failing step name matches `(?i)scan`, and the log matches `CVE-\d{4}-\d{4,}` and `Total: \d+ \((HIGH|CRITICAL)` | the scanner named a published CVE and a severity total |
+| `S-RELEASE-DRIFT` | `release-drift` | the failing job name matches `(?i)release consistency`, or a failed test id is `test_release_consistency`, and the log matches `(release consistency: \d+ problem|AC-2[01]|status (==|!=) "(ok|DRIFT)")` | the offline checker compared the docs claim with the tag/version state |
+| `S-IDENTITY-BOT` | `identity-bot` | the log matches `identity is not a role mailbox: .*\[bot\]@users\.noreply\.github\.com`, or `identity is not a role mailbox` and the failing commit's `author_name` or the run's `pr_author` ends in `[bot]` | a bot account was rejected by the identity rule |
+| `S-IDENTITY-COMMITTER` | `identity-committer` | the failing job name matches `(?i)committer guard`, or the log matches `identity is not a role mailbox` and `S-IDENTITY-BOT` does not match | an ambient or personal identity was stamped into a commit |
+| `S-PRIVACY-FINDING` | `privacy` | the failing step name matches `(?i)privacy`, and the log matches `\[(high|critical)/(personal-email|private-domain|secret|token|account-id)\]` | the scanner emitted a classified finding on the tree or the history |
+| `S-DOCS-CONTRACT` | `docs-contract` | the failing job name matches `(?i)docs contract`, or a failed test id is one of `test_readme_layout`, `test_prose*`, `test_docs_contract*`, and the step is a prose test | a test that reads prose asserted a layout or length contract |
+| `S-PLATFORM` | `platform` | the log matches one of `No module named '(fcntl|pwd|grp|resource)'`, `UnicodeDecodeError`, `[WinError`, `subprocess.TimeoutExpired`, and the failed test id is in the platform allowlist (`test_p20_*`, `test_sandbox*`, `test_encoding*`, `test_git_reads*`, `test_personal_identity*`) | the failing module, encoding or timeout is OS-specific |
+| `S-FLAKY-TEST` | `flaky-test` | the same `(workflow, job, test id)` failed in this run and passed in a later run on the same `sha`, or passed in an earlier run on the same `sha` | the outcome depends on the run, not on the revision |
+| `S-CODE-DEFECT` | `code-defect` | the failing step is a test step, the log matches `(AssertionError|^\w*Error:)`, and the same test id fails in two runs at the same `sha` on different runners | a reproducible failure in our code with no other signature |
+| `S-NONE` | `unknown` | no rule matched, or the log was unavailable | the taxonomy does not cover the failure; report it |
+
+A rule that needs the same test id from another run reads the whole window; it is
+evaluated after the per-job rules and never removes a failure record. `S-FLAKY-TEST`
+and `S-CODE-DEFECT` are the only two whose `confidence` may be `heuristic`; all
+others are `proven`.
+
+### 27.5 Worked classification table
+
+Measured on 2026-12-09 with `gh run view <id> --json` and
+`gh run view <id> --log-failed`. The class names the failure cited in the row, not
+every failure in the run; a run may carry several failing jobs.
+
+| run | measured failing job / step | observed signature line (redacted) | class | also matched |
+|---|---|---|---|---|
+| 47892448363 | CI · `test (macos-latest / py3.13)` · `Run tests (plain)` | `identity is not a role mailbox: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>` | `identity-bot` | - |
+| 47697931263 | CI · `committer guard (no account stamped into main)` · `Commit identity audit`; `privacy scan` reports the same commit | `commit:1e617f2dad27:1: [high/personal-email] <redacted> committer email` | `identity-committer` | `privacy` |
+| 48156942490 | CI · `test (ubuntu-latest / py3.11)` · `Run tests with the coverage gate` | `assert r8.status != "DRIFT"` and `assert r9.status == "ok"` in the release-consistency tests (AC-20/AC-21) | `release-drift` | - |
+| 47534091905 | CI · `test (windows-latest / py3.13 / unit-s-z)` · `Run tests (plain)` | `lock_module = importlib.import_module("fcntl")` → `ModuleNotFoundError: No module named 'fcntl'` | `platform` | - |
+| 48287925353 | CI · `container (build, lint, scan, compose smoke)` · `Scan image for HIGH and CRITICAL findings` | `Total: 2 (HIGH: 2, CRITICAL: 0)`; `libc-bin CVE-2026-136270 HIGH fixed 2.41-12+deb13u5` | `dependency-cve` | - |
+| 47920242385 | CI · `docs contract (tests that read the prose)` · `Tests that read the prose` | `tests/unit/test_readme_layout.py` in the failing step | `docs-contract` | `infra-runner` (the same run's macOS cell was cancelled with 0 steps) |
+| 47891710884 | Docs · `links + privacy + strict build` · `Privacy scan (tree + history)` | `commit:1e617f2dad27:1: [high/personal-email] <redacted> committer email` | `privacy` | - |
+| 48167233351 | CI · `test (macos-latest / py3.13)` · none executed | 31 jobs, 30 `success`, this job `cancelled` with `steps=0`; the run annotation names a runner that never acquired the job | `infra-runner` | - |
+
+Rows 47892448363 and 47697931263 are the collision case: both are identity failures,
+and the bot rule wins on the first because the rejected identity ends in `[bot]`,
+while the second keeps `privacy` as a secondary match. Row 47920242385 shows the
+same shape for a cancelled cell: `infra-runner` is recorded for that cell, but it
+does not displace the prose failure that names the cause.
+
+### 27.6 The JSON document
+
+One object, `schema_version` 1, deterministic: fixed key order (as listed), lists
+sorted by their declared key, floats rounded to 4 decimals, no timestamp unless
+`--now` is given, and `json.dumps(sort_keys=True, indent=2)` plus a trailing newline.
+Two runs over one fixture are byte-identical; a test asserts it.
+
+```json
+{
+  "schema_version": 1,
+  "generated_at": null,
+  "source": {"mode": "dir", "repository": "Nidvue/Teamwork", "fixture_sha256": "..."},
+  "window": {"since": "2026-11-01T00:00:00Z", "until": "2026-12-09T23:59:59Z",
+             "runs": 300, "failed_runs": 59, "failed_jobs": 237, "incomplete_jobs": 0},
+  "months":    [{"month": "2026-11", "runs": 54, "failed": 5, "failure_rate": 0.0926}],
+  "workflows": [{"workflow": "CI", "runs": 99, "failed": 47, "failure_rate": 0.4747}],
+  "jobs":      [{"workflow": "CI", "job": "test (windows-latest / py3.13 / unit-s-z)",
+                 "executions": 3, "failed": 3, "failure_rate": 1.0}],
+  "classes":   [{"class": "identity-bot", "failures": 120, "runs": 20,
+                 "first_seen": "...", "last_seen": "...", "recurrence_weeks": 4,
+                 "episodes": 2, "mttr_seconds": 79200, "examples": [47892448363]}],
+  "failures":  [{"run_id": 47892448363, "job_id": 0, "workflow": "CI",
+                 "job": "test (macos-latest / py3.13)", "sha": "...", "created_at": "...",
+                 "class": "identity-bot", "matched": ["identity-bot"],
+                 "signature": "S-IDENTITY-BOT", "evidence": "...", "confidence": "proven"}],
+  "commits":   {"total": 5146, "fix_commits": 730,
+                "by_kind": [{"kind": "fix", "scope": "release", "count": 58}],
+                "identities": [{"kind": "committer", "domain": "users.noreply.github.com", "count": 4}]},
+  "releases":  [{"tag": "v1.8.2", "tag_sha": "...", "version": "1.8.2",
+                 "release_ok": true, "ghcr": {"run_id": 48293293735,
+                 "conclusion": "success", "image_digest": "sha256:..."}}],
+  "backlog":   [{"class": "flaky-test", "open": 3, "owner": "tester", "next_action": "..."}]
+}
+```
+
+`window.failed_runs` counts runs with at least one failure record;
+`window.failed_jobs` counts records, so a matrix run contributes one per cell.
+`classes[].failures` counts primary matches only. `classes[].mttr_seconds` is the
+mean over closed episodes of `episode.closed_at - episode.first_failure_at`, where
+an episode is the failures of one class in one workflow, ordered by `created_at`,
+and closes at the first later run of that workflow with `conclusion == success`
+inside the window; `null` when no episode closed. `recurrence_weeks` counts distinct
+ISO weeks (Monday start, UTC) with at least one primary failure of the class.
+`commits.by_kind` groups the subject's `type(scope)` by `(kind, scope)` and counts
+only `fix`, `test` and `revert` subjects; it makes no causal claim.
+
+Redaction is part of the schema, not a rendering step: every `evidence` string and
+every identity value passes the privacy masker before serialisation, so a personal
+email never reaches the JSON. A unit test feeds `someone@example.com` through the
+tool and asserts the literal is absent from the output.
+
+### 27.7 The report sections
+
+`--md` renders these sections, in this order, from the document only; no number in
+the report is typed by hand. The narrative report (T-0002) links the file and adds
+prose around it without copying its tables.
+
+| section | source | computed as |
+|---|---|---|
+| 1. Window and coverage | `window`, `source` | run, tag and commit counts; `incomplete_jobs` named as UNVERIFIED |
+| 2. Failure rate by month | `months` | failed / runs per UTC month, percent with 1 decimal |
+| 3. Failure rate by workflow and job | `workflows`, `jobs` | top 20 by failures, full table appended |
+| 4. Classes | `classes` | count, first and last seen, recurrence weeks, examples |
+| 5. Recurrence and MTTR | `classes` | episodes, closed episodes, mean MTTR in hours |
+| 6. Release outcomes | `releases` | tag, version, release, ghcr conclusion, image digest |
+| 7. Commit fix history | `commits` | fix/test/revert counts by `(kind, scope)`, identity mix by domain |
+| 8. Backlog | `backlog` | primary failures with no closing green run; class, count, owner, next action |
+| 9. Gaps | `failures[class=unknown]` | every unknown with its reason, plus jobs whose log was unavailable |
+
+The Markdown tables are stable: a section with no data prints its header and
+`none in this window`, never disappears, so a diff shows what changed.
+
+### 27.8 Test seams: the `system` layer
+
+The `system` layer for area `ci-history` asserts architecture conformance, not the
+tool's feature behaviour:
+
+1. `TAXONOMY` equals the twelve ids of 27.3 as a literal tuple, and `PRECEDENCE`
+   equals the order of 27.4 as a literal tuple. Adding, removing or reordering a
+   class without the decision fails this test.
+2. `SCHEMA_VERSION == 1` and the top-level keys of a fixture run equal the list in
+   27.6.
+3. The tool module imports no `teamwork` symbol and no `requests`/`urllib.request`
+   at module import; `--input dir` opens no socket (run under a fixture with
+   `socket.socket` patched to raise).
+4. Two runs over one fixture are byte-identical.
+5. A fixture job that matches two rules has `class` equal to the first in
+   `PRECEDENCE` and `matched` in precedence order.
+6. A fixture job with no log produces one `unknown` record and is counted in
+   `incomplete_jobs`.
+
+The Tester owns the `integration` layer for the live path and the `acceptance`
+layer for the report; this section does not duplicate them.
+
+### 27.9 Non-functional constraints
+
+- **No new runtime dependency** (section 7). Standard library only; `gh` is an
+  external command, never a Python package.
+- **Bounded work per job**: 200 lines / 64 KiB of log tail, so a 300-run window
+  stays under a few hundred MiB resident and a scheduled run finishes in minutes.
+- **No secrets in output**: the script reads no token, and the document carries no
+  header, environment variable or credential.
+- **Redaction before serialisation**, per 27.6, so a public repository can publish
+  the artifact.
+- **UTC only**: every timestamp is normalised to UTC with a trailing `Z`; month and
+  ISO-week buckets use UTC.
+- **Deterministic**: no wall clock, random value or dict iteration order in the
+  output. `--now` is the only clock input, and omitting it yields `null`.
+- **Failure is a record, not an exception**: an unreadable log, an absent tag or a
+  missing field degrades to `unknown` or `null` and appears in `gaps`; the run only
+  fails on an ingest error (exit 2) or on `--fail-on-unknown` (exit 1).
