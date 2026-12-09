@@ -1,0 +1,22 @@
+[
+  {
+    "run_id": 1004,
+    "job_id": 41,
+    "name": "test (windows-latest / py3.13 / unit-s-z)",
+    "conclusion": "failure",
+    "started_at": "2026-11-02T10:00:05Z",
+    "completed_at": "2026-11-02T10:04:05Z",
+    "runner": "windows",
+    "labels": [
+      "ubuntu-latest"
+    ],
+    "steps": [
+      {
+        "name": "Run tests (plain)",
+        "number": 1,
+        "conclusion": "failure"
+      }
+    ],
+    "annotation": ""
+  }
+]

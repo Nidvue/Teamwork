@@ -1,0 +1,2 @@
+FAILED tests/unit/test_widget.py::test_flaky_widget
+AssertionError: expected 1 got 2

@@ -1,0 +1,22 @@
+[
+  {
+    "run_id": 1001,
+    "job_id": 11,
+    "name": "test (macos-latest / py3.13)",
+    "conclusion": "failure",
+    "started_at": "2026-11-02T10:00:05Z",
+    "completed_at": "2026-11-02T10:04:05Z",
+    "runner": "macos",
+    "labels": [
+      "ubuntu-latest"
+    ],
+    "steps": [
+      {
+        "name": "Run tests (plain)",
+        "number": 1,
+        "conclusion": "failure"
+      }
+    ],
+    "annotation": ""
+  }
+]

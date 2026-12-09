@@ -1,0 +1,3 @@
+Commit identity audit
+commit:1e617f2dad27:1: [high/personal-email] <redacted> committer email
+identity is not a role mailbox: Joe <joe@example.com>

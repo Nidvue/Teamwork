@@ -1,0 +1,2 @@
+Privacy scan (tree + history)
+commit:1e617f2dad27:1: [high/personal-email] someone@example.com committer email

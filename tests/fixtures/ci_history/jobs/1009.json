@@ -1,0 +1,22 @@
+[
+  {
+    "run_id": 1009,
+    "job_id": 91,
+    "name": "lint and types",
+    "conclusion": "failure",
+    "started_at": "2026-11-02T10:00:05Z",
+    "completed_at": "2026-11-02T10:04:05Z",
+    "runner": null,
+    "labels": [
+      "ubuntu-latest"
+    ],
+    "steps": [
+      {
+        "name": "Parse workflow",
+        "number": 1,
+        "conclusion": "failure"
+      }
+    ],
+    "annotation": ""
+  }
+]

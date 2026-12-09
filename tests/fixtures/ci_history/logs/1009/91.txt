@@ -1,0 +1,2 @@
+Invalid workflow file: .github/workflows/ci.yml#L1
+Unrecognized named-value: 'matrix'

@@ -1,0 +1,3 @@
+Trivy scan
+Total: 2 (HIGH: 2, CRITICAL: 0)
+libc-bin CVE-2026-136270 HIGH fixed 2.41-12+deb13u5

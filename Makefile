@@ -13,7 +13,7 @@ HERE   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 .PHONY: help install dev lint format typecheck test test-unit test-integration \
         test-acceptance test-fast test-scope selftest build verify package privacy \
         docs links prose identity clean release-consistency release-consistency-online \
-        init release-check ci ci-fast python-floor
+        init release-check ci ci-fast python-floor ci-history
 
 help: ## Show this help.
 	@printf 'Teamwork - available targets:\n\n'
@@ -90,6 +90,12 @@ release-consistency: ## Fail when a published fact disagrees with the tree (offl
 
 release-consistency-online: ## Same gate, plus the npm/GitHub/PyPI rules (needs network).
 	$(PYTHON) scripts/check_release_consistency.py --online
+
+ci-history: ## Audit GitHub Actions history into dist/ci-history.json and .md.
+	@mkdir -p $(DIST)
+	$(PYTHON) scripts/ci_history.py --input $${CI_HISTORY_INPUT:-gh} \
+		$${CI_HISTORY_DIR:+--dir $$CI_HISTORY_DIR} \
+		--json $(DIST)/ci-history.json --md $(DIST)/ci-history.md
 
 docs: links ## Build the documentation site in strict mode (link health first, as CI does).
 	$(PYTHON) -m mkdocs build --strict

@@ -1,0 +1,401 @@
+import importlib.util
+import json
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "ci_history.py"
+FIXTURE = ROOT / "tests" / "fixtures" / "ci_history"
+
+SPEC = importlib.util.spec_from_file_location("ci_history", SCRIPT)
+ci = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(ci)
+
+EXPECTED_CLASSES = {
+    1001: "identity-bot",
+    1002: "identity-committer",
+    1003: "release-drift",
+    1004: "platform",
+    1005: "dependency-cve",
+    1006: "docs-contract",
+    1007: "privacy",
+    1008: "infra-runner",
+    1009: "config",
+    1010: "flaky-test",
+    1011: None,
+    1012: "code-defect",
+    1013: "code-defect",
+    1014: "unknown",
+    1015: "unknown",
+}
+
+
+def run_tool(*extra):
+    command = [
+        sys.executable,
+        str(SCRIPT),
+        "--input",
+        "dir",
+        "--dir",
+        str(FIXTURE),
+        *extra,
+    ]
+    return subprocess.run(command, capture_output=True, text=True, check=False)
+
+
+def document(*extra):
+    result = run_tool(*extra)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def failures_by_run(doc):
+    return {failure["run_id"]: failure for failure in doc["failures"]}
+
+
+def test_taxonomy_and_precedence_are_frozen():
+    assert ci.TAXONOMY == (
+        "infra-runner",
+        "config",
+        "dependency-cve",
+        "release-drift",
+        "identity-bot",
+        "identity-committer",
+        "privacy",
+        "docs-contract",
+        "platform",
+        "flaky-test",
+        "code-defect",
+        "unknown",
+    )
+    assert ci.PRECEDENCE == ci.TAXONOMY[:-1]
+    assert ci.SCHEMA_VERSION == 2
+
+
+def test_document_top_level_keys_match_schema():
+    assert set(document()) == {
+        "schema_version",
+        "generated_at",
+        "source",
+        "window",
+        "months",
+        "workflows",
+        "jobs",
+        "classes",
+        "episodes",
+        "failures",
+        "commits",
+        "releases",
+        "backlog",
+    }
+
+
+def test_two_runs_are_byte_identical():
+    first = run_tool()
+    second = run_tool()
+    assert first.returncode == 0
+    assert first.stdout == second.stdout
+
+
+@pytest.mark.parametrize(("run_id", "expected"), sorted(EXPECTED_CLASSES.items()))
+def test_each_class_is_classified(run_id, expected):
+    if expected is None:
+        assert run_id not in failures_by_run(document())
+        return
+    assert failures_by_run(document())[run_id]["class"] == expected
+
+
+def test_two_rule_collision_keeps_precedence_order():
+    failure = failures_by_run(document())[1002]
+    assert failure["class"] == "identity-committer"
+    assert failure["matched"] == ["identity-committer", "privacy"]
+    assert failure["signature"] == "S-IDENTITY-COMMITTER"
+    assert failure["confidence"] == "proven"
+
+
+def test_unavailable_log_is_one_unknown_record():
+    doc = document()
+    failure = failures_by_run(doc)[1014]
+    assert failure["class"] == "unknown"
+    assert failure["signature"] == "S-NONE"
+    assert failure["evidence"].startswith("log unavailable")
+    assert doc["window"]["incomplete_jobs"] == 1
+
+
+def test_unmatched_log_is_unknown_not_dropped():
+    failure = failures_by_run(document())[1015]
+    assert failure["class"] == "unknown"
+    assert "odd" in failure["evidence"]
+
+
+def test_personal_email_is_redacted_before_serialisation():
+    result = run_tool()
+    assert "someone@example.com" not in result.stdout
+    assert "joe@example.com" not in result.stdout
+    doc = json.loads(result.stdout)
+    assert "<redacted-email>" in failures_by_run(doc)[1007]["evidence"]
+
+
+def test_failure_rates_cover_months_and_workflows():
+    doc = document()
+    assert doc["window"]["runs"] == 15
+    month = {item["month"]: item for item in doc["months"]}["2026-11"]
+    assert month["runs"] == 10
+    assert month["failed"] == 10
+    assert month["failure_rate"] == 1.0
+    workflow = {item["workflow"]: item for item in doc["workflows"]}["CI"]
+    assert workflow["runs"] == 14
+    assert workflow["failed"] == 13
+
+
+def test_classes_carry_recurrence_mttr_and_backlog():
+    doc = document()
+    classes = {item["class"]: item for item in doc["classes"]}
+    assert classes["identity-bot"]["mttr_seconds"] is not None
+    assert classes["identity-bot"]["episodes"] >= 1
+    assert classes["code-defect"]["episodes"] == 1
+    assert classes["code-defect"]["mttr_seconds"] is None
+    assert classes["identity-bot"]["recurrence_weeks"] == 1
+    backlog = {item["class"]: item for item in doc["backlog"]}
+    assert backlog["code-defect"]["open"] == 2
+    assert backlog["code-defect"]["owner"] == "developer"
+
+
+def test_commits_count_fix_kinds_and_identities():
+    doc = document()["commits"]
+    assert doc["total"] == 40
+    assert doc["fix_commits"] > 0
+    assert {item["kind"] for item in doc["by_kind"]} <= {"fix", "test", "revert"}
+    domains = {item["domain"] for item in doc["identities"]}
+    assert "users.noreply.github.com" in domains
+
+
+def test_release_outcomes_follow_release_state():
+    releases = {item["tag"]: item for item in document()["releases"]}
+    assert releases["v1.0.0"]["release_ok"] is True
+    assert releases["v1.0.1"]["release_ok"] is False
+    assert releases["v1.0.0"]["version"] == "1.0.0"
+    assert releases["v1.0.1"]["ghcr"] is None
+
+
+def test_markdown_has_all_nine_sections(tmp_path):
+    output = tmp_path / "report.md"
+    result = run_tool("--md", str(output))
+    assert result.returncode == 0
+    text = output.read_text()
+    for number in range(1, 10):
+        assert f"## {number}." in text
+    assert "none in this window" not in text
+
+
+def test_section_three_ranks_jobs_by_failures_and_appends_full_table():
+    doc = document()
+    doc["jobs"] = [
+        {
+            "workflow": "CI",
+            "job": f"job-{index:02d}",
+            "executions": 1,
+            "failed": 0,
+            "failure_rate": 0.0,
+        }
+        for index in range(24)
+    ] + [
+        {
+            "workflow": "ZZ",
+            "job": "zz-worst",
+            "executions": 1,
+            "failed": 3,
+            "failure_rate": 1.0,
+        }
+    ]
+    section = ci.render_markdown(doc).split("## 3.")[1].split("## 4.")[0]
+    job_section = section.split("| workflow | job | executions | failed | failure rate |", 1)[1]
+    rows = [
+        line
+        for line in job_section.splitlines()
+        if line.startswith("| ") and not line.startswith("| workflow ")
+    ]
+    assert rows[0].startswith("| ZZ | zz-worst |")
+    assert section.count("zz-worst") == 2
+
+
+def test_section_five_renders_episode_stats_per_class(tmp_path):
+    output = tmp_path / "report.md"
+    result = run_tool("--now", "2026-12-10T00:00:00Z", "--md", str(output))
+    assert result.returncode == 0
+    text = output.read_text()
+    assert "see mttr" not in text
+    section = text.split("## 5.")[1].split("## 6.")[0]
+    assert "| class | episodes | open / closed | median closed hours |" in section
+    assert "| longest closed hours | open age hours | recurrences | failures covered |" in section
+    identity_bot = [line for line in section.splitlines() if line.startswith("| identity-bot |")]
+    assert identity_bot and identity_bot[0].split("|")[4].strip() != "n/a"
+    code_defect = [line for line in section.splitlines() if line.startswith("| code-defect |")]
+    assert code_defect and code_defect[0].split("|")[4].strip() == "n/a"
+    assert code_defect[0].split("|")[3].strip().startswith("1 / ")
+
+
+def test_episodes_reopen_only_after_a_same_workflow_success():
+    def failure(run_id, created, workflow="CI", signature="S-X", evidence="line"):
+        return {
+            "run_id": run_id,
+            "created_at": created,
+            "workflow": workflow,
+            "signature": signature,
+            "evidence": evidence,
+            "class": "code-defect",
+        }
+
+    def run(run_id, created, workflow="CI", conclusion="failure"):
+        return {
+            "run_id": run_id,
+            "created_at": created,
+            "workflow": workflow,
+            "conclusion": conclusion,
+            "sha": f"sha{run_id}",
+        }
+
+    runs = [
+        run(1, "2026-01-01T00:00:00Z"),
+        run(2, "2026-01-01T06:00:00Z", workflow="Docs"),
+        run(3, "2026-01-02T00:00:00Z", conclusion="success"),
+        run(4, "2026-01-03T00:00:00Z"),
+        run(5, "2026-01-04T00:00:00Z", conclusion="success"),
+    ]
+    records = [failure(1, "2026-01-01T00:00:00Z"), failure(4, "2026-01-03T00:00:00Z")]
+    episodes = ci._episodes_for_class("code-defect", records, runs)
+    assert [item["status"] for item in episodes] == ["closed", "closed"]
+    assert episodes[0]["closing_run_id"] == 3
+    assert episodes[1]["episode_id"] == "code-defect#2"
+    assert episodes[1]["reopened_from"] == "code-defect#1"
+    assert episodes[1]["closing_run_id"] == 5
+    assert episodes[1]["duration_hours"] == 24.0
+
+
+def test_episodes_keep_an_open_episode_at_the_window_edge():
+    records = [
+        {
+            "run_id": 1,
+            "created_at": "2026-01-01T00:00:00Z",
+            "workflow": "CI",
+            "signature": "S-X",
+            "evidence": "line",
+            "class": "code-defect",
+        }
+    ]
+    runs = [
+        {
+            "run_id": 1,
+            "created_at": "2026-01-01T00:00:00Z",
+            "workflow": "CI",
+            "conclusion": "failure",
+            "sha": "sha1",
+        },
+        {
+            "run_id": 2,
+            "created_at": "2026-01-02T00:00:00Z",
+            "workflow": "CI",
+            "conclusion": "cancelled",
+            "sha": "sha2",
+        },
+    ]
+    episodes = ci._episodes_for_class("code-defect", records, runs)
+    assert len(episodes) == 1
+    assert episodes[0]["status"] == "open"
+    assert episodes[0]["closed_at"] is None
+    assert episodes[0]["duration_hours"] is None
+
+
+def test_episodes_carry_the_27_10_record_shape_and_order():
+    doc = document("--now", "2026-12-10T00:00:00Z")
+    keys = {
+        "class",
+        "episode_id",
+        "status",
+        "opened_at",
+        "opening_run_id",
+        "opening_sha",
+        "closed_at",
+        "closing_run_id",
+        "closing_sha",
+        "last_failure_at",
+        "failure_count",
+        "run_count",
+        "duration_hours",
+        "reopened_from",
+        "signatures",
+        "evidence",
+    }
+    episodes = doc["episodes"]
+    assert episodes
+    order = [(item["class"], item["opened_at"], item["opening_run_id"]) for item in episodes]
+    assert order == sorted(order)
+    per_class = {}
+    for item in episodes:
+        assert set(item) == keys
+        per_class[item["class"]] = per_class.get(item["class"], 0) + 1
+        assert item["episode_id"] == f"{item['class']}#{per_class[item['class']]}"
+        assert item["signatures"] == sorted(set(item["signatures"]))
+        assert len(item["evidence"]) <= 3
+        if item["status"] == "open":
+            assert item["closed_at"] is None
+            assert item["closing_run_id"] is None
+            assert item["duration_hours"] is None
+        else:
+            assert item["closed_at"] is not None
+            assert isinstance(item["duration_hours"], float)
+
+
+def test_markdown_renders_empty_section_explicitly(tmp_path):
+    output = tmp_path / "report.md"
+    result = run_tool("--since", "2030-01-01", "--md", str(output))
+    assert result.returncode == 0
+    assert "none in this window" in output.read_text()
+
+
+def test_window_filters_runs_inclusively():
+    doc = document("--since", "2026-11-01", "--until", "2026-11-30")
+    assert doc["window"]["since"] == "2026-11-01T00:00:00Z"
+    assert doc["window"]["until"] == "2026-11-30T00:00:00Z"
+    assert doc["window"]["runs"] == 10
+
+
+def test_fail_on_unknown_exit_codes():
+    assert run_tool("--fail-on-unknown").returncode == 1
+    clean = run_tool("--fail-on-unknown", "--until", "2026-11-25")
+    assert clean.returncode == 0
+
+
+def test_generated_at_is_null_without_now():
+    assert document()["generated_at"] is None
+    assert document("--now", "2026-12-09T12:00:00Z")["generated_at"] == "2026-12-09T12:00:00Z"
+
+
+def test_dir_mode_never_opens_a_socket(monkeypatch, capsys):
+    def refuse(*args, **kwargs):
+        raise AssertionError("socket opened")
+
+    monkeypatch.setattr(socket, "socket", refuse)
+    code = ci.main(["--input", "dir", "--dir", str(FIXTURE)])
+    assert code == 0
+    assert json.loads(capsys.readouterr().out)["window"]["runs"] == 15
+
+
+def test_missing_fixture_is_an_ingest_error(tmp_path, capsys):
+    code = ci.main(["--input", "dir", "--dir", str(tmp_path / "absent")])
+    assert code == 2
+    assert "ci_history:" in capsys.readouterr().err
+
+
+def test_writes_json_and_markdown_files(tmp_path):
+    output = tmp_path / "report.json"
+    markdown = tmp_path / "report.md"
+    result = run_tool("--json", str(output), "--md", str(markdown))
+    assert result.returncode == 0
+    assert result.stdout == ""
+    assert json.loads(output.read_text())["schema_version"] == 2
+    assert markdown.read_text().startswith("# CI reliability history")

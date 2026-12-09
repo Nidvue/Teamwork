@@ -1,0 +1,35 @@
+[
+  {
+    "tag": "v1.0.0",
+    "tag_sha": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0",
+    "tag_date": "2026-11-15T12:00:00Z",
+    "version": "1.0.0",
+    "release": {
+      "published_at": "2026-11-15T12:30:00Z",
+      "draft": false,
+      "prerelease": false,
+      "target_sha": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
+    },
+    "ghcr": {
+      "run_id": 1005,
+      "conclusion": "success",
+      "image_names": [
+        "ghcr.io/nidvue/teamwork"
+      ],
+      "image_digest": "sha256:aaa"
+    }
+  },
+  {
+    "tag": "v1.0.1",
+    "tag_sha": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "tag_date": "2026-12-02T12:00:00Z",
+    "version": "1.0.1",
+    "release": {
+      "published_at": "2026-12-02T12:30:00Z",
+      "draft": true,
+      "prerelease": false,
+      "target_sha": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+    },
+    "ghcr": null
+  }
+]
