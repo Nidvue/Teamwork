@@ -82,10 +82,12 @@ under two roles is two tasks.
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
-| developer | T-0002 | docs-release | blocked | - | - |
+| developer | T-0002 | docs-release | done | - | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
+| release-engineer | T-0004 | - | blocked | - | - |
+| release-engineer | T-0005 | ci-workflow | done | P-0005 | d4f018df |
 | tester | T-0001 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -104,7 +106,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0002 · test(docs-release): green test_release_consistency and test_traceability_matrix on main | P1 | blocked | - |
+| release-engineer | T-0004 · release: push main and certify CI on the pushed SHA | P1 | blocked | - |
 | tester | T-0001 · test(ci): certify local gates on the fix revision and CI on merge + v1.8.2 tag | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
