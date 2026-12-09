@@ -4789,7 +4789,7 @@ A run record, one per workflow run:
 | `branch` | str | `head_branch`, `""` when absent |
 | `sha` | str | `head_sha`, lowercase 40 hex |
 | `created_at` | str | ISO-8601 UTC with `Z` |
-| `conclusion` | str | `success`, `failure`, `cancelled`, `timed_out`, `skipped`, `action_required`, `stale`, `neutral` |
+| `conclusion` | str | `success`, `failure`, `cancelled`, `timed_out`, `skipped`, `action_required`, `stale`, `neutral`, `startup_failure` |
 | `attempt` | int | `run_attempt` |
 | `actor` | str | login that triggered the run, e.g. `dependabot[bot]` |
 | `pr_number` | int or null | pull request number |
@@ -4922,15 +4922,18 @@ every failure in the run; a run may carry several failing jobs.
 | 48156942490 | CI · `test (ubuntu-latest / py3.11)` · `Run tests with the coverage gate` | `assert r8.status != "DRIFT"` and `assert r9.status == "ok"` in the release-consistency tests (AC-20/AC-21) | `release-drift` | - |
 | 47534091905 | CI · `test (windows-latest / py3.13 / unit-s-z)` · `Run tests (plain)` | `lock_module = importlib.import_module("fcntl")` → `ModuleNotFoundError: No module named 'fcntl'` | `platform` | - |
 | 48287925353 | CI · `container (build, lint, scan, compose smoke)` · `Scan image for HIGH and CRITICAL findings` | `Total: 2 (HIGH: 2, CRITICAL: 0)`; `libc-bin CVE-2026-136270 HIGH fixed 2.41-12+deb13u5` | `dependency-cve` | - |
-| 47920242385 | CI · `docs contract (tests that read the prose)` · `Tests that read the prose` | `tests/unit/test_readme_layout.py` in the failing step | `docs-contract` | `infra-runner` (the same run's macOS cell was cancelled with 0 steps) |
+| 47920242385 | CI · `docs contract (tests that read the prose)` · `Tests that read the prose` | `tests/unit/test_readme_layout.py` in the failing step | `docs-contract` | - |
 | 47891710884 | Docs · `links + privacy + strict build` · `Privacy scan (tree + history)` | `commit:1e617f2dad27:1: [high/personal-email] <redacted> committer email` | `privacy` | - |
 | 48167233351 | CI · `test (macos-latest / py3.13)` · none executed | 31 jobs, 30 `success`, this job `cancelled` with `steps=0`; the run annotation names a runner that never acquired the job | `infra-runner` | - |
 
 Rows 47892448363 and 47697931263 are the collision case: both are identity failures,
 and the bot rule wins on the first because the rejected identity ends in `[bot]`,
-while the second keeps `privacy` as a secondary match. Row 47920242385 shows the
-same shape for a cancelled cell: `infra-runner` is recorded for that cell, but it
-does not displace the prose failure that names the cause.
+while the second keeps `privacy` as a secondary match. Row 47920242385 carries two
+failing jobs in one run: the `docs contract` job matches `S-DOCS-CONTRACT`, so its
+failure record has `matched` `[docs-contract]`, while the run's macOS cell is a
+different job with `steps=0` and is a separate failure record classified
+`infra-runner`. Precedence compares rules inside one record, so the two records
+never compete and neither displaces the other.
 
 ### 27.6 The JSON document
 
