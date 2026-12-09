@@ -81,9 +81,10 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| developer | T-0001 | image-publish | review | P-0002 | - |
+| developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | todo | - | - |
+| release-engineer | T-0003 | privacy | review | P-0003 | - |
 | tester | T-0001 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -102,8 +103,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0001 · fix(ghcr): lowercase the image name on tag publish, with a regression test | P1 | review | - |
 | release-engineer | T-0002 · release: prepare v1.8.2 to prove the GHCR publish | P1 | todo | - |
+| release-engineer | T-0003 · fix(privacy): allowlist the two public M49 archive path strings | P1 | review | - |
 | tester | T-0001 · test(ci): certify local gates on the fix revision and CI on merge + v1.8.2 tag | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
