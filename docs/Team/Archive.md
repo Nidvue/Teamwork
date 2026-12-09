@@ -4866,3 +4866,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: git ls-remote origin refs/heads/main @74b27418 -> 74b27418d67301d1138088956b1e29b95ba1c7d8 == local HEAD, git status --porcelain empty; gh run view 48290689594 @74b27418 -> success 27/27 jobs, 0 failed (incl. release consistency, scope, committer guard, privacy tree+history, mypy, ruff, mkdocs --strict, build, container build/lint/scan/compose, full unit+integration+acceptance matrix); gh api code-scanning/alerts?state=open -> 0; git diff --stat 191c5019..74b27418 -> Dockerfile+3 docs records only (Dockerfile from reviewed P-0005 merge d4f018df); pytest acceptance ci-contracts+release-workflow @74b27418 -> 10 passed in 0.64s (TS-0003 re-recorded at this rev)
 - findings history: reclaimed from Release-Engineer-1 by Release-Engineer-1: restarting after the CEO dismissed the false-positive code-scanning alert
 - branch / merge: - / pending
+
+## T-0006 · release: bump main to 1.8.3 after the v1.8.2 tag  (release-engineer)
+- date: 2026-12-09
+- priority: P1
+- owner: release-engineer role (work by: Release-Engineer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Post-tag R2 bump to 1.8.3: single __version__ assignment changed in src/teamwork/version.py; one illustrative marker added to the now-historical v1.8.2 candidate paragraph in docs/Team/Release.md so R6 prose older-than-HEAD resolves (no version claim added, no v1.8.3 token anywhere). Empty/duplicate/second-call: version.py has exactly one __version__ string, so a second bump is idempotent and duplicate CHANGELOG sections are avoided by adding none; re-running the gates on the same revision reproduces the same result. Contract: version.py stays the single source for --version and packaging metadata; test_release_traceability asserts HEAD is not a tagged/published line on a branch and tag-at-HEAD on main. Shared writes: only my two declared files; no other lane file touched, no tag created, no push. | test: env -u TEAMWORK_AGENT -u PYTHONPATH /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest tests/unit/test_release_consistency.py tests/unit/test_release_traceability.py -q @72d324cf -> 150 passed, 1 skipped in 2.02s; scripts/check_release_consistency.py --offline @72d324cf -> # release consistency: 0 problem(s) | preflight: PF-25026b42f8d4 @72d324cf3a79 (11 checks, 0 failed)
+- author evidence: commit 72d324cf
+- reviewer evidence: src/teamwork/version.py @72d324cf -> "1.8.3" (main "1.8.2"; tag v1.8.2 exists, post-tag bump); scripts/check_release_consistency.py --offline @72d324cf -> 0 problem(s); pytest tests/unit/test_release_consistency.py tests/unit/test_release_traceability.py @72d324cf -> 150 passed, 1 skipped; make links prose @72d324cf -> # issues: 0, prose 0 finding(s); TS-0006 acceptance/docs-release passing by Reviewer-2
+- findings history: 
+- branch / merge: release-engineer-1/t-0006-release-bump-main-to-1-8-3-after-the-v1 / pending
