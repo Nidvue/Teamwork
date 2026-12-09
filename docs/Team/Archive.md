@@ -5074,3 +5074,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: tree HEAD @4f5b151b clean; pytest tests/system/test_ci_reliability.py @4f5b151b -> 5 passed; ruff check + format --check @4f5b151b -> All checks passed, 1 file already formatted; TS-0030 acceptance/ci -> passing by Reviewer-2; frozen contract checked by reading Architecture 27.10.1-27.10.4 and D-20261209-CEO-7: episodes[] is the only additive root key, no stored classes[].closed, section-5 columns episodes|open / closed|recurrences|failures covered all asserted against JSON
 - findings history: 
 - branch / merge: architect/t-0003-test-system-certify-the-ci-history-tool / 34e302f5
+
+## T-0009 · fix(ci-history): bound every gh subprocess with a timeout  (developer)
+- date: 2026-12-09
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: ci-history
+- self-check: [pass] Scope: exactly scripts/ci_history.py and tests/unit/test_ci_history.py (+13/-1 and +53/-2). Boundary: _gh_raw is the only subprocess.run in the module; every gh call (runs, jobs, logs, paginates and slurps alike) now passes timeout=GH_TIMEOUT_SECONDS=60, and a TimeoutExpired becomes _TransientError so the existing _gh_retry backoff applies before the documented exit paths. Contract: exit 0 with a report on a logs timeout (degraded to one incomplete job with class unknown and evidence "log unavailable"), exit 2 with the endpoint on a run-list timeout; no --json/--md write on the exit-2 path, unchanged from K-0005. Empty/duplicate/second-call: the timeout test asserts every recorded timeout equals GH_TIMEOUT_SECONDS, so a call added without a bound fails; a second call after a timeout goes through the same retry loop; empty stdout is unchanged. Concurrency: read-only gh calls, no shared writes, no new state. Did not touch anything outside the two files; pre-existing TimeoutExpired in FakeGH is driven by a stubbed sleep, so the suite does not actually wait. | test: cd Runtime/Worktrees/Developer-2/T-0009 @2a6c4179 -> PYTHONPATH=src pytest -q tests/unit/test_ci_history.py tests/unit/test_utf8_subprocess.py -> 53 passed in 2.30s; ruff format --check -> 2 files already formatted; ruff check -> All checks passed! | preflight: PF-90db501a57bf @2a6c41798cde (11 checks, 0 failed)
+- author evidence: commit 2a6c4179
+- reviewer evidence: pytest tests/unit/test_ci_history.py tests/unit/test_utf8_subprocess.py -q -W error @2a6c4179 -> 53 passed in 2.16s; ruff check + format --check @2a6c4179 -> All checks passed / 2 files already formatted; mypy @2a6c4179 -> output identical to the main baseline (git show main:scripts/ci_history.py, same 8 var-annotated diagnostics, none in the 296-313 hunk); acceptance TS-0020 recorded. Requirement met: _gh_raw is the only subprocess.run (grep count 1) and now passes timeout=GH_TIMEOUT_SECONDS=60.0; TimeoutExpired becomes _TransientError, _gh_retry retries then ValueError, so logs degrade to 'log unavailable' class unknown / incomplete_jobs=1 (test asserts 4 calls = 1+3 retries) and run-list exits 2 with the endpoint (doc None, no --json/--md write). Non-blocking note: commit subject ends mid-word ('_Transien'); body fields intact.
+- findings history: 
+- branch / merge: developer-2/t-0009-fix-ci-history-bound-every-gh-subprocess / pending
