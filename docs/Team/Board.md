@@ -81,152 +81,10 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | always-on-cap | done | P-0013 | 1747999f |
-| architect | T-0002 | install-docs | done | P-0015 | 1b3f4577 |
-| architect | T-0003 | display-docs | done | P-0019 | 00085661 |
-| architect | T-0004 | status-display | done | P-0029 | d7f06346 |
-| architect | T-0005 | sandbox | done | P-0100 | ac2a38d6 |
-| architect | T-0006 | sandbox | done | P-0106 | a208c7b9 |
-| architect | T-0007 | sandbox | done | P-0107 | f11684ba |
-| architect | T-0008 | agent-text | done | P-0115 | cc4d84ab |
-| architect | T-0009 | agent-text | done | P-0121 | dd59ec6d |
-| architect | T-0010 | sandbox | done | P-0124 | b3e4002b |
-| ceo | T-0001 | team-records | done | P-0001 | 8cc5ac7e |
-| ceo | T-0002 | records | done | P-0014 | 64ed98d9 |
-| ceo | T-0003 | records | done | P-0017 | 563ba6a9 |
-| ceo | T-0004 | records | done | P-0023 | fb70f188 |
-| ceo | T-0005 | records | done | P-0030 | ca746b97 |
-| ceo | T-0006 | context | done | P-0033 | d2941eca |
-| ceo | T-0007 | - | done | - | - |
-| ceo | T-0008 | - | done | - | - |
-| ceo | T-0009 | - | done | - | - |
-| ceo | T-0010 | - | done | - | - |
-| ceo | T-0011 | records | done | - | - |
-| ceo | T-0012 | records | done | - | - |
-| ceo | T-0013 | records | done | P-0053 | ce890e82 |
-| ceo | T-0014 | records | done | P-0056 | f6484d19 |
-| ceo | T-0015 | records | done | P-0055 | fa56633d |
-| ceo | T-0016 | records | done | P-0062 | 8bfe0816 |
-| ceo | T-0017 | team-records | done | P-0114 | 017567de |
-| ceo | T-0018 | agent-text | done | P-0119 | 6b7b63af |
-| developer | T-0001 | evidence-staleness | done | P-0003 | 4f46b4be |
-| developer | T-0002 | team-records | done | P-0002 | f9e0fab2 |
-| developer | T-0003 | lanes | done | P-0004 | c41880f0 |
-| developer | T-0004 | claims | done | P-0006 | 823dc743 |
-| developer | T-0005 | tests | done | P-0011 | 1f8d2dfd |
-| developer | T-0006 | messages | done | P-0009 | 73404e80 |
-| developer | T-0007 | records | done | P-0007 | 3c82fecd |
-| developer | T-0008 | records | done | P-0008 | dd5cfa1c |
-| developer | T-0009 | tests | done | P-0010 | 7f25caee |
-| developer | T-0010 | records | done | P-0012 | 32ea1a5f |
-| developer | T-0011 | sync | done | P-0016 | 60c1bbbd |
-| developer | T-0012 | - | dropped | - | - |
-| developer | T-0013 | - | dropped | - | - |
-| developer | T-0014 | display | done | P-0020 | e77751d2 |
-| developer | T-0015 | display | done | P-0018 | 1cce01e9 |
-| developer | T-0016 | tests | done | P-0021 | 77feee0d |
-| developer | T-0017 | tests | done | P-0022 | 236e2d7e |
-| developer | T-0018 | tests | done | - | - |
-| developer | T-0019 | release-gates | done | - | - |
-| developer | T-0020 | release-gates | done | - | - |
-| developer | T-0021 | release-gates | done | P-0024 | ba8c9b7e |
-| developer | T-0022 | release-gates | done | P-0025 | 673f2b62 |
-| developer | T-0023 | display | done | P-0027 | 857bc45c |
-| developer | T-0024 | display | done | P-0026 | 28d6787c |
-| developer | T-0025 | tests | done | P-0028 | 10bee437 |
-| developer | T-0026 | display | done | P-0031 | 9178fdb6 |
-| developer | T-0027 | display | done | P-0032 | a984322d |
-| developer | T-0028 | identity | done | P-0034 | 67100c03 |
-| developer | T-0029 | tests | done | P-0035 | f0ac7408 |
-| developer | T-0030 | deploy | done | P-0036 | d25c3b1f |
-| developer | T-0031 | tests | done | P-0039 | 88dd3ff1 |
-| developer | T-0032 | deploy | done | P-0042 | 2739b719 |
-| developer | T-0033 | deploy | done | P-0043 | be9c8536 |
-| developer | T-0034 | records | done | P-0050 | 45d153db |
-| developer | T-0035 | gates | done | P-0054 | 8b9d3292 |
-| developer | T-0036 | gates | done | P-0065 | 76a8470b |
-| developer | T-0037 | gates | done | P-0057 | 5acf99d6 |
-| developer | T-0038 | gates | done | P-0058 | 3bb2a5fa |
-| developer | T-0039 | gates | done | P-0059 | 012f1a3b |
-| developer | T-0040 | gates | done | P-0060 | 6c98f029 |
-| developer | T-0041 | gates | done | P-0061 | d537ba19 |
-| developer | T-0042 | gates | done | P-0066 | 75d0c804 |
-| developer | T-0043 | gates | done | P-0063 | 0a03e07b |
-| developer | T-0044 | gates | done | P-0064 | c575ae5f |
-| developer | T-0045 | gates | done | P-0067 | b5e9dfc6 |
-| developer | T-0046 | gates | done | P-0068 | b31e2a9f |
-| developer | T-0047 | gates | done | P-0069 | 7a7f507b |
-| developer | T-0048 | gates | done | P-0070 | 7c09529d |
-| developer | T-0049 | gates | done | P-0071 | d62a8c77 |
-| developer | T-0050 | gates | done | P-0072 | ed11156a |
-| developer | T-0051 | gates | done | P-0073 | c26ed05a |
-| developer | T-0052 | gates | done | P-0079 | 7716c794 |
-| developer | T-0053 | gates | done | P-0077 | 0c3c685f |
-| developer | T-0054 | gates | done | P-0076 | 14275489 |
-| developer | T-0055 | gates | done | P-0075 | bc4e4e24 |
-| developer | T-0056 | gates | done | P-0078 | f2b105b2 |
-| developer | T-0057 | gates | done | P-0080 | fd9357451b91 |
-| developer | T-0058 | gates | done | P-0090 | df3146e8 |
-| developer | T-0059 | - | done | P-0082 | d1399b88 |
-| developer | T-0060 | gates | done | P-0091 | ccbf7533 |
-| developer | T-0061 | gates | done | P-0092 | e0e96c98 |
-| developer | T-0062 | gates | done | P-0093 | 64543398 |
-| developer | T-0063 | init | done | P-0083 | 6983e231 |
-| developer | T-0064 | gates | done | P-0086 | eba83c01 |
-| developer | T-0065 | gates | done | P-0087 | db66fccf |
-| developer | T-0066 | gates | done | P-0088 | 2019ee69 |
-| developer | T-0067 | gates | done | P-0089 | d12e8d0c |
-| developer | T-0068 | gates | done | P-0084 | e67690c4 |
-| developer | T-0069 | gates | done | P-0085 | d0d00575 |
-| developer | T-0070 | sandbox | done | P-0095 | 56767f2e |
-| developer | T-0071 | - | done | P-0096 | 4a5ed2a4 |
-| developer | T-0072 | sandbox | done | P-0097 | 3342ad55 |
-| developer | T-0073 | sandbox | done | P-0098 | fbc37037 |
-| developer | T-0074 | sandbox | done | P-0099 | 10aa3f41 |
-| developer | T-0075 | sandbox | done | P-0101 | d294c344 |
-| developer | T-0076 | sandbox | done | P-0102 | a39ec6c0 |
-| developer | T-0077 | sandbox | done | P-0103 | 9e9bd5dd |
-| developer | T-0078 | sandbox | done | P-0109 | 5145bb52 |
-| developer | T-0079 | sandbox | done | P-0110 | 0a1abb3f |
-| developer | T-0080 | sandbox | done | P-0111 | b2e6c5fb |
-| developer | T-0081 | - | done | - | - |
-| developer | T-0082 | agent-text | done | P-0120 | 681f159b |
-| developer | T-0083 | sandbox | done | P-0123 | 40ea1cb2 |
-| developer | T-0084 | sandbox | done | P-0125 | 100d0202 |
-| developer | T-0085 | release-gates | done | P-0126 | 01a8d898 |
-| developer | T-0086 | gates | done | P-0127 | 7c16ed11 |
-| developer | T-0087 | gates | done | P-0129 | 2cdf7293 |
-| developer | T-0088 | gates | done | P-0128 | 0e7b6cb7 |
-| developer | T-0089 | - | todo | - | - |
-| developer | T-0090 | gates | done | P-0130 | 1c43afa2 |
-| developer | T-0091 | sandbox | done | P-0131 | 894ee7bd |
-| release-engineer | T-0001 | release-gates | done | P-0038 | 9b998b26 |
-| release-engineer | T-0002 | release-gates | done | P-0041 | e6d61bf2 |
-| release-engineer | T-0003 | release-gates | done | P-0044 | 0d3c8c2a |
-| release-engineer | T-0004 | release-gates | done | P-0046 | 6b82eeca |
-| release-engineer | T-0005 | release-gates | done | P-0048 | df378738 |
-| release-engineer | T-0006 | release-gates | done | P-0049 | 798473be |
-| release-engineer | T-0007 | release-gates | done | P-0052 | f22fb326 |
-| release-engineer | T-0008 | release-gates | done | P-0074 | 711f5c28 |
-| release-engineer | T-0009 | gates | done | P-0094 | 736354c5 |
-| reviewer | T-0001 | - | done | - | - |
-| security-auditor | T-0001 | sandbox | done | P-0105 | e7531515 |
-| security-auditor | T-0002 | sandbox | done | P-0113 | 0b078ba1 |
-| security-auditor | T-0003 | agent-text | done | P-0117 | e7076e74 |
-| security-auditor | T-0004 | agent-text | done | P-0118 | 1a1aeae8 |
-| security-auditor | T-0005 | sandbox | done | P-0122 | 4b036207 |
-| tester | T-0001 | pi-package | done | P-0005 | 366a4cdd |
-| tester | T-0002 | tests | done | P-0037 | ac9bd3e1 |
-| tester | T-0003 | tests | done | P-0040 | 509c6b1b |
-| tester | T-0004 | tests | done | P-0045 | 59e9a806 |
-| tester | T-0005 | tests | done | P-0047 | da37b526 |
-| tester | T-0006 | probes | done | P-0051 | 6edc2117 |
-| tester | T-0007 | ci-gates | done | P-0081 | 6f5aeab2d627 |
-| tester | T-0008 | sandbox | done | P-0104 | bd2f0af4 |
-| tester | T-0009 | sandbox | done | P-0112 | a93be4e4 |
-| tester | T-0010 | sandbox | done | P-0108 | ad4f08c8 |
-| tester | T-0011 | sandbox | done | P-0116 | 95587f29 |
-| tester | T-0012 | sandbox | done | P-0132 | 9ad133d8 |
+| developer | T-0001 | image-publish | review | P-0002 | - |
+| release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
+| release-engineer | T-0002 | ci-workflow | todo | - | - |
+| tester | T-0001 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -244,7 +102,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0089 · commit --area can create an uncovered area and wedge the gate | P2 | todo | - |
+| developer | T-0001 · fix(ghcr): lowercase the image name on tag publish, with a regression test | P1 | review | - |
+| release-engineer | T-0002 · release: prepare v1.8.2 to prove the GHCR publish | P1 | todo | - |
+| tester | T-0001 · test(ci): certify local gates on the fix revision and CI on merge + v1.8.2 tag | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
