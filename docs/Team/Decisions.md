@@ -4432,3 +4432,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: gh run view 48293293735 --log -> image.name=ghcr.io/nidvue/teamwork:v1.8.2,ghcr.io/nidvue/teamwork:latest, digest sha256:8fabb98e56ab6ccfda9ea33ed10068260f104ae29cd08baa7b7628a133bdc8d8
 - falsified by: An absent v1.8.2 tag or a different published name would make the ruling wrong.
 - consequences: -
+
+## D-20261209-Architect - CI history failure records use one primary class from a...
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: Architect (architect)
+- decided by: Architect
+- task: T-0001
+- context: -
+- options considered: -
+- decision: CI history failure records use one primary class from a fixed 12-id taxonomy by first-match precedence in Architecture 27.4, secondary matches kept in matched, JSON schema_version 1 deterministic, unknown reported not dropped
+- why: The same ambient-identity defect appears as a test red, a privacy finding and a committer-guard red in one run; per-job primary classification counts each failure once while matched preserves co-occurrence, and a fixture can assert the order where a score or a model cannot
+- evidence: gh run view 48167233351 --json jobs -> 31 jobs, 30 success, macos cell cancelled steps=0; gh run view 47892448363 --log-failed -> identity is not a role mailbox: dependabot[bot]; gh run view 47697931263 --log-failed -> committer guard red + [high/personal-email] committer email on 1e617f2dad27; gh run view 48156942490 --log-failed -> assert r8.status != DRIFT; gh run view 47534091905 --log-failed -> No module named fcntl on windows-latest; gh run view 48287925353 --log-failed -> Total: 2 (HIGH: 2), CVE-2026-136270; gh run view 47920242385 --log-failed -> test_readme_layout in docs contract; gh run view 47891710884 --log-failed -> [high/personal-email] committer email; commit 62354d1c, TS-0018 pass, preflight PF-04d467c45a4e
+- falsified by: A failing job in the window whose evidence proves a class other than its first matching rule assigns, or a fixture pair the precedence cannot separate deterministically, or two runs over one fixture differing byte for byte
+- consequences: -
