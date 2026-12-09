@@ -5061,3 +5061,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/test_ci_audit_workflow.py -q @3aa55417 -> pass; R2 PENDING past window exits non-zero, inside exits 0; read-only
 - findings history: 
 - branch / merge: release-engineer-1/t-0017-deliver-the-scheduled-pending-release-ch / 3b336caa
+
+## T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract  (architect)
+- date: 2026-12-09
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: ci
+- self-check: [pass] System test only: tests/system/test_ci_reliability.py drives scripts/ci_history.py as a black box over tests/fixtures/ci_history and certifies the frozen 27.6/27.10 contract. Per D-20261209-CEO-7 it asserts the ONLY additive root key is episodes[] (schema_version 2), episode shape/fields, sort order, reopen chain, and the rendered open/closed split in report section 5; it asserts "closed" is NOT a stored classes[] key. Boundary/duplicate/second-run: the tool is invoked twice into distinct paths and JSON+MD must be byte-identical (deterministic ids), covering the second-call case; the fixture also carries a class with zero episodes and a run positive for two classes. Concurrency/shared writes: every output goes to pytest tmp_path, cwd is the repo root read-only, no shared file is written. Scope: added tests/system/test_ci_reliability.py only; scripts/, docs/ and fixtures untouched. | test: /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest tests/system/test_ci_reliability.py -q @4f5b151b -> 5 passed in 0.22s | preflight: PF-d74774b24ca7 @4f5b151b0fb6 (10 checks, 0 failed)
+- author evidence: ci_history classes lack closed @8e755bdf; defect filed to developer, system test TS-0028 fail; commit 4f5b151b
+- reviewer evidence: tree HEAD @4f5b151b clean; pytest tests/system/test_ci_reliability.py @4f5b151b -> 5 passed; ruff check + format --check @4f5b151b -> All checks passed, 1 file already formatted; TS-0030 acceptance/ci -> passing by Reviewer-2; frozen contract checked by reading Architecture 27.10.1-27.10.4 and D-20261209-CEO-7: episodes[] is the only additive root key, no stored classes[].closed, section-5 columns episodes|open / closed|recurrences|failures covered all asserted against JSON
+- findings history: 
+- branch / merge: architect/t-0003-test-system-certify-the-ci-history-tool / pending
