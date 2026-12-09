@@ -445,18 +445,84 @@ def test_r2_on_the_default_branch_at_a_tag_with_no_bump_is_still_drift(tmp_path)
 
 
 def test_a_run_without_the_scope_flag_is_still_evaluated(tmp_path):
-    """Fail-closed by default: a workflow that forgets the flag evaluates R2.
+    """Fail-visible by default: a workflow that forgets the flag still reads R2.
 
-    The worst a missing flag can do is leave the old false red; it can never turn
-    the gate green, which is the property that makes the scope safe to add.
+    The worst a missing flag can do is leave the post-tag window named as
+    ``PENDING``; it can never turn the gate green over a real downgrade and never
+    turn it into a silent ``SKIP``.
     """
     root = unpublished_root(tmp_path)
 
     code, stdout, _ = run_main(["--offline", "--repo-root", str(root)])
 
+    assert code == 0
+    assert "R2 PENDING" in stdout
+    assert "R2 SKIP" not in stdout
+
+
+def test_a_post_tag_equal_version_is_reported_as_pending_release(tmp_path):
+    """The AC-20 window: a tag, then records commits, before the next bump.
+
+    The gate says so in words and in the summary, and it does not fail a release
+    that has not been cut yet. ``R2`` still reports ``DRIFT`` when called
+    directly; this layer names the expected window above it.
+    """
+    root = unpublished_root(tmp_path)
+
+    code, stdout, _ = run_main(["--offline", "--repo-root", str(root), "--now", "0"])
+
+    assert code == 0
+    assert "R2 PENDING" in stdout
+    assert "pending-release" in stdout
+    assert "bump version.py" in stdout
+    assert stdout.splitlines()[-1] == "# release consistency: 0 problem(s), 1 pending-release"
+
+
+def test_a_real_drift_is_never_a_pending_release(tmp_path):
+    """The no-loosening half: a HEAD version below the newest tag still fails."""
+    root = make_repo(tmp_path / "repo", version="1.1.0")
+    git(root, "tag", "v1.1.0")
+    bump(root, "1.2.0")
+    git(root, "tag", "v1.2.0")
+    bump(root, "1.1.1")
+
+    code, stdout, _ = run_main(["--offline", "--repo-root", str(root), "--now", "0"])
+
     assert code == 1
     assert "R2 DRIFT" in stdout
-    assert "R2 SKIP" not in stdout
+    assert "pending-release" not in stdout
+    assert stdout.splitlines()[-1] == "# release consistency: 1 problem(s)"
+
+
+def test_the_pending_release_window_expires_into_drift(tmp_path):
+    """The window is bounded: past ``--pending-max-days`` the gate fails again."""
+    root = unpublished_root(tmp_path)
+    tagged_at = int(crc._git(root, "log", "-1", "--format=%ct", "v1.1.0") or 0)
+
+    code, stdout, _ = run_main(
+        ["--offline", "--repo-root", str(root), "--now", str(tagged_at + 8 * 86400)]
+    )
+
+    assert code == 1
+    assert "R2 DRIFT" in stdout
+    assert "past the 7-day pending-release window" in stdout
+    assert "bump version.py" in stdout
+
+
+def test_the_post_tag_bump_clears_the_pending_release(tmp_path):
+    """The documented close: the next patch bump makes R2 ok, pending gone."""
+    root = unpublished_root(tmp_path)
+    tagged_at = int(crc._git(root, "log", "-1", "--format=%ct", "v1.1.0") or 0)
+    bump(root, "1.1.1")
+
+    code, stdout, _ = run_main(
+        ["--offline", "--repo-root", str(root), "--now", str(tagged_at + 30 * 86400)]
+    )
+
+    assert code == 0
+    assert "R2 ok" in stdout
+    assert "pending-release" not in stdout
+    assert stdout.splitlines()[-1] == "# release consistency: 0 problem(s)"
 
 
 def test_the_scope_flag_changes_nothing_but_r2(tmp_path):

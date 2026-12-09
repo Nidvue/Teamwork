@@ -4480,3 +4480,20 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: dispute D-0001 resolved by CEO; preflight @add6e370 -> only undo red; grep D-20261209-Architect-2 docs/Team/Decisions.md -> 1
 - falsified by: -
 - consequences: -
+
+## D-20261209-ReleaseEngineer - A post-tag version equal to the newest tag is a bounded pending-release window, not a silent green
+
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: Release Engineer (release-engineer)
+- decided by: Release-Engineer-1
+- task: T-0012
+- context: AC-20's proof command exits 1 between a tag and the next version bump, so `docs/Team/Project.md` claimed green while R2 was red at run 48156942490; 58 fix(release) commits came from the same window. Option (a), a release-workflow bot PR that bumps `version.py`, only closes the window once a Reviewer merges that PR, and it needs a write token plus a bot identity the new committer guard must allow.
+- options considered: A - the release workflow opens a bot bump PR after the tag: the window stays red until the merge, and the bot identity widens the commit surface the identity gate just narrowed; B - the gate names the window: R2 keeps its frozen DRIFT for a HEAD version not strictly greater than a reachable tag, and a classification layer above it reports PENDING for the one expected shape and bounds it in time.
+- decision: Option B. `classify_pending_release` in `scripts/check_release_consistency.py` converts a single R2 finding of the exact shape `HEAD version X is not greater than tag vX` into `PENDING` when `vX` is the newest reachable version tag, that tag does not point at HEAD, and its commit is younger than `PENDING_RELEASE_MAX_DAYS` (7). Every other shape stays DRIFT: a HEAD version below any reachable tag, more than one such finding, or a window past the bound. `--pending-max-days` and `--now` make the bound explicit and deterministic, and the text summary prints `N pending-release`, so the state is never silent.
+- why: the window is expected between a tag and its bump, and no checker can remove it. The checker can say so and refuse an unbounded one. `rule_r2_head_is_newer` and its direct callers are untouched, so no real drift passes; the age bound turns an open window into a red run that the push policy routes to the release engineer.
+- evidence: `python -m pytest tests/unit/test_release_consistency.py tests/unit/test_traceability_matrix.py -q` -> 151 passed, 1 skipped at the lane revision; `python scripts/check_release_consistency.py --offline` -> `# release consistency: 0 problem(s)` at the same revision
+- falsified by: a HEAD version below the newest reachable tag that exits 0, a pending window still green after `--pending-max-days`, or a matrix green over an unprinted window.
+- consequences: `docs/Team/Architecture.md` 11.2.2 keeps its rule text, but the gate's status vocabulary gains `PENDING` and 11.1 needs that line - Architect-owned, filed as a follow-up; the `docs/Team/Release.md` bump-deadline step is filed as T-0016 rather than claimed as delivered here; the window is bounded only when the gate runs, so the scheduled check that trips an idle window is filed for CEO scoping as T-0017; R1, R9 and the tag rules are unchanged.

@@ -53,9 +53,12 @@ Design notes
   the JSON face of it and ``_http_get_bytes`` the binary face (an npm ``.tgz`` is
   not JSON, so section 11.2.3's tarball download cannot ride a JSON function).
   Tests monkeypatch ``_http_get_json``/``_http_get_bytes``; R3/R4/R5/R8 take them
-  as parameters so a monkeypatch is not even required.* Status literals are exactly ``ok``, ``DRIFT`` and ``SKIP``. Exit code
+  as parameters so a monkeypatch is not even required.
+* Status literals are exactly ``ok``, ``DRIFT``, ``SKIP`` and ``PENDING``. Exit code
   precedence is ``2 > 1 > 0``: a run that finds drift *and* cannot read an input
-  exits ``2``.
+  exits ``2``. ``PENDING`` carries no finding and exits ``0``: it marks a pending
+  release window (R2 after the tag, before the next bump) so an honest matrix row
+  stays green without ever reporting ``ok``.
 * R9 matches the ``vX.Y.Z`` form only. Section 11.2.4 says "the token regex is
   R6's without the project-context condition", but its DRIFT clause is about "a
   ``vX.Y.Z`` token": a bare ``3.12.13`` in ``python: 3.12.13`` names a Python
@@ -215,6 +218,9 @@ R2_HOST_MERGE_REF = (
     "a pull-request merge ref: the host built this commit, so it publishes nothing; "
     "the branch commits are audited by the workflow's base..head range"
 )
+R2_EQUAL_VERSION = re.compile(r"^HEAD version (\S+) is not greater than tag v(\S+)$")
+PENDING_RELEASE_MAX_DAYS = 7.0
+PENDING_RELEASE = "PENDING"
 
 SCAN_EXCLUDED = "docs/Team/Archive.md"
 SCAN_EXCLUDED_DIR = "docs/Team/Archive/"
@@ -1282,6 +1288,66 @@ def rule_r2_head_is_newer(repo_root: Path, head_is_default_branch: bool = True) 
     return _ok("R2", f"HEAD {head} is newer than {len(comparable)} tag(s)")
 
 
+def classify_pending_release(
+    result: RuleResult,
+    repo_root: Path,
+    max_days: float = PENDING_RELEASE_MAX_DAYS,
+    now: float | None = None,
+) -> RuleResult:
+    """Name the post-tag window instead of hiding it, and bound it in time.
+
+    R2 itself is unchanged: ``rule_r2_head_is_newer`` still reports ``DRIFT`` for
+    a HEAD version that is not strictly greater than a reachable tag, so the
+    frozen rule (11.2.2) and every direct caller keep their teeth. This layer is
+    the gate's reading of the one shape that is *expected* between a tag and the
+    next bump: HEAD equals the newest reachable tag, that tag is not at HEAD, and
+    nothing else is behind. It becomes ``PENDING`` with no finding - visible in
+    every run, never ``ok`` - and the run keeps exit 0 so an honest matrix row is
+    not called red for a release that has not been bumped yet.
+
+    Real drift is untouched: a HEAD version *below* any reachable tag, two tags
+    behind HEAD, or a pending window older than ``max_days`` stays ``DRIFT``. The
+    age bound is what replaces a silent forever-green: past the window the gate
+    fails and names the bump, and the red CI run routes to the release-engineer
+    under the push policy, so the window cannot stay open unnoticed. The bound is
+    evaluated only when the gate runs, so an idle repository is not observed between
+    runs; the scheduled check that trips an idle window is filed as T-0017, CEO scope.
+    """
+    if result.rule != "R2" or result.status != "DRIFT" or len(result.findings) != 1:
+        return result
+    matched = R2_EQUAL_VERSION.match(result.findings[0])
+    if matched is None or matched.group(1) != matched.group(2):
+        return result
+    version = matched.group(1)
+    reachable = _reachable_version_tags(repo_root)
+    ranked = sorted(
+        (tag for tag in reachable if _version_tuple(tag[1:]) is not None),
+        key=lambda tag: _version_tuple(tag[1:]) or (0, 0, 0),
+    )
+    if not ranked or ranked[-1] != f"v{version}":
+        return result
+    stamped = _git(repo_root, "log", "-1", "--format=%ct", f"v{version}", missing_ok=True) or ""
+    try:
+        tagged_at = float(stamped.strip())
+    except ValueError:
+        return _drift("R2", [f"{result.findings[0]}: tag v{version} has no readable commit date"])
+    age_days = ((time.time() if now is None else now) - tagged_at) / 86400
+    if age_days > max_days:
+        return _drift(
+            "R2",
+            [
+                f"{result.findings[0]}: the post-tag bump is {age_days:.1f} days old, past the "
+                f"{max_days:g}-day pending-release window; bump version.py to the next patch"
+            ],
+        )
+    return RuleResult(
+        "R2",
+        PENDING_RELEASE,
+        f"pending-release: {result.findings[0]}; {age_days:.1f} day(s) into a "
+        f"{max_days:g}-day window, bump version.py to the next patch",
+    )
+
+
 def rule_r3_npm_payloads(
     repo_root: Path,
     exceptions: Sequence[dict[str, str]] = (),
@@ -2118,6 +2184,11 @@ def _emit(results: Sequence[RuleResult], as_json: bool) -> int:
         for finding in result.findings
         if result.status == "DRIFT"
     ]
+    pending = [
+        {"rule": result.rule, "detail": result.detail}
+        for result in results
+        if result.status == PENDING_RELEASE
+    ]
     exit_code = 2 if any(result.fatal for result in results) else (1 if problems else 0)
     if as_json:
         payload = {
@@ -2133,7 +2204,10 @@ def _emit(results: Sequence[RuleResult], as_json: bool) -> int:
         return exit_code
     for result in results:
         print(f"{result.rule} {result.status} {result.detail}")
-    print(f"# release consistency: {len(problems)} problem(s)")
+    summary = f"# release consistency: {len(problems)} problem(s)"
+    if pending:
+        summary += f", {len(pending)} pending-release"
+    print(summary)
     return exit_code
 
 
@@ -2177,6 +2251,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="whether this checkout is the default branch, i.e. whether its version is a "
         "published claim (11.2.2.1); `no` makes R2 report SKIP instead of being "
         "evaluated (default: yes)",
+    )
+    parser.add_argument(
+        "--pending-max-days",
+        type=float,
+        default=PENDING_RELEASE_MAX_DAYS,
+        metavar="DAYS",
+        help="how long the post-tag window may stay unbumped before R2 is DRIFT again "
+        f"(default: {PENDING_RELEASE_MAX_DAYS:g})",
+    )
+    parser.add_argument(
+        "--now",
+        type=float,
+        default=None,
+        metavar="EPOCH",
+        help="evaluate the pending-release window at this epoch second instead of the "
+        "wall clock, so two runs over one fixture agree",
     )
     args = parser.parse_args(argv)
 
@@ -2227,8 +2317,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         _run_rule("R1", lambda: rule_r1_tagged_version(repo_root)),
         _run_rule(
             "R2",
-            lambda: rule_r2_head_is_newer(
-                repo_root, head_is_default_branch=args.head_is_default_branch == "yes"
+            lambda: classify_pending_release(
+                rule_r2_head_is_newer(
+                    repo_root, head_is_default_branch=args.head_is_default_branch == "yes"
+                ),
+                repo_root,
+                args.pending_max_days,
+                args.now,
             ),
         ),
         _run_rule(

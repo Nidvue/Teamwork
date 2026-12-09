@@ -943,3 +943,30 @@ def test_an_undeclared_proof_this_host_cannot_launch_is_a_disagreement(tmp_path:
     assert any("AC-99" in line and "cannot start on this host" in line for line in disagreements), (
         disagreements
     )
+
+
+def test_the_ac20_proof_names_a_pending_release_instead_of_hiding_it(tmp_path: Path) -> None:
+    """AC-20's proof may exit 0 between a tag and the next bump only if it says so.
+
+    The row is green because the gate found no problem at this revision, not
+    because the post-tag window was invisible: the same command prints
+    `pending-release` and JSON carries it, a real downgrade still exits 1, and
+    the window itself expires into a DRIFT. A matrix that claimed green over a
+    silent window is the defect T-0012 exists to remove.
+    """
+    from test_release_consistency import commit, git, make_repo, run_main
+
+    root = make_repo(tmp_path / "repo", version="1.1.0")
+    git(root, "tag", "v1.1.0")
+    commit(root, {"README.md": "# Teamwork\n\n- post-tag records\n"}, message="after the tag")
+    tagged_at = int(git(root, "log", "-1", "--format=%ct", "v1.1.0").strip())
+
+    code, stdout, _ = run_main(["--offline", "--repo-root", str(root), "--now", str(tagged_at)])
+    assert code == 0
+    assert "pending-release" in stdout
+
+    code, stdout, _ = run_main(
+        ["--offline", "--repo-root", str(root), "--now", str(tagged_at + 8 * 86400)]
+    )
+    assert code == 1
+    assert "R2 DRIFT" in stdout
