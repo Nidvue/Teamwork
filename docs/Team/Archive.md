@@ -4878,4 +4878,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 72d324cf
 - reviewer evidence: src/teamwork/version.py @72d324cf -> "1.8.3" (main "1.8.2"; tag v1.8.2 exists, post-tag bump); scripts/check_release_consistency.py --offline @72d324cf -> 0 problem(s); pytest tests/unit/test_release_consistency.py tests/unit/test_release_traceability.py @72d324cf -> 150 passed, 1 skipped; make links prose @72d324cf -> # issues: 0, prose 0 finding(s); TS-0006 acceptance/docs-release passing by Reviewer-2
 - findings history: 
-- branch / merge: release-engineer-1/t-0006-release-bump-main-to-1-8-3-after-the-v1 / pending
+- branch / merge: release-engineer-1/t-0006-release-bump-main-to-1-8-3-after-the-v1 / a11b9b16
