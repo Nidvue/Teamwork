@@ -5190,4 +5190,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: git status --short @wake -> empty; primary checkout clean, so the docs/Team/Decisions.md blocker no longer exists.; commit afede337
 - reviewer evidence: at afede337: pytest tests/unit/test_portability.py::test_architecture_lists_exactly_the_shipped_scripts tests/unit/test_traceability_matrix.py::test_every_deterministic_state_matches_a_real_run -q -> 2 passed in 12.19s; pytest -q tests/unit/test_portability.py -> 37 passed in 1.32s, AC-21 proof command green; make links -> # issues: 0. Baseline 7c310304 carried ci_history.py only in prose (lines 4738,4743) outside the scripts tree block the guard parses, so the guard could not pass until this one-line insertion.
 - findings history: 
-- branch / merge: architect/t-0005-docs-architecture-list-exactly-the-shipp / pending
+- branch / merge: architect/t-0005-docs-architecture-list-exactly-the-shipp / b45070e0
