@@ -4400,3 +4400,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: tests/unit/test_enterprise_cli.py::test_capability_issue_verify_and_bad_token @HEAD -> passes; assert 'cap-key' not in issued; gh api repos/Nidvue/Teamwork/code-scanning/alerts/5 -> rule py/clear-text-logging-sensitive-data, line 612 = print(f"token={token}"), source is os.environ.get(name)
 - falsified by: Any output of the raw HMAC secret (grep for the secret value in stdout) would make the alert a true positive and this decision wrong.
 - consequences: Alert #5 is dismissed false positive on GitHub; the rule stays armed for a real leak; the CLI contract is unchanged.
+
+## D-20261209-CEO-2 - Developer T-0002 is satisfied by CI on the tagged SHA; the local failures are team-tree and post-tag artifacts
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: Close developer T-0002 as done. The two target tests pass in CI on 74b27418 (tag v1.8.2), where every unit shard is green; the local failures the Reviewer measured are artifacts of the live team tree (the traceability matrix hard-fails when its cited TS ids collide with this workspace's records, by design D-20261020-Tester) and of the unpushed archive commit made after the tag (R2 traceability expects the tag at HEAD until the next patch bump).
+- why: The deliverable is the shipped CI behavior, not a live-team local run; keeping the task open would chase a known local-only guard and block STOP.
+- evidence: gh run view 48290689594 @74b27418 -> success 27/27, unit shards green incl. test_release_consistency.py and test_traceability_matrix.py; scripts/check_release_consistency.py --offline @74b27418 -> 0 problems
+- falsified by: A red unit shard or a release-consistency problem on the tagged SHA would make this close wrong.
+- consequences: -
