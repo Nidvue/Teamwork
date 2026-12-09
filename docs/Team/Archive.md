@@ -4826,4 +4826,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e1659381
 - reviewer evidence: python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt @e1659381 (worktree Release-Engineer-1/T-0003) -> PASS - 0 finding(s) in tree, history; python -m pytest tests/unit/test_privacy_scan.py -q @e1659381 -> 199 passed; TS-0009 acceptance/privacy passing by Reviewer-1; probe with the new entry removed -> findings only at docs/Team/Archive.md:4799,4802 for the public run path, no finding for the checkout path, so the single anchored escaped entry is the correct realization and the second named entry would exempt nothing; credential rules untouched, diff is 2 files +13 lines
 - findings history: 
-- branch / merge: release-engineer-1/t-0003-fix-privacy-allowlist-the-two-public-m49 / pending
+- branch / merge: release-engineer-1/t-0003-fix-privacy-allowlist-the-two-public-m49 / 456ad9db
