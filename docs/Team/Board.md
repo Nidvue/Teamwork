@@ -83,7 +83,8 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | ci-history | done | P-0009 | 9229f6b3 |
 | architect | T-0002 | - | todo | - | - |
-| architect | T-0003 | - | todo | - | - |
+| architect | T-0003 | - | blocked | - | - |
+| architect | T-0004 | ci-history | done | P-0014 | 4ba97b27 |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
 | developer | T-0002 | docs-release | done | - | - |
 | developer | T-0003 | ci-history | todo | P-0012 | - |
@@ -100,8 +101,12 @@ under two roles is two tasks.
 | release-engineer | T-0009 | - | done | - | - |
 | release-engineer | T-0010 | - | done | - | - |
 | release-engineer | T-0011 | ci | done | P-0010 | 8af25ab2 |
-| release-engineer | T-0012 | - | doing | - | - |
+| release-engineer | T-0012 | release-gates | review | P-0013 | - |
 | release-engineer | T-0013 | - | todo | - | - |
+| release-engineer | T-0014 | - | todo | - | - |
+| release-engineer | T-0015 | - | todo | - | - |
+| release-engineer | T-0016 | - | todo | - | - |
+| release-engineer | T-0017 | - | todo | - | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
 | tester | T-0002 | - | todo | - | - |
 
@@ -122,10 +127,14 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
-| architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | todo | - |
+| architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | blocked | - |
 | developer | T-0003 · feat(ci-history): audit GitHub runs, commits and releases into a classified report | P0 | todo | - |
-| release-engineer | T-0012 · fix(release): eliminate tag/version drift between releases | P0 | doing | - |
+| release-engineer | T-0012 · fix(release): eliminate tag/version drift between releases | P0 | review | - |
 | release-engineer | T-0013 · ci: scheduled ci-audit workflow and reliability runbook | P1 | todo | - |
+| release-engineer | T-0014 · ci: file a task when a pending release exceeds its window | P1 | todo | - |
+| release-engineer | T-0015 · Record the pending-release bump deadline in the Release.md release steps | P2 | todo | - |
+| release-engineer | T-0016 · Record the pending-release bump deadline in Release.md release steps | P2 | todo | - |
+| release-engineer | T-0017 · Deliver the scheduled pending-release check that trips an idle window | P1 | todo | - |
 | tester | T-0002 · test(ci-reliability): validate the audit and certify the fixes on CI | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
