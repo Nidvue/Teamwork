@@ -6,6 +6,6 @@ that importing ``teamwork`` stays cheap.
 
 from __future__ import annotations
 
-__version__ = "1.8.2"
+__version__ = "1.8.3"
 
 DIST_NAME = "teamwork-agents"

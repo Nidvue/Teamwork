@@ -124,7 +124,7 @@ of that triage; it is not the current answer.
 
 ## Release candidate: v1.8.2 (2026-12-09) <!-- release-consistency: illustrative -->
 
-The candidate moves `src/teamwork/version.py` to `1.8.2`, adds the `[1.8.2]`
+The candidate moves `src/teamwork/version.py` to `1.8.2`, adds the `[1.8.2]` <!-- release-consistency: illustrative -->
 CHANGELOG section for the GHCR lowercase fix, and runs the gate in the table above
 on the branch head. No tag exists yet: the CEO cuts `v1.8.2` <!-- release-consistency: illustrative -->
 after the Reviewer merges, and the Release and ghcr runs on that tag are the proof.
