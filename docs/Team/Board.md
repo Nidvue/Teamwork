@@ -94,7 +94,7 @@ under two roles is two tasks.
 | developer | T-0006 | ci-history | done | P-0018 | 34fdce85 |
 | developer | T-0007 | engine | done | P-0021 | d9d2dbc7 |
 | developer | T-0008 | ci-history | dropped | P-0022 | - |
-| developer | T-0009 | ci-history | review | P-0023 | - |
+| developer | T-0009 | ci-history | done | P-0023 | f17b7d6a |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -135,7 +135,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
 | architect | T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test | P1 | blocked | - |
-| developer | T-0009 · fix(ci-history): bound every gh subprocess with a timeout | P0 | review | - |
 | release-engineer | T-0015 · Record the pending-release bump deadline in the Release.md release steps | P2 | todo | - |
 | release-engineer | T-0018 · test(release-consistency): record the unit layer for the merged release gate | P2 | doing | - |
 | reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | todo | - |
