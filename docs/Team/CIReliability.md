@@ -15,8 +15,8 @@ milestone, and the backlog that did not. It covers the GitHub Actions history of
 The fixture is the deterministic artifact the `system` layer certifies: standard
 library only, no network, byte-identical across runs. Sections 1 to 9 below are the
 tool's Markdown output verbatim. No number in them is typed by hand. A live refresh
-is a separate command, and the totals it produces are UNVERIFIED in this snapshot
-(see Limitations).
+is a separate command; the measured baseline below comes from the CEO intake, and
+the tool's own live refresh is still UNVERIFIED (see Limitations).
 
 The taxonomy, JSON schema and report sections are frozen in Architecture 27.10
 and ADR `D-20261209-Architect-2` in Decisions.
@@ -171,6 +171,55 @@ needs an authenticated `gh` and a window, and it fetches each failed job's log.
 | 1014 | test (ubuntu-latest / py3.13) | log unavailable: fixture log missing |
 | 1015 | test (ubuntu-latest / py3.13) | something odd happened and no rule names it |
 
+## Measured live baseline (2026-11..12, 300 runs)
+
+This section is the CEO intake measurement of 2026-12-09, not the fixture and not
+`scripts/ci_history.py` output. The live ingest did not finish inside the intake
+budget (`D-20261209-CEO-8`), so the counts below come from `gh run list` and
+`gh run view --json jobs` over the 300 runs created since 2026-11-01. Sections 1 to
+9 above are the deterministic fixture and are unchanged.
+
+| month | runs | failed | failure rate |
+|---|---|---|---|
+| 2026-11 | 54 | 5 | 9.3% |
+| 2026-12 | 246 | 54 | 22.0% |
+
+| workflow | runs | failed | failure rate |
+|---|---|---|---|
+| CI | 99 | 47 | 47.5% |
+| Docs | 93 | 9 | 9.7% |
+| ghcr | 3 | 2 | 66.7% |
+| Release | 3 | 1 | 33.3% |
+| CodeQL | 79 | 0 | 0.0% |
+
+277 of the 300 runs sit in these five workflows. 59 runs failed in total and 20 of
+the 59 came from Dependabot branches. At job level those runs carry 237 matrix cell
+failures across 47 CI runs, then container 14, docs links+privacy 9, privacy 8,
+committer guard 6, lint 6, npm 1 and GitHub Release 1.
+
+Top classes, in the order the intake ranked them. The eight runs already linked at
+the top of this report are the worked case for each class; the extra platform runs
+are the variants that share the class.
+
+| class | evidence | measured signature |
+|---|---|---|
+| identity-bot, identity-committer | 20 of 59 failing runs | Dependabot branch rejected by the identity guard; personal committers also rejected (47892448363, 47769147239, 47697931263) |
+| privacy | 8 job failures | personal-email committers in history, 16 findings in 47891710884 |
+| release-drift | 1 run | AC-20/AC-21 claimed green while the run exits `[1, 0]` (48156942490) |
+| platform | 5 runs | fcntl missing on Windows (47534091905), UTF-8 reader without encoding (47648052647), bounded reads (47665748624, 47658403742, 47657230097) |
+| docs-contract | 9 Docs job failures | README layout and cap (47920242385) |
+| dependency-cve | 1 run | Trivy CVE (48287925353) |
+| infra-runner | 1 run | macOS arm64 runner starvation (48167233351) |
+| config, external drift | 2 runs | ghcr uppercase image (48167275537), npm propagation (48150281372) |
+
+Reproduce the counts:
+
+```sh
+gh run list --created '>=2026-11-01' --limit 300 \
+    --json databaseId,workflowName,conclusion,headBranch,createdAt
+gh run view <run-id> --json jobs
+```
+
 ## Milestone fixes
 
 Each class below has a fix task and its state read from the task board at this
@@ -187,10 +236,10 @@ and next action.
 
 ## Limitations and UNVERIFIED
 
-- The tables are a snapshot of the frozen fixture. A live refresh with
-  `--input gh` and a window is UNVERIFIED in this snapshot: it did not complete
-  inside the lane's time budget. Re-run the live command to replace sections 1 to
-  9 with a current measurement.
+- Sections 1 to 9 are a snapshot of the frozen fixture. The measured live baseline is
+  a separate intake measurement, hand-recorded from `gh` and not tool output. A
+  completed `--input gh` run replaces both with one deterministic measurement; it
+  did not finish inside the intake budget (`D-20261209-CEO-8`).
 - Jobs whose log could not be fetched are counted in `window.incomplete_jobs` and
   listed in section 9 as `class: unknown`. An empty error log is not evidence that
   a class is safe.
