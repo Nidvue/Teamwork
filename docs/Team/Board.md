@@ -86,9 +86,10 @@ under two roles is two tasks.
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
-| release-engineer | T-0004 | - | blocked | - | - |
+| release-engineer | T-0004 | - | done | - | - |
 | release-engineer | T-0005 | ci-workflow | done | P-0005 | d4f018df |
-| tester | T-0001 | - | todo | - | - |
+| release-engineer | T-0006 | release-gates | done | P-0006 | a11b9b16 |
+| tester | T-0001 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -106,8 +107,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0004 · release: push main and certify CI on the pushed SHA | P1 | blocked | - |
-| tester | T-0001 · test(ci): certify local gates on the fix revision and CI on merge + v1.8.2 tag | P1 | todo | - |
+| tester | T-0001 · test(ci): certify local gates on the fix revision and CI on merge + v1.8.2 tag | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
