@@ -1146,3 +1146,25 @@ Interfaces: none new - job names, triggers and branch protection are frozen.
 The macOS lane is re-run on the same SHA; the check keeps its name and stays
 required. The CEO cuts `v1.8.2` only after the Reviewer merges the release <!-- release-consistency: illustrative -->
 commit. Publication is proven by the Release and ghcr runs on that tag.
+
+## M50 - CI reliability loop (live)
+
+Owner: CEO. Source: P-0002. Interfaces: Architecture section 25 (taxonomy, records,
+JSON schema, report sections), frozen before the tool lane starts.
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| T-0001 taxonomy + schema | Architect | `docs/Team/Architecture.md`, ADR | - |
+| T-0003 audit tool + tests | Developer-1 | `scripts/ci_history.py`, unit tests, `Makefile` | architect T-0001 |
+| T-0004 bot identity fix | Developer-2 | identity tests/parser | - |
+| T-0005 platform gates | Developer-2 | sandbox/UTF-8/bounded-read tests | - |
+| T-0011 fast PR identity gate + hooks | Release-Engineer-1 | `ci.yml`, hooks/docs | - |
+| T-0012 release/tag drift | Release-Engineer-1 | consistency checker, matrix, release workflow | architect T-0001 |
+| T-0013 scheduled ci-audit + runbook | Release-Engineer-1 | `ci-audit.yml`, `Release.md` | architect T-0001, developer T-0003, release-engineer T-0012 |
+| T-0002 reliability report + backlog | Architect | `docs/Team/CIReliability.md` | developer T-0003 |
+| T-0002 validation + CI certification | Tester-1 | integration/acceptance records, CI evidence | all of the above |
+
+Baseline measured at intake: 300 runs, Nov 5/54 failures (9.3%), Dec 54/246 (22.0%);
+20 of 59 failing runs are Dependabot branches, 17 privacy reds are personal committer
+emails, 58 `fix(release)` and 36 `fix(identity)` commits in 5,146. The audit tool is
+the source of the report tables; no lane hand-counts them.

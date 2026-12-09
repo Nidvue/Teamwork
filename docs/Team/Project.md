@@ -1245,3 +1245,28 @@ enhanced brief. Machine criteria `AC-1`..`AC-7` are the stop condition.
 | 8 | Lanes | Developer (ghcr fix + test), Release Engineer (macOS re-run + record, v1.8.2 preparation) <!-- release-consistency: illustrative -->, Tester (local + CI certification), Reviewer-1 and Reviewer-2 (independent verdicts). |
 | 9 | Unknowns and assumptions | The macOS starvation is a GitHub-hosted arm64 capacity fault, not our workflow; a same-SHA re-run recovers it (measured before and re-measured here). The user authorised cutting v1.8.2 (Q-0001 choice 1). <!-- release-consistency: illustrative --> |
 | 10 | Evidence plan | Run ids, SHAs, command outputs, pytest records per owning role, Reviewer verdicts, `gh api` package tags, `teamwork.py` criteria/loop/audit. |
+
+## Brief (M50 - CI reliability loop)
+
+Owner: CEO. Intake record P-0002 is the ground truth: the verbatim prompt, the
+measured history round and the enhanced brief. Machine criteria `AC-CI-1`..`AC-CI-9`
+are the stop condition.
+
+### Original prompt (verbatim)
+
+- 2026-12-09: `the ci pipeline is getting more and more difficult to pass though in green, we need to find a systematic and comprehensive way to find out the root cause and fix them with respect to the commit, release and ci error histories`
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Turn the CI history into a classified, reproducible feedback loop and remove the recurring classes that make green expensive: bot/person identity, platform gates and release/tag drift. |
+| 2 | User and job | The owner wants the CI to be explainable and durable, not to keep re-fixing the same red by hand. |
+| 3 | Deliverables | `scripts/ci_history.py` + make target that ingests runs/jobs/commits/tags and emits deterministic JSON and `docs/Team/CIReliability.md`; fixes for the top classes; a scheduled audit workflow, a fast PR identity gate, hooks and a runbook. |
+| 4 | Acceptance criteria | `AC-CI-1` ingest/classify; `AC-CI-2` unknown reported, signature proven, sample reproduced; `AC-CI-3` generated baseline report; `AC-CI-4` bot identity fixed; `AC-CI-5` ambient identity blocked before the matrix; `AC-CI-6` platform gates deterministic; `AC-CI-7` release/tag drift eliminated; `AC-CI-8` scheduled audit + runbook; `AC-CI-9` reviewed, merged, CI green, loop/audit clear. |
+| 5 | Non-goals | No new runtime dependency, no test weakening, no dismissal of a real security finding, no history rewrite, no force-push, no release tag in this milestone. |
+| 6 | Constraints and invariants | Stdlib-only runtime; tests use fixtures and no network; live ingest via gh/API; identity policy still rejects personal in-domain addresses; R1/R2/R9 and the required checks are not weakened. |
+| 7 | Interfaces to freeze | Architect section 25: taxonomy ids and precedence, run/job/commit/tag records, JSON schema, report sections. No lane starts on the tool before it is frozen. |
+| 8 | Lanes | Architect (freeze + report), Developer-1 (tool), Developer-2 (identity/platform fixes), Release Engineer (identity gate, release drift, scheduled audit), Tester (validation + CI certification), Reviewer-1/2. |
+| 9 | Unknowns and assumptions | The 300-run window is the GitHub API's available history at intake; the report states the window and what it cannot see. The macOS arm64 starvation stays an infrastructure re-run, not a code fix. |
+| 10 | Evidence plan | A command per class on a real run, red-before/green-after per fix, generated report diff, CI run id and job list on the pushed SHA, Reviewer verdicts, criteria/loop/audit. |
