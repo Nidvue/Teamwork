@@ -4545,3 +4545,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: Architecture 27.10 (D-20261209-Architect-2) -> additive episodes array; scripts/ci_history.py Markdown derives open/closed from episodes; Reviewer-1 T-0008 fail at 976bc485
 - falsified by: A contract line that names classes[].closed as stored would make this drop wrong.
 - consequences: -
+
+## D-20261209-CEO-8 - Live 30-day ingest is blocked by GitHub API latency; use the measured 300-run baseline from run/job reads
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: -
+- decision: The tool's live mode times out for 2-day and 30-day windows in this environment (300s/900s, no report), while gh run list and gh run view --json jobs complete in seconds. The real baseline is the 300-run window measured at intake (54 Nov runs/5 failures, 246 Dec/54 failures; 59 failing runs) plus the per-job failures read with gh run view. The --no-logs mode is accepted on its tested behavior; the live snapshot remains a scheduled-workflow task and a follow-up hardening item.
+- why: The audit method and the real baseline exist; a slow API in one environment must not block the milestone.
+- evidence: gh run list --limit 300 -> 99 CI/47 failure, 93 Docs/9, 3 ghcr/2, 3 Release/1; gh run view <id> --json jobs -> 59 failing runs; ci_history --input gh --since 2026-12-08 --until 2026-12-10 --no-logs -> timeout 300s, no JSON
+- falsified by: -
+- consequences: -
