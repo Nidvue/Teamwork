@@ -83,7 +83,7 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | ci-history | done | P-0009 | 9229f6b3 |
 | architect | T-0002 | reliability | todo | P-0017 | - |
-| architect | T-0003 | - | doing | - | - |
+| architect | T-0003 | ci | done | P-0024 | 34e302f5 |
 | architect | T-0004 | ci-history | done | P-0014 | 4ba97b27 |
 | architect | T-0005 | - | blocked | - | - |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
@@ -94,7 +94,7 @@ under two roles is two tasks.
 | developer | T-0006 | ci-history | done | P-0018 | 34fdce85 |
 | developer | T-0007 | engine | done | P-0021 | d9d2dbc7 |
 | developer | T-0008 | ci-history | dropped | P-0022 | - |
-| developer | T-0009 | - | doing | - | - |
+| developer | T-0009 | ci-history | review | P-0023 | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -134,9 +134,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
-| architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | doing | - |
 | architect | T-0005 · docs(architecture): list exactly the shipped scripts and settle the traceability deterministic-state test | P1 | blocked | - |
-| developer | T-0009 · fix(ci-history): bound every gh subprocess with a timeout | P0 | doing | - |
+| developer | T-0009 · fix(ci-history): bound every gh subprocess with a timeout | P0 | review | - |
 | release-engineer | T-0015 · Record the pending-release bump deadline in the Release.md release steps | P2 | todo | - |
 | release-engineer | T-0018 · test(release-consistency): record the unit layer for the merged release gate | P2 | doing | - |
 | reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | todo | - |
