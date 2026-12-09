@@ -1,0 +1,47 @@
+[
+  {
+    "run_id": 1017,
+    "job_id": 171,
+    "name": "container (build, lint, scan, compose smoke)",
+    "conclusion": "failure",
+    "started_at": "2026-11-02T10:00:05Z",
+    "completed_at": "2026-11-02T10:04:05Z",
+    "runner": "ubuntu",
+    "labels": [
+      "ubuntu-latest"
+    ],
+    "steps": [
+      {
+        "name": "Build image",
+        "number": 1,
+        "conclusion": "success"
+      },
+      {
+        "name": "Scan image for HIGH and CRITICAL findings",
+        "number": 1,
+        "conclusion": "failure"
+      }
+    ],
+    "annotation": ""
+  },
+  {
+    "run_id": 1017,
+    "job_id": 172,
+    "name": "docs contract (tests that read the prose)",
+    "conclusion": "failure",
+    "started_at": "2026-11-02T10:00:05Z",
+    "completed_at": "2026-11-02T10:04:05Z",
+    "runner": "ubuntu",
+    "labels": [
+      "ubuntu-latest"
+    ],
+    "steps": [
+      {
+        "name": "Tests that read the prose",
+        "number": 1,
+        "conclusion": "failure"
+      }
+    ],
+    "annotation": ""
+  }
+]

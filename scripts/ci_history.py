@@ -854,16 +854,19 @@ def build_document(
     ordered_runs = sorted(selected, key=lambda run: (run["created_at"], run["run_id"]))
 
     by_class = defaultdict(list)
+    observed = set()
     for failure in failures:
         by_class[failure["class"]].append(failure)
+        observed.add(failure["class"])
+        observed.update(failure["matched"])
 
     classes = []
     backlog = []
     episodes = []
     for name in TAXONOMY:
-        records = by_class.get(name, [])
-        if not records:
+        if name not in observed:
             continue
+        records = by_class.get(name, [])
         class_episodes = _episodes_for_class(name, records, ordered_runs)
         episodes.extend(class_episodes)
         closed = [
@@ -889,8 +892,8 @@ def build_document(
                 "class": name,
                 "failures": len(records),
                 "runs": len({record["run_id"] for record in records}),
-                "first_seen": records[0]["created_at"],
-                "last_seen": records[-1]["created_at"],
+                "first_seen": records[0]["created_at"] if records else None,
+                "last_seen": records[-1]["created_at"] if records else None,
                 "recurrence_weeks": len(weeks),
                 "episodes": len(class_episodes),
                 "mttr_seconds": round(sum(closed) / len(closed), 4) if closed else None,
@@ -1093,8 +1096,8 @@ def render_markdown(document):
                     item["class"],
                     item["failures"],
                     item["runs"],
-                    item["first_seen"],
-                    item["last_seen"],
+                    item["first_seen"] or "n/a",
+                    item["last_seen"] or "n/a",
                     item["recurrence_weeks"],
                     ", ".join(map(str, item["examples"])),
                 ]

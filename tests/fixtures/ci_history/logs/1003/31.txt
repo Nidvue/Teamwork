@@ -1,3 +1,4 @@
+Invalid workflow file: .github/workflows/ci.yml#L1
 FAILED tests/unit/test_release_consistency.py::test_release_consistency
 assert r8.status != "DRIFT"
 release consistency: 2 problem(s) (AC-20)

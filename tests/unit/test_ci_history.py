@@ -18,7 +18,7 @@ SPEC.loader.exec_module(ci)
 EXPECTED_CLASSES = {
     1001: "identity-bot",
     1002: "identity-committer",
-    1003: "release-drift",
+    1003: "config",
     1004: "platform",
     1005: "dependency-cve",
     1006: "docs-contract",
@@ -31,6 +31,7 @@ EXPECTED_CLASSES = {
     1013: "code-defect",
     1014: "unknown",
     1015: "unknown",
+    1016: "flaky-test",
 }
 
 
@@ -142,14 +143,14 @@ def test_personal_email_is_redacted_before_serialisation():
 
 def test_failure_rates_cover_months_and_workflows():
     doc = document()
-    assert doc["window"]["runs"] == 15
+    assert doc["window"]["runs"] == 17
     month = {item["month"]: item for item in doc["months"]}["2026-11"]
     assert month["runs"] == 10
     assert month["failed"] == 10
     assert month["failure_rate"] == 1.0
     workflow = {item["workflow"]: item for item in doc["workflows"]}["CI"]
-    assert workflow["runs"] == 14
-    assert workflow["failed"] == 13
+    assert workflow["runs"] == 16
+    assert workflow["failed"] == 15
 
 
 def test_classes_carry_recurrence_mttr_and_backlog():
@@ -350,6 +351,41 @@ def test_episodes_carry_the_27_10_record_shape_and_order():
             assert isinstance(item["duration_hours"], float)
 
 
+def test_fixture_carries_the_27_10_4_reopen_case():
+    doc = document("--now", "2026-12-10T00:00:00Z")
+    flaky = [item for item in doc["episodes"] if item["class"] == "flaky-test"]
+    assert [item["episode_id"] for item in flaky] == ["flaky-test#1", "flaky-test#2"]
+    assert flaky[0]["status"] == "closed"
+    assert flaky[0]["closing_run_id"] == 1011
+    assert flaky[1]["status"] == "open"
+    assert flaky[1]["opening_run_id"] == 1016
+    assert flaky[1]["reopened_from"] == "flaky-test#1"
+    assert flaky[1]["closed_at"] is None
+
+
+def test_fixture_lists_a_class_with_zero_episodes():
+    doc = document("--now", "2026-12-10T00:00:00Z")
+    classes = {item["class"]: item for item in doc["classes"]}
+    assert classes["release-drift"]["failures"] == 0
+    assert classes["release-drift"]["episodes"] == 0
+    assert all(item["class"] != "release-drift" for item in doc["episodes"])
+    failure = failures_by_run(doc)[1003]
+    assert failure["class"] == "config"
+    assert failure["matched"] == ["config", "release-drift"]
+    section = ci.render_markdown(doc).split("## 5.")[1].split("## 6.")[0]
+    assert "| release-drift |" not in section
+
+
+def test_fixture_run_positive_for_two_classes_yields_one_episode_each():
+    doc = document("--now", "2026-12-10T00:00:00Z")
+    failures = {failure["class"] for failure in doc["failures"] if failure["run_id"] == 1017}
+    assert failures == {"dependency-cve", "docs-contract"}
+    opened = [item for item in doc["episodes"] if item["opening_run_id"] == 1017]
+    assert sorted(item["class"] for item in opened) == ["dependency-cve", "docs-contract"]
+    assert all(item["reopened_from"] for item in opened)
+    assert all(item["status"] == "open" for item in opened)
+
+
 def test_markdown_renders_empty_section_explicitly(tmp_path):
     output = tmp_path / "report.md"
     result = run_tool("--since", "2030-01-01", "--md", str(output))
@@ -382,7 +418,7 @@ def test_dir_mode_never_opens_a_socket(monkeypatch, capsys):
     monkeypatch.setattr(socket, "socket", refuse)
     code = ci.main(["--input", "dir", "--dir", str(FIXTURE)])
     assert code == 0
-    assert json.loads(capsys.readouterr().out)["window"]["runs"] == 15
+    assert json.loads(capsys.readouterr().out)["window"]["runs"] == 17
 
 
 def test_missing_fixture_is_an_ingest_error(tmp_path, capsys):
