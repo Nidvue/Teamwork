@@ -82,7 +82,7 @@ under two roles is two tasks.
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
 | architect | T-0001 | ci-history | done | P-0009 | 9229f6b3 |
-| architect | T-0002 | - | todo | - | - |
+| architect | T-0002 | reliability | review | P-0017 | - |
 | architect | T-0003 | - | blocked | - | - |
 | architect | T-0004 | ci-history | done | P-0014 | 4ba97b27 |
 | developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
@@ -90,6 +90,7 @@ under two roles is two tasks.
 | developer | T-0003 | ci-history | done | P-0012 | 9f69b9a2 |
 | developer | T-0004 | identity-tests | done | P-0008 | 13c4b098 |
 | developer | T-0005 | platform-tests | done | P-0011 | fcc54340 |
+| developer | T-0006 | - | doing | - | - |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -101,7 +102,7 @@ under two roles is two tasks.
 | release-engineer | T-0009 | - | done | - | - |
 | release-engineer | T-0010 | - | done | - | - |
 | release-engineer | T-0011 | ci | done | P-0010 | 8af25ab2 |
-| release-engineer | T-0012 | release-gates | doing | P-0013 | - |
+| release-engineer | T-0012 | release-gates | done | P-0013 | 9b149e5f |
 | release-engineer | T-0013 | - | todo | - | - |
 | release-engineer | T-0014 | - | todo | - | - |
 | release-engineer | T-0015 | release-gates | review | P-0016 | - |
@@ -127,9 +128,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | todo | - |
+| architect | T-0002 · docs(reliability): write the CI reliability report and root-cause backlog | P1 | review | - |
 | architect | T-0003 · test(system): certify the ci-history tool and reliability report against the frozen contract | P1 | blocked | - |
-| release-engineer | T-0012 · fix(release): eliminate tag/version drift between releases | P0 | doing | - |
+| developer | T-0006 · fix(ci-history): degrade on a GitHub 502 instead of aborting the live audit | P0 | doing | - |
 | release-engineer | T-0013 · ci: scheduled ci-audit workflow and reliability runbook | P1 | todo | - |
 | release-engineer | T-0014 · ci: file a task when a pending release exceeds its window | P1 | todo | - |
 | release-engineer | T-0015 · Record the pending-release bump deadline in the Release.md release steps | P2 | review | - |
