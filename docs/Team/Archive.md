@@ -4852,4 +4852,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 1926f018
 - reviewer evidence: env -u TEAMWORK_AGENT PYTHONPATH=src pytest tests/unit/test_p20_image.py @1926f018 -> 9 passed; acceptance ci-workflow 10 passed @1926f018; podman apt-get install libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 in python@sha256:7032841 @1926f018 -> install-exit=0; trixie-security amd64+arm64 Packages indexes each carry 2.41-12+deb13u6; privacy_scan --tree --history --stores -> 0 findings; teamwork links -> # issues: 0; check_comments -> 0 explanatory commentary
 - findings history: 
-- branch / merge: release-engineer-1/t-0005-fix-container-upgrade-libc6-libc-bin-for / pending
+- branch / merge: release-engineer-1/t-0005-fix-container-upgrade-libc6-libc-bin-for / d4f018df
