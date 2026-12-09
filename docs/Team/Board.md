@@ -100,7 +100,7 @@ under two roles is two tasks.
 | developer | T-0011 | engine | done | P-0027 | b971b4c7 |
 | developer | T-0012 | ci-history | done | P-0026 | 39ac8282 |
 | developer | T-0013 | lanes | review | P-0028 | - |
-| developer | T-0014 | ci | review | P-0031 | - |
+| developer | T-0014 | ci | done | P-0031 | 42cdaa97 |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -140,7 +140,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | developer | T-0013 · Root cause: T-0012 timed out (budget) on Developer-1 | P1 | review | - |
-| developer | T-0014 · test(engine,ci,ci-history): record the missing unit layers for merged work | P2 | review | - |
 | reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
