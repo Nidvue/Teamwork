@@ -13,7 +13,7 @@ HERE   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 .PHONY: help install dev lint format typecheck test test-unit test-integration \
         test-acceptance test-fast test-scope selftest build verify package privacy \
         docs links prose identity clean release-consistency release-consistency-online \
-        release-check ci ci-fast python-floor
+        init release-check ci ci-fast python-floor
 
 help: ## Show this help.
 	@printf 'Teamwork - available targets:\n\n'
@@ -30,8 +30,11 @@ help: ## Show this help.
 install: ## Install the package (runtime, zero dependencies).
 	$(PIP) install .
 
-dev: ## Editable install with the dev extras (pytest, pytest-cov, ruff, mypy, build).
+dev: ## Editable install with the dev extras and the git hooks.
 	$(PIP) install -e ".[dev]"
+	$(PYTHON) $(HERE)scripts/teamwork.py hooks install
+
+init: dev ## First-run setup: do `make dev`, hooks included.
 
 lint: identity ## Static checks: ruff check, ruff format --check, the no-comment rule and the role-mailbox audit.
 	$(PYTHON) -m ruff check .

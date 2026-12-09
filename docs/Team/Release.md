@@ -463,8 +463,29 @@ In a throwaway clone under this worktree's `Scratch/` (`git clone --shared` ->
 
 The branch rule blocks; the identity rule warns by design - `check_commit` in
 `src/teamwork/hooks.py` is documented as "R1 default branch, R2 large non-LFS blob, R3
-identity (a warning, never a block)". Identity is enforced on the push instead, by the
-required `committer guard` and the `identity --audit` step in the `lint` job.
+identity (a warning, never a block)". Identity is enforced on the push instead, by the required `committer guard` and
+the fast `identity` job in `ci.yml` (author + committer audit on the pull-request
+range).
+
+### 5a. Recovering a checkout whose hooks are absent or foreign
+
+`make dev` (and `make init`) runs `teamwork.py hooks install` with the editable
+install, so a fresh checkout is guarded from its first commit. When
+`teamwork.py hooks status` prints `pre-commit absent` or a stage as `foreign`,
+repair it with `teamwork.py hooks uninstall` (removes only hooks this tool
+installed, never a foreign one) and then `teamwork.py hooks install`; `hooks
+status` must print `installed` for both stages. The hooks are a convenience, not
+the gate: the `identity` job in `ci.yml` and the required `committer guard` still
+refuse the revision on the forge.
+
+The fast `identity` job (context `identity gate (authors + committer)`) is the
+first required check once it is on `main`. A required context that has never run
+blocks every open pull request, so register it in the same step that merges it:
+
+```sh
+gh api -X POST repos/Nidvue/Teamwork/branches/main/protection/required_status_checks/contexts \
+  -f 'contexts[]=identity gate (authors + committer)'
+```
 
 ### 6. Release truth: `v1.3.0` - any role scales, one holds the memory pen
 

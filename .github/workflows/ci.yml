@@ -6,7 +6,7 @@
 # implemented by `scripts/ci_scope.py`, and run by the `scope` job below - never
 # by a workflow-level filter.
 #
-# Jobs: scope, lint, typecheck (blocking), test (5-cell OS/Python matrix, the
+# Jobs: scope, identity, lint, typecheck (blocking), test (5-cell OS/Python matrix, the
 # Windows cell split into nine path shards), build, privacy, committer guard,
 # release-consistency, docs, docs-contract, container (image build, hadolint,
 # Trivy HIGH/CRITICAL scan, compose smoke with /healthz and /readyz). Every job
@@ -123,6 +123,45 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: python scripts/ci_scope.py --output "${GITHUB_OUTPUT}"
 
+  identity:
+    name: identity gate (authors + committer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The cheapest gate and the first answer a revision gets: the author and the
+    # committer of every commit in the change-set. It runs on every push and every
+    # pull request, including a prose-only one - a documentation commit still
+    # carries an author, and a personal mailbox in that line fails the privacy scan
+    # on the history afterwards. `needs: scope` only orders it; the job reads no
+    # output, so the prose filter cannot skip it.
+    needs: scope
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          lfs: true
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Audit the author and the committer of the change-set
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            RANGE="origin/${BASE_REF}..${HEAD_SHA}"
+          elif [ -n "${BEFORE_SHA}" ] && [ "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ]; then
+            RANGE="${BEFORE_SHA}..${HEAD_SHA}"
+          else
+            RANGE="${HEAD_SHA}^..${HEAD_SHA}"
+          fi
+          python scripts/teamwork.py identity --audit --strict-authors --range "${RANGE}"
+          python scripts/teamwork.py identity --guard-committer --range "${RANGE}"
+
   lint:
     name: lint (ruff)
     runs-on: ubuntu-latest
@@ -158,19 +197,6 @@ jobs:
         run: ruff format --check .
       - name: no comments in code
         run: python scripts/check_comments.py
-      - name: Commit identity audit
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE_SHA: ${{ github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
-            python scripts/teamwork.py identity --audit --strict-authors --range "origin/${BASE_REF}..HEAD"
-          elif [ -n "${BEFORE_SHA}" ] && [ "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ]; then
-            python scripts/teamwork.py identity --audit --strict-authors --range "${BEFORE_SHA}..${HEAD_SHA}"
-          else
-            python scripts/teamwork.py identity --audit --strict-authors --range HEAD
-          fi
 
   committer-guard:
     name: committer guard (no account stamped into main)

@@ -47,6 +47,7 @@ PATH_FILTERS = ("paths", "paths-ignore")
 
 EXPECTED_JOBS = (
     "scope",
+    "identity",
     "lint",
     "committer-guard",
     "typecheck",
@@ -61,6 +62,7 @@ EXPECTED_JOBS = (
 
 TIMEOUT_MINUTES = {
     "scope": 5,
+    "identity": 5,
     "lint": 10,
     "committer-guard": 5,
     "typecheck": 10,
@@ -83,7 +85,7 @@ DOCS_READING_TESTS = (
 
 HISTORY_OPT_OUT = "TEAMWORK_CI_SKIP_HISTORY_PROOF"
 
-UNCONDITIONAL_JOBS = ("scope", "committer-guard", "release-consistency")
+UNCONDITIONAL_JOBS = ("scope", "identity", "committer-guard", "release-consistency")
 
 SCOPE_GUARD = "needs.scope.outputs.code"
 
@@ -487,6 +489,35 @@ def timeout_problems(document: dict) -> list[str]:
     return problems
 
 
+def identity_problems(document: dict) -> list[str]:
+    """The fast identity gate: present, ordered after `scope`, never skipped."""
+    problems: list[str] = []
+    job = jobs(document).get("identity")
+    if job is None:
+        return ["identity job is missing, so a foreign author or committer reaches main"]
+    if needs_of(job) != ["scope"]:
+        problems.append(f"identity has needs={needs_of(job)}, it must wait on scope only")
+    if job.get("if"):
+        problems.append(f"identity carries if={job.get('if')!r}; a prose push skips it")
+    step = next(
+        (
+            item
+            for item in job.get("steps") or []
+            if "--guard-committer" in str(item.get("run") or "")
+        ),
+        None,
+    )
+    run = str((step or {}).get("run") or "")
+    for needle in (
+        "identity --audit --strict-authors",
+        "identity --guard-committer",
+        "origin/${BASE_REF}..",
+    ):
+        if needle not in run:
+            problems.append(f"identity does not run {needle!r} on the PR range")
+    return problems
+
+
 def contract_problems(document: dict) -> list[str]:
     """Every clause of the header's contract that the given document violates."""
     problems: list[str] = []
@@ -547,6 +578,7 @@ def contract_problems(document: dict) -> list[str]:
         guard = str((found.get(name) or {}).get("if") or "")
         if PROSE_GUARD in guard:
             problems.append(f"{name} gates on the prose output, so a prose push runs it: {guard!r}")
+    problems.extend(identity_problems(document))
     problems.extend(matrix_problems(document))
     problems.extend(docs_reading_problems(document))
     problems.extend(timeout_problems(document))
@@ -934,6 +966,29 @@ def test_the_release_consistency_gate_is_unconditional(ci):
     gate = jobs(ci)["release-consistency"]
     assert "needs" not in gate, f"release-consistency declares needs={gate.get('needs')!r}"
     assert "if" not in gate, f"release-consistency declares if={gate.get('if')!r}"
+
+
+def test_the_identity_gate_is_cheap_and_unconditional(ci):
+    """A foreign author stops the run before the matrix, on prose too."""
+    assert identity_problems(ci) == []
+
+
+def test_mutant_a_skipped_identity_gate_is_reported():
+    document = parse_workflow(
+        workflow_text().replace(
+            "  identity:\n    name:",
+            "  identity:\n    if: needs.scope.outputs.code == 'true'\n    name:",
+        )
+    )
+    assert any("prose push skips it" in problem for problem in identity_problems(document))
+
+
+def test_mutant_a_missing_identity_gate_is_reported():
+    source = workflow_text()
+    start = source.index("  identity:\n")
+    end = source.index("  lint:\n", start)
+    document = parse_workflow(source[:start] + source[end:])
+    assert any("identity job is missing" in problem for problem in identity_problems(document))
 
 
 def test_every_expensive_job_is_gated_on_the_scope_output(ci):
