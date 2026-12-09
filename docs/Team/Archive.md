@@ -5035,3 +5035,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/test_ci_audit_workflow.py -q @8d131b02 -> 48 passed; ruff check/format -> clean; privacy scan changed files -> 0; ci-audit.yml parses; weekly + workflow_dispatch; permissions actions:read/contents:read; no write scope; runbook present
 - findings history: 
 - branch / merge: release-engineer-1/t-0013-ci-scheduled-ci-audit-workflow-and-relia / 6dc61aa4
+
+## T-0007 · fix(engine): stop TEAMWORK_LANE_AGENT leaking into generated workspaces  (developer)
+- date: 2026-12-09
+- priority: P0
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-3
+- task / issue: A-0022
+- area: engine
+- self-check: [pass] Boundary: test-harness isolation only, no engine behavior change. The autouse hermetic fixture now clears TEAMWORK_AGENT/TEAMWORK_LANE/TEAMWORK_LANE_AGENT exactly as it already cleared TEAMWORK_ROOT/TEAMWORK_TEAM, so a fresh --project init + task add no longer inherits the outer lane as author. Empty/duplicate/second-call: fixture clears before and after each test, idempotent; vars absent still passes. Contract: no CLI or wire change; config.py already lists the keys, and test_portability scans generated files for the TEAMWORK_LANE_AGENT byte so a real engine write would fail. Shared writes: tests only; no src edit, no other lane files. Scope: tests/conftest.py and tests/unit/test_portability.py. Did NOT touch Architecture.md drift or AC-21 traceability; per A-0022 those route to Architect and the release owner. | test: env TEAMWORK_AGENT=Developer-2 TEAMWORK_LANE_AGENT=Developer-2 python -m pytest tests/unit/test_portability.py::test_engine_writes_a_generated_workspace_without_cr_bytes tests/unit/test_portability.py::test_the_suite_clears_the_ambient_lane_identity @988fc6e6 -> 2 passed | preflight: PF-d94d1a742de0 @988fc6e6cc24 (10 checks, 0 failed)
+- author evidence: A-0022: main 889d4290 clean checkout -> test_portability.py::test_engine_writes_a_generated_workspace_without_cr_bytes FAIL; TEAMWORK_LANE_AGENT present in a generated workspace; commit 988fc6e6
+- reviewer evidence: pytest tests/unit/test_portability.py -q with TEAMWORK_AGENT/TEAMWORK_LANE/TEAMWORK_LANE_AGENT set @988fc6e6 -> 36 passed, 1 failed (test_architecture_lists_exactly_the_shipped_scripts, same failure on main 74335a0a) | pytest tests -q @988fc6e6 -> 4392 passed, 28 skipped, 8 failed; identity vars unset in that run so the diff is inert, and the named failures reproduce on main 74335a0a (7 failed) | ruff check + ruff format --check @988fc6e6 -> All checks passed!, 2 files already formatted | mypy error test_portability.py:475 reproduces on main -> pre-existing | acceptance TS-0031 passing @988fc6e6 | gh run list --branch -> [] so no branch CI to cite
+- findings history: 
+- branch / merge: developer-2/t-0007-fix-engine-stop-teamwork-lane-agent-leak / pending
