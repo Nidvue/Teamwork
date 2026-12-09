@@ -4930,4 +4930,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 57c792b1
 - reviewer evidence: pytest tests/unit/test_personal_identity.py tests/unit/test_identity_legacy.py -q @57c792b1 -> 19 passed; ruff check + ruff format --check src/teamwork/engine.py tests/unit/test_personal_identity.py @57c792b1 -> All checks passed / 2 files already formatted; mypy src/teamwork/engine.py @57c792b1 -> Success: no issues found in 1 source file; TS-0019 acceptance/identity-tests @57c792b1 -> predicates ok, 10 passed
 - findings history: 
-- branch / merge: developer-2/t-0004-fix-identity-allow-legitimate-bots-and-r / pending
+- branch / merge: developer-2/t-0004-fix-identity-allow-legitimate-bots-and-r / 13c4b098
