@@ -248,7 +248,7 @@ def _fixture_hash(base):
     return digest.hexdigest()
 
 
-def _load_dir(path):
+def _load_dir(path, fetch_logs=True):
     base = Path(path)
     runs_raw = json.loads((base / "runs.json").read_text(encoding="utf-8"))
     commits_path = base / "commits.json"
@@ -274,7 +274,10 @@ def _load_dir(path):
         for job in jobs:
             key = (run_id, job["job_id"])
             log_path = base / "logs" / str(run_id) / f"{job['job_id']}.txt"
-            if log_path.exists():
+            if not fetch_logs:
+                logs[key] = None
+                log_errors[key] = NO_LOG_REASON
+            elif log_path.exists():
                 logs[key] = _tail(log_path.read_text(encoding="utf-8", errors="replace"))
             else:
                 logs[key] = None
@@ -395,7 +398,10 @@ def _gh_version(repo, tag):
     return match.group(1) if match else None
 
 
-def _load_gh(repo, since, until):
+NO_LOG_REASON = "log unavailable: --no-logs (log fetch skipped)"
+
+
+def _load_gh(repo, since, until, fetch_logs=True):
     if not repo:
         raise ValueError("--input gh requires --repo OWNER/REPO")
     query = "per_page=100"
@@ -474,7 +480,11 @@ def _load_gh(repo, since, until):
                 key = (run["run_id"], job["job_id"])
                 if key in logs:
                     continue
-                logs[key], log_errors[key] = _gh_log(repo, job["job_id"])
+                if fetch_logs:
+                    logs[key], log_errors[key] = _gh_log(repo, job["job_id"])
+                else:
+                    logs[key] = None
+                    log_errors[key] = NO_LOG_REASON
 
     commits_raw = []
     for page in _gh_pages(f"repos/{repo}/commits?{query}"):
@@ -1284,6 +1294,7 @@ def _parse_args(argv):
     parser.add_argument("--md")
     parser.add_argument("--now")
     parser.add_argument("--fail-on-unknown", action="store_true")
+    parser.add_argument("--no-logs", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -1293,7 +1304,9 @@ def main(argv=None):
         if args.input == "dir":
             if not args.dir:
                 raise ValueError("--input dir requires --dir")
-            runs, jobs, logs, log_errors, commits, refs = _load_dir(args.dir)
+            runs, jobs, logs, log_errors, commits, refs = _load_dir(
+                args.dir, fetch_logs=not args.no_logs
+            )
             source = {
                 "mode": "dir",
                 "repository": args.repo,
@@ -1301,7 +1314,7 @@ def main(argv=None):
             }
         else:
             runs, jobs, logs, log_errors, commits, refs = _load_gh(
-                args.repo, args.since, args.until
+                args.repo, args.since, args.until, fetch_logs=not args.no_logs
             )
             source = {"mode": "gh", "repository": args.repo, "fixture_sha256": None}
         document = build_document(

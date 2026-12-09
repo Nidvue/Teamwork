@@ -605,3 +605,86 @@ def test_gh_run_list_timeout_exits_two_with_the_endpoint(tmp_path, monkeypatch, 
     assert doc is None
     assert sleeps == list(ci.RETRY_DELAYS)
     assert "actions/runs" in capsys.readouterr().err
+
+
+def _write_scan_fixture(base):
+    (base / "jobs").mkdir(parents=True)
+    (base / "logs" / "9001").mkdir(parents=True)
+    runs = [
+        {
+            "run_id": 9001,
+            "workflow": "scan",
+            "event": "push",
+            "branch": "main",
+            "sha": "b" * 40,
+            "created_at": "2026-11-21T10:00:00Z",
+            "conclusion": "failure",
+            "attempt": 1,
+            "actor": "developer",
+            "pr_number": None,
+        }
+    ]
+    jobs = [
+        {
+            "run_id": 9001,
+            "job_id": 9101,
+            "name": "scan",
+            "conclusion": "failure",
+            "started_at": "2026-11-21T10:00:00Z",
+            "completed_at": "2026-11-21T10:01:00Z",
+            "runner": "ubuntu-latest",
+            "labels": ["ubuntu-latest"],
+            "steps": [{"name": "scan", "conclusion": "failure"}],
+        }
+    ]
+    (base / "runs.json").write_text(json.dumps(runs), encoding="utf-8")
+    (base / "jobs" / "9001.json").write_text(json.dumps(jobs), encoding="utf-8")
+    (base / "logs" / "9001" / "9101.txt").write_text(
+        "scan output\nCVE-2024-1234 found\nTotal: 2 (HIGH: 1, LOW: 1)\n", encoding="utf-8"
+    )
+
+
+def test_no_logs_classifies_a_fixture_from_metadata_not_the_log(tmp_path, capsys):
+    base = tmp_path / "fixture"
+    _write_scan_fixture(base)
+    assert ci.main(["--input", "dir", "--dir", str(base)]) == 0
+    full = json.loads(capsys.readouterr().out)
+    assert full["failures"][0]["class"] == "dependency-cve"
+    assert full["window"]["incomplete_jobs"] == 0
+    assert ci.main(["--input", "dir", "--dir", str(base), "--no-logs"]) == 0
+    blind = json.loads(capsys.readouterr().out)
+    assert blind["failures"][0]["class"] == "unknown"
+    assert blind["failures"][0]["signature"] == "S-NONE"
+    assert blind["failures"][0]["evidence"].startswith("log unavailable")
+    assert blind["window"]["incomplete_jobs"] == 1
+    assert blind["window"]["failed_jobs"] == full["window"]["failed_jobs"]
+
+
+def test_gh_no_logs_skips_every_log_fetch_and_records_incomplete(tmp_path, monkeypatch):
+    fake = FakeGH()
+    install_gh(monkeypatch, fake)
+    code, doc = run_gh_audit(tmp_path, "--no-logs")
+    assert code == 0
+    assert fake.calls == {"runs": 1, "jobs": 1, "logs": 0}
+    assert doc["window"]["incomplete_jobs"] == 1
+    assert doc["failures"][0]["class"] == "unknown"
+    assert doc["failures"][0]["signature"] == "S-NONE"
+    assert doc["failures"][0]["evidence"].startswith("log unavailable")
+
+
+def test_no_logs_changes_only_the_log_fetching(tmp_path, monkeypatch):
+    with_logs = FakeGH()
+    install_gh(monkeypatch, with_logs)
+    _, full = run_gh_audit(tmp_path)
+    without_logs = FakeGH()
+    install_gh(monkeypatch, without_logs)
+    code, blind = run_gh_audit(tmp_path, "--no-logs")
+    assert code == 0
+    assert with_logs.calls["logs"] == 1
+    assert without_logs.calls["logs"] == 0
+    assert with_logs.calls["runs"] == without_logs.calls["runs"]
+    assert with_logs.calls["jobs"] == without_logs.calls["jobs"]
+    assert [(f["run_id"], f["job_id"]) for f in full["failures"]] == [
+        (f["run_id"], f["job_id"]) for f in blind["failures"]
+    ]
+    assert full["window"]["failed_jobs"] == blind["window"]["failed_jobs"]
