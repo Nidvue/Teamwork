@@ -5086,4 +5086,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2a6c4179
 - reviewer evidence: pytest tests/unit/test_ci_history.py tests/unit/test_utf8_subprocess.py -q -W error @2a6c4179 -> 53 passed in 2.16s; ruff check + format --check @2a6c4179 -> All checks passed / 2 files already formatted; mypy @2a6c4179 -> output identical to the main baseline (git show main:scripts/ci_history.py, same 8 var-annotated diagnostics, none in the 296-313 hunk); acceptance TS-0020 recorded. Requirement met: _gh_raw is the only subprocess.run (grep count 1) and now passes timeout=GH_TIMEOUT_SECONDS=60.0; TimeoutExpired becomes _TransientError, _gh_retry retries then ValueError, so logs degrade to 'log unavailable' class unknown / incomplete_jobs=1 (test asserts 4 calls = 1+3 retries) and run-list exits 2 with the endpoint (doc None, no --json/--md write). Non-blocking note: commit subject ends mid-word ('_Transien'); body fields intact.
 - findings history: 
-- branch / merge: developer-2/t-0009-fix-ci-history-bound-every-gh-subprocess / pending
+- branch / merge: developer-2/t-0009-fix-ci-history-bound-every-gh-subprocess / f17b7d6a
