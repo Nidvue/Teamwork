@@ -5022,3 +5022,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/test_ci_history.py @1d714a6c -> 47 passed; ruff format --check + ruff check @1d714a6c -> clean; scripts/ci_history.py --input dir @1d714a6c -> JSON+MD byte-identical to main 8e755bdf; acceptance TS-0029 fake-gh @1d714a6c -> jobs-once exit 0/incomplete 0, logs-always exit 0/incomplete 1 class unknown, runs-always exit 2 endpoint named; privacy --tree @1d714a6c -> 0 findings
 - findings history: 
 - branch / merge: developer-2/t-0006-fix-ci-history-degrade-on-a-github-502-i / 34fdce85
+
+## T-0013 · ci: scheduled ci-audit workflow and reliability runbook  (release-engineer)
+- date: 2026-12-09
+- priority: P1
+- owner: release-engineer role (work by: Release-Engineer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: ci
+- self-check: [pass] Scheduled ci-audit workflow: weekly + workflow_dispatch, permissions actions:read/contents:read, runs scripts/ci_history.py --live over the window, writes the job summary and uploads JSON/Markdown; fails only on tool error. Runbook in Release.md names trigger, owner, report location, stop condition and class-to-task path. No secrets, no write scope, actions pinned. Empty/duplicate: no runs in window -> tool renders headers + none; repeated schedule is idempotent. Scope: ci-audit.yml, Release.md, contract test. | test: pytest tests/unit/test_ci_audit_workflow.py -q @8d131b02 -> pass; YAML parse -> ok; ruff check/format -> clean | preflight: PF-40b66d1ddc6d @8d131b024f04 (12 checks, 0 failed)
+- author evidence: commit 8d131b02; preflight PF-eef66e05563b @8d131b02 -> undo fail: .github/workflows/** closed, no CEO authorization; A-0026
+- reviewer evidence: pytest tests/unit/test_ci_audit_workflow.py -q @8d131b02 -> 48 passed; ruff check/format -> clean; privacy scan changed files -> 0; ci-audit.yml parses; weekly + workflow_dispatch; permissions actions:read/contents:read; no write scope; runbook present
+- findings history: 
+- branch / merge: release-engineer-1/t-0013-ci-scheduled-ci-audit-workflow-and-relia / pending
