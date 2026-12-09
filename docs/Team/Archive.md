@@ -5048,3 +5048,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/test_portability.py -q with TEAMWORK_AGENT/TEAMWORK_LANE/TEAMWORK_LANE_AGENT set @988fc6e6 -> 36 passed, 1 failed (test_architecture_lists_exactly_the_shipped_scripts, same failure on main 74335a0a) | pytest tests -q @988fc6e6 -> 4392 passed, 28 skipped, 8 failed; identity vars unset in that run so the diff is inert, and the named failures reproduce on main 74335a0a (7 failed) | ruff check + ruff format --check @988fc6e6 -> All checks passed!, 2 files already formatted | mypy error test_portability.py:475 reproduces on main -> pre-existing | acceptance TS-0031 passing @988fc6e6 | gh run list --branch -> [] so no branch CI to cite
 - findings history: 
 - branch / merge: developer-2/t-0007-fix-engine-stop-teamwork-lane-agent-leak / d9d2dbc7
+
+## T-0017 · Deliver the scheduled pending-release check that fails the audit run past the window  (release-engineer)
+- date: 2026-12-09
+- priority: P1
+- owner: release-engineer role (work by: Release-Engineer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: ci
+- self-check: [pass] Pending-release window step: scheduled ci-audit runs check_release_consistency --offline --json and fails the audit (exit 1) when R2 is PENDING past --pending-max-days, naming tag/version/age; idempotent detection, no task-filing API (issues:write is not authorized; D-20261209-CEO-5 records report-not-file). Runbook added. Scope: ci-audit.yml, Release.md, contract test + mutant. | test: pytest tests/unit/test_ci_audit_workflow.py -q @8f16b37f -> pass; YAML parse -> ok; ruff check/format -> clean | preflight: PF-c687ece6732f @8f16b37fb117 (12 checks, 0 failed) || [pass] Delta rebased onto main after T-0013; ci-audit.yml now runs check_release_consistency --offline --json and fails past --pending-max-days; Release.md runbook updated; contract test + mutant. Empty case: no PENDING -> exit 0; PENDING inside window -> 0; past -> non-zero naming tag/version/age. Read-only, no issues:write. | test: pytest tests/unit/test_ci_audit_workflow.py -q @3aa55417 -> pass; bash -n step -> ok; ruff check/format -> clean | preflight: PF-5b0e9f378942 @3aa5541708be (12 checks, 0 failed)
+- author evidence: 3aa55417 rebased onto main 97edb662; pytest tests/unit/test_ci_audit_workflow.py @3aa55417 -> 6 passed; pytest tests/unit/test_release_consistency.py -k 'pending or r2' @3aa55417 -> 18 passed; bash -n on the pending-release step -> ok; ruff check/format @3aa55417 -> clean; preflight PF-a01940901949 @3aa55417 -> only undo/evidence (undo: .github/workflows/ closed lane, no signed CEO task.authorize; A-0027)
+- reviewer evidence: pytest tests/unit/test_ci_audit_workflow.py -q @3aa55417 -> pass; R2 PENDING past window exits non-zero, inside exits 0; read-only
+- findings history: 
+- branch / merge: release-engineer-1/t-0017-deliver-the-scheduled-pending-release-ch / pending
