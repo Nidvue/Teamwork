@@ -5164,4 +5164,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 794020cf
 - reviewer evidence: make links @794020cf -> # issues: 0; make prose @794020cf -> 0 finding(s) in 525 added prose line(s); git diff main...HEAD @794020cf -> 1 file, 2 non-fixture hunks (intro + Limitations), sections 1-9 byte-unchanged; table arithmetic recomputed @794020cf -> 54+246=300, 5+54=59, 99+93+3+3+79=277, 47+9+2+1+0=59, rates 9.3/22.0/47.5/9.7/66.7/33.3 all round from the counts; D-20261209-CEO-8 present at docs/Team/Decisions.md:4549; grep actions/runs/ @794020cf -> 8 links, matching the eight worked-case claim
 - findings history: 
-- branch / merge: architect/t-0006-docs-reliability-add-the-measured-300-ru / pending
+- branch / merge: architect/t-0006-docs-reliability-add-the-measured-300-ru / d81d3d99
