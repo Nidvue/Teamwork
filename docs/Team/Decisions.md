@@ -4497,3 +4497,35 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: `python -m pytest tests/unit/test_release_consistency.py tests/unit/test_traceability_matrix.py -q` -> 151 passed, 1 skipped at the lane revision; `python scripts/check_release_consistency.py --offline` -> `# release consistency: 0 problem(s)` at the same revision
 - falsified by: a HEAD version below the newest reachable tag that exits 0, a pending window still green after `--pending-max-days`, or a matrix green over an unprinted window.
 - consequences: `docs/Team/Architecture.md` 11.2.2 keeps its rule text, but the gate's status vocabulary gains `PENDING` and 11.1 needs that line - Architect-owned, filed as a follow-up; the `docs/Team/Release.md` bump-deadline step is filed as T-0016 rather than claimed as delivered here; the window is bounded only when the gate runs, so the scheduled check that trips an idle window is filed for CEO scoping as T-0017; R1, R9 and the tag rules are unchanged.
+
+## D-20261209-CEO-5 - A-0018: the pending-release check reports, it does not file
+
+- date: 2026-12-09
+- kind: scope
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0017
+- context: -
+- options considered: -
+- decision: T-0017 ships a read-only scheduled check: cron or workflow_dispatch runs scripts/check_release_consistency.py --offline against the default branch in the existing ci-audit workflow, writes PENDING plus tag, version and age to the job summary with an error annotation, and fails the run. Target is this repository. Credential scope is the automatic job token with contents:read and actions:read only; no issues:write, no PAT, no repository secret. Idempotence key is not applicable because nothing is mutated; if a filing path is later authorized, the release tag is the key. T-0014 as written, file a task from CI, is superseded and dropped. T-0012 is merged at 9b149e5f, so the dependency A-0018 named is satisfied.
+- why: The flag A-0018 called unmerged is on main at 8e755bdf (PENDING_RELEASE_MAX_DAYS at :222 and :1294). Filing from CI would need a write credential and an external post that no record authorizes, and the user is not available to authorize it.
+- evidence: git show main:scripts/check_release_consistency.py @8e755bdf -> PENDING_RELEASE_MAX_DAYS defined :222, used :1294; git log --oneline -3 main -> 8e755bdf,1c752a78,9b149e5f; release-engineer T-0012 -> done
+- falsified by: A T-0017 commit that adds issues:write, a PAT, a secret, or a task or issue creation call.
+- consequences: -
+
+## D-20261209-CEO-6 - A-0019: T-0016 duplicates T-0015 and is dropped
+
+- date: 2026-12-09
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0016
+- context: -
+- options considered: -
+- decision: Drop T-0016 and keep T-0015 with PR P-0016. Both edit the same Release.md bump-deadline section; T-0015 already has the content at 969b9a82 and a passed self-check. P-0015 is abandoned and must not be merged.
+- why: Executing T-0016 rewrites the same section and leaves two conflicting PRs for one paragraph.
+- evidence: review --queue -> T-0015 pr=P-0016 review_status=pending; T-0016 pr=P-0015 review_status=pending; T-0015 evidence commit 969b9a82; A-0019 filed by Release-Engineer-1
+- falsified by: A diff where T-0015 and T-0016 edit different Release.md sections.
+- consequences: -
