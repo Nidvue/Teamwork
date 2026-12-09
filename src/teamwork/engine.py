@@ -3844,10 +3844,10 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
             print(f"- {sha[:12]} skipped: predates the role-mailbox rule")
             continue
         seen += 1
-        bot_author = an in BOT_IDENTITIES and _RE_BOT_EMAIL.match(ae) is not None
+        bot_author = bot_identity(an, ae)
         if ce in canonical or (cn, ce) in configured:
             continue
-        if _RE_FORGE_COMMITTER_EMAIL.match(ce) and (ae in canonical or bot_author):
+        if forge_committer(ce) and (ae in canonical or bot_author):
             continue
         problems.append((sha[:12], an, ae, cn, ce))
     if not problems:
@@ -3938,6 +3938,21 @@ _RE_MERGE_SUBJECT = re.compile(
     re.IGNORECASE,
 )
 _RE_FORGE_COMMITTER_EMAIL = re.compile(r"^(?:noreply@github\.com|noreply@gitlab\.com)$")
+
+
+def bot_identity(name: str, email: str) -> bool:
+    """True when the pair is an allowlisted dependency-update bot.
+
+    The name and the address must agree: ``dependabot[bot]`` on a personal
+    address is a person wearing a bot label, and the ``+<id>`` prefix the forge
+    adds is optional so a local fixture can write the pair without one.
+    """
+    return name in BOT_IDENTITIES and _RE_BOT_EMAIL.match(email) is not None
+
+
+def forge_committer(email: str) -> bool:
+    """True when the address is a forge host's own noreply committer stamp."""
+    return _RE_FORGE_COMMITTER_EMAIL.match(email) is not None
 
 
 def canonical_identities(project=None) -> dict:
@@ -4100,7 +4115,7 @@ def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool 
         if sha in legacy:
             print(f"- {short} skipped: predates the role-mailbox rule ({LEGACY_IDENTITY_REASON})")
             continue
-        if an in BOT_IDENTITIES and _RE_BOT_EMAIL.match(ae) and ae not in canonical:
+        if bot_identity(an, ae) and ae not in canonical:
             print(f"- {short} ok: bot {an}")
             continue
         if malformed_mailbox(ae) or malformed_mailbox(ce):
