@@ -829,6 +829,59 @@ Consequences worth knowing before the next release:
   revision, either put the documentation fix in the tag (a patch release) or drop the
   `main` deploy path so that only tags deploy.
 
+## v1.8.2 certification (2026-12-09)
+
+Certified revision `74b27418`, the commit behind annotated tag `v1.8.2` (tag object
+`6e92f838`). It was `origin/main` when the tag was cut; `main` has advanced since
+(`f0d0b71a`) and the tag still points at `74b27418`. Local gates ran in the main checkout with
+`TEAMWORK_AGENT` and `PYTHONPATH` cleared:
+
+| Command | Result at `74b27418` |
+|---|---|
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | 578 files already formatted |
+| `mypy src/teamwork` | no issues in 89 source files |
+| `pytest tests/unit/test_p20_image.py tests/unit/test_ci_contracts.py tests/integration/test_ci_release_flow.py tests/acceptance/test_acceptance_ci_contracts.py tests/acceptance/test_acceptance_release_workflow.py -q` | 119 passed, 1 skipped |
+
+The skip is `tests/integration/test_ci_release_flow.py:498`: the Makefile target
+needs `pip`, which this host does not have in the venv. CI installs the dev extra,
+so the case runs there; it is not suppressed.
+
+CI on the merge SHA `74b27418`:
+
+| Run | Id | Result |
+|---|---|---|
+| CI | 48290689594 | success, 27/27 jobs, `test (macos-latest / py3.13)` success |
+| Docs | 48290689590 | success |
+| CodeQL | 48290690076 | success |
+
+Runs triggered by tag `v1.8.2` on head `74b27418`:
+
+| Run | Id | Result |
+|---|---|---|
+| Release | 48293293931 | success, 5/5 jobs |
+| ghcr | 48293293735 | success |
+| Docs | 48293293722 | success |
+
+Release 48293293931 published a non-draft GitHub Release with `teamwork_agents-1.8.2-py3-none-any.whl`,
+`teamwork_agents-1.8.2.tar.gz`, `sbom.cyclonedx.json`, `sbom.spdx.json` and
+`SHA256SUMS`, and published `@nidvue/teamwork@1.8.2` to npm (confirmed by <!-- release-consistency: illustrative -->
+`npm view @nidvue/teamwork version` -> `1.8.2`). <!-- release-consistency: illustrative -->
+
+ghcr 48293293735 pushed `ghcr.io/nidvue/teamwork:v1.8.2` and <!-- release-consistency: illustrative -->
+`ghcr.io/nidvue/teamwork:latest` at digest
+`sha256:8fabb98e56ab6ccfda9ea33ed10068260f104ae29cd08baa7b7628a133bdc8d8`.
+The image tag carries the `v` prefix because the workflow uses
+`${{ github.ref_name }}`; no bare `1.8.2` tag is published. Anonymous
+`docker manifest inspect` returns 401 (private package), so the tags are proven by
+the push step log, which names both tags, and by the digest it wrote.
+
+The published name is `ghcr.io/nidvue/teamwork:v1.8.2`, from the `v*` tag convention, <!-- release-consistency: illustrative -->
+not the bare `ghcr.io/nidvue/teamwork:1.8.2` the task acceptance spells. The CEO ruled <!-- release-consistency: illustrative -->
+([D-20261209-CEO-3](Decisions.md)) that `:v1.8.2` is the intended artifact: the bare <!-- release-consistency: illustrative -->
+`1.8.2` named the version, not a tag, and no retag or republish is needed. This section <!-- release-consistency: illustrative -->
+certifies the tag that exists and does not assert the bare name was published.
+
 ## Observability
 
 - Metrics: CI status on the default branch, release asset presence, `gh run list`
