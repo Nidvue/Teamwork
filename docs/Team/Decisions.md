@@ -4384,3 +4384,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: user message '@tw done and push' 2026-12-06; local HEAD c18c172d; origin/main 9098f24d; focused suite 283 passed, ruff/mypy/prose/links/ledger/audit green
 - falsified by: A red CI run on the pushed SHA, or a push that changes history rather than adding commits, invalidates this authorization.
 - consequences: origin/main moves to the pushed SHA; CI runs the full matrix. The agent-container pilot is still trusted-code isolation only, and the one-time provider login remains a local manual step.
+
+## D-20261209-CEO - Dismiss CodeQL alert #5 as a false positive: capability issue prints the bearer token it mints
+
+- date: 2026-12-09
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: refactor the output to a 0600 file (rejected: breaking CLI change for a patch release); suppress the query (rejected: hides the rule class); dismiss as false positive with this record (chosen)
+- decision: Alert #5 (py/clear-text-logging-sensitive-data, src/teamwork/commands/enterprise.py:612) is a false positive for the rule's intent and is dismissed on GitHub with reason false positive. The command prints the token it issues; it never prints the HMAC secret (tests/unit/test_enterprise_cli.py::test_capability_issue_verify_and_bad_token asserts the secret is absent). The bearer token is the command's contract output, not a leak of the key.
+- why: The release candidate gate blocks on any open high alert; this one cannot be fixed by hiding the token without breaking the documented CLI contract, and the raw secret never reaches the sink. Precedent D-20261020-SEC-1 dismissed a measured false positive with a falsifier rather than changing shipped code to please the scanner.
+- evidence: tests/unit/test_enterprise_cli.py::test_capability_issue_verify_and_bad_token @HEAD -> passes; assert 'cap-key' not in issued; gh api repos/Nidvue/Teamwork/code-scanning/alerts/5 -> rule py/clear-text-logging-sensitive-data, line 612 = print(f"token={token}"), source is os.environ.get(name)
+- falsified by: Any output of the raw HMAC secret (grep for the secret value in stdout) would make the alert a true positive and this decision wrong.
+- consequences: Alert #5 is dismissed false positive on GitHub; the rule stays armed for a real leak; the CLI contract is unchanged.
