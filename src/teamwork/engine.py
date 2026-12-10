@@ -14479,6 +14479,15 @@ def _parsers_workspace(sub, common) -> None:
         ),
     )
     s.add_argument(
+        "--review",
+        choices=("required", "na"),
+        help=(
+            "repair the review requirement, with --force as the reason: a task created "
+            "with --no-review cannot be made reviewable by any other command, so the "
+            "record has to be corrected where it is stored"
+        ),
+    )
+    s.add_argument(
         "--review-status",
         choices=("passed", "failed", "pending"),
         help=(

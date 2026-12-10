@@ -685,6 +685,29 @@ def cmd_task_set(args) -> int:
                 "irreversible change must happen>' --by <CEO instance>",
                 2,
             )
+        if getattr(args, "review", None):
+            if not (args.force or "").strip():
+                die(
+                    "--review needs --force '<why the review requirement is wrong>': "
+                    "the flag decides whether independent review and self-check apply, "
+                    "so flipping it is a record repair the ledger has to attribute.",
+                    2,
+                )
+            t["review"] = args.review
+            if args.review == "required":
+                if t.get("self_check") == "na":
+                    t["self_check"] = "pending"
+                if t.get("review_status") == "na":
+                    t["review_status"] = "pending"
+            else:
+                if t.get("self_check") in ("", "pending"):
+                    t["self_check"] = "na"
+                if t.get("review_status") in ("", "pending"):
+                    t["review_status"] = "na"
+            t["review_evidence"] = (
+                (t.get("review_evidence") or "")
+                + f" | review requirement set to {args.review} by {actor}: {args.force}"
+            ).strip(" |")
         if getattr(args, "review_status", None):
             if not (args.force or "").strip():
                 die(
@@ -756,6 +779,7 @@ def cmd_task_set(args) -> int:
         t["id"],
         f"{t['status']} [{t['priority']}] {t['title']}"
         + (f" area={t['area']}" if t.get("area") else "")
+        + (f" review={t['review']}" if getattr(args, "review", None) else "")
         + (f" FORCED: {t['forced']}" if t.get("forced") else ""),
         "",
         role,

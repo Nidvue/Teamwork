@@ -53,6 +53,7 @@ TASK_FLAGS = {
         "--force",
         "--priority",
         "--project",
+        "--review",
         "--review-status",
         "--status",
         "--team",
