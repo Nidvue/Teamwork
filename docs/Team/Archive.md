@@ -5268,4 +5268,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: 
 - reviewer evidence: env -u TEAMWORK_AGENT -u TEAMWORK_TASK -u TEAMWORK_ROLE .venv/bin/python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt @44d7d184 -> privacy_scan: PASS - 0 finding(s) in tree, history, rc=0, run in the task worktree whose HEAD equals main at 44d7d1849fef; git log main..HEAD -> 0 commits and git status --short -> empty, so the task is records-only and T-0019/T-0020 cannot ride in; TS-0009 and TS-0050 in Tests.md carry command, evidence at 44d7d1849fef, baseline, artifacts, replay and rev, and tests plan shows privacy and privacy-identity-exemptions acc+ with no GAP; preflight reviewer T-0004 in the tree -> 10 checks, 1 failed (branch: no commit over main), the same records-only shape Reviewer-3 passed on T-0002 merged at 1fc9ba8b; no --credit: the only passing records at this revision are the author own
 - findings history: 
-- branch / merge: reviewer-1/t-0004-test-acceptance-record-ts-0009-and-ts-00 / pending
+- branch / merge: reviewer-1/t-0004-test-acceptance-record-ts-0009-and-ts-00 / 3869b902
