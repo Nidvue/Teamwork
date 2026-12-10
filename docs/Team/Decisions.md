@@ -4621,7 +4621,7 @@ worktree until the slot expires - the safe direction to fail.
 - context: -
 - options considered: a) rewrite metadata (filter-repo) + force-push: rejected, breaks 37 sha citations and is a red line; b) leave T-0019 blocked for the user: rejected, A-0040 explicitly delegates the privacy exception to CEO/Security Auditor and this wake has no user; c) narrow allowlist + reflog expiry: chosen.
 - decision: Authorize narrow .github/privacy-allow.txt entries for the four metadata-only findings: commit 5a850aed4ef7 author line (personal email + private domain) and commit a2c8a0b76fa4 committer line (same two), each anchored to its commit sha prefix. Authorize git reflog expire --expire=now --all && git gc --prune=now in the base checkout so the reflog-only commit a2c8a0b7 stops feeding privacy_scan --history. No metadata rewrite of main, no force-push. Release Engineer implements, re-runs the gate, records evidence on T-0019, then pushes.
-- why: All four findings are commit metadata, not credentials: no token, key or password. 5a850aed is on main and 37 refs in docs/Team and Ledger.jsonl cite shas at or below it, so a metadata rewrite breaks recorded reachability and needs a force-push (red line). a2c8a0b7 is reflog-only, never on main, never pushed. D-20261019-CEO-7/8 already ruled allowlist over rewrite for immutable cited history; D-20261019-CEO-9 records that the reflog drives history red. The identity is the operator's own (Ping Zhao), whose /home/pingz path the allowlist already accepts, not a third party's data.
+- why: All four findings are commit metadata, not credentials: no token, key or password. 5a850aed is on main and 37 refs in docs/Team and Ledger.jsonl cite shas at or below it, so a metadata rewrite breaks recorded reachability and needs a force-push (red line). a2c8a0b7 is reflog-only, never on main, never pushed. D-20261019-CEO-7/8 already ruled allowlist over rewrite for immutable cited history; D-20261019-CEO-9 records that the reflog drives history red. The identity is the operator's own, whose home path the allowlist already accepts, not a third party's data.
 - evidence: scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt @7e5e6ef3 -> FAIL 4: commit a2c8a0b76fa4 committer email, commit 5a850aed4ef7 author email, each personal-email + private-domain; refs=37 scope=all+reflog. Precedence: D-20261019-CEO-7, D-20261019-CEO-8, D-20261019-CEO-9.
 - falsified by: Void if any of the 4 findings is a credential rather than commit metadata, or if an allowlist entry matches a line other than the named commit, or if 5a850aed is not reachable from main.
 - consequences: -
@@ -4705,3 +4705,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: [Good writing, with or without an agent](https://x.com/addyosmani/status/2130198795678015606) - accessed 2026-12-10; scripts/check_prose.py:20-255; AGENTS.md:133 at e84432b6
 - falsified by: If a sampled before/after set shows no improvement on claim, paste-test or relation-test checks with the skill, or the skill contradicts check_prose, the adaptation is wrong and the skill is reverted.
 - consequences: -
+
+## D-20261210-CEO-6 - Authorize the identity-metadata rewrite of main as the user directed
+
+- date: 2026-12-10
+- kind: governance
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: -
+- context: -
+- options considered: 1) rewrite and force-push (chosen by the user) 2) governance exception (offered, declined) 3) leave blocked (declined)
+- decision: Rewrite the author metadata of 5a850aed and its descendants on main to the Developer role mailbox, then force-push origin/main with --force-with-lease. The user explicitly chose this over a recorded exception in this session on 2026-12-10. No file content changes: the tree stays byte-identical.
+- why: The identity test blocks every task claim while one published commit carries a personal author. The alternative (a policy exception) was offered and the user chose the rewrite. Published history is a red line, so this record is the authorization.
+- evidence: user answer to the session question 'Identity history' = 'Rewrite history and force-push' (2026-12-10); git log 5a850aed -> the operator's personal author pair, 84 descendants; local main == origin/main at e84432b6
+- falsified by: Any file content differing after the rewrite, or a personal identity still in git log HEAD, proves the rewrite failed; the pre-rewrite bundle in .pi is the recovery path.
+- consequences: Shas cited in docs/Team and the ledger no longer resolve to main; old objects stay in the local reflog until gc; a2c8a0b7 on origin/release-engineer-1 still carries a personal committer identity.
