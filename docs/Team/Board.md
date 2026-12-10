@@ -123,7 +123,7 @@ under two roles is two tasks.
 | release-engineer | T-0019 | privacy | doing | P-0034 | - |
 | release-engineer | T-0020 | privacy | review | P-0038 | - |
 | reviewer | T-0001 | lanes | dropped | P-0030 | - |
-| reviewer | T-0002 | - | review | P-0035 | - |
+| reviewer | T-0002 | - | done | P-0035 | 1fc9ba8b |
 | reviewer | T-0003 | lanes | review | P-0037 | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
 | tester | T-0002 | ci-reliability | done | P-0033 | ad0b2686 |
@@ -146,7 +146,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 |---|---|---|---|---|
 | release-engineer | T-0019 · close: push the M50 CI-reliability milestone and certify CI | P0 | doing | - |
 | release-engineer | T-0020 · fix(privacy): clear the 6 identity findings blocking TS-0009 on merged main | P0 | review | - |
-| reviewer | T-0002 · Record the acceptance/privacy layer on merged main (TS-0009 gap) | P1 | review | - |
 | reviewer | T-0003 · Root cause: T-0002 timed out (budget) on Reviewer | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
