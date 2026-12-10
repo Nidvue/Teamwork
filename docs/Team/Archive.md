@@ -5229,4 +5229,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: 
 - reviewer evidence: env -u TEAMWORK_AGENT -u PYTHONPATH .venv/bin/python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt @3e69726b -> FAIL 6 identity findings exit 1 (e4c328e4/a2c8a0b7 committer, 5a850aed author), matching TS-0009; same command --tree -> PASS 0 findings exit 0; pytest tests/unit/test_privacy_scan.py -q @3e69726b -> 199 passed; trace A-0043 -> attention.add by Reviewer then CEO attention.resolve assigning release-engineer T-0020, so the defect half of the task is filed and routed; TS-0009 one record per (layer,area) with the failing evidence and tests plan shows GAP privacy/acceptance: failing, so no pass was recorded on a red gate; task text branch 'If red, file the defect and do not record a pass' satisfied; scope untouched: no allowlist, source or push in the delta; independence: separate lane Reviewer-3, machine gate reproduced first-hand
 - findings history: 
-- branch / merge: reviewer/t-0002-record-the-acceptance-privacy-layer-on-m / pending
+- branch / merge: reviewer/t-0002-record-the-acceptance-privacy-layer-on-m / 1fc9ba8b
