@@ -5217,3 +5217,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/test_task_set_review.py tests/integration/test_m35_task_family.py -q @4f1aa224 -> 7 passed, 1 skipped; ruff format --check + ruff check + mypy src/teamwork/commands/task.py @4f1aa224 -> 4 files formatted, All checks passed, no issues found; TS-0049 acceptance @4f1aa224: --review required without --force -> exit 2 and no ledger record, with --force -> exit 0 and Ledger task.status actor=Developer-1 detail "review=required FORCED: <reason>", --status done after repair -> exit 2
 - findings history: 
 - branch / merge: developer/t-0015-fix-engine-add-task-set-review-required / a47114aa
+
+## T-0002 · Record the acceptance/privacy layer on merged main (TS-0009 gap)  (reviewer)
+- date: 2026-12-10
+- priority: P1
+- owner: reviewer role (work by: Reviewer)
+- reviewer: Reviewer-3
+- task / issue: -
+- area: -
+- self-check: [pass] Records-only task: no code, no allowlist edit. Boundary: acceptance/privacy gate on merged main 3e69726b; tree gate clean, history gate red on three commits. Contract surface: the three commands in the task text, unchanged, lane env cleared per K-0001. Second call: TS-0009 is one record per (layer, area) and was updated in place; the defect went to A-0043 because a role cannot add to another role's queue. Scope: TS-0009 evidence @3e69726b, K-0009, one attention item; no source file, allowlist entry, branch deletion or push touched - the allowlist and branch are release-engineer's. | test: env -u TEAMWORK_AGENT -u PYTHONPATH= .venv/bin/python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt @3e69726b -> FAIL 6 findings exit 1; .venv/bin/python -m pytest tests/unit/test_privacy_scan.py -q @3e69726b -> 199 passed; .venv/bin/python scripts/check_release_consistency.py --offline @3e69726b -> 0 problem(s); TS-0009 recorded failing, K-0009 recorded | preflight: PF-d06c35f6a0dd @3e69726b9cda (10 checks, 1 failed)
+- author evidence: 
+- reviewer evidence: env -u TEAMWORK_AGENT -u PYTHONPATH .venv/bin/python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt @3e69726b -> FAIL 6 identity findings exit 1 (e4c328e4/a2c8a0b7 committer, 5a850aed author), matching TS-0009; same command --tree -> PASS 0 findings exit 0; pytest tests/unit/test_privacy_scan.py -q @3e69726b -> 199 passed; trace A-0043 -> attention.add by Reviewer then CEO attention.resolve assigning release-engineer T-0020, so the defect half of the task is filed and routed; TS-0009 one record per (layer,area) with the failing evidence and tests plan shows GAP privacy/acceptance: failing, so no pass was recorded on a red gate; task text branch 'If red, file the defect and do not record a pass' satisfied; scope untouched: no allowlist, source or push in the delta; independence: separate lane Reviewer-3, machine gate reproduced first-hand
+- findings history: 
+- branch / merge: reviewer/t-0002-record-the-acceptance-privacy-layer-on-m / pending
