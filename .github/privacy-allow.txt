@@ -167,3 +167,21 @@
 # high-entropy rule already filters it as a path fragment, so an entry for it would
 # exempt nothing.
 ^repos/Nidvue/Teamwork/actions/runs/48175559083/attempts/1/jobs$
+
+# D-20261209-CEO-12, re-expressed by T-0021 when the anchor mechanism landed.
+# The operator identity reaches history on three commit metadata lines and nowhere
+# else. The decision authorizes the 5a850aed4ef7 author line and the a2c8a0b76fa4
+# committer line, each anchored to its sha prefix; e4c328e4 carries the same
+# address on the local T-0019 branch head, which T-0020 removes with the stale
+# ref, and cannot leave this scan before that deletion. Each line below is one
+# commit anchor plus one escaped literal, so it exempts that metadata and nothing
+# else: the same address or the bare domain in any other commit, in any tracked
+# file, in a new document or in source code is still reported, and every
+# credential rule reads the same line untouched. Rewriting the metadata would
+# invalidate the 37 shas that cite 5a850aed and is a force-push red line.
+@commit=5a850aed4ef7 ^ping@bulbitech\.com$
+@commit=5a850aed4ef7 ^bulbitech\.com$
+@commit=a2c8a0b76fa4 ^ping@bulbitech\.com$
+@commit=a2c8a0b76fa4 ^bulbitech\.com$
+@commit=e4c328e4 ^ping@bulbitech\.com$
+@commit=e4c328e4 ^bulbitech\.com$

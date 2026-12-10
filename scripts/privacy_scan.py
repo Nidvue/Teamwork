@@ -79,7 +79,11 @@ Design notes
   file for local remediation only.
 * The allowlist file (``--allow``) holds one regular expression per line with a
   ``# reason`` suffix that must be separated by whitespace. A finding is exempt
-  when its matched text matches any allowlist expression. Keep it minimal and
+  when its matched text matches any allowlist expression. An entry may also carry
+  a leading ``@commit=<sha>`` or ``@path=<path>`` anchor: the exemption then
+  applies only to a finding carried by that commit or found at that exact path,
+  so an exemption for unrewritable history cannot bless the same value in a new
+  file or commit. Unknown or malformed anchors are refused with exit 2. Keep it minimal and
   justify each entry. A ``#`` that is not whitespace-separated is part of the
   pattern (a literal ``#``, as in ``^ab#cd$``); write ``\\#`` for a literal ``#``
   that must sit after a space. A pattern left mid-escape by the comment strip is
@@ -820,7 +824,11 @@ def _ruleset_version(allow=()):
         )
         flags = regex.flags if regex is not None else 0
         parts.append(f"{rule['id']}\x1f{rule['severity']}\x1f{pattern}\x1f{flags}")
-    parts.extend(pattern.pattern for pattern in allow)
+    for entry in allow:
+        parts.append(
+            f"{entry.pattern}\x1f{getattr(entry, 'commit', '') or ''}"
+            f"\x1f{getattr(entry, 'path', '') or ''}"
+        )
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
 
 
@@ -1002,7 +1010,8 @@ def scan_lines(text, path, source, rules, allow, commit=None):
 
     archive = path.endswith("Archive.md") or path.startswith(_ARCHIVE_DIR)
     flags = (path.endswith(".gitignore"), archive, source == "stores")
-    allow_key = tuple(pattern.pattern for pattern in allow)
+    allow = active_allow(allow, path, commit)
+    allow_key = tuple(entry.pattern for entry in allow)
     domain_key = private_re.pattern if private_re is not None else ""
     cache = _LINE_CACHE if rules is RULES else None
     for line_no, line in enumerate(text.splitlines(), 1):
@@ -1159,7 +1168,7 @@ def config_path_finding(rel, source, allow=(), commit=None):
     reason = sensitive_path(rel)
     if reason is None:
         return None
-    if any(pattern.search(rel) for pattern in allow):
+    if any(pattern.search(rel) for pattern in active_allow(allow, rel, commit)):
         return None
     local_state = reason.startswith("local state")
     return Finding(
@@ -1382,6 +1391,110 @@ def allow_expression(line):
     return re.sub(r"\s+#.*$", "", line).strip()
 
 
+_ANCHOR_KEYS = ("commit", "path")
+_RE_ANCHOR_COMMIT = re.compile(r"[0-9a-fA-F]{7,40}")
+_RE_ANCHOR_TOKEN = re.compile(r"@([a-z]+)=(\S+)")
+
+
+class AllowEntry:
+    """One allowlist entry plus the source context it is allowed to exempt.
+
+    An entry with no anchor is value-scoped: its literal exempts a finding
+    wherever the literal occurs, which is what every entry was before T-0021.
+    ``@commit=<sha>`` narrows it to findings carried by that commit (a prefix of
+    seven to forty hex characters, so an abbreviating sha still matches) and
+    ``@path=<path>`` to findings at exactly that repository path. Both anchors
+    may be written and then both must match; the narrowest form is the one to
+    use for an exemption that exists for immutable history, because metadata
+    cannot be reworded without a rewrite.
+
+    ``pattern`` stays the regular-expression string so a caller can read an
+    entry back exactly as it was written; ``search`` is the compiled form.
+    """
+
+    __slots__ = ("pattern", "commit", "path", "_regex")
+
+    def __init__(self, pattern, regex, commit=None, path=None):
+        self.pattern = pattern
+        self.commit = commit
+        self.path = path
+        self._regex = regex
+
+    def search(self, value):
+        return self._regex.search(value)
+
+    def active_at(self, path, commit):
+        if self.commit is not None:
+            if not commit or not commit.lower().startswith(self.commit):
+                return False
+        if self.path is not None and path != self.path:
+            return False
+        return True
+
+
+def active_allow(allow, path, commit=None):
+    """The entries that may exempt a finding at this path and commit.
+
+    Anchoring is resolved here, once per blob or commit message, rather than per
+    matched value: an entry that does not apply at this source is simply absent,
+    so the line verdict and its memo key read the same unanchored list they
+    always did. A bare compiled pattern (a caller's own list, as the unit tests
+    pass) is unanchored by definition, so it keeps applying everywhere.
+    """
+    active = []
+    for entry in allow:
+        if isinstance(entry, AllowEntry):
+            if entry.active_at(path, commit):
+                active.append(entry)
+        else:
+            active.append(entry)
+    return active
+
+
+def _allow_error(source, line_no, message):
+    print(f"privacy_scan: {source}:{line_no}: {message}", file=sys.stderr)
+    return SystemExit(2)
+
+
+def _split_allow_anchor(source, line_no, text):
+    """Split the leading ``@key=value`` anchors off one allowlist entry.
+
+    A line that starts with ``@`` is always an anchor, never a pattern: an
+    unknown key, a malformed value or an anchor with no entry is refused with
+    exit 2 rather than compiled into a silently broader exemption. A literal
+    ``@`` at the start of a pattern is written ``\\@``.
+    """
+    anchors = {}
+    while text.startswith("@"):
+        token, separator, rest = text.partition(" ")
+        match = _RE_ANCHOR_TOKEN.fullmatch(token)
+        if not separator or match is None:
+            raise _allow_error(
+                source,
+                line_no,
+                "malformed anchor: write '@commit=<sha>' or '@path=<path>' "
+                "before the entry, or '\\@' for a literal '@'",
+            )
+        key, value = match.group(1), match.group(2)
+        if key not in _ANCHOR_KEYS:
+            raise _allow_error(
+                source,
+                line_no,
+                f"unknown anchor '@{key}=': only " + ", ".join(f"@{k}=" for k in _ANCHOR_KEYS),
+            )
+        if key in anchors:
+            raise _allow_error(source, line_no, f"repeated anchor '@{key}='")
+        if key == "commit" and _RE_ANCHOR_COMMIT.fullmatch(value) is None:
+            raise _allow_error(
+                source, line_no, "commit anchor is not a 7-40 character hex sha prefix"
+            )
+        anchors[key] = value.lower() if key == "commit" else value
+        text = rest.strip()
+    if anchors and not text:
+        raise _allow_error(source, line_no, "anchor without an entry: it would exempt nothing")
+    return anchors, text
+
+
 def _ends_mid_escape(expression):
     """Whether the expression ends with an escaped or dangling backslash run."""
     trailing = len(expression) - len(expression.rstrip("\\"))
@@ -1400,6 +1513,7 @@ def load_allow(path):
         expression = allow_expression(line)
         if not expression:
             continue
+        anchors, expression = _split_allow_anchor(path, line_no, expression)
         if _ends_mid_escape(expression):
             print(
                 f"privacy_scan: {path}:{line_no}: allow pattern ends mid-escape "
@@ -1409,10 +1523,11 @@ def load_allow(path):
             )
             raise SystemExit(2)
         try:
-            patterns.append(re.compile(expression))
+            regex = re.compile(expression)
         except re.error as exc:
             print(f"privacy_scan: {path}:{line_no}: bad allow regex: {exc}", file=sys.stderr)
             raise SystemExit(2) from exc
+        patterns.append(AllowEntry(expression, regex, **anchors))
     return patterns
 
 
@@ -1487,7 +1602,8 @@ def main(argv=None):
         "--allow",
         metavar="FILE",
         default=None,
-        help="allowlist: one regex per line with an optional '# reason'",
+        help="allowlist: one regex per line with an optional '# reason' and an "
+        "optional '@commit=<sha>' or '@path=<path>' anchor",
     )
     parser.add_argument(
         "--root", metavar="DIR", default=None, help="repository root (default: current directory)"

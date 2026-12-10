@@ -860,6 +860,16 @@ def _is_one_escaped_literal(entry: str) -> bool:
     return _escape_literal(unescaped) == body
 
 
+def _entry_anchor_and_pattern(entry: str) -> tuple[tuple[str, ...], str]:
+    """Split one shipped allowlist entry into its anchor directives and its pattern."""
+    anchors = []
+    while entry.startswith("@"):
+        directive, separator, entry = entry.partition(" ")
+        assert separator, entry
+        anchors.append(directive)
+    return tuple(sorted(anchors)), entry
+
+
 def test_shipped_allowlist_entries_are_narrow_and_justified():
     path = ROOT / ".github" / "privacy-allow.txt"
     lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
@@ -892,6 +902,12 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^ghp_abcdefgh1234$",
         r"^ghp_[f]ixture$",
         r"^repos/Nidvue/Teamwork/actions/runs/48175559083/attempts/1/jobs$",
+        r"@commit=5a850aed4ef7 ^ping@bulbitech\.com$",
+        r"@commit=5a850aed4ef7 ^bulbitech\.com$",
+        r"@commit=a2c8a0b76fa4 ^ping@bulbitech\.com$",
+        r"@commit=a2c8a0b76fa4 ^bulbitech\.com$",
+        r"@commit=e4c328e4 ^ping@bulbitech\.com$",
+        r"@commit=e4c328e4 ^bulbitech\.com$",
     ]
     historical = {
         r"^s3[cc]r3t@db\.internal$",
@@ -902,9 +918,10 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"^ghp_[f]ixture$",
     }
     for entry in entries:
-        if entry in historical:
+        _, pattern = _entry_anchor_and_pattern(entry)
+        if pattern in historical:
             continue
-        assert _is_one_escaped_literal(entry), f"{entry!r} is not one escaped literal"
+        assert _is_one_escaped_literal(pattern), f"{entry!r} is not one escaped literal"
     assert any("T-0001" in ln for ln in lines if ln.startswith("#"))
     assert any("T-0034" in ln or "archived" in ln for ln in lines if ln.startswith("#"))
     assert any("T-0010" in ln for ln in lines if ln.startswith("#"))
@@ -1312,14 +1329,104 @@ def test_the_shipped_allowlist_entries_compile_byte_identically() -> None:
     """Every shipped entry is its own line, verbatim: the parser adds nothing.
 
     The three fabricated probe entries are what a truncating parser would have
-    changed; a whole-file round-trip is the same assertion for every entry.
+    changed; a whole-file round-trip is the same assertion for every entry. An
+    anchored entry's anchor is compared too, so a lost ``@commit=`` - which would
+    widen the exemption back to every line - fails here.
     """
     allow_path = ROOT / ".github" / "privacy-allow.txt"
     lines = allow_path.read_text(encoding="utf-8").splitlines()
-    expected = [ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")]
+    expected = []
+    for line in lines:
+        if line.strip().startswith("#"):
+            continue
+        text = ps.allow_expression(line.strip())
+        if not text:
+            continue
+        anchor, pattern = _entry_anchor_and_pattern(text)
+        expected.append((anchor, pattern))
+    actual = [
+        (
+            tuple(
+                sorted(
+                    directive
+                    for directive in (
+                        f"@commit={entry.commit}" if entry.commit else "",
+                        f"@path={entry.path}" if entry.path else "",
+                    )
+                    if directive
+                )
+            ),
+            entry.pattern,
+        )
+        for entry in ps.load_allow(allow_path)
+    ]
 
     assert len(expected) >= 5, "the shipped allowlist lost its entries"
-    assert [p.pattern for p in ps.load_allow(allow_path)] == expected
+    assert actual == expected
+
+
+def test_the_identity_exemption_is_one_commit_and_one_literal():
+    """T-0021: no shipped entry exempts a value outside the commit it was written for."""
+    allow = ps.load_allow(ROOT / ".github" / "privacy-allow.txt")
+    anchored = [entry for entry in allow if entry.commit is not None]
+    assert len(anchored) == 6
+    assert {entry.commit for entry in anchored} == {
+        "5a850aed4ef7",
+        "a2c8a0b76fa4",
+        "e4c328e4",
+    }
+    assert all(entry.path is None for entry in anchored)
+    assert len({entry.pattern for entry in anchored}) == 2
+    for entry in anchored:
+        assert _is_one_escaped_literal(entry.pattern), entry.pattern
+
+
+def test_a_commit_anchored_entry_exempts_only_that_commit(tmp_path: Path) -> None:
+    allow_file = tmp_path / "privacy-allow.txt"
+    allow_file.write_text("@commit=5a850aed ^probe@corp\\.internal$  # one commit\n")
+    allow = ps.load_allow(allow_file)
+    value = "probe@" + "corp" + ".internal"
+
+    def rules(commit: str) -> set:
+        return {
+            f["rule"]
+            for f in ps.scan_lines(
+                value,
+                f"commit:{commit[:12]}",
+                "history:commit",
+                ps.RULES,
+                allow,
+                commit=commit,
+            )
+        }
+
+    assert rules("5a850aed" + "0" * 32) == set()
+    assert "personal-email" in rules("9" * 40)
+    assert "personal-email" in {
+        f["rule"] for f in ps.scan_lines(value, "docs/Team/Project.md", "tree", ps.RULES, allow)
+    }
+
+
+def test_a_path_anchored_entry_exempts_only_that_path(tmp_path: Path) -> None:
+    allow_file = tmp_path / "privacy-allow.txt"
+    allow_file.write_text("@path=docs/Team/Project.md ^probe@corp\\.internal$  # one path\n")
+    allow = ps.load_allow(allow_file)
+    value = "probe@" + "corp" + ".internal"
+
+    assert list(ps.scan_lines(value, "docs/Team/Project.md", "tree", ps.RULES, allow)) == []
+    assert [
+        f["rule"] for f in ps.scan_lines(value, "src/teamwork/config.py", "tree", ps.RULES, allow)
+    ] == ["personal-email"]
+
+
+def test_an_unknown_or_malformed_anchor_is_refused(tmp_path: Path, capsys) -> None:
+    allow_file = tmp_path / "privacy-allow.txt"
+    for text in ("@sha=abc ^x$  # unknown key\n", "@commit=nothex ^x$\n", "@commit=5a850aed\n"):
+        allow_file.write_text(text, encoding="utf-8")
+        with pytest.raises(SystemExit) as caught:
+            ps.load_allow(allow_file)
+        assert caught.value.code == 2
+        assert "anchor" in capsys.readouterr().err
 
 
 def test_an_allowlist_pattern_that_ends_mid_escape_is_refused(tmp_path: Path, capsys) -> None:
