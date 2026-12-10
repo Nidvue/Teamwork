@@ -81,56 +81,43 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | ci-history | done | P-0009 | 9229f6b3 |
-| architect | T-0002 | reliability | done | P-0017 | f657a1d4 |
-| architect | T-0003 | ci | done | P-0024 | 34e302f5 |
-| architect | T-0004 | ci-history | done | P-0014 | 4ba97b27 |
-| architect | T-0005 | architecture | done | P-0029 | b45070e0 |
-| architect | T-0006 | reliability | done | P-0032 | d81d3d99 |
-| developer | T-0001 | image-publish | done | P-0002 | cdbc81e8 |
-| developer | T-0002 | docs-release | done | - | - |
-| developer | T-0003 | ci-history | done | P-0012 | 9f69b9a2 |
-| developer | T-0004 | identity-tests | done | P-0008 | 13c4b098 |
-| developer | T-0005 | platform-tests | done | P-0011 | fcc54340 |
-| developer | T-0006 | ci-history | done | P-0018 | 34fdce85 |
-| developer | T-0007 | engine | done | P-0021 | d9d2dbc7 |
-| developer | T-0008 | ci-history | dropped | P-0022 | - |
-| developer | T-0009 | ci-history | done | P-0023 | f17b7d6a |
-| developer | T-0010 | - | dropped | - | - |
-| developer | T-0011 | engine | done | P-0027 | b971b4c7 |
-| developer | T-0012 | ci-history | done | P-0026 | 39ac8282 |
-| developer | T-0013 | lanes | dropped | P-0028 | - |
-| developer | T-0014 | ci | done | P-0031 | 42cdaa97 |
-| developer | T-0015 | engine | done | P-0036 | a47114aa |
-| release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
-| release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
-| release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
-| release-engineer | T-0004 | - | done | - | - |
-| release-engineer | T-0005 | ci-workflow | done | P-0005 | d4f018df |
-| release-engineer | T-0006 | release-gates | done | P-0006 | a11b9b16 |
-| release-engineer | T-0007 | - | done | - | - |
-| release-engineer | T-0008 | - | done | - | - |
-| release-engineer | T-0009 | - | done | - | - |
-| release-engineer | T-0010 | - | done | - | - |
-| release-engineer | T-0011 | ci | done | P-0010 | 8af25ab2 |
-| release-engineer | T-0012 | release-gates | done | P-0013 | 9b149e5f |
-| release-engineer | T-0013 | ci | done | P-0019 | 6dc61aa4 |
-| release-engineer | T-0014 | - | dropped | - | - |
-| release-engineer | T-0015 | release-gates | dropped | P-0016 | - |
-| release-engineer | T-0016 | release-gates | dropped | P-0015 | - |
-| release-engineer | T-0017 | ci | done | P-0020 | 3b336caa |
-| release-engineer | T-0018 | - | done | P-0025 | 7ee2e2ea |
-| release-engineer | T-0019 | privacy | doing | P-0034 | - |
-| release-engineer | T-0020 | privacy | done | P-0038 | - |
-| release-engineer | T-0021 | - | done | P-0039 | 2da3c4a2 |
-| release-engineer | T-0022 | - | dropped | P-0040 | - |
-| reviewer | T-0001 | lanes | dropped | P-0030 | - |
-| reviewer | T-0002 | - | done | P-0035 | 1fc9ba8b |
-| reviewer | T-0003 | lanes | doing | P-0037 | - |
-| reviewer | T-0004 | - | done | P-0041 | 3869b902 |
-| reviewer | T-0005 | - | done | - | - |
-| tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
-| tester | T-0002 | ci-reliability | done | P-0033 | ad0b2686 |
+| architect | T-0001 | docs-truth | done | P-0006 | 126db645 |
+| architect | T-0002 | docs-allow-env | done | P-0010 | b94d1b53 |
+| ceo | T-0001 | records | done | P-0027 | 3b97efbc |
+| ceo | T-0002 | writing-standards | done | P-0014 | b7bc9530 |
+| ceo | T-0003 | templates | done | P-0019 | 03f02e5d |
+| ceo | T-0004 | startup-read | done | P-0023 | 950ca71c |
+| ceo | T-0005 | skills | done | P-0036 | 9d098f1d |
+| developer | T-0001 | io | done | P-0001 | a6ceef59 |
+| developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
+| developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
+| developer | T-0004 | utf8 | done | P-0007 | 26a5bd78 |
+| developer | T-0005 | sandbox | done | P-0009 | cc92bb2e |
+| developer | T-0006 | utf8 | done | P-0011 | 6ed110a2 |
+| developer | T-0007 | privacy | done | P-0012 | 9cfd1ebf |
+| developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
+| developer | T-0009 | prose | done | P-0015 | ba73ca4a |
+| developer | T-0010 | identity | done | P-0017 | c4dcb381 |
+| developer | T-0011 | review | done | P-0030 | 0d860a3c |
+| developer | T-0012 | identity | done | P-0020 | 912faaab |
+| developer | T-0013 | code-scanning | done | P-0021 | 02710779 |
+| developer | T-0014 | deploy | done | P-0022 | 2a15442f |
+| developer | T-0015 | signing | done | P-0026 | c050fda4 |
+| developer | T-0016 | policy | done | P-0025 | 1880c930 |
+| developer | T-0017 | prose | done | P-0029 | 29632b21 |
+| developer | T-0018 | lanes | done | P-0032 | 9ffef54d |
+| developer | T-0019 | review | done | P-0035 | abb28112 |
+| release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
+| release-engineer | T-0002 | - | done | - | - |
+| release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
+| release-engineer | T-0004 | ci-matrix | done | P-0028 | 1a977192 |
+| release-engineer | T-0005 | ci-matrix | done | P-0031 | da4920fb |
+| release-engineer | T-0006 | ci | done | P-0033 | e29d9edc |
+| release-engineer | T-0007 | ci | done | P-0034 | 884ccba8 |
+| security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
+| tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
+| tester | T-0002 | suite-certification | done | P-0024 | b40d881a |
+| tester | T-0003 | suite-hang | done | P-0018 | f3f5b3ff |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -148,8 +135,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0019 · close: push the M50 CI-reliability milestone and certify CI | P0 | doing | - |
-| reviewer | T-0003 · Root cause: T-0002 timed out (budget) on Reviewer | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
