@@ -120,13 +120,15 @@ under two roles is two tasks.
 | release-engineer | T-0016 | release-gates | dropped | P-0015 | - |
 | release-engineer | T-0017 | ci | done | P-0020 | 3b336caa |
 | release-engineer | T-0018 | - | done | P-0025 | 7ee2e2ea |
-| release-engineer | T-0019 | privacy | blocked | P-0034 | - |
-| release-engineer | T-0020 | privacy | blocked | P-0038 | - |
+| release-engineer | T-0019 | privacy | doing | P-0034 | - |
+| release-engineer | T-0020 | privacy | done | P-0038 | - |
 | release-engineer | T-0021 | - | done | P-0039 | 2da3c4a2 |
+| release-engineer | T-0022 | - | dropped | P-0040 | - |
 | reviewer | T-0001 | lanes | dropped | P-0030 | - |
 | reviewer | T-0002 | - | done | P-0035 | 1fc9ba8b |
-| reviewer | T-0003 | lanes | review | P-0037 | - |
-| reviewer | T-0004 | - | todo | - | - |
+| reviewer | T-0003 | lanes | doing | P-0037 | - |
+| reviewer | T-0004 | - | done | P-0041 | 3869b902 |
+| reviewer | T-0005 | - | done | - | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
 | tester | T-0002 | ci-reliability | done | P-0033 | ad0b2686 |
 
@@ -146,10 +148,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0019 · close: push the M50 CI-reliability milestone and certify CI | P0 | blocked | - |
-| release-engineer | T-0020 · fix(privacy): clear the 6 identity findings blocking TS-0009 on merged main | P0 | blocked | - |
-| reviewer | T-0003 · Root cause: T-0002 timed out (budget) on Reviewer | P1 | review | - |
-| reviewer | T-0004 · test(acceptance): record TS-0009 and TS-0050 after the privacy gate returns 0 | P1 | todo | - |
+| release-engineer | T-0019 · close: push the M50 CI-reliability milestone and certify CI | P0 | doing | - |
+| reviewer | T-0003 · Root cause: T-0002 timed out (budget) on Reviewer | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
