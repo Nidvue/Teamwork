@@ -5242,4 +5242,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: Reviewer probe @d613aa98 -> 3 findings for the two allowlisted values on docs/Team/Project.md; D-20261209-CEO-12 falsifier fired
 - reviewer evidence: pytest tests/unit/test_privacy_scan.py -q @f22548b7 -> 203 passed; python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt --quiet @f22548b7 -> PASS - 0 finding(s) in tree, history, refs=41; independent temp-repo probe @f22548b7 -> value-only allow clean, @commit=<wrong sha> reports the planted identity, @commit=<right sha> clean, @commit=<right sha>+@path=<other> reports it; ruff format --check and ruff check exit 0; mypy baseline identical to main with no new diagnostics. Refused: allowlist comment '37 shas that cite 5a850aed' paraphrases D-20261209-CEO-12 '37 sha citations at or below it' (Decisions.md:4591,4607), traced to the cited decision and no effect on scanner behaviour.
 - findings history: 
-- branch / merge: release-engineer-1/t-0021-fix-privacy-anchor-allowlist-exemptions / pending
+- branch / merge: release-engineer-1/t-0021-fix-privacy-anchor-allowlist-exemptions / 2da3c4a2
