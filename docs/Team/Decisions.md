@@ -4689,3 +4689,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: review --queue @30422151 -> 1 deliverable T-0019 unclaimed, Reviewer idle; task set release-engineer T-0019 --review-status pending --by CEO -> rc=0; Roles/ReleaseEngineer/TaskQueue.md review line na -> required by hand because task set exposes no --review flag (A-0042); instance add reviewer --by CEO -> Reviewer
 - falsified by: -
 - consequences: -
+
+## D-20261210-CEO-5 - Adapt the Osmani writing invariants as a shared tw-writing skill
+
+- date: 2026-12-10
+- kind: process
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0005
+- context: -
+- options considered: -
+- decision: Adapt: encode the audience-context-claim-structure rubric from the study as a shared team skill (tw-writing) that every agent loads when writing a deliverable; scripts/check_prose.py stays the mechanical gate, unchanged.
+- why: Our gate already catches the surface tells and AGENTS.md covers voice and fact preservation; the gap is judgement a regex cannot hold - naming the reader, the context gap, one arguable claim, the paragraph paste test, the relation test, and rewriting as reorganisation. Their mechanism fits our Markdown-deliverable, prose-gated, skill-library preconditions with no new dependency.
+- evidence: [Good writing, with or without an agent](https://x.com/addyosmani/status/2130198795678015606) - accessed 2026-12-10; scripts/check_prose.py:20-255; AGENTS.md:133 at e84432b6
+- falsified by: If a sampled before/after set shows no improvement on claim, paste-test or relation-test checks with the skill, or the skill contradicts check_prose, the adaptation is wrong and the skill is reverted.
+- consequences: -
