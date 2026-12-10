@@ -5216,4 +5216,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 4f1aa224
 - reviewer evidence: pytest tests/unit/test_task_set_review.py tests/integration/test_m35_task_family.py -q @4f1aa224 -> 7 passed, 1 skipped; ruff format --check + ruff check + mypy src/teamwork/commands/task.py @4f1aa224 -> 4 files formatted, All checks passed, no issues found; TS-0049 acceptance @4f1aa224: --review required without --force -> exit 2 and no ledger record, with --force -> exit 0 and Ledger task.status actor=Developer-1 detail "review=required FORCED: <reason>", --status done after repair -> exit 2
 - findings history: 
-- branch / merge: developer/t-0015-fix-engine-add-task-set-review-required / pending
+- branch / merge: developer/t-0015-fix-engine-add-task-set-review-required / a47114aa
