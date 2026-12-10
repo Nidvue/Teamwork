@@ -99,8 +99,9 @@ under two roles is two tasks.
 | developer | T-0010 | - | dropped | - | - |
 | developer | T-0011 | engine | done | P-0027 | b971b4c7 |
 | developer | T-0012 | ci-history | done | P-0026 | 39ac8282 |
-| developer | T-0013 | lanes | review | P-0028 | - |
+| developer | T-0013 | lanes | dropped | P-0028 | - |
 | developer | T-0014 | ci | done | P-0031 | 42cdaa97 |
+| developer | T-0015 | engine | done | P-0036 | a47114aa |
 | release-engineer | T-0001 | ci-workflow | done | P-0001 | c3826197 |
 | release-engineer | T-0002 | ci-workflow | done | P-0004 | b8b292f5 |
 | release-engineer | T-0003 | privacy | done | P-0003 | 456ad9db |
@@ -116,10 +117,14 @@ under two roles is two tasks.
 | release-engineer | T-0013 | ci | done | P-0019 | 6dc61aa4 |
 | release-engineer | T-0014 | - | dropped | - | - |
 | release-engineer | T-0015 | release-gates | dropped | P-0016 | - |
-| release-engineer | T-0016 | release-gates | done | P-0015 | - |
+| release-engineer | T-0016 | release-gates | dropped | P-0015 | - |
 | release-engineer | T-0017 | ci | done | P-0020 | 3b336caa |
 | release-engineer | T-0018 | - | done | P-0025 | 7ee2e2ea |
-| reviewer | T-0001 | lanes | review | P-0030 | - |
+| release-engineer | T-0019 | privacy | doing | P-0034 | - |
+| release-engineer | T-0020 | privacy | review | P-0038 | - |
+| reviewer | T-0001 | lanes | dropped | P-0030 | - |
+| reviewer | T-0002 | - | review | P-0035 | - |
+| reviewer | T-0003 | lanes | review | P-0037 | - |
 | tester | T-0001 | ci-workflow | done | P-0007 | 27acc1f3 |
 | tester | T-0002 | ci-reliability | done | P-0033 | ad0b2686 |
 
@@ -139,8 +144,10 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0013 · Root cause: T-0012 timed out (budget) on Developer-1 | P1 | review | - |
-| reviewer | T-0001 · Root cause: T-0012 timed out (budget) on Reviewer-2 | P1 | review | - |
+| release-engineer | T-0019 · close: push the M50 CI-reliability milestone and certify CI | P0 | doing | - |
+| release-engineer | T-0020 · fix(privacy): clear the 6 identity findings blocking TS-0009 on merged main | P0 | review | - |
+| reviewer | T-0002 · Record the acceptance/privacy layer on merged main (TS-0009 gap) | P1 | review | - |
+| reviewer | T-0003 · Root cause: T-0002 timed out (budget) on Reviewer | P1 | review | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
