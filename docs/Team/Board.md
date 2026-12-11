@@ -99,6 +99,8 @@ under two roles is two tasks.
 | ceo | T-0014 | lane-proof | done | P-0045 | 0e5930d5 |
 | ceo | T-0015 | code-scanning | done | P-0046 | ae79df44 |
 | ceo | T-0016 | shards | done | P-0047 | 617b22eb |
+| ceo | T-0017 | identity | done | P-0048 | 943233be |
+| ceo | T-0018 | - | todo | - | - |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
@@ -146,6 +148,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| ceo | T-0018 · Run the project gate against the branch, not the installed checkout | P2 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
