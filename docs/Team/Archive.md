@@ -5398,4 +5398,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q tests/unit/test_lane_proof.py @d78b5438 -> 10 passed in 38.61s
 - reviewer evidence: python -m pytest -q tests/unit/test_lane_proof.py @d78b5438 -> 10 passed in 37.40s; ruff format --check + ruff check tests/unit/test_lane_proof.py @d78b5438 -> 1 file already formatted, All checks passed; git diff main -> only tests/unit/test_lane_proof.py changed (launcher + peak call sites, no assertion removed), scripts/lane_proof.py untouched; barrier=3 with 2 processes -> 30.3s deadline reached, 0 markers left; TS-0037 acceptance/lane-proof recorded pass | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0014; python -m pytest -q tests/unit/test_lane_proof.py
 - findings history: 
-- branch / merge: ceo/t-0014-make-the-lane-proof-peak-tests-wait-for / pending
+- branch / merge: ceo/t-0014-make-the-lane-proof-peak-tests-wait-for / 0e5930d5
