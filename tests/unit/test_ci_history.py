@@ -175,7 +175,7 @@ def test_commits_count_fix_kinds_and_identities():
     assert doc["fix_commits"] > 0
     assert {item["kind"] for item in doc["by_kind"]} <= {"fix", "test", "revert"}
     domains = {item["domain"] for item in doc["identities"]}
-    assert "users.noreply.github.com" in domains
+    assert any(domain == "users.noreply.github.com" for domain in domains)
 
 
 def test_release_outcomes_follow_release_state():
