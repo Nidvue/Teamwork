@@ -5372,4 +5372,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py @e8dfb374 -> 70 passed in 15.13s
 - reviewer evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py @e8dfb374 -> 70 passed in 13.51s, exit 0; tier costs recomputed from templates/AGENTS.md + roles/*.md (LF-normalised) -> slim 270886 B, standard 435137 B, full 707323 B = 271/435/707 kB, carried by both tables; git show e8dfb374 --stat -> SKILL.md and references/Roles.md, 6 insertions 6 deletions; teamwork.py links -> 4 bare URLs in docs/Team/Decisions.md, identical output in the main checkout (pre-existing, outside this diff) | replay: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py
 - findings history: 
-- branch / merge: ceo/t-0012-refresh-the-startup-read-tier-table-to-t / pending
+- branch / merge: ceo/t-0012-refresh-the-startup-read-tier-table-to-t / 40989d75
