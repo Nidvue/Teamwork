@@ -528,15 +528,15 @@ def packet_lines(
         lines.append(f"- {message['id']} [{tag}] from {sender}: {subject}{suffix}")
     hidden = len(pending) - INBOX_LINES
     if hidden > 0:
-        lines.append(f"- +{hidden} more in `tw message inbox --for {instance}`")
+        lines.append(f"- +{hidden} more in `teamwork message inbox --for {instance}`")
     if tally["urgent"]:
         lines.append(
             "Process every **urgent** message first: it is why your previous assignment "
-            "was paused. `tw message take <id>`, do the work, `tw message done <id> --result ...`."
+            "was paused. `teamwork message take <id>`, do the work, `teamwork message done <id> --result ...`."
         )
     lines.append(
         "Higher priority first, then oldest. Re-check between steps with "
-        f"`tw message inbox --for {instance}`; a message never interrupts you mid-step, "
+        f"`teamwork message inbox --for {instance}`; a message never interrupts you mid-step, "
         "so read the queue before you start something long."
     )
     return lines
@@ -682,7 +682,7 @@ def cmd_message(args) -> int:
         if first["priority"] == "urgent":
             print(
                 "# urgent: the next supervisor wave preempts that instance's lane, "
-                f"pauses its task, and resumes it after `tw message done {first['id']}`"
+                f"pauses its task, and resumes it after `teamwork message done {first['id']}`"
             )
         return 0
     if verb == "inbox":

@@ -921,7 +921,7 @@ def _open_lesson_lines(root: Path, role: str) -> list:
         lines.append(f"{item['id']}: {rule[:240]}")
     hidden = len(open_lessons) - OPEN_LESSON_LINES
     if hidden > 0:
-        lines.append(f"+{hidden} more: `tw lesson list --role {role}`")
+        lines.append(f"+{hidden} more: `teamwork lesson list --role {role}`")
     lines += ["```", ""]
     return lines
 
@@ -977,7 +977,7 @@ def _branch_engine_cli(root: Path, first) -> tuple:
         else (f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}")
     )
     note = (
-        f"This branch changes the engine, so `tw` below is the branch's own copy at\n"
+        f"This branch changes the engine, so `teamwork` below is the branch's own copy at\n"
         f"`{shown_path(script)}`, not the base checkout's. A lane that ran the base\n"
         "copy would be gated by the engine this deliverable replaces. If that copy\n"
         "fails to start or misbehaves, run the base copy for the rest of the run and\n"
@@ -1125,7 +1125,7 @@ def build_packet(
         *_sandbox_packet_lines(root, run_id),
         "",
         "This is a bounded run: finish the assignments below, record the evidence, and exit.",
-        f"The CLI for every command is `{cli}`; this packet calls it `tw`.",
+        f"The CLI for every command is `{cli}`.",
         *(["", engine_note] if engine_note else []),
         "",
         f"## Assignments (attempt {attempt} of {attempts})",
@@ -1141,11 +1141,11 @@ def build_packet(
         "## Read first, in this order",
         "- The memory pack and your open lessons are **injected below** (docs/Team/Memory.md",
         "  4.1/4.5): lessons and knowledge ranked for this task, inside a byte budget, instead",
-        "  of the same static top-10 for every lane. Do not re-read them with `tw load`: run it",
-        '  only when you need the full role memory, and `tw recall "<query>"` for long-term.',
+        "  of the same static top-10 for every lane. Do not re-read them with `teamwork load`: run it",
+        '  only when you need the full role memory, and `teamwork recall "<query>"` for long-term.',
         f"- `{shown_path(role_dir(root, role) / 'Role.md')}` - your charter (read it, do not skim it).",
         f"- `{shown_path(agent_dir(root, instance) / 'StartHere.md')}` - your lane directory.",
-        "- Sparse reading: `tw read <path> --query '<needle>'` returns only the matching",
+        "- Sparse reading: `teamwork read <path> --query '<needle>'` returns only the matching",
         "  line ranges with `path:line` provenance, inside a byte budget; `--lines A-B`",
         "  verifies an exact range, `--full` is the native read. Never read a whole",
         "  document, a whole log or the archive.",
@@ -1156,11 +1156,11 @@ def build_packet(
         out += [
             "## Review the deliverable",
             "```sh",
-            f"tw review {owner} {task} --claim --by {instance}",
-            f"tw review {owner} {task} --packet",
-            f"tw review {owner} {task} --by {instance} --result pass \\",
+            f"teamwork review {owner} {task} --claim --by {instance}",
+            f"teamwork review {owner} {task} --packet",
+            f"teamwork review {owner} {task} --by {instance} --result pass \\",
             "    --evidence '<cmd @<sha> -> result>'",
-            f"tw review {owner} {task} --by {instance} --result fail \\",
+            f"teamwork review {owner} {task} --by {instance} --result fail \\",
             "    --findings '<defect + the command that shows it>' \\",
             "    --detects '<the failure this finding catches>'",
             "# a pass merges at once; a fail returns the task with findings -",
@@ -1183,24 +1183,24 @@ def build_packet(
                 "```",
                 "Two lanes editing one file is the collision this brief exists to stop.",
                 "A path outside this list makes preflight warn: declare it with",
-                "`tw task set --files '<a,b>'` or leave it for its owner.",
+                "`teamwork task set --files '<a,b>'` or leave it for its owner.",
                 "",
             ]
         out += [
             "## Produce",
             "```sh",
-            f"tw branch start --agent {instance} --task {task} --worktree",
+            f"teamwork branch start --agent {instance} --task {task} --worktree",
             "# your own worktree under Runtime/Worktrees: two lanes never share one",
             "# checkout, so a parallel wave cannot check out over another lane.",
             "# ... the work: one coherent change-set, the test first where a defect is proved ...",
-            f"tw commit --role {role} --task {task} --type feat --area <area> \\",
+            f"teamwork commit --role {role} --task {task} --type feat --area <area> \\",
             "    --goal '<what and why, one line>' --deliverable '<the files or behaviour>' \\",
             "    --why '<the reason the task exists>' --status '<what is true now>' \\",
             "    --result '<cmd @<sha> -> observed result>' --paths <path>,<path>",
-            f"tw selfcheck {role} {task} --by {instance} \\",
+            f"teamwork selfcheck {role} {task} --by {instance} \\",
             "    --note '<what you proved: boundary, contract, concurrency, scope>' \\",
             "    --test '<exact command @<sha> -> observed result>'",
-            f"tw pr open --agent {instance} --task {task} --title '<one line>'",
+            f"teamwork pr open --agent {instance} --task {task} --title '<one line>'",
             "```",
             "",
             "The self-check note is what the Reviewer reads first: answer the empty,",
@@ -1231,7 +1231,7 @@ def build_packet(
         "- Never merge your own work, never weaken or delete a test, never force-push,",
         "  never touch another lane's files or uncommitted work.",
         "- A fact only the CEO or a person holds is not yours to invent: record it with",
-        f"  `tw attention add --by {instance} --topic '<blocker>' --ask '<what you need>'`,",
+        f"  `teamwork attention add --by {instance} --topic '<blocker>' --ask '<what you need>'`,",
         "  leave the task `blocked`, and stop.",
         "",
         "## Budget",
@@ -1453,19 +1453,17 @@ def _ensure_lane_worktree(root: Path, run: dict) -> Path:
 
 
 def _lane_cwd(root: Path, agent: str, task_id: str, review_owner: str = "") -> Path:
-    """The task worktree when it exists, else the project root.
+    """The task worktree for a work lane, the project root for a review lane.
 
-    The host agent is not isolated by the Phase 3 command sandbox, so its default
-    working directory must at least be the lane's own worktree rather than the
-    shared project root. A lane with no worktree keeps the old project-root cwd.
+    A work lane edits its own worktree, so it runs there. A review lane only reads
+    the author's worktree and writes records, and the host treats everything
+    outside its cwd as an external directory it refuses: from a worktree cwd every
+    team path is external, so the review lane runs from the project root instead.
     """
-    if not task_id:
+    if not task_id or review_owner:
         return project_of(root)
     try:
-        if review_owner:
-            candidate = _review_worktree(root, review_owner, task_id)
-        else:
-            candidate = engine.lane_worktree(root, agent, task_id)
+        candidate = engine.lane_worktree(root, agent, task_id)
     except (LaneSandboxError, OSError, ValueError):
         return project_of(root)
     return candidate if candidate.is_dir() else project_of(root)
@@ -1721,6 +1719,8 @@ def spawn(
         except (sandbox.SandboxUnavailable, LaneSandboxError, ValueError, OSError) as exc:
             _fail_lane_sandbox(root, run, provider, exc)
         _relative_gitfile(lane_cwd)
+        if first.review_owner and mode == "agent-container":
+            lane_cwd = project_of(root)
     elif mode == "docker":
         state = sandbox.lane_state_dir(root, run_id)
         (state / "home").mkdir(parents=True, exist_ok=True)
@@ -2966,7 +2966,7 @@ def _lane_preempt(root: Path, args) -> int:
         str(run.get("role") or ""),
     )
     print(f"# {run['id']} stopped; {agent}" + (f" task {task_id} paused" if paused else " freed"))
-    print(f"#   next: run the urgent message, then `tw lane resume {task_id}`")
+    print(f"#   next: run the urgent message, then `teamwork lane resume {task_id}`")
     return 0
 
 
@@ -3731,13 +3731,13 @@ def message_packet(root: Path, instance: str, minutes: int) -> str:
         "previous assignment because an urgent message arrived; that task is `paused` and "
         "resumes when this mailbox is empty.",
         "",
-        f"The CLI is `{cli}`; this packet calls it `tw`.",
+        f"The CLI is `{cli}`.",
         "",
         "## Do this, in priority order",
     ]
     for message in pending:
         lines.append(
-            f"1. `tw message take {message['id']} --for {instance} --by {instance}` - "
+            f"1. `teamwork message take {message['id']} --for {instance} --by {instance}` - "
             f"from {message['from']}, task {message['task'] or '-'}: {message['subject']}"
         )
         if message.get("body"):
@@ -3745,11 +3745,11 @@ def message_packet(root: Path, instance: str, minutes: int) -> str:
     lines += [
         "",
         "Do the work each message asks for, then close it:",
-        f"`tw message done <id> --for {instance} --by {instance} --result '<what you did + evidence>'`",
+        f"`teamwork message done <id> --for {instance} --by {instance} --result '<what you did + evidence>'`",
         "",
         "If a message needs a code change, do it on a task branch as usual "
-        "(`tw branch start --agent {0} --task <T-id>`, commit, self-check, PR). "
-        "A message that asks for a fact is answered with `tw message send` back to its sender.",
+        "(`teamwork branch start --agent {0} --task <T-id>`, commit, self-check, PR). "
+        "A message that asks for a fact is answered with `teamwork message send` back to its sender.",
         "",
         "When the mailbox is empty, print the result line and exit; the supervisor resumes the "
         "paused task on its next wave.",

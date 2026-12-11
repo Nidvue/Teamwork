@@ -263,12 +263,12 @@ def test_the_packet_names_the_work_the_charter_the_budget_and_the_result_contrac
     assert "Roles/Developer/Role.md" in packet
     assert f"- `{layout.shown_path(layout.role_dir(root, 'Developer') / 'Role.md')}`" in packet
     assert "LANE-RESULT:" in packet
-    assert "tw selfcheck developer T-0001" in packet
+    assert "teamwork selfcheck developer T-0001" in packet
     assert "Never merge your own work" in packet
     assert "16 tool calls and 25 minutes" in packet
-    assert "tw branch start --agent Developer-1 --task T-0001 --worktree" in packet
+    assert "teamwork branch start --agent Developer-1 --task T-0001 --worktree" in packet
     assert "injected below" in packet
-    assert "Do not re-read them with `tw load`" in packet
+    assert "Do not re-read them with `teamwork load`" in packet
     assert "## Memory pack for this assignment (injected)" in packet
     assert "# pack:" in packet
 
@@ -276,7 +276,7 @@ def test_the_packet_names_the_work_the_charter_the_budget_and_the_result_contrac
 def test_the_packet_injects_the_open_lessons_without_a_second_read(cli, project: Path) -> None:
     """The correction the team already paid for reaches the lane, once.
 
-    Measured: a Reviewer packet was 7.4 kB and told the lane to run `tw load`, whose
+    Measured: a Reviewer packet was 7.4 kB and told the lane to run `teamwork load`, whose
     output is 18 kB and repeats the pack injected in the same packet. The lessons
     were the one part of `load` the packet did not carry, so the packet now injects
     their rules and tells the lane not to re-read them.
@@ -319,7 +319,7 @@ def test_the_packet_injects_the_open_lessons_without_a_second_read(cli, project:
     packet = Path(lanes.packet_path(root, "Developer-1", "L-0001")).read_text(encoding="utf-8")
     assert "## Open lessons (developer) - do not repeat these" in packet
     assert "re-run the command at the revision you name" in packet
-    assert "Do not re-read them with `tw load`" in packet
+    assert "Do not re-read them with `teamwork load`" in packet
 
 
 def test_a_path_is_printed_with_forward_slashes_on_every_host() -> None:
@@ -333,14 +333,14 @@ def test_a_path_is_printed_with_forward_slashes_on_every_host() -> None:
 
 
 def _packet_commands(packet: str) -> list:
-    """Every `tw ...` command in a packet, with its line continuations joined."""
+    """Every `teamwork ...` command in a packet, with its line continuations joined."""
     lines = packet.splitlines()
     out: list = []
     index = 0
     while index < len(lines):
         line = lines[index].strip()
         index += 1
-        if not line.startswith("tw "):
+        if not line.startswith("teamwork "):
             continue
         while line.endswith("\\") and index < len(lines):
             line = line[:-1].rstrip() + " " + lines[index].strip()
@@ -363,7 +363,7 @@ def test_every_command_the_packet_teaches_parses_with_the_real_parser(cli, proje
     """A packet that teaches a flag the CLI does not accept strands the lane.
 
     Measured on the 2026-11-08 waves: two lanes spent their budget on
-    `tw commit ... --summary` (unrecognized) and left their fix uncommitted, and a
+    `teamwork commit ... --summary` (unrecognized) and left their fix uncommitted, and a
     Reviewer packet taught `review <role> <T-id> pass --by ...`, which is not the
     CLI shape. Every command the packet prints must parse.
     """
@@ -429,8 +429,8 @@ def test_a_reviewer_packet_carries_the_review_flow_not_the_produce_flow(cli, pro
         == 0
     )
     packet = Path(lanes.packet_path(root, "Reviewer-1", "L-0001")).read_text(encoding="utf-8")
-    assert "tw review developer T-0001 --claim --by Reviewer-1" in packet
-    assert "tw branch start" not in packet
+    assert "teamwork review developer T-0001 --claim --by Reviewer-1" in packet
+    assert "teamwork branch start" not in packet
 
 
 def test_an_unknown_task_is_refused_before_anything_starts(cli, project: Path) -> None:
@@ -1924,3 +1924,15 @@ def test_terminate_falls_back_to_the_pid_when_the_group_is_gone(
         if proc.poll() is None:
             proc.kill()
             proc.wait(timeout=5)
+
+
+def test_a_review_lane_runs_from_the_project_root(cli, project: Path) -> None:
+    """A worktree cwd makes every team path external to the lane sandbox.
+
+    L-0003 ran with the author's worktree as cwd; the host then refused
+    /project/.pi as an external directory and the lane could not read its own
+    charter. A review lane only reads and records, so it runs from the project
+    root where every team path is inside the workspace.
+    """
+    root = init(cli, project)
+    assert lanes._lane_cwd(root, "Reviewer-1", "T-0001", review_owner="developer") == project
