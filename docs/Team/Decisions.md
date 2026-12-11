@@ -4737,3 +4737,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: K-0017..K-0023 @ Knowledge.md; [blader/humanizer](https://github.com/blader/humanizer)@a32f2440#SKILL.md; [Humanizer-zh](https://github.com/op7418/Humanizer-zh)@f4518a8e#SKILL.md; [De-AI-Prompt-Enhancer](https://github.com/OUBIGFA/De-AI-Prompt-Enhancer-Writer-Booster-SKILL)@59eafed6#good-writing/SKILL.md; [shuorenhua](https://github.com/MrGeDiao/shuorenhua)@dede75a3#dist/shuorenhua-mini.md - accessed 2026-12-11
 - falsified by: A controlled before/after set on real drafts shows no drop in gate findings, or a reviewer finds a copied expression or a rule the prose gate already enforces verbatim - then trim the rule and record the lesson.
 - consequences: The skill grows by the decision layer only; the gate stays the single source of the deterministic taxonomy; Evidence section gets the new sources and keeps the no-observed-effect verdict until measured.
+
+## D-20261212-CEO - Adapt lieflat-less-ai-tone mechanisms into tw-writing
+
+- date: 2026-12-12
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0020
+- context: -
+- options considered: report-before-rewrite adapt; matched-pair design adopt for the Evidence text; mechanical tell lists reject (already gate-owned); detector-frequency trust reject (a regex matches surface form, not meaning)
+- decision: Adapt two mechanisms into tw-writing: report before rewriting an existing draft (located passage, proposed edit, why the rest stays), then apply the smallest accepted change and recheck; and name the matched-pair design for the controlled before/after set in Evidence.
+- why: tw-writing is authoring-centric (SKILL.md:14-21): it has no protocol for editing someone else's draft - Revise rewrites at once (SKILL.md:47) - and its Evidence names a controlled set without a design (SKILL.md:66). The target reports first and waits for a reply (README.en.md:37-40), and its replication used matched pairs with per-model separation (README.en.md:13). Already ours and not duplicated: a lone pattern hit is not an edit reason (SKILL.md:58).
+- evidence: K-0027 @ Knowledge.md; https://github.com/larashero3-dotcom/lieflat-less-ai-tone@fe77df00a27cf94428632ad449a4aecdcb83db41#README.en.md - accessed 2026-12-12
+- falsified by: A later controlled set shows the report-first step adds a round trip without better drafts, or the matched-pair design cannot be applied to our before/after evidence - then drop the step or the design line.
+- consequences: tw-writing gains 3-4 lines in the edit path and the Evidence design; the prose gate and the passes are unchanged.
