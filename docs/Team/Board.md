@@ -98,6 +98,7 @@ under two roles is two tasks.
 | ceo | T-0013 | release-gates | done | P-0044 | 659becd6 |
 | ceo | T-0014 | lane-proof | done | P-0045 | 0e5930d5 |
 | ceo | T-0015 | code-scanning | done | P-0046 | ae79df44 |
+| ceo | T-0016 | shards | done | P-0047 | 617b22eb |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
