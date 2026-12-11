@@ -92,6 +92,35 @@ def resolves(rev: str, root: Path = REPO_ROOT) -> bool:
     return git("cat-file", "-t", rev, root=root).returncode == 0
 
 
+def resolved(revs: list[str], peel: bool = False, root: Path = REPO_ROOT) -> dict[str, str | None]:
+    """The object (or commit) each revision names, or None when git cannot read it.
+
+    One ``cat-file --batch-check`` for the whole archive instead of a spawn per
+    entry. ``peel=False`` answers existence for any object type, like
+    ``cat-file -t``; ``peel=True`` answers ``<rev>^{commit}``, which is the commit
+    ``merge-base --is-ancestor`` compares.
+    """
+    if not revs:
+        return {}
+    query = [f"{rev}^{{commit}}" if peel else rev for rev in revs]
+    done = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "--batch-check"],
+        input="\n".join(query) + "\n",
+        capture_output=True,
+        text=True,
+    )
+    answers: dict[str, str | None] = {}
+    for rev, line in zip(revs, done.stdout.splitlines(), strict=False):
+        parts = line.split()
+        answers[rev] = None if len(parts) < 2 or parts[1] == "missing" else parts[0]
+    return answers
+
+
+def ancestors_of_head(root: Path = REPO_ROOT) -> set[str]:
+    """Every commit HEAD reaches, in one git call."""
+    return set(git("rev-list", "HEAD", root=root).stdout.split())
+
+
 def shallow(root: Path = REPO_ROOT) -> bool:
     """A shallow clone cannot answer these questions, and saying so beats a red."""
     return git("rev-parse", "--is-shallow-repository", root=root).stdout.strip() == "true"
@@ -128,7 +157,9 @@ def test_every_archive_merge_revision_resolves() -> None:
     """A recorded revision must be an object this repository still has."""
     if shallow():
         pytest.skip("shallow clone: the recorded revisions are truncated away, not missing")
-    missing = [f"{branch} / {rev}" for branch, rev in filled_fields() if not resolves(rev)]
+    entries = filled_fields()
+    resolved_revs = resolved([rev for _branch, rev in entries])
+    missing = [f"{branch} / {rev}" for branch, rev in entries if resolved_revs.get(rev) is None]
     assert missing == [], (
         "the archive names merge revisions git cannot resolve, so those claims "
         f"cannot be checked: {missing}"
@@ -140,7 +171,12 @@ def test_every_archive_merge_revision_is_on_head() -> None:
     if shallow():
         pytest.skip("shallow clone: ancestry is not walkable, fetch the full history")
     base = "HEAD"
-    unreachable = [f"{branch} / {rev}" for branch, rev in filled_fields() if not reachable(rev)]
+    entries = filled_fields()
+    resolved_revs = resolved([rev for _branch, rev in entries], peel=True)
+    on_head = ancestors_of_head()
+    unreachable = [
+        f"{branch} / {rev}" for branch, rev in entries if resolved_revs.get(rev) not in on_head
+    ]
     assert unreachable == [], (
         "the archive records these branches as merged, but their revision is not "
         f"an ancestor of {base} (the branch under test): {unreachable}"
