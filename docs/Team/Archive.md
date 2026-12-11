@@ -5373,3 +5373,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py @e8dfb374 -> 70 passed in 13.51s, exit 0; tier costs recomputed from templates/AGENTS.md + roles/*.md (LF-normalised) -> slim 270886 B, standard 435137 B, full 707323 B = 271/435/707 kB, carried by both tables; git show e8dfb374 --stat -> SKILL.md and references/Roles.md, 6 insertions 6 deletions; teamwork.py links -> 4 bare URLs in docs/Team/Decisions.md, identical output in the main checkout (pre-existing, outside this diff) | replay: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py
 - findings history: 
 - branch / merge: ceo/t-0012-refresh-the-startup-read-tier-table-to-t / 40989d75
+
+## T-0013 · Align the release-gate integration test with the pending-release contract  (ceo)
+- date: 2026-12-11
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: release-gates
+- self-check: [pass] Scope: tests/integration/test_release_gate_flow.py only, one commit @714889f0. Boundary: the test drives the real checker subprocess against a real git repo; the assertion now follows the frozen contract (Architecture 11.2.2, AC-20/AC-21) - a fresh equal-version tag is PENDING (never ok) and exits 0, while a real downgrade still exits 1 in test_a_version_older_than_its_tag_is_drift_exit_1. Empty/duplicate/second call: the fixture is recreated per tmp_path, so there is no shared state and a second run is identical; expiry of the window stays the unit layer's. Contract surface: no product code, no checker, no CLI changed - only the assertion. Shared writes: one file, one worktree, no board or archive on this branch. | test: python -m pytest -q tests/integration/test_release_gate_flow.py @714889f0 -> 12 passed in 11.28s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0013; python -m pytest -q tests/integration/test_release_gate_flow.py | preflight: PF-85b44c639b59 @714889f08ea7 (10 checks, 0 failed)
+- author evidence: python -m pytest -q tests/integration/test_release_gate_flow.py @714889f0 -> 12 passed in 11.28s
+- reviewer evidence: python -m pytest -q tests/integration/test_release_gate_flow.py @714889f0 -> 12 passed in 12.02s; git -C worktree diff main --stat @714889f0 -> 1 file changed, 15 insertions(+), 6 deletions(-); contract read: check_release_consistency.py classify_pending_release -> PENDING, no finding, exit 0 for the equal-version post-tag window, DRIFT on downgrade/expiry (unit: test_a_post_tag_equal_version_is_reported_as_pending_release, test_a_real_drift_is_never_a_pending_release, test_the_pending_release_window_expires_into_drift); drift exit still asserted by test_a_version_older_than_its_tag_is_drift_exit_1 (code == 1) | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0013; python -m pytest -q tests/integration/test_release_gate_flow.py
+- findings history: 
+- branch / merge: ceo/t-0013-align-the-release-gate-integration-test / pending
