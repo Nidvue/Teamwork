@@ -137,19 +137,28 @@ def test_a_version_older_than_its_tag_is_drift_exit_1(tmp_path: Path) -> None:
     assert statuses(report)["R1"] == "DRIFT"
 
 
-def test_head_that_does_not_move_past_a_tag_is_drift_exit_1(tmp_path: Path) -> None:
-    """R2: a commit after a tag must raise the version, not repeat it."""
+def test_head_that_does_not_move_past_a_tag_is_pending_exit_0(tmp_path: Path) -> None:
+    """R2: inside the post-tag window the gate says PENDING, never ok, and exits 0.
+
+    A commit after a fresh tag with the same version is the documented
+    pending-release window (AC-20/AC-21), not drift: the checker names it and the
+    run stays green. Expiry and the real downgrade are the unit layer's
+    (tests/unit/test_release_consistency.py); the drift exit code stays covered here
+    by test_a_version_older_than_its_tag_is_drift_exit_1.
+    """
     root = make_repo(tmp_path / "stale")
     commit(root, {"README.md": "# Teamwork\n\nmore prose\n"}, "prose only, same version")
 
     code, report, stderr = gate(root)
 
-    assert code == 1, stderr
+    assert code == 0, stderr
     assert report is not None
+    assert report["exit_code"] == 0
+    assert report["problems"] == []
     assert statuses(report)["R1"] == "ok"
-    assert statuses(report)["R2"] == "DRIFT"
-    details = " ".join(problem["detail"] for problem in report["problems"])
-    assert "not greater than tag v1.0.0" in details
+    assert statuses(report)["R2"] == "PENDING"
+    details = " ".join(rule["detail"] for rule in report["rules"] if rule["id"] == "R2")
+    assert "pending-release" in details, details
 
 
 def test_a_missing_changelog_section_is_drift_exit_1(tmp_path: Path) -> None:
