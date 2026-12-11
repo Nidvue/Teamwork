@@ -5386,3 +5386,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/integration/test_release_gate_flow.py @714889f0 -> 12 passed in 12.02s; git -C worktree diff main --stat @714889f0 -> 1 file changed, 15 insertions(+), 6 deletions(-); contract read: check_release_consistency.py classify_pending_release -> PENDING, no finding, exit 0 for the equal-version post-tag window, DRIFT on downgrade/expiry (unit: test_a_post_tag_equal_version_is_reported_as_pending_release, test_a_real_drift_is_never_a_pending_release, test_the_pending_release_window_expires_into_drift); drift exit still asserted by test_a_version_older_than_its_tag_is_drift_exit_1 (code == 1) | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0013; python -m pytest -q tests/integration/test_release_gate_flow.py
 - findings history: 
 - branch / merge: ceo/t-0013-align-the-release-gate-integration-test / 659becd6
+
+## T-0014 · Make the lane-proof peak tests wait for every lane instead of racing startup  (ceo)
+- date: 2026-12-11
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: lane-proof
+- self-check: [pass] Scope: tests/unit/test_lane_proof.py only, one commit @d78b5438. Boundary: with barrier=N each fake lane writes a pid marker and waits until N are present (30s deadline), then holds for the existing sleep, so the measured peak equals the lane count regardless of start speed; a lane that never starts still lets the proof fail on the peak, so the check is not weakened. Empty/duplicate/second call: markers are per-pid and removed at exit, and each proof() call starts after the previous run ended, so a second call sees an empty barrier; barrier=0 keeps the old behaviour for non-peak tests. Contract surface: lane_proof.py and its checks are untouched; only the test launcher changed. Shared writes: the sync dir lives under the test's tmp_path; one file, one worktree, no board or archive on this branch. | test: python -m pytest -q tests/unit/test_lane_proof.py @d78b5438 -> 10 passed in 38.61s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0014; python -m pytest -q tests/unit/test_lane_proof.py | preflight: PF-d4decdee50e6 @d78b54380b0a (10 checks, 0 failed)
+- author evidence: python -m pytest -q tests/unit/test_lane_proof.py @d78b5438 -> 10 passed in 38.61s
+- reviewer evidence: python -m pytest -q tests/unit/test_lane_proof.py @d78b5438 -> 10 passed in 37.40s; ruff format --check + ruff check tests/unit/test_lane_proof.py @d78b5438 -> 1 file already formatted, All checks passed; git diff main -> only tests/unit/test_lane_proof.py changed (launcher + peak call sites, no assertion removed), scripts/lane_proof.py untouched; barrier=3 with 2 processes -> 30.3s deadline reached, 0 markers left; TS-0037 acceptance/lane-proof recorded pass | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0014; python -m pytest -q tests/unit/test_lane_proof.py
+- findings history: 
+- branch / merge: ceo/t-0014-make-the-lane-proof-peak-tests-wait-for / pending
