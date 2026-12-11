@@ -5399,3 +5399,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_lane_proof.py @d78b5438 -> 10 passed in 37.40s; ruff format --check + ruff check tests/unit/test_lane_proof.py @d78b5438 -> 1 file already formatted, All checks passed; git diff main -> only tests/unit/test_lane_proof.py changed (launcher + peak call sites, no assertion removed), scripts/lane_proof.py untouched; barrier=3 with 2 processes -> 30.3s deadline reached, 0 markers left; TS-0037 acceptance/lane-proof recorded pass | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0014; python -m pytest -q tests/unit/test_lane_proof.py
 - findings history: 
 - branch / merge: ceo/t-0014-make-the-lane-proof-peak-tests-wait-for / 0e5930d5
+
+## T-0015 · Resolve code-scanning alert 6: incomplete URL substring sanitization  (ceo)
+- date: 2026-12-11
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: code-scanning
+- self-check: [pass] Scope: tests/unit/test_ci_history.py one line, one commit @87aaefb5. Boundary: the assertion still requires the noreply domain to be present among the identity domains; exact equality is stricter than set membership only in that it cannot match a superstring, which is what CodeQL flags. Empty/duplicate/second call: an empty domains set fails the any(); duplicate domains are a set already; re-running the test is deterministic over the fixture. Contract surface: no product code, no fixture, no CLI. Shared writes: one file, one worktree, no board or archive on this branch. | test: python -m pytest -q tests/unit/test_ci_history.py @87aaefb5 -> 53 passed in 3.60s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0015; python -m pytest -q tests/unit/test_ci_history.py | preflight: PF-7702a02daaa9 @87aaefb5b0cd (10 checks, 0 failed)
+- author evidence: python -m pytest -q tests/unit/test_ci_history.py @87aaefb5 -> 53 passed in 3.60s
+- reviewer evidence: python -m pytest -q tests/unit/test_ci_history.py @87aaefb5 -> 53 passed in 3.13s; ruff format --check tests/unit/test_ci_history.py @87aaefb5 -> 1 file already formatted; ruff check tests/unit/test_ci_history.py @87aaefb5 -> All checks passed!; git diff main -- tests/unit/test_ci_history.py @87aaefb5 -> 1 file changed, 1 insertion(+), 1 deletion(-), line 178 only; TS-0038 acceptance/code-scanning -> passing | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0015 && python -m pytest -q tests/unit/test_ci_history.py
+- findings history: 
+- branch / merge: ceo/t-0015-resolve-code-scanning-alert-6-incomplete / pending
