@@ -1,6 +1,6 @@
 # T-0014: unit-layer records for the eight merged areas the plan marked as gaps
 
-Owner: Developer. Task: T-0014. Revision: `6bd256e9` (`git -C <worktree> rev-parse HEAD`).
+Owner: Developer. Task: T-0014. Revision: `359c0f91` (`git -C <worktree> rev-parse HEAD`).
 Related: the board, the plan and the CI reliability page - named here rather than linked, because a one-way markdown edge fails `teamwork links`.
 
 ## 1. Why this record exists
@@ -12,7 +12,7 @@ only the record of the run was missing, so `loop` could not reach STOP.
 
 ## 2. What was recorded
 
-Every command ran from the task worktree at `6bd256e9` with the lane environment
+Every command ran from the task worktree at `359c0f91` with the lane environment
 cleared (`TEAMWORK_AGENT`, `TEAMWORK_TASK`, `TEAMWORK_ROLE`, `LANE_AGENT`, `LANE`)
 and `PYTHONPATH=src`. The area `ci` cites the two CI suites that pass on main; the
 `test_ci_contracts.py` red is disclosed in section 3.
@@ -36,7 +36,7 @@ under the whole-file reliability record (TS-0041), which collects and passes all
 
 ## 3. The pre-existing red, and why the ci record does not cite it
 
-`tests/unit/test_ci_contracts.py` is red on main at `6bd256e9`, before this task:
+`tests/unit/test_ci_contracts.py` is red on main at `359c0f91`, before this task:
 `2 failed, 86 passed`. The failures are
 `test_the_shards_partition_the_suite_and_stay_small` and
 `test_no_doc_states_a_test_census`; both fail the same way in the base checkout.

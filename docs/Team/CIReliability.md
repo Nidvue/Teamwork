@@ -232,7 +232,7 @@ and next action.
 | platform | sandbox, UTF-8 and bounded-read gates | developer T-0005 | done, merged fcc54340 |
 | privacy | redact personal committer emails and fix the source | release-engineer T-0003 | done, merged 456ad9db |
 | release-drift | eliminate tag/version drift | release-engineer T-0012 | doing, P-0013 open |
-| ci-history tool and report | audit tool, schema, closed episodes | developer T-0003 | done, merged 9f69b9a2 |
+| ci-history tool and report | audit tool, schema, closed episodes | developer T-0003 | done, merged f0a49a23 |
 
 ## Limitations and UNVERIFIED
 
