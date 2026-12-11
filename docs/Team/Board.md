@@ -89,7 +89,8 @@ under two roles is two tasks.
 | ceo | T-0004 | startup-read | done | P-0023 | 950ca71c |
 | ceo | T-0005 | skills | done | P-0036 | 9d098f1d |
 | ceo | T-0006 | records | done | P-0037 | 03af2d62 |
-| ceo | T-0007 | - | doing | - | - |
+| ceo | T-0007 | agents | done | P-0038 | f4952b0c |
+| ceo | T-0008 | - | doing | - | - |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
@@ -137,7 +138,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0007 · Wire tw-writing into an always-on surface and record its verdict | P1 | doing | - |
+| ceo | T-0008 · Fix the reviewer lane host: real CLI name and sandbox-visible team paths | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
