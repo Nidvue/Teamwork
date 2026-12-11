@@ -5450,4 +5450,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q tests/unit/test_archive_merge_revisions.py @dd055319 -> 7 passed in 1.24s (two guards 0.12s/0.18s; was 203s each)
 - reviewer evidence: python -m pytest -q tests/unit/test_archive_merge_revisions.py @dd055319 -> 7 passed in 1.21s (guards 0.12s/0.18s; acceptance TS-0039); ruff format --check -> 1 file already formatted; ruff check -> All checks passed; semantics spot-checked vs cat-file -t and merge-base --is-ancestor on HEAD, HEAD~1, lightweight tag, annotated tag, short sha, blob, tree, all-zero sha, missing sha -> 0 mismatches | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0019 && python -m pytest -q tests/unit/test_archive_merge_revisions.py
 - findings history: 
-- branch / merge: ceo/t-0019-batch-git-reads-in-the-archive-merge-rev / pending
+- branch / merge: ceo/t-0019-batch-git-reads-in-the-archive-merge-rev / ad313b2d
