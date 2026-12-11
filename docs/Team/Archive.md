@@ -5412,3 +5412,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_ci_history.py @87aaefb5 -> 53 passed in 3.13s; ruff format --check tests/unit/test_ci_history.py @87aaefb5 -> 1 file already formatted; ruff check tests/unit/test_ci_history.py @87aaefb5 -> All checks passed!; git diff main -- tests/unit/test_ci_history.py @87aaefb5 -> 1 file changed, 1 insertion(+), 1 deletion(-), line 178 only; TS-0038 acceptance/code-scanning -> passing | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0015 && python -m pytest -q tests/unit/test_ci_history.py
 - findings history: 
 - branch / merge: ceo/t-0015-resolve-code-scanning-alert-6-incomplete / ae79df44
+
+## T-0016 · Rebalance the Windows test shards by measured cost  (ceo)
+- date: 2026-12-11
+- priority: P2
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: shards
+- self-check: [pass] Scope: .github/workflows/ci.yml shard rows and one mutant anchor in tests/unit/test_ci_contracts.py, one commit @ab084ebc. Boundary: the split only moves files between existing rows - the union is still every tests/**/test_*.py exactly once, proved by shard_file_problems; no job is added that runs new code, two rows are added where there was one. Empty/duplicate/second call: an empty explicit list would fail the partition test; a file in two rows is reported; re-running the split is a no-op. Contract surface: the job naming and durations template are unchanged; the matrix gains two Windows rows. Concurrency/shared writes: one file per writer, no board or archive on this branch. The project gate (PreflightCommand) ran at this revision: exit 0. | test: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_scope.py @ab084ebc -> 138 passed in 9.86s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0016; python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_scope.py | preflight: PF-b85b3cbcc32c @ab084ebc2f56 (11 checks, 0 failed)
+- author evidence: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_scope.py @ab084ebc -> 138 passed in 9.86s
+- reviewer evidence: in worktree @ab084ebc: python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_scope.py -> 138 passed in 4.21s, exit 0; independent python partition check of 335 tests/**/test_*.py against the 15 Windows shard rows -> 0 missing, 0 in two rows, 0 named-but-absent; yaml.safe_load(ci.yml) -> parses; mutant anchor occurrence count -> 1 and test_mutant_a_sixth_matrix_cell_is_reported passes; Measure-Command python -m pytest -q tests/unit/test_preflight.py -> 247.6s (40 passed, 1 skipped), the same magnitude as the recorded 259s; git main..HEAD -> 1 commit ab084ebc on top of main fa1d1ab2, clean tree, fast-forwardable; Ledger n=918 task.authorize -> closed lane .github/workflows/ci.yml authorized for T-0016 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0016 && python -m pytest -q tests/unit/test_ci_contracts.py tests/unit/test_ci_scope.py
+- findings history: 
+- branch / merge: ceo/t-0016-rebalance-the-windows-test-shards-by-mea / pending
