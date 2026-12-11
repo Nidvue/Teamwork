@@ -54,12 +54,25 @@ def team(project: Path, agents: str, lane_max: int = 3, caps: dict | None = None
     return project
 
 
-def launcher(tmp_path: Path, body: str, sleep: str = "2.0") -> str:
+def launcher(tmp_path: Path, body: str, sleep: str = "2.0", barrier: int = 0) -> str:
     fake = tmp_path / "fake_lane.py"
-    fake.write_text(
-        f"import sys, time\ntime.sleep({sleep})\n" + body,
-        encoding="utf-8",
-    )
+    if barrier > 1:
+        sync = tmp_path / "lane-sync"
+        script = (
+            "import os, time\n"
+            "from pathlib import Path\n"
+            f"sync = Path({str(sync)!r})\n"
+            "sync.mkdir(exist_ok=True)\n"
+            "marker = sync / str(os.getpid())\n"
+            "marker.write_text('1', encoding='utf-8')\n"
+            "deadline = time.time() + 30\n"
+            f"while len(list(sync.iterdir())) < {barrier} and time.time() < deadline:\n"
+            "    time.sleep(0.02)\n"
+            f"time.sleep({sleep})\n" + body + "marker.unlink()\n"
+        )
+    else:
+        script = f"import sys, time\ntime.sleep({sleep})\n" + body
+    fake.write_text(script, encoding="utf-8")
     return f"{shlex.quote(sys.executable)} {shlex.quote(str(fake))}"
 
 
@@ -75,7 +88,10 @@ def proof(project: Path, env: dict, *flags: str) -> subprocess.CompletedProcess:
 
 def test_the_proof_measures_the_peak_concurrency_offline(tmp_path: Path) -> None:
     project = team(tmp_path / "clean", "developer-1,developer-2,tester-1")
-    done = proof(project, {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n")})
+    done = proof(
+        project,
+        {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n", barrier=3)},
+    )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "peak: records=3 pids=3 required=3" in done.stdout
     assert "exits: 3/3 ok" in done.stdout
@@ -101,7 +117,10 @@ def test_the_peak_is_the_capacity_not_the_agent_count(tmp_path: Path) -> None:
 
 def test_capacity_is_capped_by_the_idle_instances(tmp_path: Path) -> None:
     project = team(tmp_path / "small", "developer-1,developer-2", lane_max=8)
-    done = proof(project, {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n")})
+    done = proof(
+        project,
+        {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n", barrier=2)},
+    )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "idle_instances=2 -> lanes=2" in done.stdout
     assert "peak: records=2 pids=2 required=2" in done.stdout
@@ -111,7 +130,10 @@ def test_the_capacity_line_counts_the_default_bucket_and_no_other_setting(
     tmp_path: Path,
 ) -> None:
     project = team(tmp_path / "buckets", "developer-1,developer-2,developer-3", lane_max=8)
-    done = proof(project, {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n")})
+    done = proof(
+        project,
+        {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n", barrier=3)},
+    )
     assert done.returncode == 0, done.stdout + done.stderr
     factors = " ".join(
         f"{name}={cap}" for name, cap in sorted({**PROVIDER_CAPS, "default": 32}.items())
@@ -123,7 +145,11 @@ def test_the_capacity_line_counts_the_default_bucket_and_no_other_setting(
 def test_the_proof_repeats_at_the_lane_maximum(tmp_path: Path) -> None:
     names = ",".join(f"developer-{n}" for n in range(1, 7))
     project = team(tmp_path / "atcap", names, lane_max=6, caps={"default": 6})
-    env = {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n", sleep="5.0")}
+    env = {
+        "TEAMWORK_LANE_CMD": launcher(
+            tmp_path, "print('LANE-RESULT: ok')\n", sleep="5.0", barrier=6
+        )
+    }
     first = proof(project, env)
     assert first.returncode == 0, first.stdout + first.stderr
     factors = " ".join(
@@ -146,7 +172,11 @@ def test_the_proof_repeats_at_the_lane_maximum(tmp_path: Path) -> None:
 
 def test_the_proof_repeats_on_the_same_project(tmp_path: Path) -> None:
     project = team(tmp_path / "twice", "developer-1,developer-2,developer-3")
-    env = {"TEAMWORK_LANE_CMD": launcher(tmp_path, "print('LANE-RESULT: ok')\n", sleep="4.0")}
+    env = {
+        "TEAMWORK_LANE_CMD": launcher(
+            tmp_path, "print('LANE-RESULT: ok')\n", sleep="4.0", barrier=3
+        )
+    }
     first = proof(project, env)
     second = proof(project, env)
     assert first.returncode == 0, first.stdout + first.stderr
