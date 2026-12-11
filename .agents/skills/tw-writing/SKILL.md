@@ -63,7 +63,7 @@ Run `make prose` (or `python scripts/check_prose.py --diff <base>`) before submi
 
 ## 8. Evidence
 
-- verdict: pending - no before/after sample measured yet; the falsifier is in D-20261210-CEO-5.
+- verdict: no observed effect - not yet measured; the skill shipped with the memory records and the always-on trigger, so any effect is confounded until a controlled before/after set runs. Falsifier: D-20261210-CEO-5.
 - baseline: check_prose STRONG families, NOT_X_BUT_Y and conclusion colon, plus the AGENTS.md writing standard at e84432b6.
 - source: [Addy Osmani on X](https://x.com/addyosmani/status/2130198795678015606) - accessed 2026-12-10 (mechanism only; measured word-run overlap with the source is in the review record).
 

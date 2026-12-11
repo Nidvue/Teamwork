@@ -164,6 +164,8 @@ deterministic tells; the writer removes the rest.
 - Rewrite by hand: mark the tells, rewrite from the facts, then run `make prose`
   and `check_prose.py --before A --after B` to prove no number, identifier, URL or
   quote was lost.
+- Long-form work - an article, README, guide, report, release note - loads the team
+  skill `tw-writing`: one reader, one arguable claim, then revise by reorganising.
 
 The deterministic taxonomy comes from [blader/humanizer](https://github.com/blader/humanizer) -
 accessed 2026-12-05. Rhythm and voice are the writer's judgement, not a gate.
