@@ -5438,3 +5438,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: T-0017 worktree @8e366679, PYTHONPATH=src: import teamwork.engine resolves to <worktree>/src/teamwork/engine.py; pytest -q tests/unit/test_identity_legacy.py tests/unit/test_commit_identity.py -> 65 passed in 42.22s; pytest -q tests/unit/test_identity_legacy.py::test_the_repository_history_needs_no_exemption --durations=1 -> 1 passed, 0.93s call [recorded baseline 485.95s]; semantics old merge-base --is-ancestor vs new rev-list set membership on 400 commits + boundary + HEAD + unknown sha -> 0 mismatches (boundary True/True, HEAD False/False, unknown False/False); predates_identity_rule in src tests -> 0 matches (only historical Archive/Decisions prose); ruff format --check -> already formatted; ruff check -> All checks passed; mypy src/teamwork -> Success, 89 files | replay: from the T-0017 worktree with PYTHONPATH set: python -m pytest -q tests/unit/test_identity_legacy.py::test_the_repository_history_needs_no_exemption --durations=1
 - findings history: 
 - branch / merge: ceo/t-0017-batch-the-legacy-boundary-lookup-in-the / 943233be
+
+## T-0019 · Batch git reads in the archive merge-revision guards  (ceo)
+- date: 2026-12-11
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: archive
+- self-check: [pass] Scope: tests/unit/test_archive_merge_revisions.py only, one commit @dd055319. Boundary: the guards now read all 930 revisions in one cat-file --batch-check (existence for any object type, <rev>^{commit} for ancestry, exactly what merge-base --is-ancestor peels) plus one rev-list HEAD; a tag to an ancestor commit is reachable, an unreadable or non-commit revision is not, and the shallow-clone skip is untouched. Empty/duplicate/second call: an empty revision list returns {} without a git call; duplicate revisions collapse to the same answer; a second run reads the same immutable objects. Contract surface: no CLI, no archive data, no other test changed. Shared writes: one file, one worktree, no board or archive on this branch. Measured: the two guards 203s each before -> 0.12s and 0.18s after; the whole file 1.24s. | test: python -m pytest -q tests/unit/test_archive_merge_revisions.py @dd055319 -> 7 passed in 1.24s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0019; python -m pytest -q tests/unit/test_archive_merge_revisions.py | preflight: PF-3af0d11fb79c @dd055319ea28 (10 checks, 0 failed)
+- author evidence: python -m pytest -q tests/unit/test_archive_merge_revisions.py @dd055319 -> 7 passed in 1.24s (two guards 0.12s/0.18s; was 203s each)
+- reviewer evidence: python -m pytest -q tests/unit/test_archive_merge_revisions.py @dd055319 -> 7 passed in 1.21s (guards 0.12s/0.18s; acceptance TS-0039); ruff format --check -> 1 file already formatted; ruff check -> All checks passed; semantics spot-checked vs cat-file -t and merge-base --is-ancestor on HEAD, HEAD~1, lightweight tag, annotated tag, short sha, blob, tree, all-zero sha, missing sha -> 0 mismatches | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0019 && python -m pytest -q tests/unit/test_archive_merge_revisions.py
+- findings history: 
+- branch / merge: ceo/t-0019-batch-git-reads-in-the-archive-merge-rev / pending
