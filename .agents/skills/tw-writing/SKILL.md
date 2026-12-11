@@ -62,6 +62,8 @@ The preservation list: numbers, names, dates, quotes, citations, rankings, negat
 
 A lone pattern hit is not an edit reason. Quotations, titles, proper names, a device used on purpose and an informal register stay. When nothing is wrong, return the text unchanged; that is a result, not a failure to work.
 
+Editing someone else's draft: report before you rewrite. Name each finding with its located passage, the proposed edit, and why the rest is left alone; the draft is not rewritten before the author replies. Then apply the smallest accepted change, re-run the gate, and show the before and after.
+
 ## 6. Read
 
 Re-read as the named reader, not as the author. Mark where attention drops, where a term arrives before the reader needs it, where the decision arrives last. Fix the paragraph around the main point instead of patching the flagged phrase. Then read it aloud: the ear catches a dragging paragraph, a clause out of breath, three sentences with one shape.
@@ -70,7 +72,7 @@ Re-read as the named reader, not as the author. Mark where attention drops, wher
 
 A model is good at the mechanical rewrite: less formal, deeper expert, simplified English. It cannot supply your experience, your measured numbers, what you got wrong, or the belief you defend in public. Use it for ideation, adversarial editing and technical review; keep the human material.
 
-When an agent drafted the text, an AI-text detector is a guide, not the goal. Chase the causes it points at, never the score alone; a clean score with no perspective is still empty. A detector score is not a target, and expanding the text to lower it changes what the text says.
+When an agent drafted the text, an AI-text detector is a guide, not the goal. Chase the causes it points at, never the score alone; a clean score with no perspective is still empty. A detector score is not a target, and expanding the text to lower it changes what the text says. Read a sample of a detector's hits before trusting its frequency: a regex matches surface form, not meaning.
 
 ## 8. Gate
 
@@ -78,10 +80,12 @@ Run `make prose` (or `python scripts/check_prose.py --diff <base>`) before submi
 
 ## 9. Evidence
 
-- verdict: no observed effect - not yet measured; the skill shipped with the memory records and the always-on trigger, so any effect is confounded until a controlled before/after set runs. Falsifiers: D-20261210-CEO-5, D-20261211-CEO.
+- verdict: no observed effect - not yet measured; the skill shipped with the memory records and the always-on trigger, so any effect is confounded until a controlled before/after set runs. Falsifiers: D-20261210-CEO-5, D-20261211-CEO, D-20261212-CEO.
+- measurement design for the controlled set: matched pairs - same topic and facts, aligned length, one source per pair, results kept separate per source; a corpus-level finding is not a significance test on one draft.
 - baseline: check_prose STRONG families, NOT_X_BUT_Y and conclusion colon, plus the AGENTS.md writing standard at e84432b6.
 - source: [Addy Osmani on X](https://x.com/addyosmani/status/2130198795678015606) - accessed 2026-12-10 (mechanism only; measured word-run overlap with the source is in the review record).
 - source: de-AI-flavor writing set pinned 2026-12-11 - humanizer@a32f2440 (MIT), Humanizer-zh@f4518a8e (MIT), stop-slop@8da1f030 (MIT), shuorenhua@dede75a3 (MIT), nuwa-skill@f6bd92f9 (MIT), De-AI-Prompt-Enhancer@59eafed6 (no licence, public docs only) - mechanism study only, no copied expression.
+- source: [Lieflat Less AI Tone](https://github.com/larashero3-dotcom/lieflat-less-ai-tone)@fe77df00 - accessed 2026-12-12 (CC BY-NC 4.0, mechanism only).
 
 ## 10. Guardrails
 
