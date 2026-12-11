@@ -93,6 +93,7 @@ under two roles is two tasks.
 | ceo | T-0008 | lanes | done | P-0039 | f1d43061 |
 | ceo | T-0009 | shards | blocked | - | - |
 | ceo | T-0010 | architecture | done | P-0040 | cd002ebb |
+| ceo | T-0011 | skills | done | P-0041 | 8ac48018 |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
