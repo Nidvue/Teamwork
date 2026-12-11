@@ -4774,9 +4774,8 @@ tests/fixtures/ci_history/
   refs.json                  # [ref] of 27.2 D
 ```
 
-One fixture directory must be small enough to review by hand (target: 12 runs,
-3 workflows, 2 tags, 40 commits) and must contain one case per class plus one
-two-rule collision and one job without a log.
+One fixture directory must be small enough to review by hand and must contain one
+case per class plus one two-rule collision and one job without a log.
 
 ### 27.2 The records
 
@@ -4950,11 +4949,11 @@ Two runs over one fixture are byte-identical; a test asserts it.
   "source": {"mode": "dir", "repository": "Nidvue/Teamwork", "fixture_sha256": "..."},
   "window": {"since": "2026-11-01T00:00:00Z", "until": "2026-12-09T23:59:59Z",
              "runs": 300, "failed_runs": 59, "failed_jobs": 237, "incomplete_jobs": 0},
-  "months":    [{"month": "2026-11", "runs": 54, "failed": 5, "failure_rate": 0.0926}],
-  "workflows": [{"workflow": "CI", "runs": 99, "failed": 47, "failure_rate": 0.4747}],
+  "months":    [{"month": "2026-11", "runs": ..., "failed": ..., "failure_rate": ...}],
+  "workflows": [{"workflow": "CI", "runs": ..., "failed": ..., "failure_rate": ...}],
   "jobs":      [{"workflow": "CI", "job": "test (windows-latest / py3.13 / unit-s-z)",
-                 "executions": 3, "failed": 3, "failure_rate": 1.0}],
-  "classes":   [{"class": "identity-bot", "failures": 120, "runs": 20,
+                 "executions": ..., "failed": ..., "failure_rate": ...}],
+  "classes":   [{"class": "identity-bot", "failures": ..., "runs": ...,
                  "first_seen": "...", "last_seen": "...", "recurrence_weeks": 4,
                  "episodes": 2, "mttr_seconds": 79200, "examples": [47892448363]}],
   "failures":  [{"run_id": 47892448363, "job_id": 0, "workflow": "CI",
