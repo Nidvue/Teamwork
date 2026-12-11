@@ -5385,4 +5385,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q tests/integration/test_release_gate_flow.py @714889f0 -> 12 passed in 11.28s
 - reviewer evidence: python -m pytest -q tests/integration/test_release_gate_flow.py @714889f0 -> 12 passed in 12.02s; git -C worktree diff main --stat @714889f0 -> 1 file changed, 15 insertions(+), 6 deletions(-); contract read: check_release_consistency.py classify_pending_release -> PENDING, no finding, exit 0 for the equal-version post-tag window, DRIFT on downgrade/expiry (unit: test_a_post_tag_equal_version_is_reported_as_pending_release, test_a_real_drift_is_never_a_pending_release, test_the_pending_release_window_expires_into_drift); drift exit still asserted by test_a_version_older_than_its_tag_is_drift_exit_1 (code == 1) | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0013; python -m pytest -q tests/integration/test_release_gate_flow.py
 - findings history: 
-- branch / merge: ceo/t-0013-align-the-release-gate-integration-test / pending
+- branch / merge: ceo/t-0013-align-the-release-gate-integration-test / 659becd6
