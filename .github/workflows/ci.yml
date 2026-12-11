@@ -410,7 +410,7 @@ jobs:
             python-version: "3.13"
             coverage: false
             shard: "acceptance"
-            paths: "tests/acceptance"
+            paths: "tests/acceptance tests/system"
     steps:
       - name: Checkout (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

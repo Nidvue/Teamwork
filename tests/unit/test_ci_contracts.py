@@ -642,7 +642,7 @@ def test_mutant_a_plain_run_without_durations_is_reported():
 
 def test_mutant_a_dropped_shard_path_is_reported():
     """A test file no shard names never runs on the sharded lane."""
-    mutant = workflow_text().replace('            paths: "tests/acceptance"\n', "", 1)
+    mutant = workflow_text().replace('            paths: "tests/acceptance tests/system"\n', "", 1)
     assert mutant != workflow_text(), "the acceptance shard is gone"
     problems = shard_file_problems(parse_workflow(mutant))
     assert any("names no paths" in problem for problem in problems), problems
@@ -651,8 +651,8 @@ def test_mutant_a_dropped_shard_path_is_reported():
 def test_mutant_a_test_file_in_two_shards_is_reported():
     """The same file in two shards is the cost the split exists to avoid."""
     mutant = workflow_text().replace(
-        '            paths: "tests/acceptance"\n',
-        '            paths: "tests/acceptance tests/unit/test_[a-f]*.py"\n',
+        '            paths: "tests/acceptance tests/system"\n',
+        '            paths: "tests/acceptance tests/system tests/unit/test_[a-f]*.py"\n',
         1,
     )
     assert mutant != workflow_text(), "the acceptance shard is gone"
