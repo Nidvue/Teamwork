@@ -11,20 +11,23 @@ Related: [AGENTS.md](../../../AGENTS.md), [prose gate](../../../scripts/check_pr
 
 ## 1. What it is
 
-Four passes over one claim, for one reader. The prose gate catches the surface tells; this skill covers the decisions before and after the gate.
+Five passes over one claim, for one reader. The prose gate catches the surface tells; this skill covers the decisions before and after the gate.
 
 | Pass | Question | Done when |
 |---|---|---|
 | Reader | Who exactly is this for, and what do they bring? | one named reader; their correct, stale and missing context written down |
 | Claim | What one sentence should they leave with, and can it be argued with? | one arguable claim, stated near the start |
 | Draft | Does each paragraph answer the last or set up the next? | first sentence earns the second; headings are not carrying the structure |
-| Revise | What can go, and what must come back? | paste test, relation test and read-aloud all clean |
+| Revise | What must survive, what can go, what must come back? | structure fixed before sentences; preservation list checked; relation test clean |
+| Read | Where does that reader lose the thread? | attention drops marked and fixed; read-aloud clean |
 
 ## 2. Reader
 
 Choose one reader you can see in your head: a job, a stage of life, a need. A piece for everyone softens every choice and helps no one at either extreme.
 
 List what they bring: what is correct, what is stale, what is a misconception. What they bring and what they need are two different lists, and the gap between them is the piece. The common first-draft failure is jumping from the question you want to answer straight to the answer, skipping what the reader already knows.
+
+When the author gives you a sample of their writing, read it before planning: sentence length, word choice, punctuation, how they open, how they move between ideas. The sample outranks every rule below - borrow the habits, never its experiences, numbers or opinions. With no sample, match the genre: a blog keeps humour and first person, a reference page stays neutral.
 
 ## 3. Claim
 
@@ -45,29 +48,42 @@ Ownership test for every paragraph: could it be pasted into someone else's artic
 
 ## 5. Revise
 
-- Flag every suspect passage; delete it if the piece survives. Keep a hedge only when the doubt is real; an uneasy hedge goes.
-- Relation test: wedge "because", "although" or "so" between two adjacent short sentences. If you must invent the relation, there is none - merge the pair or add the real connector.
-- The gate catches the `NOT_X_BUT_Y` family and the AI-word lists; you watch what it cannot match - the variant with no leading `it's`, triples, generic conclusions, staged significance.
-- Revision is re-arranging, not polishing: move the third paragraph first, cut the part you are proudest of, find the real sentence buried in the written one. After the cuts, restore the life you trimmed by accident - the quip, the picture.
-- Read it aloud. The ear catches what the eye skips: a paragraph that drags, a clause that runs out of breath, three sentences with one shape.
+Fix structure before sentences, and facts before style. Work down this list:
 
-## 6. Agents and detectors
+1. **Preserve first.** When rules collide, rank them: information and certainty, then the user's scope and register, then the author's voice, then expression fixes. A pattern hit never outranks a fact.
+2. **Outline test.** Read the first sentence of every paragraph in sequence. If they form a clean summary, the text is an outline with paragraphs attached - rewrite the structure, not the wording.
+3. **Paragraph audit.** Each paragraph answers one question the previous one raised. The sequence "what happened, why, result, meaning" is a machine order; break it with a real counterexample, an objection that stands, or a reversal of your own earlier point.
+4. **Middle third.** Put something the opening did not predict there, and change the texture between neighbouring paragraphs.
+5. **Sentences.** Clear the gate's families (`NOT_X_BUT_Y`, including the variant with no leading `it's`, and the AI-word lists), then the tells it cannot match: staging, rhythm by rule, inflation, formatting, chat residue, wrong reader.
+6. **Relation test.** Wedge "because", "although" or "so" between two adjacent short sentences. If you must invent the relation, there is none - merge the pair or add the real connector.
+7. **Register.** Drop web-speak and lecture tone, then put the author's edge back. After the cuts, restore the life you trimmed by accident - the quip, the picture.
+
+The preservation list: numbers, names, dates, quotes, citations, rankings, negation, the thing compared, scope, condition, time, completion, attribution. "May" stays "may", a plan stays a plan, correlation does not become cause. When a detail is missing, ask for it or write a plainer sentence - never invent one to look concrete. Keep a hedge only when the doubt is real; an uneasy hedge goes.
+
+A lone pattern hit is not an edit reason. Quotations, titles, proper names, a device used on purpose and an informal register stay. When nothing is wrong, return the text unchanged; that is a result, not a failure to work.
+
+## 6. Read
+
+Re-read as the named reader, not as the author. Mark where attention drops, where a term arrives before the reader needs it, where the decision arrives last. Fix the paragraph around the main point instead of patching the flagged phrase. Then read it aloud: the ear catches a dragging paragraph, a clause out of breath, three sentences with one shape.
+
+## 7. Agents and detectors
 
 A model is good at the mechanical rewrite: less formal, deeper expert, simplified English. It cannot supply your experience, your measured numbers, what you got wrong, or the belief you defend in public. Use it for ideation, adversarial editing and technical review; keep the human material.
 
-When an agent drafted the text, an AI-text detector is a guide, not the goal. Chase the causes it points at, never the score alone; a clean score with no perspective is still empty.
+When an agent drafted the text, an AI-text detector is a guide, not the goal. Chase the causes it points at, never the score alone; a clean score with no perspective is still empty. A detector score is not a target, and expanding the text to lower it changes what the text says.
 
-## 7. Gate
+## 8. Gate
 
 Run `make prose` (or `python scripts/check_prose.py --diff <base>`) before submitting, and `check_prose.py --before A --after B` after a rewrite: a rewrite keeps every number, identifier, URL and quote. Never weaken a rule to pass; fix the sentence.
 
-## 8. Evidence
+## 9. Evidence
 
-- verdict: no observed effect - not yet measured; the skill shipped with the memory records and the always-on trigger, so any effect is confounded until a controlled before/after set runs. Falsifier: D-20261210-CEO-5.
+- verdict: no observed effect - not yet measured; the skill shipped with the memory records and the always-on trigger, so any effect is confounded until a controlled before/after set runs. Falsifiers: D-20261210-CEO-5, D-20261211-CEO.
 - baseline: check_prose STRONG families, NOT_X_BUT_Y and conclusion colon, plus the AGENTS.md writing standard at e84432b6.
 - source: [Addy Osmani on X](https://x.com/addyosmani/status/2130198795678015606) - accessed 2026-12-10 (mechanism only; measured word-run overlap with the source is in the review record).
+- source: de-AI-flavor writing set pinned 2026-12-11 - humanizer@a32f2440 (MIT), Humanizer-zh@f4518a8e (MIT), stop-slop@8da1f030 (MIT), shuorenhua@dede75a3 (MIT), nuwa-skill@f6bd92f9 (MIT), De-AI-Prompt-Enhancer@59eafed6 (no licence, public docs only) - mechanism study only, no copied expression.
 
-## 9. Guardrails
+## 10. Guardrails
 
 - Does not replace AGENTS.md, the prose gate or the red lines; if it conflicts, they win and this file is fixed.
 - Never bypasses self-check, independent review, the PR or the Reviewer-only merge.
