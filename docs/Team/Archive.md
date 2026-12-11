@@ -5359,4 +5359,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python -m pytest -q tests/unit/test_ci_contracts.py @de515c33 -> 88 passed in 3.23s
 - reviewer evidence: python -m pytest -q tests/unit/test_ci_contracts.py @de515c33 -> 88 passed in 3.09s; shard_file_problems=[] shard_problems=[]; acceptance shard row paths=tests/acceptance tests/system (tests/system/test_ci_reliability.py now named); git diff main --name-only -> .github/workflows/ci.yml tests/unit/test_ci_contracts.py | replay: python -m pytest -q tests/unit/test_ci_contracts.py
 - findings history: 
-- branch / merge: ceo/t-0009-cover-tests-system-in-the-windows-shard / pending
+- branch / merge: ceo/t-0009-cover-tests-system-in-the-windows-shard / 298b8fe6
