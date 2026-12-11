@@ -115,9 +115,9 @@ default; `--agents` overrides it for a roster you name exactly.
 
 | Tier | Instances | Startup read |
 |---|---|---|
-| `slim` (default) | 6 | 270 kB |
-| `standard` | 10 | 433 kB |
-| `full` | 17 | 704 kB |
+| `slim` (default) | 6 | 271 kB |
+| `standard` | 10 | 435 kB |
+| `full` | 17 | 707 kB |
 
 Startup read = every instance's `AGENTS.md` plus its own role charter, summed -
 2.2x what `slim` costs. A role earns a seat only if it owns a deliverable, a test
