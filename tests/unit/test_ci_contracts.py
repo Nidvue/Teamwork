@@ -1286,8 +1286,8 @@ def test_mutant_a_sixth_matrix_cell_is_reported():
         "          - os: windows-latest\n"
         '            python-version: "3.13"\n'
         "            coverage: false\n"
-        '            shard: "unit-a-c"\n'
-        '            paths: "tests/unit/test_[a-c]*.py"\n'
+        '            shard: "unit-l"\n'
+        '            paths: "tests/unit/test_l*.py"\n'
     )
     mutant = workflow_text().replace(
         anchor,
