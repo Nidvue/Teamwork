@@ -5360,3 +5360,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_ci_contracts.py @de515c33 -> 88 passed in 3.09s; shard_file_problems=[] shard_problems=[]; acceptance shard row paths=tests/acceptance tests/system (tests/system/test_ci_reliability.py now named); git diff main --name-only -> .github/workflows/ci.yml tests/unit/test_ci_contracts.py | replay: python -m pytest -q tests/unit/test_ci_contracts.py
 - findings history: 
 - branch / merge: ceo/t-0009-cover-tests-system-in-the-windows-shard / 298b8fe6
+
+## T-0012 · Refresh the startup-read tier table to the measured costs  (ceo)
+- date: 2026-12-11
+- priority: P1
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: startup-read
+- self-check: [pass] Scope: two table cells' rows in SKILL.md and references/Roles.md, one commit @e8dfb374. Boundary: the values are computed by the test from templates/AGENTS.md plus each instance's charter (LF-normalised), not copied by hand; the installed skill copy outside the repo is not this deliverable. Empty/duplicate/second call: the table is a single row per tier, so a second update is a no-op and no tier is missing. Contract surface: no code, no CLI, no test changed. Shared writes: one worktree, two docs owned by CEO; no board or archive on this branch. | test: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py @e8dfb374 -> 70 passed in 15.13s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0012; python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py | preflight: PF-67ffdea25328 @e8dfb3749436 (10 checks, 0 failed)
+- author evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py @e8dfb374 -> 70 passed in 15.13s
+- reviewer evidence: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py @e8dfb374 -> 70 passed in 13.51s, exit 0; tier costs recomputed from templates/AGENTS.md + roles/*.md (LF-normalised) -> slim 270886 B, standard 435137 B, full 707323 B = 271/435/707 kB, carried by both tables; git show e8dfb374 --stat -> SKILL.md and references/Roles.md, 6 insertions 6 deletions; teamwork.py links -> 4 bare URLs in docs/Team/Decisions.md, identical output in the main checkout (pre-existing, outside this diff) | replay: python -m pytest -q tests/unit/test_roster_tiers.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py
+- findings history: 
+- branch / merge: ceo/t-0012-refresh-the-startup-read-tier-table-to-t / pending
