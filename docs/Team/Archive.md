@@ -5347,3 +5347,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: cd Runtime/Worktrees/CEO/T-0011 @1e251866 -> python scripts/check_prose.py --diff main: '# prose: 0 finding(s) in 16 added prose line(s)', exit 0; python scripts/teamwork.py links: '# issues: 0'; python scripts/check_prose.py --before main:SKILL.md --after branch:SKILL.md: '# preservation: 0 token(s) lost', exit 0; python -m pytest tests/acceptance/test_harness_docs.py tests/unit/test_harness_surface.py -q: '50 passed in 11.25s'; python scripts/teamwork.py harness lint: '# problems found: 0', exit 0; clean-room n-gram vs humanizer@a32f2440, Humanizer-zh@f4518a8e, stop-slop@8da1f030, shuorenhua@dede75a3, De-AI-Prompt-Enhancer@59eafed6: longest shared run 6 function words ('ask for it or write a'), no shared 5-gram with the other four; full suite not completed locally in 20 min (killed), docs-only change | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0011; python scripts/check_prose.py --diff main; python scripts/teamwork.py links; python -m pytest tests/acceptance/test_harness_docs.py tests/unit/test_harness_surface.py -q; python scripts/teamwork.py harness lint
 - findings history: 
 - branch / merge: ceo/t-0011-update-tw-writing-with-mechanisms-from-t / 8ac48018
+
+## T-0009 · Cover tests/system in the Windows shard matrix  (ceo)
+- date: 2026-12-11
+- priority: P2
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: shards
+- self-check: [pass] Scope: .github/workflows/ci.yml (one path token) and tests/unit/test_ci_contracts.py (two mutant literals), one commit @de515c33. Boundary: tests/system joins the existing acceptance shard instead of a new job, so the matrix gains no job; the partition test now sees every tests/**/test_*.py named exactly once. Empty/duplicate/second call: with no tests/system file the token matches no file and shard_file_problems says so; the token appears in one row only, so no file is named twice; re-applying the change is a no-op. Contract surface: shard_problems and the job-name template are unchanged. Concurrency/shared writes: one file per writer, no board or archive on this branch. | test: python -m pytest -q tests/unit/test_ci_contracts.py @de515c33 -> 88 passed in 3.23s | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0009; python -m pytest -q tests/unit/test_ci_contracts.py | preflight: PF-f27eec5d163e @de515c33e6a1 (11 checks, 0 failed)
+- author evidence: python -m pytest -q tests/unit/test_ci_contracts.py @de515c33 -> 88 passed in 3.23s
+- reviewer evidence: python -m pytest -q tests/unit/test_ci_contracts.py @de515c33 -> 88 passed in 3.09s; shard_file_problems=[] shard_problems=[]; acceptance shard row paths=tests/acceptance tests/system (tests/system/test_ci_reliability.py now named); git diff main --name-only -> .github/workflows/ci.yml tests/unit/test_ci_contracts.py | replay: python -m pytest -q tests/unit/test_ci_contracts.py
+- findings history: 
+- branch / merge: ceo/t-0009-cover-tests-system-in-the-windows-shard / pending
