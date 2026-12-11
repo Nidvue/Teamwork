@@ -4721,3 +4721,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: user answer to the session question 'Identity history' = 'Rewrite history and force-push' (2026-12-10); git log 5a850aed -> the operator's personal author pair, 84 descendants; local main == origin/main at e84432b6
 - falsified by: Any file content differing after the rewrite, or a personal identity still in git log HEAD, proves the rewrite failed; the pre-rewrite bundle in .pi is the recovery path.
 - consequences: Shas cited in docs/Team and the ledger no longer resolve to main; old objects stay in the local reflog until gc; a2c8a0b7 on origin/release-engineer-1 still carries a personal committer identity.
+
+## D-20261211-CEO - Adapt de-AI-flavor writing mechanisms into tw-writing
+
+- date: 2026-12-11
+- kind: technical
+- status: accepted
+- deciders: CEO (ceo)
+- decided by: CEO
+- task: T-0011
+- context: -
+- options considered: preservation adapt; no-change adopt; voice-sample adopt; discourse-first adapt; reader-pass adapt; pattern taxonomy adapt (name families, point at the gate); scoring reject; mechanical bans reject; detector-score chase reject; multi-agent pipeline reject (the team process already owns it)
+- decision: Adapt five mechanisms into tw-writing: preservation priority, valid no-op, sample-over-patterns voice, discourse-before-sentences revision, post-draft reader pass. Reject mechanical word bans, detector-score chasing and numeric self-scores.
+- why: tw-writing covers authoring passes (SKILL.md:14-21) but has no preservation hierarchy, no valid no-op, no sample mechanism and no post-draft reader pass; the prose gate already owns surface tells, so only the decision layer is added.
+- evidence: K-0017..K-0023 @ Knowledge.md; https://github.com/blader/humanizer@a32f2440#SKILL.md; https://github.com/op7418/Humanizer-zh@f4518a8e#SKILL.md; https://github.com/OUBIGFA/De-AI-Prompt-Enhancer-Writer-Booster-SKILL@59eafed6#good-writing/SKILL.md; https://github.com/MrGeDiao/shuorenhua@dede75a3#dist/shuorenhua-mini.md - accessed 2026-12-11
+- falsified by: A controlled before/after set on real drafts shows no drop in gate findings, or a reviewer finds a copied expression or a rule the prose gate already enforces verbatim - then trim the rule and record the lesson.
+- consequences: The skill grows by the decision layer only; the gate stays the single source of the deterministic taxonomy; Evidence section gets the new sources and keeps the no-observed-effect verdict until measured.
