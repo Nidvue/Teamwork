@@ -3818,6 +3818,7 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
     """
     canonical = canonical_identities(project)
     configured = {pair for pair in (declared_identity(project), preset_identity(project)) if pair}
+    legacy = legacy_identity_commits(project)
     proc = run_git(
         project, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e", rev_range
     )
@@ -3856,7 +3857,7 @@ def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
         if sha in LEGACY_AUTHOR_EXEMPT:
             print(f"- {sha[:12]} skipped: legacy author ({LEGACY_AUTHOR_EXEMPT[sha]})")
             continue
-        if predates_identity_rule(project, sha):
+        if sha in legacy:
             print(f"- {sha[:12]} skipped: predates the role-mailbox rule")
             continue
         seen += 1
@@ -3910,31 +3911,15 @@ LEGACY_IDENTITY_REASON = (
 )
 
 
-def predates_identity_rule(project: Path, sha: str) -> bool:
-    """True when ``sha`` is at or before the published revision the rule took effect.
-
-    Published history cannot be rewritten (it is protected and rewriting it is a
-    red line), so the commits that predate the role-mailbox merge rule stay in the
-    tree carrying the operator pair. This names one boundary instead of listing
-    every object: anything at or before it is exempt with a printed reason, and
-    anything after it is held to the rule, so a new operator-pair commit still
-    fails the audit and the committer guard.
-    """
-    boundary = (LEGACY_IDENTITY_BEFORE or "").strip()
-    if not boundary:
-        return False
-    probe = run_git(project, "merge-base", "--is-ancestor", sha, boundary)
-    return probe.returncode == 0
-
-
 def legacy_identity_commits(project: Path) -> set[str]:
     """Every commit the published boundary exempts, resolved in one git call.
 
-    ``predates_identity_rule`` answers the same question for one commit with a
-    ``merge-base --is-ancestor`` spawn. The history audit asks it once per commit,
-    so the ancestor set is read once here and membership becomes a set lookup; a
-    boundary git cannot resolve yields the empty set, which is the same answer
-    ``predates_identity_rule`` gives when its probe fails.
+    The audit and the committer guard each ask "does this commit predate the
+    rule" once per commit. Answering it with a ``merge-base --is-ancestor`` spawn
+    per commit is hundreds of git processes on a real history, so the ancestor
+    set is read once here and membership becomes a set lookup; a boundary git
+    cannot resolve yields the empty set, which is the same no-exemption answer a
+    failed single probe gave.
     """
     boundary = (LEGACY_IDENTITY_BEFORE or "").strip()
     if not boundary:
