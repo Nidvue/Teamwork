@@ -5451,3 +5451,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: python -m pytest -q tests/unit/test_archive_merge_revisions.py @dd055319 -> 7 passed in 1.21s (guards 0.12s/0.18s; acceptance TS-0039); ruff format --check -> 1 file already formatted; ruff check -> All checks passed; semantics spot-checked vs cat-file -t and merge-base --is-ancestor on HEAD, HEAD~1, lightweight tag, annotated tag, short sha, blob, tree, all-zero sha, missing sha -> 0 mismatches | replay: cd D:\Code\Nidvue\Teamwork\.pi\Teamwork\Teams\Teamwork\Runtime\Worktrees\CEO\T-0019 && python -m pytest -q tests/unit/test_archive_merge_revisions.py
 - findings history: 
 - branch / merge: ceo/t-0019-batch-git-reads-in-the-archive-merge-rev / ad313b2d
+
+## T-0020 · Study lieflat-less-ai-tone for tw-writing  (ceo)
+- date: 2026-12-12
+- priority: P2
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: skills
+- self-check: [pass] Scope: .agents/skills/tw-writing/SKILL.md only, one commit @d7868566. Boundary: the new protocol applies only when editing an existing draft (report, wait, smallest accepted change, recheck, before/after); the authoring passes are unchanged, and the detector line adds a sampling caution without banning any tool. Empty/duplicate/second call: with no findings the report is empty and the draft is returned unchanged; the recheck is the same gate run twice, deterministic over the same text. Contract surface: front matter, passes and gate unchanged; Evidence gains one design line and one source. Shared writes: one file, one worktree; the only records commit is 182223c0 on main (Decisions.md). Clean-room: mechanisms only from lieflat-less-ai-tone (pinned at its own commit fe77df00, CC BY-NC 4.0), no expression copied; prose gate 0 findings in 5 added lines. | test: python scripts/check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s), exit 0 | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0020; python scripts/check_prose.py --diff main | preflight: PF-f1ff6e865f0d @d7868566a473 (10 checks, 0 failed)
+- author evidence: python scripts/check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s); --before/--after -> 0 tokens lost
+- reviewer evidence: check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s), exit 0; teamwork.py links @d7868566 -> # issues: 0; git show --stat d7868566 -> 1 file (.agents/skills/tw-writing/SKILL.md) 6 insertions 2 deletions (the extra main diff file is the 182223c0 records commit, not on the branch); pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @d7868566 -> 131 passed in 10.10s; clean-room longest shared word runs vs pinned lieflat clone -> 6, 4, 4 tokens (is not a significance test on / is not rewritten before / surface form not meaning), all function words around standard terms, no sentence copied | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0020; python scripts/check_prose.py --diff main
+- findings history: 
+- branch / merge: ceo/t-0020-study-lieflat-less-ai-tone-for-tw-writin / pending
