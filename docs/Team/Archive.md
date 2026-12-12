@@ -5463,4 +5463,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: python scripts/check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s); --before/--after -> 0 tokens lost
 - reviewer evidence: check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s), exit 0; teamwork.py links @d7868566 -> # issues: 0; git show --stat d7868566 -> 1 file (.agents/skills/tw-writing/SKILL.md) 6 insertions 2 deletions (the extra main diff file is the 182223c0 records commit, not on the branch); pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @d7868566 -> 131 passed in 10.10s; clean-room longest shared word runs vs pinned lieflat clone -> 6, 4, 4 tokens (is not a significance test on / is not rewritten before / surface form not meaning), all function words around standard terms, no sentence copied | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0020; python scripts/check_prose.py --diff main
 - findings history: 
-- branch / merge: ceo/t-0020-study-lieflat-less-ai-tone-for-tw-writin / pending
+- branch / merge: ceo/t-0020-study-lieflat-less-ai-tone-for-tw-writin / d49ecd40
