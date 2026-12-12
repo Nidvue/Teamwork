@@ -102,6 +102,7 @@ under two roles is two tasks.
 | ceo | T-0017 | identity | done | P-0048 | 943233be |
 | ceo | T-0018 | - | todo | - | - |
 | ceo | T-0019 | archive | done | P-0049 | ad313b2d |
+| ceo | T-0020 | skills | done | P-0050 | d49ecd40 |
 | developer | T-0001 | io | done | P-0001 | a6ceef59 |
 | developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
 | developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
