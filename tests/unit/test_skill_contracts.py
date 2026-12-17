@@ -2214,3 +2214,57 @@ def test_the_withdrawn_basis_figure_cannot_come_back(root):
         text = flat(read(root, *name.split("/")))
         assert "38 of 43" not in text, name
         assert "24 of 65" not in text, name
+
+
+def test_the_writing_skill_preserves_contracts_and_guards_session_leakage(root: Path) -> None:
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert "# tw-writing" in text
+    assert_concepts(
+        text,
+        (
+            (
+                "explicit scope and exclusions",
+                r"explicit scope.*(docs/Team/Archive\.md|Archive\.md).*docs/Team/Decisions\.md.*(docs/Team/Board\.md|templates/AGENTS\.md)",
+            ),
+            (
+                "docstring boundary for check_comments",
+                r"scripts/check_comments\.py",
+            ),
+            (
+                "bidirectional six edit verdicts",
+                r"\bkeep\b.*\badd\b.*\btrim\b.*\brestore\b.*\brestructure\b.*\bdefer\b",
+            ),
+            (
+                "proposition completeness clauses",
+                r"actor.*timing.*ownership.*failure.*consequence",
+            ),
+            (
+                "genre split: thesis vs operational contract",
+                r"(README|runbook|reference).*(entry path|verification|failure).*(linked|owning)",
+            ),
+            (
+                "HEAD vantage against session leakage",
+                r"HEAD.*transcript.*counterfactual",
+            ),
+            (
+                "concrete subject check without identifier renames",
+                r"(umbrella|abstract).*(rename|identifier)",
+            ),
+            (
+                "standalone extracted summary",
+                r"(opening sentence|extracted summary|stand alone|standalone)",
+            ),
+            (
+                "behavior string ownership deferral",
+                r"(diagnostic|CLI|prompt).*(defer|test)",
+            ),
+            (
+                "write authority vs interactive calibration",
+                r"automatic.*interactive.*borderline",
+            ),
+            (
+                "pinned deepseek-harness MIT provenance",
+                r"deepseek-ai/deepseek-harness.*9e7a0955611d0ce6ad198b8b750cbb90ee1d120b.*MIT.*2026-12-17",
+            ),
+        ),
+    )
