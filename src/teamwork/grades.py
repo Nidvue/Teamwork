@@ -200,7 +200,10 @@ def undo_class(entries) -> tuple:
     the fourth element (git's ``--diff-filter=D``). Without it a one-line deletion
     in a config file read as a removed file and closed the lane.
     """
-    rows = [(*entry[:3], bool(entry[3]) if len(entry) > 3 else False) for entry in entries]
+    rows: list[tuple[str, int, int, bool]] = [
+        (entry[0], entry[1], entry[2], bool(entry[3]) if len(entry) > 3 else False)
+        for entry in entries
+    ]
     deleted = [path for path, _added, _gone, is_delete in rows if is_delete]
     if deleted:
         return "closed", f"{len(deleted)} deleted file(s): " + ", ".join(sorted(deleted)[:3])
