@@ -27,7 +27,7 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@6a2bf717aefea8ebca7b1ee5784071323af18292 # v3
       - name: Log in to GHCR
-        uses: docker/login-action@d0b8297dd55199249f38268efae35fcb03f75aab # v3
+        uses: docker/login-action@d07b870523fba3075ee6323a6332c990e4ec6017 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
