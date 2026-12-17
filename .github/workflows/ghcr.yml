@@ -35,7 +35,7 @@ jobs:
       - name: Lowercase the image name
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - name: Build and push multi-arch manifest
-        uses: docker/build-push-action@701ce7f32c417b7cd6138a18eb2da89f834fa296 # v6
+        uses: docker/build-push-action@eba3c53f41943132941a77df39c073d0610f72e0 # v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
