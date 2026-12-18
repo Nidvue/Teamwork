@@ -36,13 +36,22 @@ def sign_chain(lines: Sequence[str], secret: bytes) -> list[dict]:
     return [sign_line(line, secret) for line in lines]
 
 
-def verify_chain(entries: Sequence[dict], secret: bytes) -> dict:
+def verify_chain(
+    entries: Sequence[dict | str],
+    secret: bytes,
+    *,
+    require_signed: bool = False,
+) -> dict:
     count = len(entries)
     for index, entry in enumerate(entries):
         if isinstance(entry, str):
+            if require_signed:
+                return {"ok": False, "count": count, "first_bad": index}
             continue
         if isinstance(entry, dict) and "sig" not in entry:
             if set(entry) == {"payload"} and isinstance(entry["payload"], str):
+                if require_signed:
+                    return {"ok": False, "count": count, "first_bad": index}
                 continue
         if not isinstance(entry, dict) or not verify_line(entry, secret):
             return {"ok": False, "count": count, "first_bad": index}

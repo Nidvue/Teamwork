@@ -65,7 +65,7 @@ from .config import (
     PRIORITY_ORDER,
     SCRATCH_DIRS,
 )
-from .io import die, lock, write_lf
+from .io import atomic_write, die, lock, write_lf
 from .layout import (
     agent_dir,
     attention_path,
@@ -330,19 +330,30 @@ def _stamp() -> str:
     return datetime.datetime.now().isoformat(timespec="seconds")
 
 
-def next_run_id(root: Path) -> str:
-    top = 0
+def next_run_id(root: Path, *, reserve: bool = False) -> str:
     base = lanes_dir(root)
-    if base.is_dir():
+    base.mkdir(parents=True, exist_ok=True)
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "lanes.lock"):
+        top = 0
         for path in base.glob("L-*.json"):
             match = RUN_ID_RE.match(path.stem)
             if match:
                 top = max(top, int(match.group(1)))
-    return f"L-{top + 1:04d}"
+        counter_path = base / ".next_id"
+        if reserve and counter_path.is_file():
+            try:
+                stored = int(counter_path.read_text(encoding="utf-8").strip())
+                top = max(top, stored)
+            except (OSError, ValueError):
+                pass
+        nxt = top + 1
+        if reserve:
+            atomic_write(counter_path, f"{nxt}\n")
+        return f"L-{nxt:04d}"
 
 
 def write_run(root: Path, run: dict) -> None:
-    write_lf(run_path(root, run["id"]), json.dumps(run, indent=2, sort_keys=True) + "\n")
+    atomic_write(run_path(root, run["id"]), json.dumps(run, indent=2, sort_keys=True) + "\n")
 
 
 def load_runs(root: Path) -> list:
@@ -454,6 +465,8 @@ def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> d
         "TEAMWORK_REDIS_URL",
         "TEAMWORK_CAPABILITY_SECRET",
         "TEAMWORK_CAPABILITY_KEY",
+        "TEAMWORK_CAPABILITY_TOKEN",
+        "TEAMWORK_CONTROLPLANE_TOKEN",
     ):
         env.pop(secret, None)
     if key_name:
@@ -530,7 +543,7 @@ def _template_argv(
     }
     argv = []
     used = False
-    for token in shlex.split(template):
+    for token in shlex.split(template, posix=(os.name != "nt")):
         if token in PLACEHOLDER_TOKENS:
             argv.append(values[token[1:-1]])
             used = True
@@ -557,14 +570,18 @@ def launcher_ready(root: Path, override: str = "") -> tuple[bool, str]:
         runtime = sandbox.runtime_binary(backend.name)
         if not shutil.which(runtime) and not Path(runtime).is_file():
             return False, f"agent-container needs {backend.name} on PATH"
-        done = subprocess.run(
-            [runtime, "image", "inspect", sandbox.AGENT_IMAGE],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
+        try:
+            done = subprocess.run(
+                [runtime, "image", "inspect", sandbox.AGENT_IMAGE],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                timeout=15,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return False, f"agent-container runtime probe failed: {exc}"
         if done.returncode != 0:
             return (
                 False,
@@ -735,6 +752,21 @@ def _agent_container_adapter(
     ro_binds: list[tuple[str, str]] = []
     if auth.is_file():
         ro_binds.append((str(auth), "/state/home/.local/share/opencode/auth.json"))
+    auth_dir = root / DIR_RUNTIME / "AgentAuth"
+    if auth_dir.is_dir():
+        ro_binds.append((str(auth_dir), container_path(root, auth_dir)))
+    git_dir = project / ".git"
+    if git_dir.is_dir():
+        hooks_dir = git_dir / "hooks"
+        if hooks_dir.is_dir():
+            ro_binds.append((str(hooks_dir), f"{AGENT_CONTAINER_PROJECT}/.git/hooks"))
+        else:
+            empty_hooks = state / "ro-empty-hooks"
+            empty_hooks.mkdir(parents=True, exist_ok=True)
+            ro_binds.append((str(empty_hooks), f"{AGENT_CONTAINER_PROJECT}/.git/hooks"))
+        git_cfg = git_dir / "config"
+        if git_cfg.is_file():
+            ro_binds.append((str(git_cfg), f"{AGENT_CONTAINER_PROJECT}/.git/config"))
     extra_env = {
         "TEAMWORK_ROOT": container_path(root, root),
         "TEAMWORK_TEAM": root.name,
@@ -1274,11 +1306,11 @@ def acquire_slot(root: Path, agent: str, provider: str, task: str) -> tuple:
             while len(parts) < 4:
                 parts.append("-")
             parts[2] = now
-            write_lf(path, "|".join(parts) + "\n")
+            atomic_write(path, "|".join(parts) + "\n")
             return True, cap
         if len(used) >= cap:
             return False, cap
-        write_lf(
+        atomic_write(
             engine.slot_file(root, provider, agent),
             f"{name}|{now}|{now}|{task or '-'}\n",
         )
@@ -1312,22 +1344,54 @@ def slot_holders(root: Path, provider: str = "") -> list:
     return out
 
 
+def _pid_is_zombie(pid: int) -> bool:
+    try:
+        stat_text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    rest = stat_text.rsplit(")", 1)[-1].lstrip()
+    return rest.startswith("Z")
+
+
 def terminate(pid: int) -> bool:
-    """Signal the lane and its process group; the wrapper made itself the leader."""
+    """Signal the lane and its process group; escalate to SIGKILL after grace."""
     if not pid_alive(pid):
         return False
-    if hasattr(os, "killpg"):
+    sigterm = getattr(signal, "SIGTERM", 15)
+    sigkill = getattr(signal, "SIGKILL", 9)
+    killpg = getattr(os, "killpg", None)
+    sent = False
+    if killpg is not None:
         try:
-            os.killpg(pid, signal.SIGTERM)
-            return True
+            killpg(pid, sigterm)
+            sent = True
         except ProcessLookupError:
             pass
         except OSError:
             return False
+    if not sent:
+        try:
+            os.kill(pid, sigterm)
+        except OSError:
+            return False
+    grace = min(1.0, max(0.05, float(os.environ.get("TEAMWORK_TERMINATE_GRACE", "0.5"))))
+    deadline = time.monotonic() + grace
+    while time.monotonic() < deadline:
+        if not pid_alive(pid) or _pid_is_zombie(pid):
+            return True
+        time.sleep(0.05)
+    if killpg is not None:
+        try:
+            killpg(pid, sigkill)
+            return True
+        except ProcessLookupError:
+            pass
+        except OSError:
+            pass
     try:
-        os.kill(pid, signal.SIGTERM)
+        os.kill(pid, sigkill)
     except OSError:
-        return False
+        pass
     return True
 
 
@@ -1587,7 +1651,7 @@ def spawn(
                 f"wait for it (`lane wait {live['id']}`) or stop it first"
             )
             return {}
-    run_id = next_run_id(root)
+    run_id = next_run_id(root, reserve=not print_only)
     packet = packet_path(root, agent, run_id)
     log = log_path(root, agent, run_id)
     host = lane_host(root, host)
@@ -3690,6 +3754,8 @@ def preempt_urgent(root: Path, actor: str) -> list:
             if not pid_alive(int(run.get("pid") or 0)):
                 break
             time.sleep(0.05)
+        if _has_lane_sandbox(run):
+            _stop_lane_sandbox(root, run)
         run["state"] = STOPPED
         run["finished"] = _stamp()
         run["stopped_by"] = actor

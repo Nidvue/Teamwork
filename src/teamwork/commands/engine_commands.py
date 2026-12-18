@@ -1466,12 +1466,31 @@ def cmd_ledger_resign(args) -> int:
             "TEAMWORK_LEDGER_KEY_ENV in the shell; never commit it",
             2,
         )
+    old_key_env = (getattr(args, "old_key_env", "") or "").strip()
+    old_key: bytes | None = None
+    if old_key_env:
+        old_raw = os.environ.get(old_key_env) or ""
+        if not old_raw:
+            die(
+                f"teamwork.py ledger resign: --old-key-env {old_key_env} is unset or empty; "
+                "nothing was re-signed",
+                2,
+            )
+        old_key = old_raw.encode("utf-8")
     actor = "system"
     if getattr(args, "by", ""):
         actor, _role = validate_actor(root, args.by, "resigner")
     path = ledger_signatures_path(root)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
         entries = _resign_entries(path)
+        if old_key is not None:
+            for number, entry in enumerate(entries, 1):
+                if not ledgersign.verify_line(entry, old_key):
+                    die(
+                        f"signed ledger sidecar line {number} failed verification under "
+                        f"{old_key_env}; nothing was re-signed",
+                        2,
+                    )
         text = "".join(
             json.dumps(
                 ledgersign.sign_line(entry["payload"], key), ensure_ascii=False, sort_keys=True
@@ -3063,6 +3082,7 @@ def cmd_slot(args) -> int:
         _slot_release,
         _slot_renew,
         _slot_rows,
+        atomic_write,
         check_claimant,
         die,
         find_slot_provider,
@@ -3080,7 +3100,6 @@ def cmd_slot(args) -> int:
         time,
         used_slots,
         validate_actor,
-        write_lf,
     )
 
     root = project_root(args)
@@ -3154,14 +3173,14 @@ def cmd_slot(args) -> int:
                 while len(parts) < 4:
                     parts.append("-")
                 parts[2] = f"{time.time():.3f}"
-                write_lf(f, "|".join(parts) + "\n")
+                atomic_write(f, "|".join(parts) + "\n")
                 print(f"# {args.agent} already held a {provider} slot; renewed ({len(used)}/{cap})")
                 return 0
             if len(used) < cap:
                 d = slots_dir(root, provider)
                 d.mkdir(parents=True, exist_ok=True)
                 now = f"{time.time():.3f}"
-                write_lf(
+                atomic_write(
                     slot_file(root, provider, args.agent),
                     f"{safe_component(args.agent)}|{now}|{now}|{args.task or '-'}\n",
                 )

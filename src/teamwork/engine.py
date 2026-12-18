@@ -765,14 +765,17 @@ def _env_float(name: str) -> float:
         return 0.0
 
 
-def _repo_forge_config() -> str:
-    """The forge key from the repo config already loaded by config.py."""
+def _repo_forge_config(project: Path | None = None) -> str:
+    """The forge key from ``project``'s repo config when present, else import-time config."""
     from . import config as _config
 
-    raw = _config._REPO_CONFIG.get("forge")
+    data = _config._REPO_CONFIG
+    if project is not None and (Path(project) / _config.F_REPO_CONFIG).is_file():
+        data = _config.repo_config(project)
+    raw = data.get("forge")
     if isinstance(raw, str):
         return raw.strip().lower()
-    nested = _config._REPO_CONFIG.get("teamwork")
+    nested = data.get("teamwork")
     if isinstance(nested, dict):
         value = nested.get("forge")
         if isinstance(value, str):
@@ -784,10 +787,12 @@ def _forge_for_repo(repo: Path):
     """The opt-in forge adapter for a repo; None keeps every existing path."""
     from . import forgeconfig
 
-    override = _env_value("TEAMWORK_FORGE") or _repo_forge_config()
-    if override.lower() not in forgeconfig.FORGE_CHOICES:
-        return None
-    return forgeconfig.select_forge(repo, override.lower())
+    override = (_env_value("TEAMWORK_FORGE") or _repo_forge_config(repo)).lower()
+    if override in forgeconfig.FORGE_CHOICES:
+        return forgeconfig.select_forge(repo, override)
+    if override in forgeconfig.EXTENDED_FORGE_CHOICES:
+        return forgeconfig.select_forge_extended(repo, override)
+    return None
 
 
 def _forge_is_non_github(repo: Path) -> str:
@@ -921,19 +926,31 @@ def ledger_signatures_path(root: Path) -> Path:
     return root / SIGNED_LEDGER_NAME
 
 
-def _verify_signed_ledger(root: Path, key: bytes) -> list:
+def _verify_signed_ledger(root: Path, key: bytes, *, require_all: bool = False) -> list:
     """Check the HMAC sidecar against the ledger lines it signed.
 
-    Matching is by payload, not by line index: signing is opt-in, so a repository
-    can enable it after many unsigned records, and an inserted corrupt line must
-    not make every later signature look stale. An entry whose payload is no longer
-    in the ledger is an edited signed line; an entry whose HMAC does not verify is
-    forged.
+    When ``require_all`` is false, unsigned non-CEO records may coexist with
+    signed records and matching is checked by payload membership and HMAC validity.
+    When ``require_all`` is true (``require_signed_ledger = true`` policy or
+    explicit caller demand), every non-empty ledger record must have a valid
+    1-to-1 matching signature in the same order.
     """
     from . import ledgersign
 
     path = ledger_signatures_path(root)
+    ledger = ledger_path(root)
+    lines = (
+        [
+            ln
+            for ln in ledger.read_text(encoding="utf-8", errors="replace").splitlines()
+            if ln.strip()
+        ]
+        if ledger.exists()
+        else []
+    )
     if not path.exists():
+        if require_all and lines:
+            return ["signed ledger sidecar is missing for non-empty ledger"]
         return []
     entries = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -946,16 +963,23 @@ def _verify_signed_ledger(root: Path, key: bytes) -> list:
         if not isinstance(entry, dict):
             return ["signed ledger sidecar has an invalid entry"]
         entries.append(entry)
-    ledger = ledger_path(root)
-    lines = (
-        ledger.read_text(encoding="utf-8", errors="replace").splitlines() if ledger.exists() else []
-    )
+    if require_all and lines and not entries:
+        return ["signed ledger sidecar is empty"]
     signed = set(lines)
     for index, entry in enumerate(entries):
         if not ledgersign.verify_line(entry, key):
             return [f"signed ledger entry {index}: invalid signature"]
         if entry.get("payload") not in signed:
             return [f"record {index + 1}: signed payload does not match the ledger line"]
+    if require_all:
+        if len(entries) != len(lines):
+            return [
+                f"signed ledger count mismatch: {len(entries)} signature(s) for "
+                f"{len(lines)} ledger record(s)"
+            ]
+        for index, (entry, raw_line) in enumerate(zip(entries, lines, strict=True), 1):
+            if entry.get("payload") != raw_line:
+                return [f"record {index}: signed payload order mismatch"]
     return []
 
 
@@ -1002,6 +1026,61 @@ def require_reason(force: str, what: str) -> str:
     return reason
 
 
+_CALLER_VALIDATE_KINDS = frozenset({"authorizer", "resigner"})
+
+
+def _enforce_capability(actor: str, kind: str, role: str = "", required_scope: str = "") -> None:
+    if (os.environ.get("TEAMWORK_ENFORCE_CAPABILITIES") or "").strip() != "1":
+        return
+    from . import capabilities
+
+    secret = (
+        os.environ.get("TEAMWORK_CAPABILITY_SECRET")
+        or os.environ.get("TEAMWORK_CAPABILITY_KEY")
+        or ""
+    )
+    token = (os.environ.get("TEAMWORK_CAPABILITY_TOKEN") or "").strip()
+    if not secret or not token:
+        die(
+            f"{kind}: TEAMWORK_ENFORCE_CAPABILITIES=1 requires TEAMWORK_CAPABILITY_SECRET "
+            "and TEAMWORK_CAPABILITY_TOKEN",
+            2,
+        )
+    resolved_role = role or (resolve_role(actor) if actor else "")
+    kind_low = (kind or "").strip().lower()
+    candidates: tuple[str, ...]
+    if required_scope:
+        candidates = (required_scope,)
+    elif kind_low == "reviewer":
+        candidates = ("review:verdict", "review:read", "review:credit")
+    elif kind_low == "merger":
+        candidates = ("review:verdict",)
+    elif kind_low == "authorizer":
+        candidates = ("*",)
+    elif resolved_role:
+        candidates = capabilities.scopes_for_role(resolved_role) or ("*",)
+    else:
+        candidates = ("*",)
+    verdict: dict = {"ok": False, "reason": "missing_scope"}
+    for scope in candidates:
+        verdict = capabilities.verify_token(secret, token, scope)
+        if verdict["ok"]:
+            break
+    if not verdict["ok"]:
+        die(f"{kind}: capability token rejected ({verdict['reason']})", 2)
+    subject = str(verdict.get("subject") or "").strip()
+    if (
+        actor
+        and subject
+        and pascal(subject) != pascal(actor)
+        and pascal(subject) != pascal(resolved_role)
+    ):
+        die(
+            f"{kind}: capability token subject {subject!r} does not match acting identity {actor!r}",
+            2,
+        )
+
+
 def validate_actor(
     root: Path,
     value: str,
@@ -1030,10 +1109,15 @@ def validate_actor(
     want = pascal(raw)
     for inst in insts:
         if pascal(inst) == want:
+            if kind in _CALLER_VALIDATE_KINDS:
+                _enforce_capability(inst, kind, role=role)
             return inst, role
     if insts and want == pascal(role):
         if len(insts) == 1:
-            return (pascal(role) if allow_role else insts[0]), role
+            chosen = pascal(role) if allow_role else insts[0]
+            if kind in _CALLER_VALIDATE_KINDS:
+                _enforce_capability(chosen, kind, role=role)
+            return chosen, role
         die(
             f"'{raw}' is ambiguous: the {role} role has several instances "
             f"({', '.join(insts)}). Name the one acting.",
@@ -1050,10 +1134,13 @@ def validate_actor(
             + hint,
             code,
         )
-    return pascal(raw), role
+    chosen = pascal(raw)
+    if kind in _CALLER_VALIDATE_KINDS:
+        _enforce_capability(chosen, kind, role=role)
+    return chosen, role
 
 
-def bind_caller(claimed: str, kind: str = "actor") -> str:
+def bind_caller(claimed: str, kind: str = "actor", scope: str = "") -> str:
     """Refuse an identity the running lane is not.
 
     ``TEAMWORK_AGENT`` is set by the lane supervisor and names the only identity
@@ -1064,8 +1151,10 @@ def bind_caller(claimed: str, kind: str = "actor") -> str:
     env = (os.environ.get("TEAMWORK_AGENT") or os.environ.get("TEAMWORK_LANE_AGENT") or "").strip()
     raw = (claimed or "").strip()
     if not env:
+        _enforce_capability(raw, kind, required_scope=scope)
         return raw
     if not raw:
+        _enforce_capability(env, kind, required_scope=scope)
         return env
     if pascal(env) != pascal(raw):
         die(
@@ -1073,6 +1162,7 @@ def bind_caller(claimed: str, kind: str = "actor") -> str:
             "another identity; run the command in the lane that owns the role.",
             2,
         )
+    _enforce_capability(raw, kind, required_scope=scope)
     return raw
 
 
@@ -2517,8 +2607,20 @@ def ledger_append(
             sig_path = ledger_signatures_path(root)
             sig_path.parent.mkdir(parents=True, exist_ok=True)
             entry = ledgersign.sign_line(line.rstrip("\n"), key)
-            with sig_path.open("a", encoding="utf-8", newline="\n") as sf:
-                sf.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+            sig_line = json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n"
+            flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
+            fd = os.open(sig_path, flags, 0o600)
+            try:
+                with os.fdopen(fd, "a", encoding="utf-8", newline="\n") as sf:
+                    sf.write(sig_line)
+                    sf.flush()
+                    os.fsync(sf.fileno())
+            except Exception:
+                raise
+            try:
+                os.chmod(sig_path, 0o600)
+            except OSError:
+                pass
         atomic_write(head, json.dumps({"n": record["n"], "hash": record["hash"]}) + "\n")
     return record
 
@@ -2733,13 +2835,15 @@ def ledger_verify(
     from . import policy
 
     project = _policy_project(root)
-    if policy.repo_policy_path(project) is not None:
+    require_signed = False
+    if policy.has_active_policy(project):
         try:
             loaded_policy = policy.load_for(project)
         except (OSError, UnicodeError, ValueError) as exc:
             problems.append(f"repository policy is unreadable: {exc}")
         else:
-            if loaded_policy.require_signed_ledger:
+            require_signed = bool(loaded_policy.require_signed_ledger)
+            if require_signed:
                 if key is None:
                     problems.append(
                         "repository policy requires a signed ledger but "
@@ -2751,7 +2855,7 @@ def ledger_verify(
                         "Ledger.signatures.jsonl is missing"
                     )
     if key is not None:
-        problems.extend(_verify_signed_ledger(root, key))
+        problems.extend(_verify_signed_ledger(root, key, require_all=require_signed))
     head = ledger_head_path(root)
     if head.exists():
         try:
@@ -7778,7 +7882,7 @@ def _slot_renew(args, root: Path, provider: str) -> int:
     while len(parts) < 4:
         parts.append("-")
     parts[2] = f"{time.time():.3f}"
-    write_lf(f, "|".join(parts) + "\n")
+    atomic_write(f, "|".join(parts) + "\n")
     print(f"# renewed {provider} slot for {args.agent} (TTL {SLOT_TTL_MINUTES}m)")
     return 0
 
@@ -7894,14 +7998,15 @@ def review_profile_for(root: Path, role: str, task: dict) -> tuple:
             from . import policy
 
             policy_path = policy.repo_policy_path(project)
-            if policy_path is not None:
+            if policy.has_active_policy(project):
                 try:
                     loaded = policy.load_for(project)
                 except (OSError, UnicodeError, ValueError):
                     return "deep", "repository policy is unreadable"
+                label = policy_path.name if policy_path is not None else "organization policy"
                 return (
                     policy.review_profile_for_paths(loaded, files),
-                    f"repository policy ({policy_path.name})",
+                    f"repository policy ({label})",
                 )
             if all(_is_prose_review_path(path) for path in files):
                 return "fast", f"{len(files)} prose file(s)"
@@ -11914,7 +12019,7 @@ def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
     cls, reason = grades.undo_class(entries)
     from . import policy
 
-    if policy.repo_policy_path(project) is not None:
+    if policy.has_active_policy(project):
         try:
             loaded = policy.load_for(project)
         except (OSError, UnicodeError, ValueError):
@@ -12006,7 +12111,7 @@ def _preflight_undo(
     cls, reason = grades.undo_class(entries)
     from . import policy
 
-    if policy.repo_policy_path(project) is not None:
+    if policy.has_active_policy(project):
         try:
             loaded = policy.load_for(project)
         except (OSError, UnicodeError, ValueError) as exc:
@@ -12157,7 +12262,7 @@ def _gate_argv(command: str) -> list[str] | str:
         if os.name == "nt":
             return command
         return ["/bin/sh", "-c", command]
-    return shlex.split(command)
+    return shlex.split(command, posix=(os.name != "nt"))
 
 
 def _gate_tree(root: Path, project: Path, task: dict) -> Path:
@@ -12774,7 +12879,7 @@ def _scan_remote(project: Path) -> tuple[str, str]:
     return match.group(1), match.group(2)
 
 
-def scan_owner(path: str) -> str:
+def scan_owner(path: str, project: Path | None = None) -> str:
     """The role that owns ``path``, from the file-ownership map ``SCAN_ROUTE``.
 
     ``lstrip("./")`` would be a character-set strip and turn ``.github/x.yml``
@@ -12785,7 +12890,13 @@ def scan_owner(path: str) -> str:
     while rel.startswith("./"):
         rel = rel[2:]
     rel = rel.lstrip("/")
-    for pattern, role in SCAN_ROUTE:
+    route = SCAN_ROUTE
+    if project is not None:
+        from . import config as _config
+
+        if (Path(project) / _config.F_REPO_CONFIG).is_file():
+            route = _config.scan_route_for(project)
+    for pattern, role in route:
         if fnmatch(rel, pattern):
             return role
     return SCAN_OWNER_ROLE
@@ -12822,6 +12933,7 @@ def _scan_alerts(project: Path, limit: int, full: bool) -> tuple[list, str]:
     try:
         done = subprocess.run(
             cmd,
+            cwd=str(project),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -13927,7 +14039,7 @@ def save_model_config(root: Path, config: dict) -> None:
         data = {}
     data["Models"] = {"roles": config["roles"], "agents": config["agents"]}
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_lf(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
+    atomic_write(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
 
 
 def resolved_model(root: Path, agent: str) -> dict:
@@ -15801,6 +15913,11 @@ def _parsers_audit(sub, common) -> None:
         help="re-sign every sidecar signature under the configured key after a rotation",
     )
     s.add_argument("--by", default="", help="who re-signed it (provenance)")
+    s.add_argument(
+        "--old-key-env",
+        default="",
+        help="environment variable holding the previous key to verify before rotating",
+    )
     s.set_defaults(func=cmd_ledger)
     s = lsub.add_parser(
         "export", parents=[common], help="write an externally verifiable audit manifest"
@@ -16149,8 +16266,36 @@ from .commands.workspacecmd import (  # noqa: E402, F401
 )
 
 
+def refresh_repo_config(project: str | Path | None = None) -> dict[str, object]:
+    """Reload ``teamwork.config.json`` for ``project`` across config, engine, names, and hooks."""
+    from . import config as _config
+
+    global IDENTITY_DOMAIN, SCAN_ROUTE
+    data = _config.refresh_repo_config(project)
+    IDENTITY_DOMAIN = _config.IDENTITY_DOMAIN
+    SCAN_ROUTE = _config.SCAN_ROUTE
+    for mod_name in ("teamwork.names", "teamwork.hooks", "teamwork.commands.workspacecmd"):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and "IDENTITY_DOMAIN" in mod.__dict__:
+            mod.__dict__["IDENTITY_DOMAIN"] = _config.IDENTITY_DOMAIN
+    return data
+
+
 def main(argv=None) -> int:
+    from . import config as _config
+
     args = build_parser().parse_args(argv)
+    proj = getattr(args, "project", None)
+    saved: tuple | None = None
+    if proj and (Path(proj) / _config.F_REPO_CONFIG).is_file():
+        saved = (
+            _config._REPO_CONFIG,
+            _config.IDENTITY_DOMAIN,
+            _config.SCAN_ROUTE,
+            IDENTITY_DOMAIN,
+            SCAN_ROUTE,
+        )
+        refresh_repo_config(proj)
     try:
         return args.func(args)
     except SystemExit:
@@ -16162,6 +16307,22 @@ def main(argv=None) -> int:
             file=sys.stderr,
         )
         return 2
+    finally:
+        if saved is not None:
+            prev_cfg, prev_cdom, prev_croute, prev_edom, prev_eroute = saved
+            _config._REPO_CONFIG = prev_cfg
+            _config.IDENTITY_DOMAIN = prev_cdom
+            _config.SCAN_ROUTE = prev_croute
+            globals()["IDENTITY_DOMAIN"] = prev_edom
+            globals()["SCAN_ROUTE"] = prev_eroute
+            for mod_name in (
+                "teamwork.names",
+                "teamwork.hooks",
+                "teamwork.commands.workspacecmd",
+            ):
+                mod = sys.modules.get(mod_name)
+                if mod is not None and "IDENTITY_DOMAIN" in mod.__dict__:
+                    mod.__dict__["IDENTITY_DOMAIN"] = prev_cdom
 
 
 if __name__ == "__main__":

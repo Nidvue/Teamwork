@@ -22,6 +22,7 @@ import argparse
 import datetime
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -85,13 +86,30 @@ def detach(argv: list[str], stdout, env: dict, cwd: str) -> int:
     return pid
 
 
+def _signal_child(child: subprocess.Popen, sig: int) -> None:
+    killpg = getattr(os, "killpg", None)
+    getpgid = getattr(os, "getpgid", None)
+    if killpg is not None and getpgid is not None and os.name != "nt":
+        try:
+            killpg(getpgid(child.pid), sig)
+            return
+        except ProcessLookupError:
+            return
+        except OSError:
+            pass
+    if sig == getattr(signal, "SIGTERM", 15):
+        child.terminate()
+    else:
+        child.kill()
+
+
 def _stop(child: subprocess.Popen) -> int:
-    """Terminate the launcher, kill it if it ignores the grace, return its code."""
-    child.terminate()
+    """Terminate the launcher and its process group, kill after grace, return its code."""
+    _signal_child(child, getattr(signal, "SIGTERM", 15))
     try:
         return child.wait(timeout=TERMINATE_GRACE)
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
-        child.kill()
+        _signal_child(child, getattr(signal, "SIGKILL", 9))
         return child.wait()
 
 
@@ -111,7 +129,11 @@ def run(
     target = outcome or outcome_path(run_path)
     started = time.time()
     try:
-        child = subprocess.Popen(argv, stdin=subprocess.DEVNULL)
+        child = subprocess.Popen(
+            argv,
+            stdin=subprocess.DEVNULL,
+            start_new_session=(os.name != "nt"),
+        )
     except OSError as exc:
         write_outcome_at(
             target,
