@@ -133,6 +133,7 @@ walkthrough in [Quickstart](docs/guide/quickstart.md).
 | [Configuration](docs/guide/configuration.md) | Layers, knobs, defaults. |
 | [Enterprise](docs/guide/enterprise.md) | M47 ops runbook. |
 | [Container deployment](docs/guide/container.md) | OCI or zero-install on 3 hosts. |
+| [Kubernetes & HA](docs/guide/kubernetes.md) | K8s/Helm, Postgres/Redis HA, DR. |
 | [Sandboxed execution](docs/guide/sandbox.md) | Platform matrix, limits, bootstrap. |
 | [How it works](docs/guide/how-it-works.md) | The loop, the gate, the tree. |
 | [Features](docs/guide/features.md) | Capabilities and refusals. |

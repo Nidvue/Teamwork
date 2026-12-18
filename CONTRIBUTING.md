@@ -28,7 +28,7 @@ Requirements: Python 3.11 or newer. The runtime has no third-party dependencies.
 |---|---|---|
 | `make lint` | `ruff check .` + `ruff format --check .` | Style, imports and formatting. |
 | `make ci-fast` | `make lint` + `teamwork links` + the docs-contract unit file | The one local gate the team preflight runs, in about two seconds. |
-| `make typecheck` | `mypy src/teamwork` | Type report. |
+| `make typecheck` | `mypy src/teamwork` | Type check (blocking gate in CI and `release-check`). |
 | `make test` | `pytest -q` | Unit, integration and acceptance tests. |
 | `make build` | `python -m build` | Build sdist and wheel. |
 | `make verify` | `python scripts/verify_release.py` | Install and smoke-test the wheel. |
@@ -36,7 +36,7 @@ Requirements: Python 3.11 or newer. The runtime has no third-party dependencies.
 | `make docs` | `python -m mkdocs build --strict` | Docs site. |
 | `make links` | `python scripts/teamwork.py links` | Link health. |
 | `make identity` | `python scripts/teamwork.py identity --audit` | Team commit identity. |
-| `make ci` | `make release-check` | Every local gate CI runs, plus the offline selftest and the skill-sync check; `typecheck` is deliberately not in it. |
+| `make ci` | `make release-check` | Every local gate CI runs (including `typecheck`), plus the offline selftest and the skill-sync check. |
 
 The full pipeline is documented in [docs/guide/ci.md](docs/guide/ci.md).
 

@@ -52,7 +52,7 @@ teamwork: workspace ready at .pi/Teamwork/Teams/Demo
 teamwork: global memory .pi/Teamwork/Teams/Demo/Global/GlobalMemory.md
 teamwork: memory + task lists are per ROLE (shared by its instances)
 teamwork: roster slim - 6 instance(s)
-teamwork: folded lanes (no seat, no separate charter to load): product-manager, project-manager, release-engineer, designer, technical-writer, data-engineer, security-auditor, cto, coo, cfo
+teamwork: folded lanes (no seat, no separate charter to load): team-leader, product-manager, project-manager, release-engineer, designer, technical-writer, data-engineer, security-auditor, cto, coo, cfo
   - ceo              shared: .pi/Teamwork/Teams/Demo/Roles/CEO  instances: CEO
   - architect        shared: .pi/Teamwork/Teams/Demo/Roles/Architect  instances: Architect
   - developer        shared: .pi/Teamwork/Teams/Demo/Roles/Developer  instances: Developer
@@ -65,9 +65,9 @@ teamwork: created AGENTS.md
 The default tier is deliberately small: two Reviewers (the review queue fans one
 deliverable per lane, and a second Reviewer gives a sampled or high-risk
 deliverable an independent verdict) and the lanes the gates cannot do without.
-`--roster standard` adds the Product Manager, Project Manager and Release
-Engineer, `--roster full` adds the remaining seven, and `--agents` takes an exact
-list.
+`--roster standard` adds the Team Leader, Product Manager, Project Manager and
+Release Engineer (9 roles, 10 instances), `--roster full` adds the remaining
+seven across all 16 roles (17 instances), and `--agents` takes an exact list.
 
 With a single Reviewer the tool records the combined
 duty as an explicit exception.

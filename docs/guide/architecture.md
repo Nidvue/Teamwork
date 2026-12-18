@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [How it works](how-it-works.md) · [Features](features.md) · [CLI reference](cli.md) · [CI pipeline](ci.md) · [Team architecture](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/Architecture.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
+Related: [Home](../index.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [How it works](how-it-works.md) · [Features](features.md) · [CLI reference](cli.md) · [CI pipeline](ci.md) · [Team architecture](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/Architecture.md) · [Enterprise operations](enterprise.md) · [Kubernetes deployment](kubernetes.md) · [Configuration](configuration.md)
 
 The frozen interface contract for the engine lives in the team's
 [Architecture.md](https://github.com/Nidvue/Teamwork/blob/main/docs/Team/Architecture.md). This page describes the shipped
@@ -26,27 +26,47 @@ src/teamwork/
 ├── __init__.py     # __version__ re-export only
 ├── __main__.py     # python -m teamwork -> cli.main()
 ├── cli.py          # main(argv) -> int, a thin face on engine.main
-├── engine.py       # the ported engine and the argparse surface (build_parser)
+├── engine.py       # core state machine, argparse surface (build_parser)
+├── commands/       # split command modules (enterprise, deploycmd, daemoncmd, mcpcmd, sandboxcmd, engine_commands, ...)
+├── backends.py     # PostgresStore (StorageBackend) and RedisLockBackend (LockBackend)
 ├── board.py        # docs/Team/Board.md rendered and checked against the queues
-├── bundle.py       # the movable skill bundle + the refresh mirror
-├── config.py       # workspace paths, record names, caps, scan routing
+├── capabilities.py # HMAC capability token issue/verify and ROLE_SCOPES
+├── config.py       # workspace paths, record names, caps, scan routing, env knobs
+├── controlplane.py # HTTP /healthz, /readyz, /metrics and signed POST /webhook server
+├── costguard.py    # FinOps token and USD budget guardrails
+├── daemon.py       # local daemon pid lifecycle and background supervision
+├── database.py     # SQLiteStore WAL backup, restore, verify and migrate
+├── deploy.py       # systemd, launchd, Windows, Kubernetes and Helm manifest generators
+├── federation.py   # multi-repo TOML dependency DAG and topological waves
+├── forge.py        # git forge integration and PR/check polling
+├── forgeconfig.py  # forge host/remote settings resolution
 ├── gitutil.py      # git plumbing for branch/PR/merge
+├── graph.py        # workflow state-edge inspection and --check validation
 ├── harness.py      # harness registry, always-on budget, proposal lint
-├── hooks.py        # the pre-commit and pre-push git hooks
+├── health.py       # git, policy, store and ledger readiness probes
+├── hooks.py        # fail-closed pre-commit and pre-push git hook shims
 ├── imaging.py      # offline image-model capability probe
-├── io.py           # atomic file IO, the exclusive lock, the one error exit
-├── layout.py       # the team tree, the committed docs and their links
+├── io.py           # atomic file IO, exclusive locks, one error exit
+├── layout.py       # team tree, committed docs and bidirectional link check
+├── ledgersign.py   # cryptographic HMAC ledger signing and key rotation
+├── mcp.py          # read-only JSON-RPC 2.0 MCP stdio server (Content-Length + NDJSON)
 ├── names.py        # names, roles and commit identities
-├── records.py      # the markdown record layer: parse, render, find
-├── resources.py    # locate the skill bundle (checkout or wheel)
+├── otlp.py         # OpenTelemetry OTLP metrics HTTP exporter
+├── policy.py       # org/repo policy.toml resolution, profiles, and budgets
 ├── portable.py     # Windows-safe process/path helpers
-└── version.py      # the package version (__version__)
+├── records.py      # markdown record layer: parse, render, find
+├── resources.py    # locate the skill bundle (checkout or wheel)
+├── sandbox.py      # local, container, agent-container, bwrap and readonly isolation
+├── sarif.py        # SARIF 2.1.0 scan parser and owner routing
+├── slo.py          # ledger/queue SLO evaluation thresholds
+├── telemetry.py    # Prometheus and OTLP metric collectors
+└── version.py      # package version (__version__) and distribution name
 ```
 
 `scripts/teamwork.py` is a thin compatibility shim that adds `src/` to
 `sys.path` and calls `teamwork.cli.main`, so the CLI runs from a checkout with
-only the standard library. The argument parser is not in `cli.py`: it is
-`engine.build_parser()`, and `cli.main` is the same call as `engine.main`.
+only the standard library. The argument parser is built by `engine.build_parser()`
+with subcommand parsers registered from `teamwork.commands.*`.
 
 ## Resource resolution
 

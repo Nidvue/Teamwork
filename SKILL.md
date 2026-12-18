@@ -110,7 +110,7 @@ the tree and `tests/unit/test_reporting_hierarchy.py` fails when a doc drifts.
 
 ### Staff the smallest roster that still closes the gates
 
-Start from a tier instead of listing fifteen roles. `init --roster slim` is the
+Start from a tier instead of listing sixteen roles. `init --roster slim` is the
 default; `--agents` overrides it for a roster you name exactly.
 
 | Tier | Instances | Startup read |
@@ -225,7 +225,7 @@ python3 "$SKILL/scripts/teamwork.py" criteria list && python3 "$SKILL/scripts/te
 python3 "$SKILL/scripts/teamwork.py" board && python3 "$SKILL/scripts/teamwork.py" review --queue
 python3 "$SKILL/scripts/teamwork.py" coordination --strict && python3 "$SKILL/scripts/teamwork.py" audit
 python3 "$SKILL/scripts/teamwork.py" links && python3 "$SKILL/scripts/teamwork.py" pulse --commit
-python3 "$SKILL/scripts/teamwork.py" graph audit && python3 "$SKILL/scripts/teamwork.py" parallel
+python3 "$SKILL/scripts/teamwork.py" graph --check && python3 "$SKILL/scripts/teamwork.py" parallel
 python3 "$SKILL/scripts/teamwork.py" loop
 ```
 
@@ -743,8 +743,7 @@ python3 $S pr open --agent developer-1 --task T-0007
 python3 $S review developer T-0007 --by reviewer-1 --result pass --evidence "<verify cmd @<rev> -> result>"
 
 # scale, coordinate and learn
-python3 $S graph && python3 $S graph audit            # what fires next, on which state, and at what cost
-python3 $S graph baseline --record '<cmd> -> <result>' --tokens N --by ceo
+python3 $S graph && python3 $S graph --check            # edges, state, cost, and cycle/dangling-dep check
 python3 $S instance add architect --count 2 && python3 $S instance list
 python3 $S memory claim architect --by Architect-2 --reason "rewrite the contract" \
     && python3 $S memory release architect --by Architect-2

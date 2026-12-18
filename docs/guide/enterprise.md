@@ -2,24 +2,28 @@
 
 Owner: Technical Writer.
 
-Related: [Configuration](configuration.md) · [Home](../index.md) · [Installation](install.md) · [Operations](operations.md) · [CLI reference](cli.md) · [Architecture](architecture.md) · [How it works](how-it-works.md) · [Container deployment](container.md)
+Related: [Configuration](configuration.md) · [Kubernetes deployment](kubernetes.md) · [Home](../index.md) · [Installation](install.md) · [Operations](operations.md) · [CLI reference](cli.md) · [Architecture](architecture.md) · [How it works](how-it-works.md) · [Container deployment](container.md)
 
-This is the operator runbook for the M47 enterprise surface. A deployment is the
-CLI on disk plus one optional, local HTTP control plane. The CLI does the work;
-the control plane only exposes probes, metrics and a signed webhook. All commands
-below are the frozen interface in `docs/Team/Architecture.md`, section 23.5.
+This is the operator runbook for the M47 enterprise surface. A deployment runs
+the CLI on disk alongside an optional HTTP control plane (`teamwork serve` or
+`teamwork daemon`), native service definitions or Kubernetes/Helm manifests
+(`teamwork deploy`), and optional Postgres/Redis backends. All CLI commands
+below are frozen in `docs/Team/Architecture.md`, section 23.5.
 
 ## 1. Production topology
 
 | Component | Runs where | State |
 |---|---|---|
-| `teamwork` CLI | operator host or lane process | one process per command; no daemon |
-| Team workspace `.pi/Teamwork/Teams/<Team>/` | same host | source of truth, gitignored, never committed |
-| `Ledger.jsonl` | inside the team workspace | append-only, hash-chained |
-| SQLite store (optional) | the path passed as `--db` | WAL journal; managed by `teamwork db` |
-| Control plane (`teamwork serve`) | loopback only, foreground | in-memory metrics plus the on-disk workspace |
+| `teamwork` CLI | operator host or lane process | one process per command |
+| Local daemon (`teamwork daemon`) | host background process (`--foreground` supported) | pid file (`host`/`port`) plus on-disk workspace |
+| Team workspace `.pi/Teamwork/Teams/<Team>/` | shared host or PVC | source of truth, gitignored, never committed |
+| `Ledger.jsonl` | inside the team workspace | append-only, hash-chained, optional HMAC sidecar |
+| Store (`SQLiteStore` / `PostgresStore`) | `--db` local SQLite or `TEAMWORK_POSTGRES_DSN` | WAL SQLite (`teamwork db`) or Postgres |
+| Control plane (`teamwork serve`) | loopback or Ingress-fronted Kubernetes pod | in-memory HTTP metrics plus workspace state |
 
-- The team needs no running service to make progress; all state is on disk.
+- The team makes progress from disk state without requiring a daemon, or can run
+  explicitly under `teamwork daemon`, systemd/launchd/Scheduled Tasks
+  (`teamwork deploy`), or Kubernetes ([Kubernetes deployment](kubernetes.md)).
 - The control plane is an operator convenience, not a public API gateway.
 - Bind it to `127.0.0.1` and keep it off the network edge.
 - Secrets come from the environment of the `serve` process, never from a file in
@@ -53,10 +57,16 @@ $ teamwork serve --host 127.0.0.1 --port 8765 \
 | Request | Status | Body | Contract |
 |---|---|---|---|
 | `GET /healthz` | `200` | `{"status":"ok"}` | process-only liveness; ignores git, policy, store and ledger |
-| `GET /readyz` | `200` | `{"ready":true,"status":"ok"}` | every dependency check is `ok` |
+| `GET /readyz` | `200` | `{"ready":true,"status":"ok"}` | every dependency check is `ok` (cached up to `5.0` s via `READYZ_CACHE_SECONDS`) |
 | `GET /readyz` | `503` | `{"ready":false,"status":"degraded"\|"fail"}` | at least one dependency check is not `ok` |
-| `GET /metrics` | `200` | Prometheus text, `text/plain; version=0.0.4` | current in-memory metrics |
-| `POST /webhook` valid | `202` | `{"accepted":true,"event_type":"..."}` | event emitted, counter incremented |
+| `GET /metrics` | `200` | Prometheus text, `text/plain; version=0.0.4` | live in-memory control-plane runtime series |
+| Any route while stopping | `503` | `{"error":"stopping"}` | graceful shutdown drain after `SIGTERM` or `SIGINT` |
+| Protected route without valid Bearer token | `401` | `{"error":"unauthorized"}` | enforced when `TEAMWORK_CONTROLPLANE_TOKEN` is configured |
+| `POST /webhook` valid | `202` | `{"accepted":true,"event_type":"..."}` | event emitted, `teamwork_webhooks_total` incremented |
+| `POST /webhook` duplicate `event_id` | `202` | `{"accepted":true,"duplicate":true}` | accepted idempotently inside the replay window without re-emitting |
+| `POST /webhook` rate-limited | `429` | `{"error":"rate_limited"}` | exceeded per-IP rate limit (respecting `TEAMWORK_TRUSTED_PROXIES` for `X-Forwarded-For`) |
+| `POST /webhook` body over `1 MiB` | `413` | `{"error":"body_too_large"}` | payload exceeds `MAX_BODY_BYTES` |
+| `POST /webhook` bad `Content-Length` | `400` | `{"error":"invalid_content_length"}` | negative or non-integer `Content-Length` header |
 | `POST /webhook` no key | `401` | `{"error":"missing_signing_key"}` | signing key absent at startup |
 | `POST /webhook` bad sig | `401` | `{"error":"invalid_signature"}` | signature did not verify |
 | `POST /webhook` bad JSON | `400` | `{"error":"invalid_json"}` | body is not JSON |
@@ -64,6 +74,9 @@ $ teamwork serve --host 127.0.0.1 --port 8765 \
 
 - Liveness and readiness are deliberately different: a dirty git tree does not
   kill the process, but it does make `/readyz` answer `503`.
+- `/readyz` caches its health evaluation for `5.0` seconds (`READYZ_CACHE_SECONDS`)
+  unless stopping; see [Kubernetes deployment](kubernetes.md) for `preStop` and
+  grace-period sizing.
 - The webhook signature is HMAC-SHA256 over the **raw** request body:
 
   ```text
@@ -81,7 +94,7 @@ $ teamwork serve --host 127.0.0.1 --port 8765 \
 ## 4. Health and readiness from the CLI
 
 ```console
-$ teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
+$ teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH] [--skip-git-check]
 ```
 
 | Flag | Meaning |
@@ -90,6 +103,7 @@ $ teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
 | `--db PATH` | check the SQLite store at `PATH` instead of the markdown backend |
 | `--org PATH` | org-baseline `policy.toml` to validate |
 | `--repo-policy PATH` | repo-override `policy.toml` to validate |
+| `--skip-git-check` | omit the git repository cleanliness check (same effect as `TEAMWORK_SKIP_GIT_CHECK=1`) |
 
 | Status | aggregate rule | CLI exit | `/readyz` |
 |---|---|---|---|
@@ -97,8 +111,8 @@ $ teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
 | `degraded` | at least one `degraded`, none `fail` | `0` | `503` |
 | `fail` | at least one `fail` | `2` | `503` |
 
-- Checks: `git` (clean tree), `policy` (valid TOML and sandbox mode), `store`
-  (WAL journal and schema), `ledger` (parseable JSONL).
+- Checks: `git` (clean tree unless skipped), `policy` (valid TOML and sandbox
+  mode), `store` (WAL journal and schema), `ledger` (parseable JSONL).
 - A degraded CLI run still exits `0`; the readiness probe is the strict gate.
 - `--repo-policy` is the flag name here. The `policy` command spells the same
   override `--repo`; see [Configuration](configuration.md).
@@ -118,17 +132,21 @@ $ teamwork metrics --format otlp --export --endpoint URL
 | `otlp` | one resource-metrics JSON document; `otel` is accepted as the same stdout choice |
 | `--export --endpoint URL` | POST the OTLP document to the endpoint; exit `2` on export failure |
 
+`teamwork metrics` measures workspace and ledger state:
+
 | Metric | Type | Source |
 |---|---|---|
 | `teamwork_open_tasks` | gauge | tasks whose status is not `done` |
 | `teamwork_review_queue_unclaimed` | gauge | open review items |
 | `teamwork_reviewer_lanes` | gauge | reviewer instances |
 | `teamwork_ledger_records_total` | counter | non-empty ledger lines |
-| `teamwork_webhooks_total` | counter | signed webhooks accepted, labelled `event` |
 
-- Every sample carries `team="<project directory name>"`.
-- `GET /metrics` on the control plane serves the same Prometheus text; it does
-  not expose a second, differently named metric set.
+`GET /metrics` on the HTTP control plane exposes a separate in-memory runtime
+series for the running `serve` process (`teamwork_requests_total`,
+`teamwork_in_flight`, `teamwork_webhooks_total`); it does not compute the
+workspace gauges emitted by `teamwork metrics`.
+
+- Every `teamwork metrics` sample carries `team="<project directory name>"`.
 - An endpoint that refuses the POST is an error verdict, not a silent success.
 
 ## 6. SLO evaluation
@@ -145,10 +163,13 @@ $ teamwork slo evaluate [--json]
 | `max_open_tasks` | `50` | `circuit_break` | high |
 
 - A breach is strictly greater than the threshold; equality is not a violation.
-- Breaches are emitted as `slo.remediate.<action>` events with the observed
-  value, the threshold and the severity in the payload.
-- `--json` is the machine-readable form for a dashboard or a CI gate.
-- Exit `0` when evaluation completes, `2` on failure.
+- `teamwork slo evaluate` reads `Ledger.jsonl` and open tasks, evaluates
+  thresholds, and prints violations on stdout (or JSON with `--json`); the CLI
+  does not emit `slo.remediate.<action>` events on `EventBus`.
+- Override defaults with `TEAMWORK_SLO_REVIEW_P90_MINUTES`,
+  `TEAMWORK_SLO_MERGE_STALL_HOURS`, and `TEAMWORK_SLO_REWORK_RATE`.
+- Exit `2` when any violation has `severity == "high"`, and `0` otherwise
+  (including clean runs and medium-only violations).
 
 ## 7. Policy and federation
 
@@ -252,8 +273,8 @@ Run this drill on a scratch copy before an upgrade and record every number:
 
 | Rule | Reason |
 |---|---|
-| Bind `127.0.0.1`, never `0.0.0.0` | the probes have no authentication |
-| No public reverse proxy in front of the control plane | `/metrics` and `/readyz` reveal operational state |
+| Bind `127.0.0.1` on hosts; require `TEAMWORK_CONTROLPLANE_TOKEN` behind Ingress | `/metrics` and `/readyz` expose operational state unless Bearer-authenticated |
+| Enforce `NetworkPolicy` and TLS termination at Ingress | control plane speaks plain HTTP internally |
 | Signing key from the environment only | never commit, never log, never paste into a ticket |
 | `--signing-key-env` must name a non-empty variable | startup refuses with exit `2` |
 | Verify `X-Teamwork-Signature` on every webhook | unsigned events are rejected with `401` |

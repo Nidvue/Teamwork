@@ -234,15 +234,14 @@ single well-prompted agent by 90.2% on their internal research evaluation, at
 roughly **15x** the tokens of one chat turn, and multi-agent systems generally run
 **3-10x** an equivalent single-agent pass once duplicated context, coordination
 messages and per-handoff summarising are counted. Those are the article's figures
-for that system, not this engine's - so a second lane here is a bet, and
-`graph baseline` records the number it is a bet against.
+for that system, not this engine's - so a second lane here must clear the
+coordination and graph checks below.
 
 The check, at every milestone and after any roster change:
 
 ```sh
 python3 "$SKILL/scripts/teamwork.py" graph           # edges, the state each reads, live values, cost
-python3 "$SKILL/scripts/teamwork.py" graph audit     # exit 1 on any code below
-python3 "$SKILL/scripts/teamwork.py" graph baseline --record '<cmd> -> <result>' --tokens N --by ceo
+python3 "$SKILL/scripts/teamwork.py" graph --check   # exit 1 on any code below
 ```
 
 | Code | Clears when |
@@ -251,7 +250,6 @@ python3 "$SKILL/scripts/teamwork.py" graph baseline --record '<cmd> -> <result>'
 | `C-GRAPH-CHAFF` | the extra lane of a role has work, or the seat is retired |
 | `C-GRAPH-CHAIN` | the open work fans out, or the roster shrinks to the chain it can run |
 | `C-GRAPH-EXIT` | the cycle is broken, or a capped rework loop has an open dispute |
-| `C-GRAPH-PRICE` | a single-agent baseline is recorded for the brief |
 
 `graph` is a diagnostic and a milestone gate, never a per-task gate: it reads the
 whole tree, so it belongs next to `coordination --strict`, not inside `preflight`.

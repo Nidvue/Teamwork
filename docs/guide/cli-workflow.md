@@ -434,8 +434,9 @@ rule, never the whole control.
 directory it probed; `uninstall` removes only hooks carrying the
 `teamwork-managed hook` marker and never touches a foreign hook, and `install`
 refuses to overwrite one without `--force`. The shim resolves the engine from the
-git root and is a no-op when `scripts/teamwork.py` is absent, so a copied
-repository cannot inherit a hook that fails.
+git root and fails closed (`exit 1`) when `scripts/teamwork.py` is absent,
+refusing to run silently without the rules unless `TEAMWORK_SKIP_HOOKS=1` is
+set explicitly.
 
 
 ## The rest of the reference
