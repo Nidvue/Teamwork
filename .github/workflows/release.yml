@@ -563,7 +563,7 @@ jobs:
       # (`GET /repos/.../releases` returns drafts to the authenticated token),
       # so the re-check can judge it before the world can see it.
       - name: Create GitHub Release (draft - published only after the R5 re-check)
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           # A re-run of the same tag push converges: the action updates the
           # existing Release for this tag, the re-check reads it again and the
