@@ -66,7 +66,7 @@ imaging = [
 ]
 postgres = ["psycopg[binary]>=3"]
 redis = ["redis>=5"]
-enterprise = ["teamwork[postgres,redis]"]
+enterprise = ["teamwork-agents[postgres,redis]"]
 
 [project.scripts]
 teamwork = "teamwork.cli:main"
@@ -88,26 +88,45 @@ path = "src/teamwork/version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/teamwork"]
+exclude = [
+  "**/__pycache__",
+  "**/node_modules",
+  "**/node_modules/**",
+  "**/*.py[cod]",
+]
 
 [tool.hatch.build.targets.wheel.force-include]
 "SKILL.md" = "teamwork/data/SKILL.md"
+"AGENTS.md" = "teamwork/data/AGENTS.md"
+"NOTICE" = "teamwork/data/NOTICE"
 "roles" = "teamwork/data/roles"
 "references" = "teamwork/data/references"
 "templates" = "teamwork/data/templates"
 "scripts" = "teamwork/data/scripts"
+"extensions" = "teamwork/data/extensions"
+"plugins/tw-status/index.ts" = "teamwork/data/plugins/tw-status/index.ts"
+"plugins/tw-status/package.json" = "teamwork/data/plugins/tw-status/package.json"
+"plugins/tw-status/tui.tsx" = "teamwork/data/plugins/tw-status/tui.tsx"
+".agents/skills" = "teamwork/data/.agents/skills"
+"skills" = "teamwork/data/skills"
 
 [tool.hatch.build.targets.sdist]
 include = [
   "/src",
   "/SKILL.md",
+  "/AGENTS.md",
+  "/NOTICE",
   "/roles",
   "/references",
   "/templates",
   "/scripts",
+  "/extensions",
+  "/plugins/tw-status",
+  "/.agents/skills",
+  "/skills",
   "/tests",
   "/docs",
   "/assets",
-  "/AGENTS.md",
   "/LICENSE",
   "/README.md",
   "/CHANGELOG.md",
@@ -121,6 +140,14 @@ include = [
   "/.editorconfig",
   "/.gitattributes",
   "/.gitignore",
+  "/.dockerignore",
+  "/.env.example",
+  "/Dockerfile",
+  "/Dockerfile.agent",
+  "/docker-compose.yml",
+  "/release-exceptions.json",
+  "/release-redactions.json",
+  "/teamwork.config.json",
 ]
 exclude = [
   "/dist",
@@ -129,6 +156,8 @@ exclude = [
   "/.venv",
   "/.pi",
   "/**/__pycache__",
+  "/**/node_modules",
+  "/**/node_modules/**",
   "**/*.py[cod]",
 ]
 

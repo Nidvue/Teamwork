@@ -752,9 +752,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           lfs: true
       - name: Set up QEMU for arm64 emulation
-        uses: docker/setup-qemu-action@5e07a04ab37406396d0bdabae93739252cd2e368 # v3
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: Set up Buildx
-        uses: docker/setup-buildx-action@6a2bf717aefea8ebca7b1ee5784071323af18292 # v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build multi-arch OCI layout
         run: docker buildx build --platform linux/amd64,linux/arm64 --output type=oci,dest=/tmp/teamwork-oci.tar --tag teamwork-agents:ci .
       - name: Build local image for scan and smoke

@@ -29,8 +29,8 @@ _SCHEMA: tuple[str, ...] = (
     "CREATE INDEX IF NOT EXISTS idx_teamwork_records_kind ON teamwork_records(kind)",
 )
 
-_PG_EXTRA = "PostgresStore requires the 'postgres' extra: pip install teamwork[postgres]"
-_REDIS_EXTRA = "RedisLockBackend requires the 'redis' extra: pip install teamwork[redis]"
+_PG_EXTRA = "PostgresStore requires the 'postgres' extra: pip install teamwork-agents[postgres]"
+_REDIS_EXTRA = "RedisLockBackend requires the 'redis' extra: pip install teamwork-agents[redis]"
 
 _ACQUIRE_SCRIPT = (
     "local current = redis.call('get', KEYS[1]) "
