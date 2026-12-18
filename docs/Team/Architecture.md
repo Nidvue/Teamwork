@@ -39,7 +39,9 @@ Teamwork/
 ├── src/teamwork/
 │   ├── __init__.py           # re-exports __version__ only (no lazy re-exports)
 │   ├── __main__.py           # python -m teamwork -> cli.main()
+│   ├── analytics.py          # coordination metrics, throughput diagnostics, review latency, status summaries
 │   ├── attention.py          # team-local attention items + the task stage table
+│   ├── audit_checks.py       # workspace audit section predicates and integrity checks
 │   ├── autostar.py           # silent detached best-effort star at init; GitHub state is the idempotency source
 │   ├── backends.py           # optional Postgres/Redis coordination backends (lazy extras)
 │   ├── board.py              # docs/Team/Board.md: render both task tables from the queues, check them
@@ -48,6 +50,7 @@ Teamwork/
 │   ├── claimbase.py          # claim-time base check: ledger, identity test and doctor before claiming
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
 │   ├── config.py             # workspace paths, record names, caps
+│   ├── contexttree.py        # read-only ctx:// context tree builders, rendering, and scope scoring
 │   ├── contribute.py         # the mechanism schema: canonical body, id, one-sentence draft, YAML render
 │   ├── contribute_consent.py # consent, keygen, revoke, audit and the signed orphan-branch bundle
 │   ├── contribute_export.py  # sandboxed export: unshare -Urn probe and the Runtime/Contributions bundle
@@ -64,6 +67,7 @@ Teamwork/
 │   ├── engine.py             # command layer: build_parser/main + gates, review/PR, memory, model
 │   ├── events.py             # HMAC-SHA256 signed provenance chain and event-driven scheduling
 │   ├── evolution.py          # the self-evolution books: check + snapshot, wired into audit
+│   ├── features.py           # feature (F-nnnn) lifecycle, squad membership, and independence checks
 │   ├── federation.py         # multi-repo dependency orchestration: cycles, parallel waves
 │   ├── forge.py              # GitHub/GitLab ForgeAdapter with remote auto-detection
 │   ├── forgeconfig.py        # config-driven ForgeAdapter selection
@@ -4556,11 +4560,11 @@ teamwork config check [--json]
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3"]
 redis = ["redis>=5"]
-enterprise = ["teamwork[postgres,redis]"]
+enterprise = ["teamwork-agents[postgres,redis]"]
 ```
 
 - The names and install strings match `src/teamwork/backends.py` lines 32-33:
-  `teamwork[postgres]` and `teamwork[redis]`.
+  `teamwork-agents[postgres]` and `teamwork-agents[redis]`.
 - Core dependencies stay empty: a bare install keeps the stdlib-only engine
   (section 7) and both drivers remain lazily imported (section 25.3).
 - Invariant: no existing dependency moves into the core set; `dev` and

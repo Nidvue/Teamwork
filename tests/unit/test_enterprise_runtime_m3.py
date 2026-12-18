@@ -284,7 +284,22 @@ def test_enterprise_health_db_paths_serve_wiring_and_deprecated_key(
     assert report_ok.status == health.STATUS_OK
     ok_checks = {c.name: c for c in report_ok.checks}
     assert "v2" in ok_checks["policy"].detail
-    assert "sandbox=local" in ok_checks["policy"].detail
+    assert "sandbox=readonly" in ok_checks["policy"].detail
+
+    org_policy.write_text(
+        'policy_version = 2\n[security]\nsandbox_mode = "local"\n', encoding="utf-8"
+    )
+    (repo / "policy.toml").write_text('[security]\nsandbox_mode = "readonly"\n', encoding="utf-8")
+    report_tightened = health.run_health_check(
+        repo=repo,
+        team_root=team_root,
+        db_path=db_special,
+        skip_git_check=True,
+    )
+    assert report_tightened.status == health.STATUS_OK
+    tightened_checks = {c.name: c for c in report_tightened.checks}
+    assert "v2" in tightened_checks["policy"].detail
+    assert "sandbox=readonly" in tightened_checks["policy"].detail
 
     captured_state: dict[str, Any] = {}
 
