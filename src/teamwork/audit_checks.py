@@ -1093,6 +1093,8 @@ def _audit_git_archival_lfs_large_files(root: Path, names: list, args) -> int:
                     ["git", "lfs", "version"],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=git_timeout(),
                 )
                 lfs_installed = probe.returncode == 0
