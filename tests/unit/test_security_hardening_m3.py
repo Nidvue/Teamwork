@@ -503,6 +503,7 @@ def test_atomic_concurrency_windows_shlex_and_dynamic_project_config(
         mp.setattr(engine.os, "name", "posix")
         mp.setattr(lanes.os, "name", "posix")
         assert engine._gate_argv("pytest -q") == ["pytest", "-q"]
+        assert engine._gate_argv("pytest -k test#1") == ["pytest", "-k", "test#1"]
         assert engine._gate_argv('"a b/py" -c "print(1)"') == ["a b/py", "-c", "print(1)"]
         assert lanes._template_argv(
             "python {cwd}",
@@ -515,12 +516,51 @@ def test_atomic_concurrency_windows_shlex_and_dynamic_project_config(
             run_id="L-1",
             cwd=tmp_path,
         ) == ["python", str(tmp_path)]
+        assert lanes._template_argv(
+            "pytest -k test#1 {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == ["pytest", "-k", "test#1", str(tmp_path)]
         with pytest.raises(ValueError):
             engine._gate_argv('make "check')
 
     with monkeypatch.context() as mp:
         mp.setattr(engine.os, "name", "nt")
         mp.setattr(lanes.os, "name", "nt")
+        assert engine._gate_argv("pytest -k test#1") == ["pytest", "-k", "test#1"]
+        assert engine._gate_argv(r"C:\Users\runneradmin\team#1\python.exe -m pytest") == [
+            r"C:\Users\runneradmin\team#1\python.exe",
+            "-m",
+            "pytest",
+        ]
+        assert lanes._template_argv(
+            "pytest -k test#1 {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == ["pytest", "-k", "test#1", str(tmp_path)]
+        assert lanes._template_argv(
+            r"C:\Users\runneradmin\team#1\python.exe {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == [r"C:\Users\runneradmin\team#1\python.exe", str(tmp_path)]
         assert lanes._template_argv(
             r"C:\Tools\python.exe {cwd}",
             prompt="hi",

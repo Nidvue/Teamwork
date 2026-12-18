@@ -520,15 +520,6 @@ def _builtin_argv(
     return argv + [prompt]
 
 
-def _split_command_tokens(command: str) -> list[str]:
-    if os.name == "nt":
-        lexer = shlex.shlex(command, posix=True)
-        lexer.whitespace_split = True
-        lexer.escape = ""
-        return list(lexer)
-    return shlex.split(command)
-
-
 def _template_argv(
     template: str,
     prompt: str,
@@ -552,7 +543,7 @@ def _template_argv(
     }
     argv = []
     used = False
-    for token in _split_command_tokens(template):
+    for token in engine._split_command_tokens(template):
         if token in PLACEHOLDER_TOKENS:
             argv.append(values[token[1:-1]])
             used = True

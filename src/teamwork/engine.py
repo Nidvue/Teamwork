@@ -9685,6 +9685,7 @@ def _split_command_tokens(command: str) -> list[str]:
     if os.name == "nt":
         lexer = shlex.shlex(command, posix=True)
         lexer.whitespace_split = True
+        lexer.commenters = ""
         lexer.escape = ""
         return list(lexer)
     return shlex.split(command)

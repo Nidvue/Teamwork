@@ -322,6 +322,41 @@ def test_enterprise_health_db_paths_serve_wiring_and_deprecated_key(
     assert "v2" in ok_checks["policy"].detail
     assert "sandbox=readonly" in ok_checks["policy"].detail
 
+    db_query = tmp_path / "team#1?check%db.sqlite"
+    seen_uris: list[tuple[str, bool]] = []
+
+    class _FakeQueryConn:
+        def execute(self, sql: str) -> Any:
+            if "schema_migrations" in sql:
+                return SimpleNamespace(fetchone=lambda: (1,))
+            return SimpleNamespace(fetchone=lambda: ("wal",))
+
+        def close(self) -> None:
+            return None
+
+    def _spy_connect(target: str, **kwargs: Any) -> _FakeQueryConn:
+        seen_uris.append((target, bool(kwargs.get("uri"))))
+        return _FakeQueryConn()
+
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "is_file", lambda p: p == db_query)
+        mp.setattr(health.sqlite3, "connect", _spy_connect)
+        q_res = health._check_store(db_query)
+    assert q_res.status == health.STATUS_OK
+    assert len(seen_uris) == 1 and seen_uris[0][1] is True
+    assert seen_uris[0][0].startswith("file:")
+    assert seen_uris[0][0].endswith("/team%231%3Fcheck%25db.sqlite?mode=ro")
+
+    if os.name != "nt":
+        store.SQLiteStore(db_query)
+        report_query = health.run_health_check(
+            repo=repo,
+            team_root=team_root,
+            db_path=db_query,
+            skip_git_check=True,
+        )
+        assert report_query.status == health.STATUS_OK
+
     org_policy.write_text(
         'policy_version = 2\n[security]\nsandbox_mode = "local"\n', encoding="utf-8"
     )
