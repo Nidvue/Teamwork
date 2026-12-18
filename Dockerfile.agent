@@ -2,7 +2,7 @@
 # Lightweight agent image: teamwork engine + git/make + pytest/ruff/mypy + OpenCode CLI.
 # OpenCode ships as one self-contained Linux binary; copy only that, not the npm tree.
 # The model auth is NOT baked in; it lives in the persistent Runtime/AgentAuth volume.
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS cli
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS cli
 
 RUN npm install -g --no-fund --no-audit opencode-ai@1.19.6
 
