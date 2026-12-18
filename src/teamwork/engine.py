@@ -9681,6 +9681,16 @@ def _preflight_slice(
 GATE_SHELL_METACHARACTERS = "&|;<>\n"
 
 
+def _split_command_tokens(command: str) -> list[str]:
+    if os.name == "nt":
+        lexer = shlex.shlex(command, posix=True)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        lexer.escape = ""
+        return list(lexer)
+    return shlex.split(command)
+
+
 def _gate_argv(command: str) -> list[str] | str:
     """The argv `_preflight_gate` starts, raising `ValueError` for an unquotable one.
 
@@ -9700,7 +9710,7 @@ def _gate_argv(command: str) -> list[str] | str:
         if os.name == "nt":
             return command
         return ["/bin/sh", "-c", command]
-    return shlex.split(command, posix=(os.name != "nt"))
+    return _split_command_tokens(command)
 
 
 def _gate_tree(root: Path, project: Path, task: dict) -> Path:

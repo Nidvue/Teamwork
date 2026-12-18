@@ -20,10 +20,10 @@ from .names import safe_component
 
 PID_MODE = 0o600
 CMDLINE_LIMIT = 4096
-PS_TIMEOUT = 2.0
+PS_TIMEOUT = 15.0
 STOP_POLLS = 60
 STOP_INTERVAL = 0.05
-START_TIMEOUT = 5.0
+START_TIMEOUT = 15.0
 START_POLL_INTERVAL = 0.02
 
 
@@ -82,7 +82,7 @@ def _cmdline(pid: int) -> str:
             f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine",
         ]
         if os.name == "nt"
-        else ["ps", "-p", str(pid), "-o", "args="]
+        else ["ps", "-ww", "-p", str(pid), "-o", "command="]
     )
     try:
         result = subprocess.run(
@@ -213,7 +213,7 @@ class Daemon:
         if not _signal(pid, signal.SIGTERM):
             return "terminated"
         for _ in range(STOP_POLLS):
-            if os.name != "nt":
+            if sys.platform != "win32":
                 try:
                     waited_pid, _status = os.waitpid(pid, os.WNOHANG)
                     if waited_pid == pid:
@@ -223,7 +223,7 @@ class Daemon:
             if not _alive(pid):
                 return "terminated"
             _sleep(STOP_INTERVAL)
-        if os.name != "nt":
+        if sys.platform != "win32":
             try:
                 waited_pid, _status = os.waitpid(pid, os.WNOHANG)
                 if waited_pid == pid:
@@ -235,7 +235,7 @@ class Daemon:
         kill_signal = getattr(signal, "SIGKILL", None)
         if kill_signal is None or not _signal(pid, kill_signal):
             return "terminated"
-        if os.name != "nt":
+        if sys.platform != "win32":
             for _ in range(STOP_POLLS):
                 try:
                     waited_pid, _status = os.waitpid(pid, os.WNOHANG)

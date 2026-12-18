@@ -543,7 +543,7 @@ def _template_argv(
     }
     argv = []
     used = False
-    for token in shlex.split(template, posix=(os.name != "nt")):
+    for token in engine._split_command_tokens(template):
         if token in PLACEHOLDER_TOKENS:
             argv.append(values[token[1:-1]])
             used = True

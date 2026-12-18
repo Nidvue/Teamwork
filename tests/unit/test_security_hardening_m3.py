@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import signal
 import stat
 import subprocess
@@ -496,29 +497,124 @@ def test_atomic_concurrency_windows_shlex_and_dynamic_project_config(
         th.join(timeout=10)
     assert sorted(ids) == [f"L-{i:04d}" for i in range(1, 7)]
 
-    calls: list[bool] = []
-    real_split = engine.shlex.split
+    packet = tmp_path / "p.md"
+    log = tmp_path / "l.log"
+    with monkeypatch.context() as mp:
+        mp.setattr(engine.os, "name", "posix")
+        mp.setattr(lanes.os, "name", "posix")
+        assert engine._gate_argv("pytest -q") == ["pytest", "-q"]
+        assert engine._gate_argv("pytest -k test#1") == ["pytest", "-k", "test#1"]
+        assert engine._gate_argv('"a b/py" -c "print(1)"') == ["a b/py", "-c", "print(1)"]
+        assert lanes._template_argv(
+            "python {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == ["python", str(tmp_path)]
+        assert lanes._template_argv(
+            "pytest -k test#1 {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == ["pytest", "-k", "test#1", str(tmp_path)]
+        with pytest.raises(ValueError):
+            engine._gate_argv('make "check')
 
-    def _spy_split(s: str, comments: bool = False, posix: bool = True) -> list[str]:
-        calls.append(posix)
-        return real_split(s, comments=comments, posix=posix)
-
-    monkeypatch.setattr(engine.shlex, "split", _spy_split)
-    monkeypatch.setattr(lanes.shlex, "split", _spy_split)
-    engine._gate_argv("pytest -q")
-    lanes._template_argv(
-        "python {cwd}",
-        prompt="hi",
-        packet=tmp_path / "p.md",
-        log=tmp_path / "l.log",
-        agent="a",
-        model="m",
-        provider="p",
-        run_id="L-1",
-        cwd=tmp_path,
-    )
-    expected_posix = os.name != "nt"
-    assert calls == [expected_posix, expected_posix]
+    with monkeypatch.context() as mp:
+        mp.setattr(engine.os, "name", "nt")
+        mp.setattr(lanes.os, "name", "nt")
+        assert engine._gate_argv("pytest -k test#1") == ["pytest", "-k", "test#1"]
+        assert engine._gate_argv(r"C:\Users\runneradmin\team#1\python.exe -m pytest") == [
+            r"C:\Users\runneradmin\team#1\python.exe",
+            "-m",
+            "pytest",
+        ]
+        assert lanes._template_argv(
+            "pytest -k test#1 {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == ["pytest", "-k", "test#1", str(tmp_path)]
+        assert lanes._template_argv(
+            r"C:\Users\runneradmin\team#1\python.exe {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == [r"C:\Users\runneradmin\team#1\python.exe", str(tmp_path)]
+        assert lanes._template_argv(
+            r"C:\Tools\python.exe {cwd}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == [r"C:\Tools\python.exe", str(tmp_path)]
+        assert engine._gate_argv(
+            r'"C:\Program Files\Python\python.exe" -c "raise SystemExit(1)"'
+        ) == [r"C:\Program Files\Python\python.exe", "-c", "raise SystemExit(1)"]
+        win_script = r"C:\Users\runneradmin\O'Brien\fake.py"
+        win_quoted = shlex.quote(win_script)
+        assert engine._gate_argv(win_quoted) == [win_script]
+        assert lanes._template_argv(
+            f"{win_quoted} {{cwd}}",
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == [win_script, str(tmp_path)]
+        assert engine._gate_argv('"a b/py" -c "print(1)"') == ["a b/py", "-c", "print(1)"]
+        assert lanes._template_argv(
+            '"a b/py" {cwd}',
+            prompt="hi",
+            packet=packet,
+            log=log,
+            agent="a",
+            model="m",
+            provider="p",
+            run_id="L-1",
+            cwd=tmp_path,
+        ) == ["a b/py", str(tmp_path)]
+        with pytest.raises(ValueError):
+            engine._gate_argv('make "check')
+        with pytest.raises(ValueError):
+            lanes._template_argv(
+                'make "check',
+                prompt="hi",
+                packet=packet,
+                log=log,
+                agent="a",
+                model="m",
+                provider="p",
+                run_id="L-1",
+                cwd=tmp_path,
+            )
 
     other = tmp_path / "other_project"
     other.mkdir()
@@ -630,10 +726,10 @@ def test_forge_gitutil_grades_and_records_hardening(
     assert gitutil.lfs_tracked(repo, "note.txt") is False
     assert gitutil.lfs_tracked(repo, "model.bin") is True
 
-    big = repo / "big.bin"
+    big = repo / "big.raw"
     big.write_bytes(b"A" * 20000)
-    _git(repo, "add", "big.bin")
-    meta = gitutil.staged_blob_meta(repo, "big.bin")
+    _git(repo, "add", "big.raw")
+    meta = gitutil.staged_blob_meta(repo, "big.raw")
     assert meta is not None and meta[0] == 20000 and len(meta[1]) == gitutil.BINARY_SNIFF_BYTES
 
     assert grades.undo_class([(".env.example", 3, 0)]) == ("revert", "one revert undoes it")
