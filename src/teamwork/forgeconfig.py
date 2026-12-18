@@ -13,6 +13,15 @@ if TYPE_CHECKING:  # pragma: no cover
 
 FORGE_CHOICES: tuple[str, ...] = ("github", "gitlab", "auto")
 
+EXTENDED_FORGE_CHOICES: tuple[str, ...] = (
+    "github",
+    "gitlab",
+    "gitea",
+    "bitbucket",
+    "azure",
+    "auto",
+)
+
 _REMOTE_TIMEOUT_SECONDS = 5.0
 
 
@@ -45,6 +54,20 @@ def select_forge(
             return None
         return detect(repo)
     raise ValueError(f"unknown forge {override!r}; expected one of {FORGE_CHOICES}")
+
+
+def select_forge_extended(
+    repo: Path, override: str | None = None, detect=forge.detect_forge
+) -> ForgeAdapter | None:
+    if override in (None, "github", "gitlab", "auto"):
+        return select_forge(repo, override, detect)
+    if override == "gitea":
+        return forge.GiteaForgeAdapter()
+    if override == "bitbucket":
+        return forge.BitbucketForgeAdapter()
+    if override == "azure":
+        return forge.AzureDevOpsForgeAdapter()
+    raise ValueError(f"unknown forge {override!r}; expected one of {EXTENDED_FORGE_CHOICES}")
 
 
 def forge_name(adapter: ForgeAdapter) -> str:

@@ -8,12 +8,14 @@ import re
 import signal
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from .io import write_lf
 from .names import slugify
 
 DEFAULT_BASE = "main"
+_STDLIB_SUBPROCESS_RUN = subprocess.run
 
 
 def relative_gitfile(worktree: Path) -> None:
@@ -410,7 +412,7 @@ def branch_merged(project: Path, branch: str, base: str = DEFAULT_BASE) -> bool:
     if not branch or not branch_exists(project, branch):
         return False
     r = run_git(project, "branch", "--merged", base)
-    return any(line.strip().lstrip("* ").strip() == branch for line in r.stdout.splitlines())
+    return any(line.strip().lstrip("*+ ").strip() == branch for line in r.stdout.splitlines())
 
 
 def branch_worktree(project: Path, branch: str):
@@ -622,14 +624,18 @@ def lfs_tracked(project: Path, rel: str) -> bool:
     name = Path(rel).name
     tracked = False
     for line in path.read_text(encoding="utf-8").splitlines():
-        parts = line.split()
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
         if len(parts) < 2:
             continue
         if not _attr_matches(parts[0], rel, name):
             continue
-        if "filter=lfs" in line:
+        attrs = parts[1:]
+        if "filter=lfs" in attrs:
             tracked = True
-        elif "-filter" in line:
+        elif "-filter" in attrs or "-filter=lfs" in attrs or "!filter" in attrs:
             tracked = False
     return tracked
 
@@ -645,10 +651,11 @@ def staged_blob_meta(project: Path, rel: str):
     index spec; a deletion has no entry, which is why the caller may fall back to
     the work tree only when this returns ``None``.
     """
+    timeout = git_timeout()
     size = subprocess.run(
         ["git", "-C", str(project), "cat-file", "-s", f":{rel}"],
         capture_output=True,
-        timeout=git_timeout(),
+        timeout=timeout,
     )
     if size.returncode != 0:
         return None
@@ -656,14 +663,55 @@ def staged_blob_meta(project: Path, rel: str):
         length = int(size.stdout.strip())
     except ValueError:
         return None
-    blob = subprocess.run(
+    if subprocess.run is not _STDLIB_SUBPROCESS_RUN:
+        blob = subprocess.run(
+            ["git", "-C", str(project), "cat-file", "blob", f":{rel}"],
+            capture_output=True,
+            timeout=timeout,
+        )
+        if blob.returncode != 0:
+            return None
+        return length, blob.stdout[:BINARY_SNIFF_BYTES]
+    proc = subprocess.Popen(
         ["git", "-C", str(project), "cat-file", "blob", f":{rel}"],
-        capture_output=True,
-        timeout=git_timeout(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=(os.name != "nt"),
     )
-    if blob.returncode != 0:
-        return None
-    return length, blob.stdout[:BINARY_SNIFF_BYTES]
+    timed_out = False
+
+    def _abort() -> None:
+        nonlocal timed_out
+        timed_out = True
+        _kill_tree(proc)
+
+    timer = threading.Timer(timeout, _abort)
+    timer.start()
+    try:
+        assert proc.stdout is not None
+        head = proc.stdout.read(BINARY_SNIFF_BYTES)
+    finally:
+        timer.cancel()
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.stderr is not None:
+            proc.stderr.close()
+    if timed_out:
+        raise subprocess.TimeoutExpired(
+            ["git", "-C", str(project), "cat-file", "blob", f":{rel}"],
+            timeout,
+        )
+    if length <= BINARY_SNIFF_BYTES:
+        try:
+            rc = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            raise
+        if rc != 0:
+            return None
+    else:
+        _kill_tree(proc)
+    return length, head
 
 
 def lfs_text_mismatch(project: Path, rel: str) -> bool:

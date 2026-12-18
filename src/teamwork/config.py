@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 from . import resources as _resources
@@ -133,12 +134,20 @@ def _repo_config() -> dict[str, object]:
 
 _REPO_CONFIG = _repo_config()
 
-_domain_override = os.environ.get("TEAMWORK_IDENTITY_DOMAIN")
-IDENTITY_DOMAIN = (
-    _domain_override
-    if _domain_override is not None
-    else str(_REPO_CONFIG.get("identity_domain", DEFAULT_IDENTITY_DOMAIN))
-)
+
+def identity_domain_for(
+    project: str | Path | None = None,
+    repo_data: Mapping[str, object] | None = None,
+) -> str:
+    """Resolve the active identity domain for ``project`` (env override wins)."""
+    override = os.environ.get("TEAMWORK_IDENTITY_DOMAIN")
+    if override is not None:
+        return override
+    data = repo_config(project) if repo_data is None else repo_data
+    return str(data.get("identity_domain", DEFAULT_IDENTITY_DOMAIN))
+
+
+IDENTITY_DOMAIN = identity_domain_for(repo_data=_REPO_CONFIG)
 
 TEST_LAYERS = (
     "goal",
@@ -274,12 +283,15 @@ KNOWN_ENV = frozenset(
         "TEAMWORK_BUS",
         "TEAMWORK_CAPABILITY_KEY",
         "TEAMWORK_CAPABILITY_SECRET",
+        "TEAMWORK_CAPABILITY_TOKEN",
         "TEAMWORK_CLI",
         "TEAMWORK_COMMIT_IDENTITY",
+        "TEAMWORK_CONTROLPLANE_TOKEN",
         "TEAMWORK_COST_GUARD",
         "TEAMWORK_COST_TOKENS",
         "TEAMWORK_COST_USD",
         "TEAMWORK_DREAM_BUDGET_SECONDS",
+        "TEAMWORK_ENFORCE_CAPABILITIES",
         "TEAMWORK_FORGE",
         "TEAMWORK_GIT_TIMEOUT",
         "TEAMWORK_IDENTITY_DOMAIN",
@@ -335,6 +347,8 @@ KNOWN_ENV = frozenset(
         "TEAMWORK_STALE_DAYS",
         "TEAMWORK_STAR_ONCE",
         "TEAMWORK_TEAM",
+        "TEAMWORK_TERMINATE_GRACE",
+        "TEAMWORK_TRUSTED_PROXIES",
         "TEAMWORK_UI",
         "TEAMWORK_WEBHOOK_KEY",
         "TEAMWORK_WIKI_BUDGET_BYTES",
@@ -645,7 +659,7 @@ DEFAULT_SCAN_ROUTE = (
 )
 
 
-def _scan_route(config: dict[str, object]) -> tuple[tuple[str, str], ...]:
+def _scan_route(config: Mapping[str, object]) -> tuple[tuple[str, str], ...]:
     """Convert the repo's ordered pairs to the shipped tuple-of-tuples type."""
     raw = config.get("scan_route")
     if not isinstance(raw, list) or not raw:
@@ -664,7 +678,27 @@ def _scan_route(config: dict[str, object]) -> tuple[tuple[str, str], ...]:
     return tuple(route)
 
 
+def scan_route_for(
+    project: str | Path | None = None,
+    repo_data: Mapping[str, object] | None = None,
+) -> tuple[tuple[str, str], ...]:
+    """Resolve the active scan route for ``project``."""
+    data = repo_config(project) if repo_data is None else repo_data
+    return _scan_route(data)
+
+
 SCAN_ROUTE = _scan_route(_REPO_CONFIG)
+
+
+def refresh_repo_config(project: str | Path | None = None) -> dict[str, object]:
+    """Reload ``teamwork.config.json`` for ``project`` and refresh module values."""
+    global _REPO_CONFIG, IDENTITY_DOMAIN, SCAN_ROUTE
+    data = repo_config(project)
+    _REPO_CONFIG = data
+    IDENTITY_DOMAIN = identity_domain_for(repo_data=data)
+    SCAN_ROUTE = _scan_route(data)
+    return data
+
 
 SCAN_BLOCKING = ("error", "critical", "high")
 

@@ -168,9 +168,10 @@ def test_a_task_with_an_open_branch_cannot_be_dropped_without_a_force_reason(cli
         cli("--project", project, "branch", "start", "--agent", "Developer-1", "--task", "T-0001")
         == 0
     )
-    (project / "README.md").write_text("base\nwork\n", encoding="utf-8")
-    git(project, "add", "README.md")
-    git(project, "commit", "-qm", "work")
+    wt = root / "Runtime" / "Worktrees" / "Developer-1" / "T-0001"
+    (wt / "README.md").write_text("base\nwork\n", encoding="utf-8")
+    git(wt, "add", "README.md")
+    git(wt, "commit", "-qm", "work")
     capsys.readouterr()
 
     assert (

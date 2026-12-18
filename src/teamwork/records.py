@@ -948,21 +948,41 @@ TASK_META_FIELDS = (
 )
 
 
+def _next_fence(active: str | None, raw: str) -> str | None:
+    stripped = raw.lstrip()
+    if active is None:
+        if stripped.startswith(("```", "~~~")):
+            ch = stripped[0]
+            count = 0
+            while count < len(stripped) and stripped[count] == ch:
+                count += 1
+            if ch == "`" and "`" in stripped[count:]:
+                return None
+            return ch * count
+        return None
+    if stripped.startswith(active) and not stripped.lstrip(active[0]).strip():
+        return None
+    return active
+
+
 def parse_tasks(path: Path) -> list:
     if not path.exists():
         return []
     tasks = []
     current = None
     in_body = False
+    fence: str | None = None
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        m = TASK_RE.match(raw)
-        if m:
-            if current:
-                tasks.append(current)
-            current = new_task(m.group(2))
-            current["id"] = m.group(1)
-            in_body = False
-            continue
+        if fence is None:
+            m = TASK_RE.match(raw)
+            if m:
+                if current:
+                    tasks.append(current)
+                current = new_task(m.group(2))
+                current["id"] = m.group(1)
+                in_body = False
+                continue
+        fence = _next_fence(fence, raw)
         if current is None:
             continue
         if not raw.strip():
@@ -1381,16 +1401,19 @@ def parse_memory(path: Path) -> list:
     entries = []
     current = None
     in_body = False
+    fence: str | None = None
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        m = ENTRY_RE.match(raw)
-        if m:
-            if current:
-                entries.append(current)
-            current = new_entry("")
-            current["id"] = m.group(1)
-            current["key"] = m.group(2).strip()
-            in_body = False
-            continue
+        if fence is None:
+            m = ENTRY_RE.match(raw)
+            if m:
+                if current:
+                    entries.append(current)
+                current = new_entry("")
+                current["id"] = m.group(1)
+                current["key"] = m.group(2).strip()
+                in_body = False
+                continue
+        fence = _next_fence(fence, raw)
         if current is None:
             continue
         if not raw.strip():

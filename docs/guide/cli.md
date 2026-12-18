@@ -1257,12 +1257,14 @@ $ printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | teamwork mcp serve
 ### `daemon start`
 
 ```text
-teamwork [--project PATH] [--team NAME] daemon start [--foreground] [--host HOST] [--port PORT]
+teamwork [--project PATH] [--team NAME] daemon start [--foreground] [--host HOST] [--port PORT] [--signing-key-env ENV] [--db PATH]
 ```
 
 Start the local control-plane daemon. `--foreground` keeps it in this process;
 `--host` defaults to `127.0.0.1` and `--port` defaults to `0` (an OS-assigned
-port). A live pid file refuses a second start. Prints sorted `key=value` lines
+port). `--signing-key-env` names the webhook signing key environment variable
+(default `TEAMWORK_WEBHOOK_KEY`), and `--db` sets an optional `SQLiteStore`
+path. A live pid file refuses a second start. Prints sorted `key=value` lines
 (`ok`, `pid`, and `host`/`port` on success, or `ok=false`, `pid` and `reason` on
 refusal) and exits `2` when `ok=false`.
 

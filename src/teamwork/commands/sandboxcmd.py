@@ -114,7 +114,11 @@ def cmd_run(args: argparse.Namespace) -> int:
             list(plan.argv),
             cwd=plan.worktree,
             check=False,
+            timeout=1800,
         )
+    except subprocess.TimeoutExpired:
+        print(f"teamwork: {plan.backend} run timed out after 1800s", file=sys.stderr)
+        return 124
     except OSError as exc:
         print(f"teamwork: could not start {plan.backend}: {exc}", file=sys.stderr)
         return 2
@@ -175,24 +179,31 @@ def cmd_agent_auth(args: argparse.Namespace) -> int:
         )
         return 2
     if getattr(args, "build", False):
-        built = subprocess.run(
-            [runtime, "build", "-f", "Dockerfile.agent", "-t", image, "."],
-            cwd=str(project),
-            check=False,
-        )
+        try:
+            built = subprocess.run(
+                [runtime, "build", "-f", "Dockerfile.agent", "-t", image, "."],
+                cwd=str(project),
+                check=False,
+                timeout=1800,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print(f"teamwork: could not build agent image: {exc}", file=sys.stderr)
+            return 2
         if built.returncode != 0:
             return built.returncode
-    if (
-        subprocess.run(
+    try:
+        inspected = subprocess.run(
             [runtime, "image", "inspect", image],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
             check=False,
-        ).returncode
-        != 0
-    ):
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        inspected = subprocess.CompletedProcess([], 1, "", "")
+    if inspected.returncode != 0:
         print(
             f"teamwork: image {image!r} is not built. Run:\n"
             f"  cd {project} && {backend.name} build -f Dockerfile.agent -t {image} .\n"
@@ -237,7 +248,10 @@ def cmd_agent_auth(args: argparse.Namespace) -> int:
         print(" ".join(shlex.quote(part) for part in command))
         return 0
     try:
-        done = subprocess.run(command, check=False)
+        done = subprocess.run(command, check=False, timeout=1800)
+    except subprocess.TimeoutExpired:
+        print("teamwork: auth container timed out after 1800s", file=sys.stderr)
+        return 124
     except OSError as exc:
         print(f"teamwork: could not start the auth container: {exc}", file=sys.stderr)
         return 2

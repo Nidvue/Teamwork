@@ -61,9 +61,19 @@ SENSITIVE_ENV_SUBSTRINGS = (
     "TOKEN",
     "SECRET",
     "PASSWORD",
+    "PASSWD",
+    "PGPASS",
     "API_KEY",
+    "ACCESS_KEY",
+    "SIGNING_KEY",
+    "ENCRYPTION_KEY",
+    "MASTER_KEY",
+    "WEBHOOK_KEY",
     "CREDENTIAL",
     "PRIVATE_KEY",
+    "COOKIE",
+    "KUBECONFIG",
+    "VAULT_",
     "DSN",
     "URL",
     "URI",
@@ -196,13 +206,14 @@ def _mac_version_at_least(version: str, major: int) -> bool:
 READINESS_ARGS = {
     "podman": ("info", "--format", "{{.Host.Security.Rootless}}"),
     "docker": ("info", "--format", "{{.ServerVersion}}"),
+    "bwrap": ("--ro-bind", "/", "/", "true"),
 }
 
 
-def _readiness(name: str, executable: str, runner) -> tuple[bool, str]:
+def _readiness(name: str, executable: str, runner) -> tuple[bool, str, str]:
     args = READINESS_ARGS.get(name)
     if args is None:
-        return True, ""
+        return True, "", ""
     try:
         done = runner(
             [executable, *args],
@@ -211,13 +222,14 @@ def _readiness(name: str, executable: str, runner) -> tuple[bool, str]:
             timeout=8,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return False, f"{name} is installed but not reachable: {exc}"[:200]
+        return False, f"{name} is installed but not reachable: {exc}"[:200], ""
     code = int(getattr(done, "returncode", 1))
+    stdout = getattr(done, "stdout", "") or ""
     if code == 0:
-        return True, ""
-    detail = (getattr(done, "stderr", "") or getattr(done, "stdout", "") or "").strip()
+        return True, "", stdout
+    detail = (getattr(done, "stderr", "") or stdout or "").strip()
     tail = detail.splitlines()[-1] if detail else f"exit {code}"
-    return False, f"{name} is installed but not ready: {tail}"[:200]
+    return False, f"{name} is installed but not ready: {tail}"[:200], stdout
 
 
 def probe_backends(
@@ -253,8 +265,9 @@ def probe_backends(
             path = candidate if candidate != exe else ""
         available = bool(path)
         reason = "" if available else f"{exe} is not on PATH"
+        readiness_stdout = ""
         if available:
-            available, reason = _readiness(name, path, runner)
+            available, reason, readiness_stdout = _readiness(name, path, runner)
         if name == "apple-container":
             version = platform.mac_ver()[0] if mac_version is None else mac_version
             if machine.lower() not in ("arm64", "aarch64"):
@@ -266,6 +279,10 @@ def probe_backends(
         elif name == "bwrap" and system != "Linux":
             available = False
             reason = "bubblewrap is Linux-only"
+        if name == "podman":
+            is_rootless = available and readiness_stdout.strip().lower() == "true"
+        else:
+            is_rootless = name in ("bwrap", "apple-container")
         found.append(
             BackendInfo(
                 name=name,
@@ -273,7 +290,7 @@ def probe_backends(
                 available=available,
                 executable=path,
                 version=_version(path, runner) if path else "",
-                rootless=name in ("podman", "bwrap", "apple-container"),
+                rootless=is_rootless,
                 requires_admin=name in ("podman", "docker") and system in ("Darwin", "Windows"),
                 reason=reason,
             )
@@ -382,6 +399,32 @@ def _user_flag() -> list[str]:
     return ["--user", f"{ids[0]}:{ids[1]}"]
 
 
+_SAFE_LANE_EXTRA_ENV = frozenset(
+    {"TEAMWORK_ROOT", "TEAMWORK_TEAM", "TEAMWORK_SANDBOX", "PYTHONPATH"}
+)
+
+
+def _validated_extra_env(extra_env: Mapping[str, str] | None) -> dict[str, str]:
+    validated: dict[str, str] = {}
+    for raw_key, value in (extra_env or {}).items():
+        key = str(raw_key)
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            raise SandboxEnvDenied(key, "the name is not a valid environment variable")
+        if key not in _SAFE_LANE_EXTRA_ENV:
+            denial = _exec_env_denial(key)
+            if denial:
+                raise SandboxEnvDenied(key, denial)
+        validated[key] = value
+    return validated
+
+
+def _validated_mount_path(label: str, path: str | Path) -> str:
+    text = str(path)
+    if any(bad in text for bad in (",", "\n", "\r")):
+        raise ValueError(f"invalid mount path for {label}: {text!r}")
+    return text
+
+
 def build_container_argv(
     backend: str,
     worktree: Path,
@@ -409,7 +452,10 @@ def build_container_argv(
         raise SandboxUnavailable(f"{backend!r} is not an OCI backend")
     safe_name = _safe_name(name)
     safe_env = _container_env(env, allow_env)
-    safe_env.update(extra_env or {})
+    safe_env.update(_validated_extra_env(extra_env))
+    wt_src = _validated_mount_path("worktree source", worktree)
+    wt_dst = _validated_mount_path("worktree target", worktree_target)
+    st_src = _validated_mount_path("state source", state)
     argv = [
         runtime,
         "run",
@@ -446,24 +492,28 @@ def build_container_argv(
     if readonly_root:
         argv += ["--read-only", "--tmpfs", "/tmp", "--tmpfs", "/run"]
     if backend == "apple-container":
-        argv += ["-v", f"{worktree}:{worktree_target}", "-v", f"{state}:/state"]
+        argv += ["-v", f"{wt_src}:{wt_dst}", "-v", f"{st_src}:/state"]
     else:
         argv += [
             "--mount",
-            f"type=bind,source={worktree},target={worktree_target}",
+            f"type=bind,source={wt_src},target={wt_dst}",
             "--mount",
-            f"type=bind,source={state},target=/state",
+            f"type=bind,source={st_src},target=/state",
         ]
     for source, target in ro_binds:
+        src = _validated_mount_path("ro_bind source", source)
+        dst = _validated_mount_path("ro_bind target", target)
         if backend == "apple-container":
-            argv += ["-v", f"{source}:{target}:ro"]
+            argv += ["-v", f"{src}:{dst}:ro"]
         else:
-            argv += ["--mount", f"type=bind,source={source},target={target},readonly"]
+            argv += ["--mount", f"type=bind,source={src},target={dst},readonly"]
     for source, target in rw_binds:
+        src = _validated_mount_path("rw_bind source", source)
+        dst = _validated_mount_path("rw_bind target", target)
         if backend == "apple-container":
-            argv += ["-v", f"{source}:{target}"]
+            argv += ["-v", f"{src}:{dst}"]
         else:
-            argv += ["--mount", f"type=bind,source={source},target={target}"]
+            argv += ["--mount", f"type=bind,source={src},target={dst}"]
     argv += ["-w", container_cwd or worktree_target]
     for key in sorted(safe_env):
         argv += ["-e", f"{key}={safe_env[key]}"]
@@ -584,7 +634,7 @@ def build_bwrap_argv(
     argv += ["--remount-ro", "/", "--chdir", "/workspace"]
     safe_env = _container_env(env, allow_env)
     safe_env["PATH"] = _bwrap_path(env, (*roots, *(source for source, _ in ro_binds)))
-    safe_env.update(extra_env or {})
+    safe_env.update(_validated_extra_env(extra_env))
     for key in sorted(safe_env):
         argv += ["--setenv", key, safe_env[key]]
     argv.extend(command)
@@ -685,13 +735,13 @@ class BootstrapPlan:
         }
 
 
-def _linux_package_manager(which) -> tuple[str, list[str]]:
+def _linux_package_manager(which, package: str = "podman") -> tuple[str, list[str]]:
     choices = (
-        ("apt-get", ["sudo", "-n", "apt-get", "install", "-y", "podman"]),
-        ("dnf", ["sudo", "-n", "dnf", "install", "-y", "podman"]),
-        ("pacman", ["sudo", "-n", "pacman", "-S", "--noconfirm", "podman"]),
-        ("apk", ["sudo", "-n", "apk", "add", "podman"]),
-        ("zypper", ["sudo", "-n", "zypper", "--non-interactive", "install", "podman"]),
+        ("apt-get", ["sudo", "-n", "apt-get", "install", "-y", package]),
+        ("dnf", ["sudo", "-n", "dnf", "install", "-y", package]),
+        ("pacman", ["sudo", "-n", "pacman", "-S", "--noconfirm", package]),
+        ("apk", ["sudo", "-n", "apk", "add", package]),
+        ("zypper", ["sudo", "-n", "zypper", "--non-interactive", "install", package]),
     )
     for binary, command in choices:
         if which(binary):
@@ -735,7 +785,7 @@ def bootstrap_plan(
         if system != "Linux":
             notes.append("bubblewrap is Linux-only")
         else:
-            manager, command = _linux_package_manager(which)
+            manager, command = _linux_package_manager(which, package="bubblewrap")
             if command:
                 commands.append(tuple(command))
                 requires_admin = True

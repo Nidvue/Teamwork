@@ -208,13 +208,33 @@ def undo_class(entries) -> tuple:
     if deleted:
         return "closed", f"{len(deleted)} deleted file(s): " + ", ".join(sorted(deleted)[:3])
     for path, _added, _gone, _is_delete in rows:
-        low = path.lower()
+        low = path.replace("\\", "/").lower()
+        name = low.rsplit("/", 1)[-1]
+        is_test_path = low.startswith("tests/") or "/tests/" in low
         marker = ""
         for candidate in _CLOSED_MARKERS:
             if candidate == "makefile":
                 if low == "makefile" or low.endswith("/makefile"):
                     marker = candidate
                     break
+            elif candidate == ".env":
+                if name in (".env.example", ".env.sample", ".env.template"):
+                    continue
+                if (
+                    name == ".env"
+                    or (
+                        name.startswith(".env.")
+                        and not name.endswith((".example", ".sample", ".template"))
+                    )
+                    or (
+                        name.endswith(".env")
+                        and not name.endswith((".env.example", ".env.sample", ".env.template"))
+                    )
+                ):
+                    marker = candidate
+                    break
+            elif candidate in ("cert", "credential") and is_test_path:
+                continue
             elif candidate in low:
                 marker = candidate
                 break
