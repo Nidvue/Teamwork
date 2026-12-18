@@ -1,7 +1,7 @@
 # P20-W1: multi-arch base pinned by digest. The digest is the OCI index for
 # python:3.11-slim, resolved from the registry on 2026-11-30; it covers both
 # linux/amd64 and linux/arm64. Update it only by a recorded decision.
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -11,7 +11,7 @@ COPY . .
 RUN python -m pip install --no-cache-dir pip==24.0 build==1.6.1 && \
     python -m build --wheel --outdir /wheels
 
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
