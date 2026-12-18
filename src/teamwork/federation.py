@@ -2,10 +2,29 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+
+_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def _validate_identifier(raw: object, kind: str) -> str:
+    if not isinstance(raw, str):
+        raise ValueError(f"federation {kind} must be a string, got {raw!r}")
+    value = raw.strip()
+    if (
+        not value
+        or value in (".", "..")
+        or ".." in value
+        or "/" in value
+        or "\\" in value
+        or not _ID_RE.fullmatch(value)
+    ):
+        raise ValueError(f"invalid federation {kind}: {raw!r}")
+    return value
 
 
 @dataclass(frozen=True)
@@ -17,6 +36,10 @@ class FederatedNode:
     status: str = "todo"
     deps: tuple[str, ...] = field(default_factory=tuple)
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "repo", _validate_identifier(self.repo, "repo"))
+        object.__setattr__(self, "task_id", _validate_identifier(self.task_id, "task_id"))
+
     @property
     def key(self) -> str:
         return f"{self.repo}:{self.task_id}"
@@ -24,14 +47,14 @@ class FederatedNode:
 
 def parse_dep(raw: str) -> tuple[str, str]:
     """Parse ``repo:T-0001`` into ``(repo, task_id)``."""
+    if not isinstance(raw, str):
+        raise ValueError(f"federated dependency must be a string, got {raw!r}")
     text = raw.strip()
     if ":" not in text:
         raise ValueError(f"federated dependency must be 'repo:task_id', got {raw!r}")
-    repo, task_id = text.split(":", 1)
-    repo = repo.strip()
-    task_id = task_id.strip()
-    if not repo or not task_id:
-        raise ValueError(f"empty repo or task_id in {raw!r}")
+    repo_raw, task_raw = text.split(":", 1)
+    repo = _validate_identifier(repo_raw, "repo")
+    task_id = _validate_identifier(task_raw, "task_id")
     return repo, task_id
 
 
@@ -44,6 +67,8 @@ class FederationGraph:
             self.add_node(node)
 
     def add_node(self, node: FederatedNode) -> None:
+        if node.key in self._nodes:
+            raise ValueError(f"duplicate federation node: {node.key}")
         self._nodes[node.key] = node
 
     def nodes(self) -> list[FederatedNode]:
@@ -115,12 +140,36 @@ class FederationGraph:
 
 def load_manifest(path: Path) -> FederationGraph:
     """Load a TOML federation manifest (`[[tasks]]` with repo, id, status, deps)."""
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    try:
+        raw_text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"cannot read federation manifest {path}: {exc}") from exc
+    try:
+        data = tomllib.loads(raw_text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"invalid TOML in federation manifest {path}: {exc}") from exc
+    tasks = data.get("tasks")
+    if tasks is None:
+        tasks = []
+    if not isinstance(tasks, list):
+        raise ValueError("federation manifest 'tasks' must be an array of tables")
     graph = FederationGraph()
-    for entry in data.get("tasks") or []:
-        repo = str(entry["repo"]).strip()
-        task_id = str(entry["id"]).strip()
-        status = str(entry.get("status") or "todo").strip()
-        deps = tuple(f"{r}:{t}" for r, t in (parse_dep(d) for d in (entry.get("deps") or [])))
+    for index, entry in enumerate(tasks):
+        if not isinstance(entry, dict):
+            raise ValueError(f"federation manifest task at index {index} must be a table")
+        if "repo" not in entry or "id" not in entry:
+            raise ValueError(f"federation manifest task at index {index} requires 'repo' and 'id'")
+        repo = _validate_identifier(entry["repo"], "repo")
+        task_id = _validate_identifier(entry["id"], "task_id")
+        status_raw = entry.get("status", "todo")
+        if not isinstance(status_raw, str) or not status_raw.strip():
+            raise ValueError(f"invalid status for {repo}:{task_id}: {status_raw!r}")
+        status = status_raw.strip()
+        raw_deps = entry.get("deps", [])
+        if raw_deps is None:
+            raw_deps = []
+        if not isinstance(raw_deps, list):
+            raise ValueError(f"deps for {repo}:{task_id} must be a list")
+        deps = tuple(f"{r}:{t}" for r, t in (parse_dep(d) for d in raw_deps))
         graph.add_node(FederatedNode(repo=repo, task_id=task_id, status=status, deps=deps))
     return graph

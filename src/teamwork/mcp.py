@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+import io
 import json
+import re
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, BinaryIO, TextIO, cast
 
 from . import logging as event_log
+from .version import __version__
 
 PROTOCOL_VERSION = "2024-11-05"
 PARSE_ERROR = -32700
-INVALID_PARAMS = -32602
+INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
+INVALID_PARAMS = -32602
+MAX_MESSAGE_BYTES = 1024 * 1024
+
+_HEADER_LINE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*\s*:")
 
 _EMPTY_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}, "additionalProperties": False}
 
@@ -47,6 +55,7 @@ TOOLS: tuple[dict, ...] = (
 )
 
 TOOL_NAMES = frozenset(tool["name"] for tool in TOOLS)
+_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
 
 
 def _text_result(data: Any) -> dict[str, Any]:
@@ -61,6 +70,184 @@ def _error_result(message: str) -> dict[str, Any]:
 
 def _rpc_error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
+
+
+def _validate_arguments(name: str, arguments: dict[str, Any]) -> str | None:
+    schema = _TOOL_SCHEMAS[name]
+    properties: dict[str, Any] = schema.get("properties", {})
+    if schema.get("additionalProperties") is False:
+        extra = sorted(key for key in arguments if key not in properties)
+        if extra:
+            return f"unexpected argument(s) for {name}: {', '.join(extra)}"
+    for key, value in arguments.items():
+        prop = properties.get(key)
+        if not isinstance(prop, dict):
+            continue
+        expected = prop.get("type")
+        if expected == "string" and not isinstance(value, str):
+            return f"{key} must be a string"
+        if expected == "boolean" and not isinstance(value, bool):
+            return f"{key} must be a boolean"
+    if name == "task_list" and arguments.get("all") is False and arguments.get("agent") is None:
+        return "agent is required when all is false"
+    return None
+
+
+def _read_exact_text_bytes(stream_in: TextIO, length: int) -> str | None:
+    chunks: list[str] = []
+    byte_count = 0
+    while byte_count < length:
+        remaining = length - byte_count
+        step = max(1, remaining // 4)
+        chunk = stream_in.read(step)
+        if not chunk:
+            return None
+        chunks.append(chunk)
+        byte_count += len(chunk.encode("utf-8"))
+        if byte_count > length:
+            return None
+    return "".join(chunks)
+
+
+def _iter_framed_text(stream_in: TextIO) -> Iterator[tuple[str, str | None, int | None]]:
+    while True:
+        line = stream_in.readline(MAX_MESSAGE_BYTES + 1)
+        if not line:
+            return
+        if len(line.encode("utf-8")) > MAX_MESSAGE_BYTES and not line.endswith("\n"):
+            while True:
+                rest = stream_in.readline(MAX_MESSAGE_BYTES + 1)
+                if not rest or rest.endswith("\n"):
+                    break
+            yield ("ndjson", None, INVALID_REQUEST)
+            continue
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if not stripped.startswith(("{", "[")) and _HEADER_LINE_RE.match(stripped):
+            headers: dict[str, str] = {}
+            header_line = stripped
+            oversized = False
+            while header_line:
+                if ":" in header_line:
+                    hname, hval = header_line.split(":", 1)
+                    headers[hname.strip().lower()] = hval.strip()
+                nxt = stream_in.readline(8192)
+                if not nxt:
+                    break
+                if len(nxt.encode("utf-8")) >= 8192 and not nxt.endswith("\n"):
+                    oversized = True
+                    break
+                header_line = nxt.strip()
+            if oversized:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            raw_len = headers.get("content-length")
+            if raw_len is None:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            try:
+                content_length = int(raw_len)
+            except ValueError:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            if content_length < 0 or content_length > MAX_MESSAGE_BYTES:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            body = _read_exact_text_bytes(stream_in, content_length)
+            if body is None:
+                yield ("content-length", None, PARSE_ERROR)
+                return
+            yield ("content-length", body, None)
+            continue
+        if len(line.encode("utf-8")) > MAX_MESSAGE_BYTES:
+            yield ("ndjson", None, INVALID_REQUEST)
+            continue
+        yield ("ndjson", line, None)
+
+
+def _iter_framed_bytes(stream_in: io.TextIOWrapper) -> Iterator[tuple[str, str | None, int | None]]:
+    buf = cast(BinaryIO, stream_in.buffer)
+    while True:
+        raw_line = buf.readline(MAX_MESSAGE_BYTES + 1)
+        if not raw_line:
+            return
+        if len(raw_line) > MAX_MESSAGE_BYTES and not raw_line.endswith(b"\n"):
+            while True:
+                rest = buf.readline(MAX_MESSAGE_BYTES + 1)
+                if not rest or rest.endswith(b"\n"):
+                    break
+            yield ("ndjson", None, INVALID_REQUEST)
+            continue
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        text_head = stripped.decode("utf-8", "replace")
+        if not text_head.startswith(("{", "[")) and _HEADER_LINE_RE.match(text_head):
+            headers: dict[str, str] = {}
+            header_line = text_head
+            oversized = False
+            while header_line:
+                if ":" in header_line:
+                    hname, hval = header_line.split(":", 1)
+                    headers[hname.strip().lower()] = hval.strip()
+                nxt = buf.readline(8192)
+                if not nxt:
+                    break
+                if len(nxt) >= 8192 and not nxt.endswith(b"\n"):
+                    oversized = True
+                    break
+                header_line = nxt.decode("utf-8", "replace").strip()
+            if oversized:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            raw_len = headers.get("content-length")
+            if raw_len is None:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            try:
+                content_length = int(raw_len)
+            except ValueError:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            if content_length < 0 or content_length > MAX_MESSAGE_BYTES:
+                yield ("content-length", None, INVALID_REQUEST)
+                continue
+            body_bytes = buf.read(content_length)
+            if not body_bytes or len(body_bytes) != content_length:
+                yield ("content-length", None, PARSE_ERROR)
+                return
+            try:
+                body = body_bytes.decode("utf-8")
+            except UnicodeDecodeError:
+                yield ("content-length", None, PARSE_ERROR)
+                continue
+            yield ("content-length", body, None)
+            continue
+        if len(raw_line) > MAX_MESSAGE_BYTES:
+            yield ("ndjson", None, INVALID_REQUEST)
+            continue
+        try:
+            yield ("ndjson", raw_line.decode("utf-8"), None)
+        except UnicodeDecodeError:
+            yield ("ndjson", None, PARSE_ERROR)
+
+
+def _write_response(stream_out: TextIO, framing: str, response: dict[str, Any]) -> None:
+    encoded_str = json.dumps(response, sort_keys=True, ensure_ascii=False)
+    if framing == "content-length":
+        payload = encoded_str.encode("utf-8")
+        frame = f"Content-Length: {len(payload)}\r\n\r\n".encode("ascii") + payload
+        if type(stream_out) is io.TextIOWrapper and getattr(stream_out, "buffer", None) is not None:
+            out_buf = cast(BinaryIO, stream_out.buffer)
+            out_buf.write(frame)
+            out_buf.flush()
+        else:
+            stream_out.write(f"Content-Length: {len(payload)}\r\n\r\n" + encoded_str)
+            stream_out.flush()
+    else:
+        stream_out.write(encoded_str + "\n")
+        stream_out.flush()
 
 
 class MCPServer:
@@ -97,17 +284,16 @@ class MCPServer:
     def _task_list(self, arguments: dict[str, Any]) -> dict[str, Any]:
         from . import config, layout, names, records
 
+        error = _validate_arguments("task_list", arguments)
+        if error is not None:
+            raise ValueError(error)
         team_root = self._team_root()
         roles = layout.list_roles(team_root)
         agent = arguments.get("agent")
         status = arguments.get("status")
         if agent is not None:
-            if not isinstance(agent, str):
-                raise ValueError("agent must be a string")
             wanted = names.resolve_role(agent)
             roles = [role for role in roles if role == wanted]
-        if status is not None and not isinstance(status, str):
-            raise ValueError("status must be a string")
         tasks: list[dict[str, Any]] = []
         for role in roles:
             path = layout.role_dir(team_root, role) / config.F_TASKS
@@ -135,6 +321,10 @@ class MCPServer:
 
     def _call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
+            if name in TOOL_NAMES:
+                validation_error = _validate_arguments(name, arguments)
+                if validation_error is not None:
+                    return _error_result(validation_error)
             if name == "team_board":
                 data = self._team_board()
             elif name == "task_list":
@@ -149,10 +339,34 @@ class MCPServer:
             return _error_result(f"{type(exc).__name__}: {exc}")
         return _text_result(data)
 
-    def handle(self, message: dict) -> dict:
-        request: dict[str, Any] = message if isinstance(message, dict) else {}
-        msg_id = request.get("id")
-        method = request.get("method")
+    def handle(self, message: Any) -> dict[str, Any] | None:
+        if not isinstance(message, dict):
+            return _rpc_error(None, INVALID_REQUEST, "invalid JSON-RPC request")
+        has_id = "id" in message
+        msg_id = message.get("id")
+        if (
+            has_id
+            and msg_id is not None
+            and (isinstance(msg_id, bool) or not isinstance(msg_id, (str, int)))
+        ):
+            return _rpc_error(None, INVALID_REQUEST, "invalid JSON-RPC id")
+        if message.get("jsonrpc") != "2.0":
+            return _rpc_error(msg_id if has_id else None, INVALID_REQUEST, "jsonrpc must be '2.0'")
+        method = message.get("method")
+        if not isinstance(method, str) or not method.strip():
+            return _rpc_error(
+                msg_id if has_id else None, INVALID_REQUEST, "method must be a non-empty string"
+            )
+        if "params" in message:
+            raw_params = message["params"]
+            if raw_params is not None and not isinstance(raw_params, (dict, list)):
+                return _rpc_error(
+                    msg_id if has_id else None,
+                    INVALID_REQUEST,
+                    "params must be an object or array",
+                )
+        if not has_id:
+            return None
         if method == "initialize":
             return {
                 "jsonrpc": "2.0",
@@ -160,7 +374,7 @@ class MCPServer:
                 "result": {
                     "protocolVersion": PROTOCOL_VERSION,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "teamwork", "version": "1.0.0"},
+                    "serverInfo": {"name": "teamwork", "version": __version__},
                 },
             }
         if method == "ping":
@@ -168,7 +382,7 @@ class MCPServer:
         if method == "tools/list":
             return {"jsonrpc": "2.0", "id": msg_id, "result": {"tools": list(TOOLS)}}
         if method == "tools/call":
-            params = request.get("params")
+            params = message.get("params")
             if not isinstance(params, dict):
                 return _rpc_error(msg_id, INVALID_PARAMS, "tools/call requires params")
             name = params.get("name")
@@ -177,6 +391,9 @@ class MCPServer:
                 return _rpc_error(msg_id, INVALID_PARAMS, f"unknown tool: {name}")
             if not isinstance(arguments, dict):
                 return _rpc_error(msg_id, INVALID_PARAMS, "arguments must be an object")
+            validation_error = _validate_arguments(name, arguments)
+            if validation_error is not None:
+                return _rpc_error(msg_id, INVALID_PARAMS, validation_error)
             return {
                 "jsonrpc": "2.0",
                 "id": msg_id,
@@ -185,33 +402,49 @@ class MCPServer:
         return _rpc_error(msg_id, METHOD_NOT_FOUND, f"method not found: {method}")
 
     def serve(self, stream_in: TextIO, stream_out: TextIO) -> int:
-        for line in stream_in:
-            if not line.strip():
-                continue
+        if type(stream_in) is io.TextIOWrapper and getattr(stream_in, "buffer", None) is not None:
+            messages = _iter_framed_bytes(stream_in)
+        else:
+            messages = _iter_framed_text(stream_in)
+        for framing, raw_body, frame_error in messages:
             correlation_id = event_log.new_correlation_id()
             method = "<parse_error>"
             status = "error"
-            try:
-                message = json.loads(line)
-            except (ValueError, TypeError) as exc:
-                response = _rpc_error(None, PARSE_ERROR, f"parse error: {exc}")
-            else:
-                response = self.handle(message)
-                if isinstance(message, dict) and isinstance(message.get("method"), str):
-                    method = str(message["method"])
-                result = response.get("result")
-                status = (
-                    "error"
-                    if "error" in response
-                    or (isinstance(result, dict) and result.get("isError") is True)
-                    else "ok"
+            response: dict[str, Any] | None
+            if frame_error is not None:
+                label = (
+                    "message too large or invalid framing"
+                    if frame_error == INVALID_REQUEST
+                    else "parse error: incomplete frame"
                 )
+                response = _rpc_error(None, frame_error, label)
+            else:
+                try:
+                    message = json.loads(str(raw_body))
+                except (ValueError, TypeError) as exc:
+                    response = _rpc_error(None, PARSE_ERROR, f"parse error: {exc}")
+                else:
+                    if isinstance(message, dict) and isinstance(message.get("method"), str):
+                        method = str(message["method"])
+                    else:
+                        method = "<invalid_request>"
+                    response = self.handle(message)
+                    if response is None:
+                        status = "ok"
+                    else:
+                        result = response.get("result")
+                        status = (
+                            "error"
+                            if "error" in response
+                            or (isinstance(result, dict) and result.get("isError") is True)
+                            else "ok"
+                        )
             event_log.emit(
                 "mcp.request",
                 correlation_id=correlation_id,
                 method=method,
                 status=status,
             )
-            stream_out.write(json.dumps(response, sort_keys=True, ensure_ascii=False) + "\n")
-            stream_out.flush()
+            if response is not None:
+                _write_response(stream_out, framing, response)
         return 0

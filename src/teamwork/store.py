@@ -40,6 +40,10 @@ _MIGRATIONS: tuple[tuple[int, str], ...] = (
 )
 
 
+def _migration_statements(ddl: str) -> tuple[str, ...]:
+    return tuple(part.strip() for part in ddl.split(";") if part.strip())
+
+
 def _utc_now() -> str:
     return datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat()
 
@@ -66,20 +70,35 @@ class SQLiteStore:
             conn.close()
 
     def _init_db(self) -> None:
-        with self._connect() as conn:
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS schema_migrations "
-                "(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
-            )
-            current = self._current_version(conn)
-            for version, ddl in _MIGRATIONS:
-                if version <= current:
-                    continue
-                conn.executescript(ddl)
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0, isolation_level=None)
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA busy_timeout=5000")
+            conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("BEGIN IMMEDIATE")
+            try:
                 conn.execute(
-                    "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)",
-                    (version, _utc_now()),
+                    "CREATE TABLE IF NOT EXISTS schema_migrations "
+                    "(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
                 )
+                current = self._current_version(conn)
+                for version, ddl in _MIGRATIONS:
+                    if version <= current:
+                        continue
+                    for statement in _migration_statements(ddl):
+                        conn.execute(statement)
+                    conn.execute(
+                        "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)",
+                        (version, _utc_now()),
+                    )
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            else:
+                conn.execute("COMMIT")
+        finally:
+            conn.close()
 
     @staticmethod
     def _current_version(conn: sqlite3.Connection) -> int:

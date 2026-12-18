@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.parse
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fnmatch import fnmatch
@@ -49,6 +50,20 @@ def _integer(value: object) -> int:
     return 0
 
 
+def _normalize_uri(raw: str) -> str:
+    text = raw.strip()
+    if text.startswith("file://localhost/"):
+        text = text[len("file://localhost/") :]
+    elif text.startswith("file:///"):
+        text = text[len("file:///") :]
+    elif text.startswith("file://"):
+        text = text[len("file://") :]
+    text = urllib.parse.unquote(text).replace("\\", "/")
+    while text.startswith("./"):
+        text = text[2:]
+    return text
+
+
 def _rules(run: dict[str, object]) -> list[dict[str, object]]:
     driver = _object(_object(run.get("tool")).get("driver"))
     rules = driver.get("rules")
@@ -70,7 +85,7 @@ def _location(result: dict[str, object]) -> tuple[str, int]:
     physical = _object(_object(locations[0]).get("physicalLocation"))
     artifact = _object(physical.get("artifactLocation"))
     region = _object(physical.get("region"))
-    return _string(artifact.get("uri")), _integer(region.get("startLine"))
+    return _normalize_uri(_string(artifact.get("uri"))), max(0, _integer(region.get("startLine")))
 
 
 def parse_sarif(text: str) -> list[Finding]:
@@ -96,10 +111,14 @@ def parse_sarif(text: str) -> list[Finding]:
                 continue
             rule_id = _string(item.get("ruleId"))
             raw_index = item.get("ruleIndex")
-            index = _integer(raw_index)
             rule = by_id.get(rule_id, {})
-            if not rule and raw_index is not None and 0 <= index < len(rules):
-                rule = rules[index]
+            if (
+                not rule
+                and isinstance(raw_index, int)
+                and not isinstance(raw_index, bool)
+                and 0 <= raw_index < len(rules)
+            ):
+                rule = rules[raw_index]
             if not rule_id:
                 rule_id = _string(rule.get("id")) or _string(_object(item.get("rule")).get("id"))
             path, line = _location(item)

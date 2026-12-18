@@ -62,9 +62,19 @@ def _check_git(repo: Path) -> CheckResult:
     return CheckResult("git", STATUS_OK, "clean working tree")
 
 
-def _check_policy(org_policy: Path | None, repo_policy: Path | None) -> CheckResult:
+def _check_policy(
+    org_policy: Path | None,
+    repo_policy: Path | None,
+    repo: Path | None = None,
+) -> CheckResult:
+    resolved_org = org_policy if org_policy is not None else policy.org_policy_path()
+    resolved_repo = (
+        repo_policy
+        if repo_policy is not None
+        else (policy.repo_policy_path(repo) if repo is not None else None)
+    )
     try:
-        pol = policy.load_policy(org_policy, repo_policy)
+        pol = policy.load_policy(resolved_org, resolved_repo)
     except (OSError, ValueError) as exc:
         return CheckResult("policy", STATUS_FAIL, str(exc))
     return CheckResult(
@@ -80,7 +90,8 @@ def _check_store(db_path: Path | None) -> CheckResult:
     if not db_path.is_file():
         return CheckResult("store", STATUS_OK, "database not created yet")
     try:
-        uri = f"file:{db_path}?mode=ro"
+        escaped = db_path.as_posix().replace("%", "%25").replace("?", "%3F").replace("#", "%23")
+        uri = f"file:{escaped}?mode=ro"
         connection = sqlite3.connect(uri, uri=True, timeout=5.0)
         try:
             row = connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()
@@ -148,17 +159,19 @@ def run_health_check(
     skip_git_check: bool = False,
 ) -> HealthReport:
     """Run all subsystem checks and roll up status (`fail` > `degraded` > `ok`)."""
+    effective_org = org_policy if org_policy is not None else policy.org_policy_path()
+    effective_repo = repo_policy if repo_policy is not None else policy.repo_policy_path(repo)
     checks: tuple[CheckResult, ...]
     if skip_git_check:
         checks = (
-            _check_policy(org_policy, repo_policy),
+            _check_policy(effective_org, effective_repo),
             _check_store(db_path),
             _check_ledger(team_root),
         )
     else:
         checks = (
             _check_git(repo),
-            _check_policy(org_policy, repo_policy),
+            _check_policy(effective_org, effective_repo),
             _check_store(db_path),
             _check_ledger(team_root),
         )

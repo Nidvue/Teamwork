@@ -8,6 +8,7 @@ import hmac
 import json
 import subprocess
 import tempfile
+import threading
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -72,40 +73,45 @@ class EventBus:
         self._secret = secret
         self._subscribers: dict[str, list[EventHandler]] = {}
         self._last_sig = GENESIS_HASH
+        self._lock = threading.Lock()
 
     def subscribe(self, event_type: str, handler: EventHandler) -> None:
-        self._subscribers.setdefault(event_type, []).append(handler)
+        with self._lock:
+            self._subscribers.setdefault(event_type, []).append(handler)
 
     def emit(self, event_type: str, payload: Mapping[str, Any]) -> dict[str, Any]:
-        event: dict[str, Any] = {
-            "event_type": event_type,
-            "ts": _utc_now(),
-            "payload": dict(payload),
-        }
-        if self._secret is not None:
-            event = sign_record(event, self._secret, prev_hash=self._last_sig)
-            self._last_sig = str(event["sig"])
-        if self.log_path is not None:
-            self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            with self.log_path.open("a", encoding="utf-8", newline="\n") as handle:
-                handle.write(json.dumps(event, sort_keys=True, ensure_ascii=False) + "\n")
-        for handler in self._subscribers.get(event_type, ()):
-            handler(event)
-        for handler in self._subscribers.get("*", ()):
+        with self._lock:
+            event: dict[str, Any] = {
+                "event_type": event_type,
+                "ts": _utc_now(),
+                "payload": dict(payload),
+            }
+            if self._secret is not None:
+                event = sign_record(event, self._secret, prev_hash=self._last_sig)
+                self._last_sig = str(event["sig"])
+            if self.log_path is not None:
+                self.log_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.log_path.open("a", encoding="utf-8", newline="\n") as handle:
+                    handle.write(json.dumps(event, sort_keys=True, ensure_ascii=False) + "\n")
+            handlers = list(self._subscribers.get(event_type, ())) + list(
+                self._subscribers.get("*", ())
+            )
+        for handler in handlers:
             handler(event)
         return event
 
     def replay(self) -> list[dict[str, Any]]:
-        if self.log_path is None or not self.log_path.is_file():
-            return []
-        out: list[dict[str, Any]] = []
-        for line in self.log_path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                out.append(json.loads(line))
-        if self._secret is not None:
-            signed = [event for event in out if event.get("sig")]
-            self._last_sig = str(signed[-1]["sig"]) if signed else GENESIS_HASH
-        return out
+        with self._lock:
+            if self.log_path is None or not self.log_path.is_file():
+                return []
+            out: list[dict[str, Any]] = []
+            for line in self.log_path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    out.append(json.loads(line))
+            if self._secret is not None:
+                signed = [event for event in out if event.get("sig")]
+                self._last_sig = str(signed[-1]["sig"]) if signed else GENESIS_HASH
+            return out
 
 
 def ssh_sign_payload(

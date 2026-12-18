@@ -70,10 +70,18 @@ def as_utc(moment: datetime.datetime) -> datetime.datetime:
 
 
 def _timestamp(record: dict[str, Any]) -> datetime.datetime | None:
-    raw = str(record.get("ts") or "")
+    raw = record.get("ts")
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        try:
+            return datetime.datetime.fromtimestamp(float(raw), tz=datetime.UTC)
+        except (ValueError, OverflowError, OSError):
+            return None
+    text = str(raw or "").strip()
+    if not text:
+        return None
     try:
-        return as_utc(datetime.datetime.fromisoformat(raw))
-    except ValueError:
+        return as_utc(datetime.datetime.fromisoformat(text))
+    except (ValueError, OverflowError, OSError):
         return None
 
 
@@ -99,13 +107,14 @@ def measure_from_ledger(
         action = str(record.get("action") or "")
         target = str(record.get("target") or record.get("task") or "")
         ts = _timestamp(record)
-        if ts is None:
+        if not target or ts is None:
             continue
         if action == "review.claim":
             claims[target] = ts
         elif action in ("review.pass", "review.fail"):
-            if target in claims:
-                durations.append((ts - claims[target]).total_seconds() / 60.0)
+            claim_ts = claims.pop(target, None)
+            if claim_ts is not None:
+                durations.append(max(0.0, (ts - claim_ts).total_seconds() / 60.0))
             verdicts.setdefault(target, []).append(action)
         elif action == "pr.open":
             opened[target] = ts
@@ -113,7 +122,7 @@ def measure_from_ledger(
             merged.add(target)
     current = as_utc(now) if now is not None else datetime.datetime.now(datetime.UTC)
     stalls = [
-        (current - ts).total_seconds() / 3600.0
+        max(0.0, (current - ts).total_seconds() / 3600.0)
         for target, ts in opened.items()
         if target not in merged
     ]

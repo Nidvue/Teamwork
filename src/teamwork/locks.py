@@ -100,9 +100,22 @@ class SQLiteLockBackend:
                 "expires_at REAL NOT NULL, "
                 "epoch INTEGER NOT NULL DEFAULT 0)"
             )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS lock_epochs ("
+                "lock_key TEXT PRIMARY KEY, "
+                "epoch INTEGER NOT NULL DEFAULT 0)"
+            )
             columns = {str(row[1]) for row in conn.execute("PRAGMA table_info(leases)")}
             if "epoch" not in columns:
                 conn.execute("ALTER TABLE leases ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0")
+            existing_epochs = conn.execute("SELECT lock_key, epoch FROM leases").fetchall()
+            for row_key, row_epoch in existing_epochs:
+                conn.execute(
+                    "INSERT INTO lock_epochs (lock_key, epoch) VALUES (?, ?) "
+                    "ON CONFLICT(lock_key) DO UPDATE SET "
+                    "epoch = MAX(lock_epochs.epoch, excluded.epoch)",
+                    (row_key, row_epoch),
+                )
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -125,7 +138,17 @@ class SQLiteLockBackend:
             ).fetchone()
             if row is not None and str(row[0]) != holder:
                 return False
-            epoch = int(row[1]) + 1 if row is not None else 1
+            lease_epoch = int(row[1]) if row is not None else 0
+            epoch_row = conn.execute(
+                "SELECT epoch FROM lock_epochs WHERE lock_key = ?", (key,)
+            ).fetchone()
+            prev_epoch = max(lease_epoch, int(epoch_row[0]) if epoch_row is not None else 0)
+            epoch = prev_epoch + 1
+            conn.execute(
+                "INSERT INTO lock_epochs (lock_key, epoch) VALUES (?, ?) "
+                "ON CONFLICT(lock_key) DO UPDATE SET epoch = excluded.epoch",
+                (key, epoch),
+            )
             conn.execute(
                 "INSERT INTO leases (lock_key, holder, expires_at, epoch) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(lock_key) DO UPDATE SET holder = excluded.holder, "

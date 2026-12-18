@@ -56,6 +56,11 @@ def parse_decisions(text: str) -> tuple[str, list[DecisionEntry]]:
     return "".join(preamble_lines).rstrip(), entries
 
 
+def _escape_table_cell(value: str) -> str:
+    cleaned = " ".join(str(value or "").splitlines()).strip()
+    return re.sub(r"(?<!\\)\|", r"\\|", cleaned)
+
+
 def write_decision_shards(
     entries: list[DecisionEntry],
     shard_dir: Path,
@@ -82,7 +87,10 @@ def write_decision_shards(
             shard_body.append(entry.body.rstrip())
             shard_body.append("")
             rel = shard_file.name
-            index_rows.append(f"| {entry.decision_id} | {month} | {rel} | {entry.title} |")
+            index_rows.append(
+                f"| {_escape_table_cell(entry.decision_id)} | {_escape_table_cell(month)} "
+                f"| {_escape_table_cell(rel)} | {_escape_table_cell(entry.title)} |"
+            )
         shard_file.write_text("\n".join(shard_body).rstrip() + "\n", encoding="utf-8")
         written[month] = shard_file
 
