@@ -13,7 +13,7 @@
     "tui.tsx"
   ],
   "dependencies": {
-    "@opencode/plugin": "2.3.0"
+    "@opencode/plugin": "2.5.1"
   },
   "peerDependencies": {
     "@opentui/core": "0.9.9",
