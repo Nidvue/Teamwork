@@ -191,16 +191,23 @@ def test_controlplane_server_bind_skips_getfqdn_and_daemon_ps_wide(
 
     seen_cmd: list[list[str]] = []
 
-    def _fake_open(self: Path, *_args: Any, **_kwargs: Any) -> Any:
-        raise OSError("no /proc")
+    class _MissingProcPath:
+        def __init__(self, *_parts: str) -> None:
+            pass
+
+        def __truediv__(self, _other: str) -> _MissingProcPath:
+            return self
+
+        def open(self, *_args: Any, **_kwargs: Any) -> Any:
+            raise OSError("no /proc")
 
     def _fake_ps(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
         seen_cmd.append(list(argv))
         return subprocess.CompletedProcess(argv, 0, b"python -m teamwork.daemon --team ops\n", b"")
 
     with monkeypatch.context() as mp:
-        mp.setattr(daemon.os, "name", "posix")
-        mp.setattr(daemon.Path, "open", _fake_open)
+        mp.setattr(daemon, "os", SimpleNamespace(name="posix"))
+        mp.setattr(daemon, "Path", _MissingProcPath)
         mp.setattr(daemon.subprocess, "run", _fake_ps)
         out = daemon._cmdline(4321)
     assert out.strip() == "python -m teamwork.daemon --team ops"
