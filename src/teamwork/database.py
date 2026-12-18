@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from teamwork import io as io_util
 from teamwork import store
 
 _TIMEOUT = 5.0
@@ -79,7 +80,7 @@ def backup(db_path: Path, dest: Path) -> dict:
 
 
 def restore(db_path: Path, src: Path, *, force: bool = False) -> dict:
-    """Replace `db_path` from `src` only when forced or absent, via a temp file."""
+    """Replace `db_path` from `src` under an exclusive lock, cleaning WAL sidecars safely."""
     if db_path.exists() and not force:
         return {
             "ok": False,
@@ -90,27 +91,44 @@ def restore(db_path: Path, src: Path, *, force: bool = False) -> dict:
         return {"ok": False, "rows": 0, "reason": f"source database not found: {src}"}
     try:
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temp_name = tempfile.mkstemp(
-            prefix=f".{db_path.name}.", suffix=".restore", dir=db_path.parent
-        )
-        temp_path = Path(temp_name)
-        os.close(fd)
-        try:
-            with _connect(src) as source:
-                with _connect(temp_path) as target:
-                    source.backup(target)
-                    _checkpoint(target)
-            with closing(sqlite3.connect(str(temp_path), timeout=_TIMEOUT)) as check:
-                row = check.execute("PRAGMA integrity_check").fetchone()
-                integrity = str(row[0]) if row else "no result"
-                if integrity != "ok":
-                    return {"ok": False, "rows": 0, "reason": f"restored image: {integrity}"}
-                rows = _count_rows(check)
-            _clear_wal_sidecars(db_path)
-            os.replace(temp_path, db_path)
-            return {"ok": True, "rows": rows, "reason": ""}
-        finally:
-            temp_path.unlink(missing_ok=True)
+        lock_path = db_path.with_name(f".{db_path.name}.restore.lock")
+        with io_util.lock(lock_path):
+            if db_path.exists() and not force:
+                return {
+                    "ok": False,
+                    "rows": 0,
+                    "reason": "destination exists; pass force=True to replace it",
+                }
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{db_path.name}.", suffix=".restore", dir=db_path.parent
+            )
+            temp_path = Path(temp_name)
+            os.close(fd)
+            try:
+                with _connect(src) as source:
+                    with _connect(temp_path) as target:
+                        source.backup(target)
+                        _checkpoint(target)
+                with closing(sqlite3.connect(str(temp_path), timeout=_TIMEOUT)) as check:
+                    row = check.execute("PRAGMA integrity_check").fetchone()
+                    integrity = str(row[0]) if row else "no result"
+                    if integrity != "ok":
+                        return {"ok": False, "rows": 0, "reason": f"restored image: {integrity}"}
+                    rows = _count_rows(check)
+                _clear_wal_sidecars(temp_path)
+                if db_path.is_file():
+                    try:
+                        with _connect(db_path) as existing:
+                            _checkpoint(existing)
+                    except (OSError, sqlite3.Error):
+                        pass
+                _clear_wal_sidecars(db_path)
+                os.replace(temp_path, db_path)
+                _clear_wal_sidecars(db_path)
+                return {"ok": True, "rows": rows, "reason": ""}
+            finally:
+                temp_path.unlink(missing_ok=True)
+                _clear_wal_sidecars(temp_path)
     except (OSError, sqlite3.Error) as exc:
         return {"ok": False, "rows": 0, "reason": f"restore failed: {exc}"}
 

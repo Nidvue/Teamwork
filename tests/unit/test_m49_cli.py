@@ -27,6 +27,8 @@ NEW_LEAVES = frozenset(
         "deploy plan",
         "deploy apply",
         "deploy status",
+        "deploy k8s",
+        "deploy helm",
         "contribute propose",
         "contribute export",
         "contribute keygen",
@@ -98,13 +100,18 @@ def test_parser_registers_daemon_verbs() -> None:
     for verb in ("start", "stop", "status"):
         leaf = verbs[verb]
         assert _defaults(leaf)["func"] is daemoncmd.cmd_daemon
-        assert _flags(leaf) == expected
+        verb_expected = expected | {"--db", "--signing-key-env"} if verb == "start" else expected
+        assert _flags(leaf) == verb_expected
     start = verbs["start"]
     host = next(a for a in start._actions if "--host" in a.option_strings)
     port = next(a for a in start._actions if "--port" in a.option_strings)
+    signing_key_env = next(a for a in start._actions if "--signing-key-env" in a.option_strings)
+    db = next(a for a in start._actions if "--db" in a.option_strings)
     assert host.default == "127.0.0.1"
     assert port.default == 0
     assert port.type is int
+    assert signing_key_env.default == "TEAMWORK_WEBHOOK_KEY"
+    assert db.default is None
 
 
 def test_mcp_serve_uses_injected_streams(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

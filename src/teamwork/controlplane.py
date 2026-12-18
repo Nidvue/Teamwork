@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
+import re
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from . import events, health, telemetry
 
@@ -25,6 +28,45 @@ READYZ_CACHE_SECONDS = 5.0
 RATE_WINDOW_SECONDS = 1.0
 RATE_MAX_REQUESTS = 60
 IDEMPOTENCY_WINDOW_SECONDS = 600.0
+MAX_EVENT_ID_LENGTH = 256
+MAX_SEEN_EVENTS = 10000
+MAX_RATE_CLIENTS = 10000
+MAX_WEBHOOK_LABELS = 64
+MAX_ACTIVE_HANDLERS = 128
+
+_EVENT_LABEL_SANITIZE_RE = re.compile(r"[^a-zA-Z0-9_.:-]+")
+
+
+def _sanitize_event_label(event_type: str) -> str:
+    cleaned = _EVENT_LABEL_SANITIZE_RE.sub("_", str(event_type or "")).strip("_")
+    if not cleaned or len(cleaned) > 128:
+        return "other"
+    return cleaned
+
+
+def _parse_trusted_proxies(
+    raw: str | Sequence[str] | None,
+) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    if raw is None:
+        return ()
+    items = raw.split(",") if isinstance(raw, str) else list(raw)
+    networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for entry in items:
+        token = str(entry).strip()
+        if not token:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(token, strict=False))
+        except ValueError:
+            continue
+    return tuple(networks)
+
+
+def _ip_in_networks(
+    addr: ipaddress.IPv4Address | ipaddress.IPv6Address,
+    networks: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...],
+) -> bool:
+    return any(addr in net for net in networks)
 
 
 class ControlPlaneState:
@@ -38,15 +80,31 @@ class ControlPlaneState:
         sink: telemetry.TelemetryCollector | None = None,
         bus: events.EventBus | None = None,
         signing_key: bytes | None = None,
+        auth_token: str | None = None,
+        trusted_proxies: str | Sequence[str] | None = None,
+        max_seen_events: int = MAX_SEEN_EVENTS,
+        max_rate_clients: int = MAX_RATE_CLIENTS,
+        max_webhook_labels: int = MAX_WEBHOOK_LABELS,
     ) -> None:
         self.repo = Path(repo)
         self.team_root = Path(team_root) if team_root is not None else None
         self.db_path = Path(db_path) if db_path is not None else None
         self.sink = sink if sink is not None else telemetry.TelemetryCollector()
+        secret = signing_key if signing_key else None
         if bus is None and self.team_root is not None:
-            bus = events.EventBus(log_path=self.team_root / "Runtime" / "Events.jsonl")
-        self.bus = bus if bus is not None else events.EventBus()
+            bus = events.EventBus(
+                log_path=self.team_root / "Runtime" / "Events.jsonl",
+                secret=secret,
+            )
+            if secret is not None:
+                bus.replay()
+        self.bus = bus if bus is not None else events.EventBus(secret=secret)
         self.signing_key = signing_key
+        self._auth_token = auth_token
+        self._trusted_proxies = trusted_proxies
+        self._max_seen_events = max(1, int(max_seen_events))
+        self._max_rate_clients = max(1, int(max_rate_clients))
+        self._max_webhook_labels = max(1, int(max_webhook_labels))
         self.stopped = threading.Event()
         self._in_flight = 0
         self._in_flight_lock = threading.Lock()
@@ -54,12 +112,61 @@ class ControlPlaneState:
         self._idle.set()
         self._seen_events: dict[str, float] = {}
         self._rate_counts: dict[str, tuple[float, int]] = {}
+        self._webhook_labels: set[str] = set()
         self._guard_lock = threading.Lock()
+        self._ready_lock = threading.Lock()
         self._ready_cache: dict | None = None
         self._ready_cache_at = 0.0
 
+    def auth_token(self) -> str:
+        """Return configured Bearer token for /metrics and /readyz, or empty when open."""
+        raw = (
+            self._auth_token
+            if self._auth_token is not None
+            else os.environ.get("TEAMWORK_CONTROLPLANE_TOKEN", "")
+        )
+        return str(raw).strip()
+
+    def trusted_proxy_networks(
+        self,
+    ) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+        raw = (
+            self._trusted_proxies
+            if self._trusted_proxies is not None
+            else os.environ.get("TEAMWORK_TRUSTED_PROXIES", "")
+        )
+        return _parse_trusted_proxies(raw)
+
+    def effective_client_ip(self, peer_ip: str, forwarded_for: str = "") -> str:
+        """Resolve client IP from X-Forwarded-For only when peer is a trusted proxy."""
+        peer = str(peer_ip or "").strip() or "local"
+        networks = self.trusted_proxy_networks()
+        if not networks or not forwarded_for.strip():
+            return peer
+        try:
+            peer_addr = ipaddress.ip_address(peer)
+        except ValueError:
+            return peer
+        if not _ip_in_networks(peer_addr, networks):
+            return peer
+        hops = [part.strip() for part in forwarded_for.split(",") if part.strip()]
+        if not hops:
+            return peer
+        last_valid: str | None = None
+        for hop in reversed(hops):
+            try:
+                hop_addr = ipaddress.ip_address(hop)
+            except ValueError:
+                return peer
+            last_valid = str(hop_addr)
+            if not _ip_in_networks(hop_addr, networks):
+                return last_valid
+        return last_valid or peer
+
     def remember_event_id(self, event_id: str) -> bool:
-        """Return True only for a delivery not seen inside the dedupe window."""
+        """Return True only for a valid-length delivery not seen inside the dedupe window."""
+        if not event_id or len(event_id) > MAX_EVENT_ID_LENGTH:
+            return False
         now = time.monotonic()
         with self._guard_lock:
             stale = [
@@ -71,30 +178,57 @@ class ControlPlaneState:
                 self._seen_events.pop(key, None)
             if event_id in self._seen_events:
                 return False
+            while len(self._seen_events) >= self._max_seen_events:
+                oldest = next(iter(self._seen_events))
+                self._seen_events.pop(oldest, None)
             self._seen_events[event_id] = now
             return True
 
     def allow_request(self, client_ip: str) -> bool:
-        """Bound requests per client inside a fixed window."""
+        """Bound requests per client inside a fixed window with bounded client state."""
         now = time.monotonic()
         with self._guard_lock:
-            window_start, count = self._rate_counts.get(client_ip, (now, 0))
+            expired = [
+                key
+                for key, (win_start, _cnt) in self._rate_counts.items()
+                if now - win_start >= RATE_WINDOW_SECONDS
+            ]
+            for key in expired:
+                self._rate_counts.pop(key, None)
+            existing = self._rate_counts.pop(client_ip, None)
+            window_start, count = existing if existing is not None else (now, 0)
             if now - window_start >= RATE_WINDOW_SECONDS:
                 window_start, count = now, 0
             if count >= RATE_MAX_REQUESTS:
+                self._rate_counts[client_ip] = (window_start, count)
                 return False
+            while len(self._rate_counts) >= self._max_rate_clients:
+                oldest = next(iter(self._rate_counts))
+                self._rate_counts.pop(oldest, None)
             self._rate_counts[client_ip] = (window_start, count + 1)
             return True
+
+    def webhook_metric_label(self, event_type: str) -> str:
+        """Sanitize and bound webhook event label cardinality for Prometheus."""
+        candidate = _sanitize_event_label(event_type)
+        with self._guard_lock:
+            if candidate in self._webhook_labels:
+                return candidate
+            if len(self._webhook_labels) >= self._max_webhook_labels:
+                return "other"
+            self._webhook_labels.add(candidate)
+            return candidate
 
     def readyz(self, probe):
         """Cache a dependency probe for a short window so polling stays cheap."""
         now = time.monotonic()
-        if self._ready_cache is not None and now - self._ready_cache_at < READYZ_CACHE_SECONDS:
-            return self._ready_cache
-        value = probe()
-        self._ready_cache = value
-        self._ready_cache_at = now
-        return value
+        with self._ready_lock:
+            if self._ready_cache is not None and now - self._ready_cache_at < READYZ_CACHE_SECONDS:
+                return self._ready_cache
+            value = probe()
+            self._ready_cache = value
+            self._ready_cache_at = time.monotonic()
+            return value
 
     def request_stop(self) -> None:
         """Mark the control plane stopped so new work is no longer accepted."""
@@ -102,7 +236,7 @@ class ControlPlaneState:
 
     def record_request(self, path: str) -> None:
         """Count a request with a bounded label set so /metrics is live."""
-        name = path.split("?", 1)[0]
+        name = urlsplit(str(path or "")).path
         label = (
             name.lstrip("/") if name in ("/healthz", "/readyz", "/metrics", "/webhook") else "other"
         )
@@ -137,6 +271,62 @@ class ControlPlaneState:
             self._idle.wait(remaining)
 
 
+class _ControlPlaneHTTPServer(ThreadingHTTPServer):
+    """Hardened ThreadingHTTPServer with daemon threads and bounded active handler tracking."""
+
+    daemon_threads = True
+    block_on_close = False
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        request_handler_class: type[BaseHTTPRequestHandler],
+        state: ControlPlaneState,
+        max_handlers: int = MAX_ACTIVE_HANDLERS,
+    ) -> None:
+        self._state = state
+        self._handler_slots = threading.BoundedSemaphore(max(1, max_handlers))
+        self._handlers_lock = threading.Lock()
+        self._active_handlers: set[threading.Thread] = set()
+        super().__init__(server_address, request_handler_class)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        if self._state.stopped.is_set():
+            self.shutdown_request(request)
+            return
+        if not self._handler_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        thread = threading.Thread(
+            target=self.process_request_thread,
+            args=(request, client_address),
+            daemon=True,
+        )
+        with self._handlers_lock:
+            self._active_handlers.add(thread)
+        try:
+            thread.start()
+        except BaseException:
+            with self._handlers_lock:
+                self._active_handlers.discard(thread)
+            self._handler_slots.release()
+            self.shutdown_request(request)
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        current = threading.current_thread()
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self._handlers_lock:
+                self._active_handlers.discard(current)
+            self._handler_slots.release()
+
+    def active_handler_count(self) -> int:
+        with self._handlers_lock:
+            return len(self._active_handlers)
+
+
 def begin_shutdown(server: ThreadingHTTPServer, state: ControlPlaneState) -> None:
     """Ask serve_forever to stop from a helper thread, safe inside a signal handler."""
     state.request_stop()
@@ -165,19 +355,43 @@ def verify_webhook_signature(body: bytes, header_sig: str, secret: bytes) -> boo
     return hmac.compare_digest(cleaned, expected)
 
 
+def _is_authorized(handler: Any, state: ControlPlaneState) -> bool:
+    expected = state.auth_token()
+    if not expected:
+        return True
+    headers = getattr(handler, "headers", None)
+    raw = str(headers.get("Authorization") or "") if headers is not None else ""
+    parts = raw.strip().split(None, 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return False
+    return hmac.compare_digest(parts[1].encode("utf-8"), expected.encode("utf-8"))
+
+
+def _resolve_client_ip(handler: Any, state: ControlPlaneState) -> str:
+    peer = str(getattr(handler, "client_address", ("local", 0))[0])
+    headers = getattr(handler, "headers", None)
+    forwarded = str(headers.get("X-Forwarded-For") or "") if headers is not None else ""
+    return state.effective_client_ip(peer, forwarded)
+
+
 def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
     """Bind ``state`` to an HTTP request handler class for ThreadingHTTPServer."""
 
     class ControlPlaneHandler(BaseHTTPRequestHandler):
+        timeout = REQUEST_TIMEOUT_SECONDS
+
         def log_message(self, format: str, *args: Any) -> None:
             return None
 
         def _send(self, code: int, content_type: str, body: bytes) -> None:
-            self.send_response(code)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(code)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
 
         def do_GET(self) -> None:
             if state.stopped.is_set():
@@ -185,12 +399,21 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     int(HTTPStatus.SERVICE_UNAVAILABLE), "application/json", b'{"error":"stopping"}'
                 )
                 return
-            state.record_request(str(getattr(self, "path", "")))
+            raw_path = str(getattr(self, "path", ""))
+            route = urlsplit(raw_path).path
+            state.record_request(raw_path)
             with state.track_request():
-                if self.path == "/healthz":
+                if route == "/healthz":
                     self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
                     return
-                if self.path == "/readyz":
+                if route == "/readyz":
+                    if not _is_authorized(self, state):
+                        self._send(
+                            int(HTTPStatus.UNAUTHORIZED),
+                            "application/json",
+                            b'{"error":"unauthorized"}',
+                        )
+                        return
 
                     def probe() -> dict:
                         report = health.run_health_check(
@@ -208,7 +431,14 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     code = HTTPStatus.OK if value["ready"] else HTTPStatus.SERVICE_UNAVAILABLE
                     self._send(int(code), "application/json", json.dumps(value).encode("utf-8"))
                     return
-                if self.path == "/metrics":
+                if route == "/metrics":
+                    if not _is_authorized(self, state):
+                        self._send(
+                            int(HTTPStatus.UNAUTHORIZED),
+                            "application/json",
+                            b'{"error":"unauthorized"}',
+                        )
+                        return
                     body = state.sink.render_prometheus().encode("utf-8")
                     self._send(int(HTTPStatus.OK), "text/plain; version=0.0.4", body)
                     return
@@ -220,15 +450,17 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     int(HTTPStatus.SERVICE_UNAVAILABLE), "application/json", b'{"error":"stopping"}'
                 )
                 return
-            state.record_request(str(getattr(self, "path", "")))
+            raw_path = str(getattr(self, "path", ""))
+            route = urlsplit(raw_path).path
+            state.record_request(raw_path)
             with state.track_request():
-                if self.path != "/webhook":
+                if route != "/webhook":
                     self._send(
                         int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}'
                     )
                     return
-                client = getattr(self, "client_address", ("local", 0))[0]
-                if not state.allow_request(str(client)):
+                client = _resolve_client_ip(self, state)
+                if not state.allow_request(client):
                     self._send(
                         int(HTTPStatus.TOO_MANY_REQUESTS),
                         "application/json",
@@ -286,9 +518,27 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         b'{"error":"invalid_json"}',
                     )
                     return
+                if not isinstance(data, dict):
+                    self._send(
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json",
+                        b'{"error":"invalid_json"}',
+                    )
+                    return
                 event_type = str(data.get("event_type") or "webhook.received")
-                payload = data.get("payload") if isinstance(data.get("payload"), dict) else data
-                delivery_id = str(data.get("event_id") or data.get("id") or "")
+                raw_payload = data.get("payload")
+                payload: dict[str, Any] = raw_payload if isinstance(raw_payload, dict) else data
+                raw_id = (
+                    data.get("event_id") if data.get("event_id") is not None else data.get("id")
+                )
+                delivery_id = str(raw_id) if raw_id is not None else ""
+                if len(delivery_id) > MAX_EVENT_ID_LENGTH:
+                    self._send(
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json",
+                        b'{"error":"invalid_event_id"}',
+                    )
+                    return
                 if delivery_id and not state.remember_event_id(delivery_id):
                     self._send(
                         int(HTTPStatus.ACCEPTED),
@@ -297,7 +547,8 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     )
                     return
                 emitted = state.bus.emit(event_type, payload)
-                state.sink.record_counter("teamwork_webhooks_total", 1.0, {"event": event_type})
+                metric_label = state.webhook_metric_label(event_type)
+                state.sink.record_counter("teamwork_webhooks_total", 1.0, {"event": metric_label})
                 resp = json.dumps({"accepted": True, "event_type": emitted["event_type"]}).encode(
                     "utf-8"
                 )
@@ -312,4 +563,4 @@ def create_server(
     port: int = 0,
 ) -> ThreadingHTTPServer:
     """Create a bound ThreadingHTTPServer ready to serve enterprise control-plane probes."""
-    return ThreadingHTTPServer((host, port), make_handler(state))
+    return _ControlPlaneHTTPServer((host, port), make_handler(state), state)

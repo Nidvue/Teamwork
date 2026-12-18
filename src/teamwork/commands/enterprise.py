@@ -265,18 +265,22 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     srv.set_defaults(func=cmd_serve)
 
     dbp = sub.add_parser("db", parents=[common], help="backup, restore, verify or migrate SQLite")
-    dbp.add_argument("--path", required=True, help="database file to operate on")
+    dbp.add_argument("--path", default=None, help="database file to operate on")
     dbsub = dbp.add_subparsers(dest="db_command", required=True)
     bk = dbsub.add_parser("backup", help="checkpoint WAL and copy the live database")
+    bk.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
     bk.add_argument("--dest", required=True, help="destination database path")
     bk.set_defaults(func=cmd_db)
     rs = dbsub.add_parser("restore", help="replace the database from a verified image")
+    rs.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
     rs.add_argument("--src", required=True, help="source database image")
     rs.add_argument("--force", action="store_true", help="replace an existing destination")
     rs.set_defaults(func=cmd_db)
     vf = dbsub.add_parser("verify", help="report integrity, schema version and journal mode")
+    vf.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
     vf.set_defaults(func=cmd_db)
     mg = dbsub.add_parser("migrate", help="apply store migrations and report the version change")
+    mg.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
     mg.set_defaults(func=cmd_db)
 
     sarif_p = sub.add_parser("sarif", parents=[common], help="import third-party scan findings")
@@ -349,10 +353,10 @@ def cmd_health(args: argparse.Namespace) -> int:
 
 
 def cmd_federate(args: argparse.Namespace) -> int:
-    graph = federation.load_manifest(Path(args.manifest))
     try:
+        graph = federation.load_manifest(Path(args.manifest))
         waves = graph.topological_waves()
-    except ValueError as exc:
+    except (OSError, UnicodeError, ValueError) as exc:
         print(f"teamwork: {exc}", file=sys.stderr)
         return 2
     ready = [node.key for node in graph.ready_nodes()]
@@ -378,9 +382,10 @@ def cmd_serve(args: argparse.Namespace) -> int:
         return 2
     host = str(getattr(args, "host", "127.0.0.1") or "127.0.0.1")
     port = int(getattr(args, "port", 8765) or 8765)
+    repo = engine.project_path(args)
     root = engine.project_root(args)
     state = controlplane.ControlPlaneState(
-        repo=root,
+        repo=repo,
         team_root=root,
         db_path=Path(args.db) if getattr(args, "db", None) else None,
         signing_key=secret.encode("utf-8"),
@@ -408,7 +413,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
 def cmd_db(args: argparse.Namespace) -> int:
     from .. import database
 
-    path = Path(args.path)
+    raw_path = getattr(args, "path", None)
+    if not raw_path:
+        print("teamwork: --path is required", file=sys.stderr)
+        return 2
+    path = Path(raw_path)
     verb = str(getattr(args, "db_command", "") or "")
     if verb == "backup":
         verdict = database.backup(path, Path(args.dest))
@@ -541,6 +550,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     problems = engine.ledger_verify(team_root) if team_root is not None else []
     config_report = _config_report()
     capability = os.environ.get("TEAMWORK_CAPABILITY_SECRET", "").strip()
+    if not capability:
+        legacy = os.environ.get("TEAMWORK_CAPABILITY_KEY", "").strip()
+        if legacy:
+            print(
+                "teamwork: warning: TEAMWORK_CAPABILITY_KEY is deprecated; use TEAMWORK_CAPABILITY_SECRET",
+                file=sys.stderr,
+            )
+            capability = legacy
     health_status = report.status
     config_status = config_report["status"]
     ledger_status = "ok" if not problems else "fail"
@@ -622,6 +639,14 @@ def cmd_capability(args: argparse.Namespace) -> int:
         return 0
 
     secret = os.environ.get("TEAMWORK_CAPABILITY_SECRET", "")
+    if not secret:
+        legacy = os.environ.get("TEAMWORK_CAPABILITY_KEY", "")
+        if legacy:
+            print(
+                "teamwork: warning: TEAMWORK_CAPABILITY_KEY is deprecated; use TEAMWORK_CAPABILITY_SECRET",
+                file=sys.stderr,
+            )
+            secret = legacy
     if not secret:
         print(
             "teamwork: capability secret 'TEAMWORK_CAPABILITY_SECRET' is missing or empty",

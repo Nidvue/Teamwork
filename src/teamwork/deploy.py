@@ -1,9 +1,9 @@
-"""Zero-install deployment bootstrap for Linux, macOS and Windows.
+"""Zero-install native deployment bootstrap plus Kubernetes and Helm generators.
 
-The product already requires a Python interpreter. This module uses only that
-interpreter and each host's own service manager, so an operator does not have
-to install Docker, Podman or any third-party tool. It writes files under a
-user-writable root and never starts a service or contacts a network.
+The native path uses only the host Python interpreter and each host's own
+service manager, writing files under a user-writable root without starting a
+service or contacting a network. The Kubernetes and Helm generators emit
+hardened, non-root, read-only-root-filesystem manifests with placeholder secrets.
 """
 
 from __future__ import annotations
@@ -11,17 +11,97 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import secrets
 import shlex
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
+from . import io as io_util
 from . import resources
+from .names import safe_component
+from .version import __version__
 
 KEY_NAME = "webhook.key"
 ENV_NAME = "teamwork.env"
 RUN_POSIX = "run.sh"
 RUN_WINDOWS = "run.ps1"
+
+DEFAULT_K8S_NAMESPACE = "teamwork"
+DEFAULT_K8S_NAME = "teamwork"
+DEFAULT_K8S_IMAGE = f"ghcr.io/nidvue/teamwork:v{__version__}"
+DEFAULT_K8S_PORT = 8765
+DEFAULT_K8S_REPLICAS = 2
+DEFAULT_STORAGE_SIZE = "1Gi"
+
+_DNS_LABEL_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+_HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
+_STORAGE_RE = re.compile(r"^[0-9]+(Ki|Mi|Gi|Ti|K|M|G|T)?$")
+
+
+def _resolve_system(system: str | None) -> str:
+    cleaned = (system or "").strip()
+    if not cleaned or cleaned.lower() == "auto":
+        return platform.system()
+    return cleaned
+
+
+def _validate_team(team: str) -> str:
+    cleaned = str(team or "").strip()
+    if (
+        not cleaned
+        or "/" in cleaned
+        or "\\" in cleaned
+        or ".." in cleaned
+        or safe_component(cleaned) != cleaned
+    ):
+        raise ValueError(f"invalid team name: {team!r}")
+    return cleaned
+
+
+def _validate_port(port: int) -> int:
+    if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
+        raise ValueError(f"port must be between 1 and 65535, got {port!r}")
+    return port
+
+
+def _validate_dns_label(value: str, field: str) -> str:
+    cleaned = str(value or "").strip()
+    if not _DNS_LABEL_RE.fullmatch(cleaned):
+        raise ValueError(f"{field} must be a lowercase DNS label, got {value!r}")
+    return cleaned
+
+
+def _validate_replicas(replicas: int) -> int:
+    if isinstance(replicas, bool) or not isinstance(replicas, int) or replicas < 1:
+        raise ValueError(f"replicas must be an integer >= 1, got {replicas!r}")
+    return replicas
+
+
+def _validate_image(image: str) -> str:
+    cleaned = str(image or "").strip()
+    if not cleaned or any(ch.isspace() or ord(ch) < 32 for ch in cleaned):
+        raise ValueError(f"invalid container image: {image!r}")
+    return cleaned
+
+
+def _validate_ingress_host(ingress_host: str | None) -> str | None:
+    if ingress_host is None:
+        return None
+    cleaned = str(ingress_host).strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > 253 or ".." in cleaned or not _HOST_RE.fullmatch(cleaned):
+        raise ValueError(f"invalid ingress host: {ingress_host!r}")
+    return cleaned
+
+
+def _validate_storage_size(storage_size: str) -> str:
+    cleaned = str(storage_size or "").strip()
+    if not _STORAGE_RE.fullmatch(cleaned):
+        raise ValueError(f"invalid storage size: {storage_size!r}")
+    return cleaned
 
 
 def data_root(home: Path | None = None, system: str | None = None) -> Path:
@@ -32,7 +112,7 @@ def data_root(home: Path | None = None, system: str | None = None) -> Path:
     reads ``LOCALAPPDATA`` only when no home is injected, which keeps the real
     data root unchanged for the product.
     """
-    system = system or platform.system()
+    system = _resolve_system(system)
     if system == "Windows":
         if home is not None:
             return Path(home) / "AppData" / "Local" / "Teamwork"
@@ -71,11 +151,44 @@ def _quoted(command: list[str]) -> str:
     return " ".join(shlex.quote(part) for part in command)
 
 
-def _windows_command(command: list[str]) -> str:
-    def quote(part: str) -> str:
-        return "'" + part.replace("'", "''") + "'"
+def _ps_quote(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
 
-    return " ".join(quote(part) for part in command)
+
+def _windows_command(command: list[str]) -> str:
+    return " ".join(_ps_quote(part) for part in command)
+
+
+def _systemd_quote(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _write_private_file(path: Path, text: str, mode: int = 0o600) -> None:
+    binary = getattr(os, "O_BINARY", 0)
+    flags = os.O_CREAT | os.O_WRONLY | os.O_TRUNC | binary
+    fd = os.open(str(path), flags, mode)
+    try:
+        os.write(fd, text.encode("utf-8"))
+    finally:
+        os.close(fd)
+    os.chmod(path, mode)
+
+
+def _write_key_once(key_path: Path) -> None:
+    if not key_path.is_file():
+        binary = getattr(os, "O_BINARY", 0)
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | binary
+        try:
+            fd = os.open(str(key_path), flags, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            try:
+                os.write(fd, (secrets.token_hex(32) + "\n").encode("utf-8"))
+            finally:
+                os.close(fd)
+    key_path.chmod(0o600)
 
 
 def plan(
@@ -87,13 +200,15 @@ def plan(
     port: int = 8765,
 ) -> dict[str, Any]:
     """Build a deployment plan without writing anything."""
-    system = system or platform.system()
+    system = _resolve_system(system)
+    safe_team = _validate_team(team)
+    valid_port = _validate_port(port)
     root = Path(root).resolve()
-    base = data_root(home, system) / team
+    base = data_root(home, system) / safe_team
     key_path = base / KEY_NAME
     env_path = base / ENV_NAME
-    command = _command(root, team, port)
-    service = _service_name(team)
+    command = _command(root, safe_team, valid_port)
+    service = _service_name(safe_team)
     log_dir = base / "logs"
 
     if system == "Linux":
@@ -106,8 +221,11 @@ def plan(
                 "After=network.target",
                 "",
                 "[Service]",
-                f"EnvironmentFile={env_path}",
+                f"EnvironmentFile={_systemd_quote(str(env_path))}",
                 f"ExecStart={_quoted(command)}",
+                "NoNewPrivileges=yes",
+                "PrivateTmp=yes",
+                "UMask=0077",
                 "Restart=on-failure",
                 "RestartSec=5",
                 "",
@@ -125,7 +243,7 @@ def plan(
             [
                 "#!/bin/sh",
                 "set -eu",
-                f'TEAMWORK_WEBHOOK_KEY=$(cat "{key_path}")',
+                f"TEAMWORK_WEBHOOK_KEY=$(cat {shlex.quote(str(key_path))})",
                 "export TEAMWORK_WEBHOOK_KEY",
                 f"exec {_quoted(command)}",
                 "",
@@ -139,12 +257,15 @@ def plan(
                 '<?xml version="1.0" encoding="UTF-8"?>',
                 '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
                 '<plist version="1.0"><dict>',
-                f"<key>Label</key><string>com.nidvue.{service}</string>",
-                f"<key>ProgramArguments</key><array><string>/bin/sh</string><string>{launcher_path}</string></array>",
+                f"<key>Label</key><string>{xml_escape(f'com.nidvue.{service}')}</string>",
+                (
+                    "<key>ProgramArguments</key><array><string>/bin/sh</string>"
+                    f"<string>{xml_escape(str(launcher_path))}</string></array>"
+                ),
                 "<key>RunAtLoad</key><true/>",
                 "<key>KeepAlive</key><true/>",
-                f"<key>StandardOutPath</key><string>{log_dir / 'stdout.log'}</string>",
-                f"<key>StandardErrorPath</key><string>{log_dir / 'stderr.log'}</string>",
+                f"<key>StandardOutPath</key><string>{xml_escape(str(log_dir / 'stdout.log'))}</string>",
+                f"<key>StandardErrorPath</key><string>{xml_escape(str(log_dir / 'stderr.log'))}</string>",
                 "</dict></plist>",
                 "",
             ]
@@ -154,16 +275,18 @@ def plan(
         launcher_path = base / RUN_WINDOWS
         launcher_text = "\n".join(
             [
-                f'$env:TEAMWORK_WEBHOOK_KEY = (Get-Content -Raw "{key_path}").Trim()',
+                f"$env:TEAMWORK_WEBHOOK_KEY = (Get-Content -Raw {_ps_quote(str(key_path))}).Trim()",
                 f"& {_windows_command(command)}",
                 "",
             ]
         )
         service_path = base / "install.ps1"
+        escaped_launcher = str(launcher_path).replace('"', '\\"')
+        action_command = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{escaped_launcher}"'
         service_text = "\n".join(
             [
-                f'$task = "{service}"',
-                f'$action = "powershell -NoProfile -ExecutionPolicy Bypass -File \\"{launcher_path}\\""',
+                f"$task = {_ps_quote(service)}",
+                f"$action = {_ps_quote(action_command)}",
                 "schtasks /Create /TN $task /TR $action /SC ONLOGON /F",
                 "",
             ]
@@ -174,9 +297,9 @@ def plan(
 
     return {
         "system": system,
-        "team": team,
+        "team": safe_team,
         "root": str(root),
-        "port": port,
+        "port": valid_port,
         "service": service,
         "service_kind": {"Linux": "systemd-user", "Darwin": "launchd", "Windows": "schtasks"}[
             system
@@ -197,24 +320,22 @@ def apply(plan: dict[str, Any]) -> dict[str, Any]:
     """Write the planned files. A missing key is generated once with mode 0600."""
     base = Path(plan["data_dir"])
     base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    (base / "logs").mkdir(parents=True, exist_ok=True, mode=0o700)
     key_path = Path(plan["key_path"])
-    if not key_path.is_file():
-        key_path.write_text(secrets.token_hex(32) + "\n", encoding="utf-8")
-    key_path.chmod(0o600)
+    _write_key_once(key_path)
     env_path = Path(plan["env_path"])
-    env_path.write_text(
+    _write_private_file(
+        env_path,
         f"TEAMWORK_WEBHOOK_KEY={key_path.read_text(encoding='utf-8').strip()}\n",
-        encoding="utf-8",
+        0o600,
     )
-    env_path.chmod(0o600)
     if plan["launcher_text"] is not None:
         launcher = Path(plan["launcher_path"])
-        launcher.write_text(plan["launcher_text"], encoding="utf-8")
-        launcher.chmod(0o700)
+        _write_private_file(launcher, str(plan["launcher_text"]), 0o700)
     service = Path(plan["service_path"])
     service.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    service.write_text(plan["service_text"], encoding="utf-8")
-    service.chmod(0o600 if "TEAMWORK_WEBHOOK_KEY=" in plan["service_text"] else 0o644)
+    service_mode = 0o600 if "TEAMWORK_WEBHOOK_KEY=" in plan["service_text"] else 0o644
+    _write_private_file(service, str(plan["service_text"]), service_mode)
     return {
         "ok": True,
         "service_kind": plan["service_kind"],
@@ -233,6 +354,757 @@ def status(plan: dict[str, Any]) -> dict[str, Any]:
         "service": Path(plan["service_path"]).is_file(),
     }
     return {"ok": all(checks.values()), **checks}
+
+
+def _yaml_scalar(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def render_k8s(
+    namespace: str = DEFAULT_K8S_NAMESPACE,
+    image: str = DEFAULT_K8S_IMAGE,
+    replicas: int = DEFAULT_K8S_REPLICAS,
+    port: int = DEFAULT_K8S_PORT,
+    ingress_host: str | None = None,
+    name: str = DEFAULT_K8S_NAME,
+    storage_size: str = DEFAULT_STORAGE_SIZE,
+) -> dict[str, str]:
+    """Render hardened Kubernetes YAML manifests as ``{filename: content}``."""
+    ns = _validate_dns_label(namespace, "namespace")
+    app = _validate_dns_label(name, "name")
+    img = _validate_image(image)
+    reps = _validate_replicas(replicas)
+    svc_port = _validate_port(port)
+    host = _validate_ingress_host(ingress_host)
+    size = _validate_storage_size(storage_size)
+    secret_name = f"{app}-secrets"
+    pvc_name = f"{app}-pi"
+
+    manifests: dict[str, str] = {}
+
+    manifests["namespace.yaml"] = "\n".join(
+        [
+            "apiVersion: v1",
+            "kind: Namespace",
+            "metadata:",
+            f"  name: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            '    app.kubernetes.io/part-of: "nidvue-teamwork"',
+            '    pod-security.kubernetes.io/enforce: "restricted"',
+            '    pod-security.kubernetes.io/audit: "restricted"',
+            '    pod-security.kubernetes.io/warn: "restricted"',
+            "",
+        ]
+    )
+
+    manifests["secret.yaml"] = "\n".join(
+        [
+            "apiVersion: v1",
+            "kind: Secret",
+            "metadata:",
+            f"  name: {_yaml_scalar(secret_name)}",
+            f"  namespace: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "type: Opaque",
+            "stringData:",
+            '  TEAMWORK_WEBHOOK_KEY: "<REPLACE_WITH_WEBHOOK_KEY>"',
+            '  TEAMWORK_CONTROLPLANE_TOKEN: "<REPLACE_WITH_CONTROLPLANE_TOKEN>"',
+            "",
+        ]
+    )
+
+    manifests["pvc.yaml"] = "\n".join(
+        [
+            "apiVersion: v1",
+            "kind: PersistentVolumeClaim",
+            "metadata:",
+            f"  name: {_yaml_scalar(pvc_name)}",
+            f"  namespace: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "spec:",
+            "  accessModes:",
+            "    - ReadWriteOnce",
+            "  resources:",
+            "    requests:",
+            f"      storage: {_yaml_scalar(size)}",
+            "",
+        ]
+    )
+
+    manifests["deployment.yaml"] = "\n".join(
+        [
+            "apiVersion: apps/v1",
+            "kind: Deployment",
+            "metadata:",
+            f"  name: {_yaml_scalar(app)}",
+            f"  namespace: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            f"    app.kubernetes.io/version: {_yaml_scalar(__version__)}",
+            "spec:",
+            f"  replicas: {reps}",
+            "  selector:",
+            "    matchLabels:",
+            f"      app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "  template:",
+            "    metadata:",
+            "      labels:",
+            f"        app.kubernetes.io/name: {_yaml_scalar(app)}",
+            f"        app.kubernetes.io/version: {_yaml_scalar(__version__)}",
+            "    spec:",
+            "      automountServiceAccountToken: false",
+            "      terminationGracePeriodSeconds: 30",
+            "      securityContext:",
+            "        runAsNonRoot: true",
+            "        runAsUser: 10001",
+            "        runAsGroup: 10001",
+            "        fsGroup: 10001",
+            "        seccompProfile:",
+            "          type: RuntimeDefault",
+            "      containers:",
+            f"        - name: {_yaml_scalar(app)}",
+            f"          image: {_yaml_scalar(img)}",
+            "          imagePullPolicy: IfNotPresent",
+            "          args:",
+            '            - "serve"',
+            '            - "--host"',
+            '            - "0.0.0.0"',
+            '            - "--port"',
+            f"            - {_yaml_scalar(str(svc_port))}",
+            '            - "--signing-key-env"',
+            '            - "TEAMWORK_WEBHOOK_KEY"',
+            "          ports:",
+            "            - name: http",
+            f"              containerPort: {svc_port}",
+            "              protocol: TCP",
+            "          env:",
+            "            - name: TEAMWORK_SKIP_GIT_CHECK",
+            '              value: "1"',
+            "            - name: TEAMWORK_WEBHOOK_KEY",
+            "              valueFrom:",
+            "                secretKeyRef:",
+            f"                  name: {_yaml_scalar(secret_name)}",
+            "                  key: TEAMWORK_WEBHOOK_KEY",
+            "          securityContext:",
+            "            readOnlyRootFilesystem: true",
+            "            allowPrivilegeEscalation: false",
+            "            capabilities:",
+            "              drop:",
+            '                - "ALL"',
+            "          livenessProbe:",
+            "            httpGet:",
+            "              path: /healthz",
+            "              port: http",
+            "            initialDelaySeconds: 10",
+            "            periodSeconds: 15",
+            "            timeoutSeconds: 3",
+            "            failureThreshold: 3",
+            "          readinessProbe:",
+            "            httpGet:",
+            "              path: /readyz",
+            "              port: http",
+            "            initialDelaySeconds: 5",
+            "            periodSeconds: 10",
+            "            timeoutSeconds: 3",
+            "            failureThreshold: 3",
+            "          resources:",
+            "            requests:",
+            '              cpu: "100m"',
+            '              memory: "128Mi"',
+            "            limits:",
+            '              cpu: "500m"',
+            '              memory: "512Mi"',
+            "          volumeMounts:",
+            "            - name: tmp",
+            "              mountPath: /tmp",
+            "            - name: pi-state",
+            "              mountPath: /srv/teamwork/.pi",
+            "      volumes:",
+            "        - name: tmp",
+            "          emptyDir:",
+            '            sizeLimit: "64Mi"',
+            "        - name: pi-state",
+            "          persistentVolumeClaim:",
+            f"            claimName: {_yaml_scalar(pvc_name)}",
+            "",
+        ]
+    )
+
+    manifests["service.yaml"] = "\n".join(
+        [
+            "apiVersion: v1",
+            "kind: Service",
+            "metadata:",
+            f"  name: {_yaml_scalar(app)}",
+            f"  namespace: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "spec:",
+            "  type: ClusterIP",
+            "  selector:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "  ports:",
+            "    - name: http",
+            f"      port: {svc_port}",
+            "      targetPort: http",
+            "      protocol: TCP",
+            "",
+        ]
+    )
+
+    pdb_budget = "  minAvailable: 1" if reps > 1 else "  maxUnavailable: 1"
+    manifests["pdb.yaml"] = "\n".join(
+        [
+            "apiVersion: policy/v1",
+            "kind: PodDisruptionBudget",
+            "metadata:",
+            f"  name: {_yaml_scalar(app)}",
+            f"  namespace: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "spec:",
+            pdb_budget,
+            "  selector:",
+            "    matchLabels:",
+            f"      app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "",
+        ]
+    )
+
+    manifests["networkpolicy.yaml"] = "\n".join(
+        [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            f"  name: {_yaml_scalar(app)}",
+            f"  namespace: {_yaml_scalar(ns)}",
+            "  labels:",
+            f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            f"      app.kubernetes.io/name: {_yaml_scalar(app)}",
+            "  policyTypes:",
+            "    - Ingress",
+            "    - Egress",
+            "  ingress:",
+            "    - ports:",
+            "        - protocol: TCP",
+            f"          port: {svc_port}",
+            "  egress:",
+            "    - ports:",
+            "        - protocol: UDP",
+            "          port: 53",
+            "        - protocol: TCP",
+            "          port: 53",
+            "        - protocol: TCP",
+            "          port: 443",
+            "",
+        ]
+    )
+
+    if host is not None:
+        manifests["ingress.yaml"] = "\n".join(
+            [
+                "apiVersion: networking.k8s.io/v1",
+                "kind: Ingress",
+                "metadata:",
+                f"  name: {_yaml_scalar(app)}",
+                f"  namespace: {_yaml_scalar(ns)}",
+                "  labels:",
+                f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
+                "spec:",
+                "  tls:",
+                "    - hosts:",
+                f"        - {_yaml_scalar(host)}",
+                f"      secretName: {_yaml_scalar(f'{app}-tls')}",
+                "  rules:",
+                f"    - host: {_yaml_scalar(host)}",
+                "      http:",
+                "        paths:",
+                "          - path: /",
+                "            pathType: Prefix",
+                "            backend:",
+                "              service:",
+                f"                name: {_yaml_scalar(app)}",
+                "                port:",
+                f"                  number: {svc_port}",
+                "",
+            ]
+        )
+
+    return manifests
+
+
+def _split_image(image: str) -> tuple[str, str]:
+    if "@" in image:
+        repo, tag = image.split("@", 1)
+        return repo, f"@{tag}"
+    last_slash = image.rfind("/")
+    last_colon = image.rfind(":")
+    if last_colon > last_slash:
+        return image[:last_colon], image[last_colon + 1 :]
+    return image, f"v{__version__}"
+
+
+def render_helm(
+    namespace: str = DEFAULT_K8S_NAMESPACE,
+    image: str = DEFAULT_K8S_IMAGE,
+    replicas: int = DEFAULT_K8S_REPLICAS,
+    port: int = DEFAULT_K8S_PORT,
+    ingress_host: str | None = None,
+    name: str = DEFAULT_K8S_NAME,
+    storage_size: str = DEFAULT_STORAGE_SIZE,
+) -> dict[str, str]:
+    """Render a Helm v2 chart as ``{relative_path: content}``."""
+    ns = _validate_dns_label(namespace, "namespace")
+    app = _validate_dns_label(name, "name")
+    img = _validate_image(image)
+    reps = _validate_replicas(replicas)
+    svc_port = _validate_port(port)
+    host = _validate_ingress_host(ingress_host)
+    size = _validate_storage_size(storage_size)
+    image_repo, image_tag = _split_image(img)
+
+    files: dict[str, str] = {}
+
+    files["Chart.yaml"] = "\n".join(
+        [
+            "apiVersion: v2",
+            f"name: {_yaml_scalar(app)}",
+            'description: "Hardened Helm chart for the Nidvue Teamwork enterprise control plane"',
+            "type: application",
+            f"version: {_yaml_scalar(__version__)}",
+            f"appVersion: {_yaml_scalar(__version__)}",
+            "",
+        ]
+    )
+
+    ingress_enabled = "true" if host is not None else "false"
+    ingress_host_value = host or "teamwork.example.invalid"
+    files["values.yaml"] = "\n".join(
+        [
+            f"namespace: {_yaml_scalar(ns)}",
+            f"replicaCount: {reps}",
+            "image:",
+            f"  repository: {_yaml_scalar(image_repo)}",
+            f"  tag: {_yaml_scalar(image_tag)}",
+            "  pullPolicy: IfNotPresent",
+            "service:",
+            "  type: ClusterIP",
+            f"  port: {svc_port}",
+            "secret:",
+            f"  existingSecret: {_yaml_scalar(f'{app}-secrets')}",
+            "persistence:",
+            "  enabled: true",
+            f"  size: {_yaml_scalar(size)}",
+            '  storageClassName: ""',
+            "  mountPath: /srv/teamwork/.pi",
+            "terminationGracePeriodSeconds: 30",
+            "podSecurityContext:",
+            "  runAsNonRoot: true",
+            "  runAsUser: 10001",
+            "  runAsGroup: 10001",
+            "  fsGroup: 10001",
+            "  seccompProfile:",
+            "    type: RuntimeDefault",
+            "securityContext:",
+            "  readOnlyRootFilesystem: true",
+            "  allowPrivilegeEscalation: false",
+            "  capabilities:",
+            "    drop:",
+            "      - ALL",
+            "resources:",
+            "  requests:",
+            '    cpu: "100m"',
+            '    memory: "128Mi"',
+            "  limits:",
+            '    cpu: "500m"',
+            '    memory: "512Mi"',
+            "pdb:",
+            "  enabled: true",
+            "  minAvailable: 1",
+            "networkPolicy:",
+            "  enabled: true",
+            "serviceMonitor:",
+            "  enabled: false",
+            "  interval: 30s",
+            "  path: /metrics",
+            "ingress:",
+            f"  enabled: {ingress_enabled}",
+            '  className: ""',
+            f"  host: {_yaml_scalar(ingress_host_value)}",
+            f"  tlsSecretName: {_yaml_scalar(f'{app}-tls')}",
+            "",
+        ]
+    )
+
+    files["templates/_helpers.tpl"] = "\n".join(
+        [
+            '{{- define "teamwork.name" -}}',
+            '{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}',
+            "{{- end -}}",
+            "",
+            '{{- define "teamwork.fullname" -}}',
+            "{{- if .Values.fullnameOverride -}}",
+            '{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}',
+            "{{- else -}}",
+            "{{- $name := default .Chart.Name .Values.nameOverride -}}",
+            "{{- if contains $name .Release.Name -}}",
+            '{{- .Release.Name | trunc 63 | trimSuffix "-" -}}',
+            "{{- else -}}",
+            '{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" -}}',
+            "{{- end -}}",
+            "{{- end -}}",
+            "{{- end -}}",
+            "",
+            '{{- define "teamwork.chart" -}}',
+            '{{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" -}}',
+            "{{- end -}}",
+            "",
+            '{{- define "teamwork.selectorLabels" -}}',
+            'app.kubernetes.io/name: {{ include "teamwork.name" . }}',
+            "app.kubernetes.io/instance: {{ .Release.Name }}",
+            "{{- end -}}",
+            "",
+            '{{- define "teamwork.labels" -}}',
+            'helm.sh/chart: {{ include "teamwork.chart" . }}',
+            '{{ include "teamwork.selectorLabels" . }}',
+            "{{- if .Chart.AppVersion }}",
+            "app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}",
+            "{{- end }}",
+            "app.kubernetes.io/managed-by: {{ .Release.Service }}",
+            "{{- end -}}",
+            "",
+        ]
+    )
+
+    files["templates/deployment.yaml"] = "\n".join(
+        [
+            "apiVersion: apps/v1",
+            "kind: Deployment",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  replicas: {{ .Values.replicaCount }}",
+            "  selector:",
+            "    matchLabels:",
+            '      {{- include "teamwork.selectorLabels" . | nindent 6 }}',
+            "  template:",
+            "    metadata:",
+            "      labels:",
+            '        {{- include "teamwork.labels" . | nindent 8 }}',
+            "    spec:",
+            "      automountServiceAccountToken: false",
+            "      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}",
+            "      securityContext:",
+            "        {{- toYaml .Values.podSecurityContext | nindent 8 }}",
+            "      containers:",
+            "        - name: {{ .Chart.Name }}",
+            '          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"',
+            "          imagePullPolicy: {{ .Values.image.pullPolicy }}",
+            "          args:",
+            '            - "serve"',
+            '            - "--host"',
+            '            - "0.0.0.0"',
+            '            - "--port"',
+            '            - "{{ .Values.service.port }}"',
+            '            - "--signing-key-env"',
+            '            - "TEAMWORK_WEBHOOK_KEY"',
+            "          ports:",
+            "            - name: http",
+            "              containerPort: {{ .Values.service.port }}",
+            "              protocol: TCP",
+            "          env:",
+            "            - name: TEAMWORK_SKIP_GIT_CHECK",
+            '              value: "1"',
+            "            - name: TEAMWORK_WEBHOOK_KEY",
+            "              valueFrom:",
+            "                secretKeyRef:",
+            "                  name: {{ .Values.secret.existingSecret }}",
+            "                  key: TEAMWORK_WEBHOOK_KEY",
+            "          securityContext:",
+            "            {{- toYaml .Values.securityContext | nindent 12 }}",
+            "          livenessProbe:",
+            "            httpGet:",
+            "              path: /healthz",
+            "              port: http",
+            "            initialDelaySeconds: 10",
+            "            periodSeconds: 15",
+            "            timeoutSeconds: 3",
+            "            failureThreshold: 3",
+            "          readinessProbe:",
+            "            httpGet:",
+            "              path: /readyz",
+            "              port: http",
+            "            initialDelaySeconds: 5",
+            "            periodSeconds: 10",
+            "            timeoutSeconds: 3",
+            "            failureThreshold: 3",
+            "          resources:",
+            "            {{- toYaml .Values.resources | nindent 12 }}",
+            "          volumeMounts:",
+            "            - name: tmp",
+            "              mountPath: /tmp",
+            "            {{- if .Values.persistence.enabled }}",
+            "            - name: pi-state",
+            "              mountPath: {{ .Values.persistence.mountPath }}",
+            "            {{- end }}",
+            "      volumes:",
+            "        - name: tmp",
+            "          emptyDir:",
+            '            sizeLimit: "64Mi"',
+            "        {{- if .Values.persistence.enabled }}",
+            "        - name: pi-state",
+            "          persistentVolumeClaim:",
+            '            claimName: {{ include "teamwork.fullname" . }}-pi',
+            "        {{- end }}",
+            "",
+        ]
+    )
+
+    files["templates/service.yaml"] = "\n".join(
+        [
+            "apiVersion: v1",
+            "kind: Service",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  type: {{ .Values.service.type }}",
+            "  selector:",
+            '    {{- include "teamwork.selectorLabels" . | nindent 4 }}',
+            "  ports:",
+            "    - name: http",
+            "      port: {{ .Values.service.port }}",
+            "      targetPort: http",
+            "      protocol: TCP",
+            "",
+        ]
+    )
+
+    files["templates/pvc.yaml"] = "\n".join(
+        [
+            "{{- if .Values.persistence.enabled }}",
+            "apiVersion: v1",
+            "kind: PersistentVolumeClaim",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}-pi',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  accessModes:",
+            "    - ReadWriteOnce",
+            "  {{- if .Values.persistence.storageClassName }}",
+            "  storageClassName: {{ .Values.persistence.storageClassName | quote }}",
+            "  {{- end }}",
+            "  resources:",
+            "    requests:",
+            "      storage: {{ .Values.persistence.size | quote }}",
+            "{{- end }}",
+            "",
+        ]
+    )
+
+    files["templates/pdb.yaml"] = "\n".join(
+        [
+            "{{- if .Values.pdb.enabled }}",
+            "apiVersion: policy/v1",
+            "kind: PodDisruptionBudget",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  {{- if gt (int .Values.replicaCount) 1 }}",
+            "  minAvailable: {{ .Values.pdb.minAvailable }}",
+            "  {{- else }}",
+            "  maxUnavailable: 1",
+            "  {{- end }}",
+            "  selector:",
+            "    matchLabels:",
+            '      {{- include "teamwork.selectorLabels" . | nindent 6 }}',
+            "{{- end }}",
+            "",
+        ]
+    )
+
+    files["templates/networkpolicy.yaml"] = "\n".join(
+        [
+            "{{- if .Values.networkPolicy.enabled }}",
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            '      {{- include "teamwork.selectorLabels" . | nindent 6 }}',
+            "  policyTypes:",
+            "    - Ingress",
+            "    - Egress",
+            "  ingress:",
+            "    - ports:",
+            "        - protocol: TCP",
+            "          port: {{ .Values.service.port }}",
+            "  egress:",
+            "    - ports:",
+            "        - protocol: UDP",
+            "          port: 53",
+            "        - protocol: TCP",
+            "          port: 53",
+            "        - protocol: TCP",
+            "          port: 443",
+            "{{- end }}",
+            "",
+        ]
+    )
+
+    files["templates/servicemonitor.yaml"] = "\n".join(
+        [
+            "{{- if .Values.serviceMonitor.enabled }}",
+            "apiVersion: monitoring.coreos.com/v1",
+            "kind: ServiceMonitor",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  selector:",
+            "    matchLabels:",
+            '      {{- include "teamwork.selectorLabels" . | nindent 6 }}',
+            "  endpoints:",
+            "    - port: http",
+            "      path: {{ .Values.serviceMonitor.path }}",
+            "      interval: {{ .Values.serviceMonitor.interval }}",
+            "{{- end }}",
+            "",
+        ]
+    )
+
+    files["templates/ingress.yaml"] = "\n".join(
+        [
+            "{{- if .Values.ingress.enabled }}",
+            "apiVersion: networking.k8s.io/v1",
+            "kind: Ingress",
+            "metadata:",
+            '  name: {{ include "teamwork.fullname" . }}',
+            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "spec:",
+            "  {{- if .Values.ingress.className }}",
+            "  ingressClassName: {{ .Values.ingress.className | quote }}",
+            "  {{- end }}",
+            "  tls:",
+            "    - hosts:",
+            "        - {{ .Values.ingress.host | quote }}",
+            "      secretName: {{ .Values.ingress.tlsSecretName | quote }}",
+            "  rules:",
+            "    - host: {{ .Values.ingress.host | quote }}",
+            "      http:",
+            "        paths:",
+            "          - path: /",
+            "            pathType: Prefix",
+            "            backend:",
+            "              service:",
+            '                name: {{ include "teamwork.fullname" . }}',
+            "                port:",
+            "                  number: {{ .Values.service.port }}",
+            "{{- end }}",
+            "",
+        ]
+    )
+
+    return files
+
+
+def _write_tree(output_dir: Path, files: dict[str, str]) -> list[str]:
+    base = Path(output_dir).resolve()
+    base.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    for rel, content in sorted(files.items()):
+        target = (base / rel).resolve()
+        target.relative_to(base)
+        io_util.write_lf(target, content)
+        written.append(rel)
+    return written
+
+
+def write_k8s(
+    output_dir: Path,
+    *,
+    namespace: str = DEFAULT_K8S_NAMESPACE,
+    image: str = DEFAULT_K8S_IMAGE,
+    replicas: int = DEFAULT_K8S_REPLICAS,
+    port: int = DEFAULT_K8S_PORT,
+    ingress_host: str | None = None,
+    name: str = DEFAULT_K8S_NAME,
+    storage_size: str = DEFAULT_STORAGE_SIZE,
+) -> dict[str, Any]:
+    """Write hardened Kubernetes manifests under ``output_dir``."""
+    manifests = render_k8s(
+        namespace=namespace,
+        image=image,
+        replicas=replicas,
+        port=port,
+        ingress_host=ingress_host,
+        name=name,
+        storage_size=storage_size,
+    )
+    written = _write_tree(output_dir, manifests)
+    return {
+        "ok": True,
+        "kind": "k8s",
+        "output": str(Path(output_dir).resolve()),
+        "namespace": namespace,
+        "files": written,
+    }
+
+
+def write_helm(
+    output_dir: Path,
+    *,
+    namespace: str = DEFAULT_K8S_NAMESPACE,
+    image: str = DEFAULT_K8S_IMAGE,
+    replicas: int = DEFAULT_K8S_REPLICAS,
+    port: int = DEFAULT_K8S_PORT,
+    ingress_host: str | None = None,
+    name: str = DEFAULT_K8S_NAME,
+    storage_size: str = DEFAULT_STORAGE_SIZE,
+) -> dict[str, Any]:
+    """Write a complete Helm v2 chart under ``output_dir``."""
+    chart = render_helm(
+        namespace=namespace,
+        image=image,
+        replicas=replicas,
+        port=port,
+        ingress_host=ingress_host,
+        name=name,
+        storage_size=storage_size,
+    )
+    written = _write_tree(output_dir, chart)
+    return {
+        "ok": True,
+        "kind": "helm",
+        "output": str(Path(output_dir).resolve()),
+        "namespace": namespace,
+        "files": written,
+    }
 
 
 def to_json(value: dict[str, Any]) -> str:

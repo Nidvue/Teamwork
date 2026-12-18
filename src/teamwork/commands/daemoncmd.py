@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from typing import Any
 
 
 def _verdict_lines(verdict: dict) -> None:
@@ -21,11 +22,18 @@ def cmd_daemon(args: argparse.Namespace) -> int:
     server = daemon.Daemon(root, team)
     verb = str(getattr(args, "daemon_command", "") or "")
     if verb == "start":
-        verdict = server.start(
-            foreground=bool(getattr(args, "foreground", False)),
-            host=str(getattr(args, "host", "127.0.0.1") or "127.0.0.1"),
-            port=int(getattr(args, "port", 0) or 0),
-        )
+        kwargs: dict[str, Any] = {
+            "foreground": bool(getattr(args, "foreground", False)),
+            "host": str(getattr(args, "host", "127.0.0.1") or "127.0.0.1"),
+            "port": int(getattr(args, "port", 0) or 0),
+        }
+        signing_key_env = getattr(args, "signing_key_env", None)
+        if signing_key_env is not None and signing_key_env != "TEAMWORK_WEBHOOK_KEY":
+            kwargs["signing_key_env"] = str(signing_key_env)
+        db = getattr(args, "db", None)
+        if db is not None:
+            kwargs["db"] = db
+        verdict = server.start(**kwargs)
     elif verb == "stop":
         verdict = server.stop()
     else:
@@ -50,4 +58,15 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     ):
         leaf = dsub.add_parser(verb, help=description)
         _add_flags(leaf)
+        if verb == "start":
+            leaf.add_argument(
+                "--signing-key-env",
+                default="TEAMWORK_WEBHOOK_KEY",
+                help="environment variable holding the webhook HMAC key",
+            )
+            leaf.add_argument(
+                "--db",
+                default=None,
+                help="optional SQLiteStore database path",
+            )
         leaf.set_defaults(func=cmd_daemon)

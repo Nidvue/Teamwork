@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import math
 import os
 import sys
 import tempfile
@@ -16,9 +17,22 @@ if TYPE_CHECKING:  # pragma: no cover
     from typing import NoReturn
 
 
-LOCK_TIMEOUT = float(os.environ.get("TEAMWORK_LOCK_TIMEOUT", "60"))
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    if not math.isfinite(value) or value < 0.0:
+        return default
+    return value
 
-LOCK_STALE_SECONDS = float(os.environ.get("TEAMWORK_LOCK_STALE_SECONDS", "300"))
+
+LOCK_TIMEOUT = _env_float("TEAMWORK_LOCK_TIMEOUT", 60.0)
+
+LOCK_STALE_SECONDS = _env_float("TEAMWORK_LOCK_STALE_SECONDS", 300.0)
 
 STEAL_CLAIM_ATTEMPTS = 3
 
@@ -164,8 +178,10 @@ def lock(path: Path, timeout: float | None = None):
         except PermissionError:
             pass
         else:
-            os.write(fd, token.encode())
-            os.close(fd)
+            try:
+                os.write(fd, token.encode())
+            finally:
+                os.close(fd)
             break
         if time.monotonic() > deadline:
             die(

@@ -62,7 +62,12 @@ def _utc_now() -> str:
 class PostgresStore(StorageBackend):
     """StorageBackend persisting records and events in Postgres through psycopg."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        statement_timeout: float | None = None,
+        reuse_connection: bool = False,
+    ) -> None:
         try:
             import psycopg
         except ImportError:
@@ -70,14 +75,45 @@ class PostgresStore(StorageBackend):
         dsn = os.environ.get("TEAMWORK_POSTGRES_DSN", "").strip()
         if not dsn:
             raise ValueError("TEAMWORK_POSTGRES_DSN is not set")
+        if statement_timeout is not None:
+            if isinstance(statement_timeout, bool) or float(statement_timeout) <= 0:
+                raise ValueError(f"statement_timeout must be > 0, got {statement_timeout!r}")
+            self._statement_timeout_ms: int | None = max(1, int(float(statement_timeout) * 1000))
+        else:
+            self._statement_timeout_ms = None
         self._psycopg = psycopg
         self._dsn = dsn
+        self._reuse_connection = bool(reuse_connection)
+        self._conn: Any = None
         self._init_schema()
+
+    def _open_connection(self) -> Any:
+        return self._psycopg.connect(self._dsn, connect_timeout=_CONNECT_TIMEOUT_SECONDS)
 
     @contextmanager
     def _transaction(self) -> Iterator[Any]:
-        conn = self._psycopg.connect(self._dsn, connect_timeout=_CONNECT_TIMEOUT_SECONDS)
+        if self._reuse_connection:
+            if self._conn is None or bool(getattr(self._conn, "closed", False)):
+                self._conn = self._open_connection()
+            conn = self._conn
+            try:
+                if self._statement_timeout_ms is not None:
+                    conn.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
+                yield conn
+            except BaseException:
+                try:
+                    conn.rollback()
+                except Exception:
+                    self.close()
+                raise
+            else:
+                conn.commit()
+            return
+
+        conn = self._open_connection()
         try:
+            if self._statement_timeout_ms is not None:
+                conn.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
             yield conn
         except BaseException:
             conn.rollback()
@@ -86,6 +122,22 @@ class PostgresStore(StorageBackend):
             conn.commit()
         finally:
             conn.close()
+
+    def close(self) -> None:
+        """Close any held reusable connection cleanly."""
+        conn = self._conn
+        self._conn = None
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    def __enter__(self) -> PostgresStore:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
 
     def _init_schema(self) -> None:
         with self._transaction() as conn:
@@ -158,6 +210,32 @@ class PostgresStore(StorageBackend):
             row = cur.fetchone()
         return int(row[0]) if row is not None else 0
 
+    def list_events(
+        self, event_type: str | None = None, since_seq: int = 0
+    ) -> list[dict[str, Any]]:
+        with self._transaction() as conn:
+            if event_type:
+                rows = conn.execute(
+                    "SELECT seq, event_type, payload_json, created_at FROM teamwork_events "
+                    "WHERE event_type = %s AND seq > %s ORDER BY seq ASC",
+                    (event_type, since_seq),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT seq, event_type, payload_json, created_at FROM teamwork_events "
+                    "WHERE seq > %s ORDER BY seq ASC",
+                    (since_seq,),
+                ).fetchall()
+        return [
+            {
+                "seq": int(seq),
+                "event_type": str(etype),
+                "payload": json.loads(str(pjson)),
+                "created_at": str(created_at),
+            }
+            for seq, etype, pjson, created_at in rows
+        ]
+
     def export_markdown(self, kind: str) -> str:
         items = self.list_records(kind)
         lines = [f"# {kind.capitalize()} ({len(items)})", ""]
@@ -193,21 +271,72 @@ class RedisLockBackend(LockBackend):
     def _key(key: str) -> str:
         return f"teamwork:lock:{key}"
 
+    @staticmethod
+    def _fence_key(key: str) -> str:
+        return f"teamwork:fence:{key}"
+
+    @staticmethod
+    def _active_fence_key(key: str) -> str:
+        return f"teamwork:fence-active:{key}"
+
     def _milliseconds(self, ttl_seconds: float) -> int:
         ttl = float(ttl_seconds) if ttl_seconds > 0 else self._ttl_seconds
         return max(1, int(ttl * 1000))
 
     def acquire(self, key: str, holder: str, ttl_seconds: float) -> bool:
         ms = self._milliseconds(ttl_seconds)
-        return bool(self._client.eval(_ACQUIRE_SCRIPT, 1, self._key(key), holder, ms))
+        acquired = bool(self._client.eval(_ACQUIRE_SCRIPT, 1, self._key(key), holder, ms))
+        if not acquired:
+            return False
+        if hasattr(self._client, "incr"):
+            epoch = int(self._client.incr(self._fence_key(key)))
+            if hasattr(self._client, "set"):
+                self._client.set(self._active_fence_key(key), f"{epoch}\n{holder}", px=ms)
+        return True
 
     def renew(self, key: str, holder: str, ttl_seconds: float) -> bool:
         ms = self._milliseconds(ttl_seconds)
-        return bool(self._client.eval(_RENEW_SCRIPT, 1, self._key(key), holder, ms))
+        renewed = bool(self._client.eval(_RENEW_SCRIPT, 1, self._key(key), holder, ms))
+        if renewed and hasattr(self._client, "pexpire"):
+            self._client.pexpire(self._active_fence_key(key), ms)
+        return renewed
 
     def release(self, key: str, holder: str) -> bool:
-        return bool(self._client.eval(_RELEASE_SCRIPT, 1, self._key(key), holder))
+        released = bool(self._client.eval(_RELEASE_SCRIPT, 1, self._key(key), holder))
+        if released and hasattr(self._client, "delete"):
+            self._client.delete(self._active_fence_key(key))
+        return released
 
     def owner(self, key: str) -> str | None:
         value = self._client.get(self._key(key))
         return str(value) if value is not None else None
+
+    def fence(self, key: str, holder: str) -> int | None:
+        """Return the current monotonic fencing epoch when ``holder`` owns a live lease."""
+        if self.owner(key) != holder:
+            return None
+        if hasattr(self._client, "set"):
+            raw = self._client.get(self._active_fence_key(key))
+            if raw is None:
+                return None
+            parts = str(raw).split("\n", 1)
+            if len(parts) != 2 or parts[1] != holder:
+                return None
+            try:
+                return int(parts[0])
+            except ValueError:
+                return None
+        if hasattr(self._client, "incr"):
+            raw_epoch = self._client.get(self._fence_key(key))
+            if raw_epoch is None:
+                return None
+            try:
+                return int(raw_epoch)
+            except ValueError:
+                return None
+        return None
+
+    def verify_fence(self, key: str, holder: str, epoch: int) -> bool:
+        """True only while ``holder`` still holds the live lease with ``epoch``."""
+        current = self.fence(key, holder)
+        return current is not None and current == epoch
