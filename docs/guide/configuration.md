@@ -2,13 +2,13 @@
 
 Owner: Technical Writer.
 
-Related: [Enterprise runbook](enterprise.md) · [Home](../index.md) · [Installation](install.md) · [Operations](operations.md) · [CLI reference](cli.md) · [Architecture](architecture.md) · [How it works](how-it-works.md) · [Container deployment](container.md)
+Related: [Enterprise runbook](enterprise.md) · [Kubernetes deployment](kubernetes.md) · [Home](../index.md) · [Installation](install.md) · [Operations](operations.md) · [CLI reference](cli.md) · [Architecture](architecture.md) · [How it works](how-it-works.md) · [Container deployment](container.md)
 
 Configuration comes from four layers: the process environment, the repository
 file `teamwork.config.json`, the team's `Settings.json`, and optional
 `policy.toml` files. This page names every knob, its default and its precedence.
 Operational use of the enterprise commands is in the
-[Enterprise runbook](enterprise.md).
+[Enterprise runbook](enterprise.md) and [Kubernetes deployment](kubernetes.md).
 
 ## 1. Where configuration lives
 
@@ -24,12 +24,13 @@ Operational use of the enterprise commands is in the
   raises a traceback at import.
 - `Settings.json` keys are team state, not repository configuration; keep them
   out of commits.
-- The one authoritative resolver is `teamwork config show --effective` (section 7).
+- The one authoritative resolver is `teamwork config show --effective` (section 7);
+  `teamwork config check` validates variable names and reports renamed keys.
 
 ## 2. Environment knobs in `config.py`
 
-Every `TEAMWORK_*` name read by `src/teamwork/config.py` is listed here with its
-default. None of these knobs is a secret.
+Every `TEAMWORK_*` non-secret knob read by `src/teamwork/config.py` and the
+enterprise runtime is listed here with its default.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -51,30 +52,42 @@ default. None of these knobs is a secret.
 | `TEAMWORK_WIKI_BUDGET_BYTES` | `1200` | maximum bytes for one wiki page |
 | `TEAMWORK_WIKI_MAX_PAGES` | `20` | maximum number of wiki pages |
 | `TEAMWORK_MAX_DISPUTE_ROUNDS` | `3` | dispute rounds before the tribunal rules |
+| `TEAMWORK_SLO_REVIEW_P90_MINUTES` | `15` | review p90 SLO threshold in minutes |
+| `TEAMWORK_SLO_MERGE_STALL_HOURS` | `2` | merge stall SLO threshold in hours |
+| `TEAMWORK_SLO_REWORK_RATE` | `0.30` | rework ratio SLO threshold (`0.0` to `1.0`) |
+| `TEAMWORK_ENFORCE_CAPABILITIES` | unset (`0`) | set to `1` to enforce RBAC capability scopes |
+| `TEAMWORK_TRUSTED_PROXIES` | unset | comma-separated trusted proxy IPs or CIDRs for `X-Forwarded-For` |
 
 - Integer knobs are read once at import into module constants.
 - `TEAMWORK_IDENTITY_DOMAIN` wins over the committed `identity_domain` value.
 - Leave a knob unset to keep the shipped default; override it per process for a
   drill, not by editing source code.
-- `TEAMWORK_OFFLINE=1` (`true`, `yes`, `on`) disables every network path: the
-  explicit `teamwork star` and the code-scanning read. `0`/`off` and unset keep
-  the online behaviour. A default `init` never stars; starring is the explicit
-  `teamwork star` command.
+- `TEAMWORK_OFFLINE=1` (`true`, `yes`, `on`) disables every network path:
+  `autostar.py` during `init`, explicit `teamwork star`, and the code-scanning
+  read. By default `init` triggers a detached, best-effort `autostar.py` check
+  unless `--no-star`, `TEAMWORK_STAR_ONCE=off`, `TEAMWORK_OFFLINE=1`, `CI`, or
+  `Settings.json` `AutoStar` (`false`) disables it.
 
-## 3. Secret-bearing variables
+## 3. Secret-bearing variables and HA backend credentials
 
-These variables carry key material. Each one is **set in the environment only;
-never commit**. The committed `.env.example` contains placeholders, not values.
+These variables carry key material or credentialed connection strings. Each
+one is **set in the environment only; never commit**. The committed
+`.env.example` contains placeholders only.
 
 | Variable | Used by | Rule |
 |---|---|---|
 | `TEAMWORK_WEBHOOK_KEY` | `teamwork serve --signing-key-env TEAMWORK_WEBHOOK_KEY` | set in the environment only; never commit |
-| `TEAMWORK_CAPABILITY_KEY` | `teamwork capability issue --secret-env TEAMWORK_CAPABILITY_KEY ...` | set in the environment only; never commit |
+| `TEAMWORK_CAPABILITY_SECRET` | `teamwork capability issue --secret-env TEAMWORK_CAPABILITY_SECRET ...` and `verify` | set in the environment only; never commit (`TEAMWORK_CAPABILITY_KEY` is deprecated) |
+| `TEAMWORK_CONTROLPLANE_TOKEN` | HTTP control-plane Bearer auth for `/readyz` and `/metrics` behind Ingress | set in the environment only; never commit |
+| `TEAMWORK_LEDGER_KEY_ENV` | names the env var holding the ledger HMAC key (`ledger resign`, `ledger verify`) | store the key only in the named env var |
+| `TEAMWORK_POSTGRES_DSN` | `PostgresStore` (`StorageBackend`) HA state persistence | set in the environment only; DSN credentials masked in reports |
+| `TEAMWORK_REDIS_URL` | `RedisLockBackend` (`LockBackend`) distributed locks with fencing | set in the environment only; URL credentials masked in reports |
 
 - `--secret-env NAME` accepts any variable name; whatever name you choose is
   subject to the same rule: set in the environment only; never commit.
 - Rotate a webhook key by changing the environment value and restarting `serve`;
-  rotate a capability secret by issuing new tokens with the new value.
+  rotate a capability secret by issuing new tokens with the new value; rotate
+  ledger keys with `teamwork ledger resign --old-key-env <OLD_VAR> --by <instance>`.
 - Keep `.env`, `.env.local`, `*.pem` and `*.key` gitignored; the privacy gate scans
   both the tree and the history for leaked values.
 
@@ -134,7 +147,7 @@ signing key named by `TEAMWORK_LEDGER_KEY_ENV` and the signature sidecar.
 | `budget.max_usd_per_milestone` | `25.0` | USD cap per milestone |
 | `budget.hard_stop` | `true` | whether a breach is refused |
 | `security.require_signed_ledger` | `false` | require ledger signatures |
-| `security.sandbox_mode` | `local` | one of `local`, `container`, `readonly` |
+| `security.sandbox_mode` | `local` | one of `local`, `container`, `agent-container`, `readonly`, `bwrap` |
 
 - Profile rule: `deep` if any path is deep, else `fast` if every path is fast,
   else `standard`.
@@ -167,10 +180,8 @@ writes the same keys for its ephemeral lane container and needs a built agent
 image plus one `teamwork sandbox auth` login. `local`, `readonly` and `bwrap`
 lane records keep their own shapes. An unsupported policy value is a policy
 failure, and a configured `container` or `agent-container` mode with no ready
-backend fails the lane closed: it never substitutes `local`. An unsupported policy value is a policy failure, and
-a configured `container` mode with no ready backend fails the lane closed: it
-never substitutes `local`. See [sandboxed execution](sandbox.md) for the
-lifecycle, mounts and hardening flags.
+backend fails the lane closed: it never substitutes `local`. See
+[sandboxed execution](sandbox.md) for the lifecycle, mounts and hardening flags.
 
 ### 5.2 Exec environment allowlist
 
@@ -210,30 +221,37 @@ only for a deliverable.
   that are needed and move-only retires roles that are dropped.
 - `ceo`, `developer`, `tester` and `reviewer` are the required roles; a tier that
   folds a lane keeps its verification inside a staffed role.
-- For an enterprise control plane, use `slim`, bind loopback, and put only the two
-  secret variables from section 3 into the `serve` process environment.
+- For an enterprise control plane, use `slim`, bind loopback (or terminate TLS
+  with `TEAMWORK_CONTROLPLANE_TOKEN` in Kubernetes), and keep secrets from
+  section 3 in the process environment only.
 
-## 7. Show the effective configuration
+## 7. Show and check configuration
 
 ```console
 $ teamwork config show [--effective] [--json]
+$ teamwork config check [--json]
+$ teamwork doctor [--json]
 ```
 
-| Flag | Meaning |
+| Command / Flag | Meaning |
 |---|---|
-| `--effective` | resolve environment, repo config, defaults and policy into one view |
+| `config show --effective` | resolve environment, repo config, defaults and policy into one view |
+| `config check` | flag unknown or renamed `TEAMWORK_*` keys (such as `TEAMWORK_CAPABILITY_KEY` -> `TEAMWORK_CAPABILITY_SECRET`), validate integer knobs, and mask secrets as `<set>` |
+| `doctor` | run host diagnostics across workspace, git, config, providers, ledger, store, and host integration |
 | `--json` | one machine-readable object |
 
-- Exit `0` on success, `2` on failure.
-- `--effective` is the answer to "what is this process actually using", not a
-  restatement of the source defaults.
+- Exit `0` on success, `2` on invalid configuration or failed diagnostics.
+- `config show --effective` answers what a running process uses, rather than
+  source defaults alone.
 - Use `teamwork health --json` to check the same policy files as a dependency.
 
 ## 8. Verify a configuration change
 
 | Question | Command |
 |---|---|
+| Are env variable names and integer values valid? | `teamwork config check --json` |
 | Did an env knob change? | `teamwork config show --effective` |
+| Is the host environment and workspace healthy? | `teamwork doctor --json` |
 | Is the policy valid? | `teamwork policy` |
 | Does a path need special review? | `teamwork policy --check-path PATH` |
 | Is the budget respected? | `teamwork policy --tokens N --usd AMOUNT` |

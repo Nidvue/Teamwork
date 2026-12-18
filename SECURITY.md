@@ -8,8 +8,8 @@ Related: [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md
 
 | Version | Supported |
 |---|---|
-| 1.4.x | Yes |
-| < 1.4 | No |
+| 1.8.x | Yes |
+| < 1.8 | No |
 
 Security fixes are released for the latest minor line.
 

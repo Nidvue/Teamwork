@@ -321,8 +321,9 @@ verdict, archive entry. A peer message is only a pointer to the record.
 Every role owns exactly one layer (see `Testing.md` for what each must verify):
 `goal` CEO · `requirements` Product Manager · `plan` Project Manager · `tech` CTO ·
 `release` Release Engineer · `data` Data Engineer · `process` COO · `cost` CFO ·
-`system` Architect · `ui` Designer · `docs` Technical Writer · `unit` Developer ·
-`integration` Tester · `acceptance` Reviewer · `security` Security Auditor.
+`system` Architect · `feature` Team Leader · `ui` Designer ·
+`docs` Technical Writer · `unit` Developer · `integration` Tester ·
+`acceptance` Reviewer · `security` Security Auditor.
 
 Default required coverage per area is the proportionate core set
 (`unit`, `integration`, `acceptance`); `tests require --area <a> --layers ... --by

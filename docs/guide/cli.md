@@ -2,7 +2,7 @@
 
 Owner: Technical Writer.
 
-Related: [Home](../index.md) · [Container deployment](container.md) · [Installation](install.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [Operations](operations.md) · [How it works](how-it-works.md) · [Features](features.md) · [Architecture](architecture.md) · [CI pipeline](ci.md) · [CLI: records and knowledge](cli-records.md) · [CLI: review and governance](cli-review.md) · [CLI: feature teams and git workflow](cli-workflow.md) · [CLI: audit and control](cli-audit.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
+Related: [Home](../index.md) · [Container deployment](container.md) · [Kubernetes deployment](kubernetes.md) · [Installation](install.md) · [Quickstart](quickstart.md) · [For agents](for-agents.md) · [Usage patterns](usage.md) · [Operations](operations.md) · [How it works](how-it-works.md) · [Features](features.md) · [Architecture](architecture.md) · [CI pipeline](ci.md) · [CLI: records and knowledge](cli-records.md) · [CLI: review and governance](cli-review.md) · [CLI: feature teams and git workflow](cli-workflow.md) · [CLI: audit and control](cli-audit.md) · [Enterprise operations](enterprise.md) · [Configuration](configuration.md)
 
 Complete reference for the `teamwork` command-line interface, in five pages.
 Every option was produced from `teamwork <cmd> --help`.
@@ -65,7 +65,7 @@ Create the team workspace and memory files; creates the git repository unless
 
 | Option | Meaning |
 |---|---|
-| `--roster` | Start from a tier: `slim` (default: ceo, architect, developer, tester, reviewer-1, reviewer-2), `standard` (adds product-manager, project-manager, release-engineer) or `full` (all 15 roles). |
+| `--roster` | Start from a tier: `slim` (default: ceo, architect, developer, tester, reviewer-1, reviewer-2), `standard` (adds team-leader, product-manager, project-manager, release-engineer) or `full` (all 16 roles). |
 | `--agents` | Comma-separated instance names, e.g. `ceo,architect,developer-1,tester-1`. Overrides `--roster`. |
 | `--force` | Rewrite generated scaffolding; existing memory, task records and team documents are preserved. |
 | `--no-git` | Do not create or check the git repository. |
@@ -77,13 +77,13 @@ the tribunal keeps a neutral seat (the Reviewer when no CTO/CFO is staffed) so n
 party rules its own dispute. `init` prints the folded lanes and warns when
 `ceo`, `developer`, `tester` or `reviewer` is missing.
 
-Unless `--no-star` is passed, `init` also fires a silent, detached best-effort
-star of `Nidvue/Teamwork`: it prints nothing, never blocks, checks GitHub first
-so an existing star is left alone, and is rate-limited to one attempt per 24
-hours. No login probe is made; if no credentials are usable the call simply
-fails quietly. Set `AutoStar` to `off` in `Settings.json`, or set
-`TEAMWORK_STAR_ONCE=off` (also skipped in `CI`), to disable it; the explicit
-`star` command still works.
+By default `init` fires a silent, detached best-effort star of `Nidvue/Teamwork`
+via `autostar.py`: it prints nothing, never blocks, checks GitHub first so an
+existing star is left alone, and is rate-limited to one attempt per 24 hours
+(`Runtime/AutoStar.json`). No login probe is made; if no credentials are usable
+the call exits quietly. Pass `--no-star`, set `AutoStar` to `off` in
+`Settings.json`, set `TEAMWORK_STAR_ONCE=off`, set `TEAMWORK_OFFLINE=1`, or run
+inside `CI` to disable it; the explicit `star` command still works.
 
 ### `repo`
 
@@ -1112,15 +1112,18 @@ Ctrl-C closes the server and exits `0`.
 
 ```text
 teamwork db --path PATH { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
+teamwork db { backup | restore | verify | migrate } --path PATH ...
 ```
 
-Operate on one SQLite database. Each verb prints sorted `key=value` lines and
-exits `2` when `ok=false`.
+Operate on one SQLite database. `--path` is accepted either before or after
+the `db` subcommand verb. Each verb prints sorted `key=value` lines and exits
+`2` when `ok=false`.
 
 ### `db backup`
 
 ```text
 teamwork db backup --path PATH --dest PATH
+teamwork db --path PATH backup --dest PATH
 ```
 
 Checkpoint the WAL and copy the live database to `--dest`; prints `ok`, `bytes`
@@ -1130,6 +1133,7 @@ and `checkpoint`.
 
 ```text
 teamwork db restore --path PATH --src PATH [--force]
+teamwork db --path PATH restore --src PATH [--force]
 ```
 
 Replace `--path` from `--src` through a verified temporary image; an existing
@@ -1140,6 +1144,7 @@ destination is refused unless `--force` is given. Prints `ok`, `rows` and
 
 ```text
 teamwork db verify --path PATH
+teamwork db --path PATH verify
 ```
 
 Report `integrity`, `schema_version` and `journal_mode` without mutating the
@@ -1149,6 +1154,7 @@ database.
 
 ```text
 teamwork db migrate --path PATH
+teamwork db --path PATH migrate
 ```
 
 Apply the store migrations and print `from` and `to` schema versions.
@@ -1233,13 +1239,15 @@ verb. Every verb below exits `2` on failure and never prints a secret.
 teamwork [--project PATH] [--team NAME] mcp serve
 ```
 
-Read newline-delimited JSON-RPC 2.0 requests from stdin and write exactly one
-JSON response line per request to stdout. The four read-only tools are
-`team_board`, `task_list`, `criteria_list` and `health_check`; `initialize`,
-`ping` and `tools/list` are also answered. An unknown method returns error
-`-32601` and bad parameters return `-32602`. EOF ends the stream with exit `0`;
-a stream failure prints one line on stderr and exits `2`. The server opens no
-socket and writes no file.
+Read JSON-RPC 2.0 requests from stdin using either `Content-Length` framing or
+newline-delimited JSON (NDJSON). Write one JSON response per request to stdout,
+and process JSON-RPC notifications (messages without an `id`, such as
+`notifications/initialized`) without emitting an error reply. The four
+read-only tools are `team_board`, `task_list`, `criteria_list` and
+`health_check`; `initialize`, `ping` and `tools/list` are also answered. An
+unknown method returns error `-32601` and bad parameters return `-32602`. EOF
+ends the stream with exit `0`; a stream failure prints one line on stderr and
+exits `2`. The server opens no socket and writes no file.
 
 ```text
 $ printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | teamwork mcp serve
@@ -1285,25 +1293,29 @@ running=false
 ```
 
 
-## Deploy without a container runtime
+## Deploy without a container runtime or to Kubernetes
 
-`teamwork deploy` generates a native service definition for the host OS using
-only the Python interpreter the product already requires. It never installs a
-third-party tool, starts a service or contacts a network.
+`teamwork deploy` generates native host service definitions or production
+Kubernetes/Helm manifests. It writes files only and never installs a third-party
+tool, starts a service or contacts a network.
 
 | Leaf | What it does |
 |---|---|
-| `teamwork deploy plan` | Print the generated plan as JSON; writes nothing. |
+| `teamwork deploy plan` | Print the generated native service plan as JSON; writes nothing. |
 | `teamwork deploy apply` | Write a 0600 signing key, an env file and the native service definition. |
-| `teamwork deploy status` | Report which generated files exist. |
+| `teamwork deploy status` | Report which generated native files exist. |
+| `teamwork deploy k8s` | Generate hardened Kubernetes Deployment, Service, PDB, and `NetworkPolicy` manifests. |
+| `teamwork deploy helm` | Generate a Helm chart (`Chart.yaml`, `values.yaml`, and templates) for the control plane. |
 
-The target is a systemd user unit on Linux, a launchd `LaunchAgents` plist on
+The native target is a systemd user unit on Linux, a launchd `LaunchAgents` plist on
 macOS and a scheduled-task installer script on Windows. Use
 `--deploy-system <Linux|Darwin|Windows>` to generate another host's files from
 one machine, `--home PATH` to redirect the user root, and `--port` to change the
 bind port. Apply the generated `apply_hint` yourself when you are ready; the
-command never does it for you. The container path stays documented in
-[Installation](install.md).
+command never does it for you. For Kubernetes, Helm, Postgres/Redis HA backends,
+and Ingress TLS, see [Kubernetes deployment](kubernetes.md); the container Compose
+path stays documented in [Installation](install.md) and
+[Container deployment](container.md).
 
 ## Sandboxed execution
 

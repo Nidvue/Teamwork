@@ -4,11 +4,12 @@ Owner: Technical Writer.
 
 Related: [Home](index.md) · [Installation](guide/install.md) · [Quickstart](guide/quickstart.md) · [Roadmap](guide/roadmap.md)
 
-A release publishes **one tagged revision** to four faces: the git tag, a GitHub
-Release, the npm package `@nidvue/teamwork`, and this site. They are not four
-products - the wheel, the npm bundle and the site are all built from the tagged
-tree, and the Release attaches one checksum manifest so you can prove that to
-yourself instead of taking it on trust.
+A release publishes **one tagged revision** to five faces: the git tag, a GitHub
+Release, the npm package `@nidvue/teamwork`, the container image
+`ghcr.io/nidvue/teamwork`, and this site. They are not separate products - the
+wheel, the npm bundle, the container image and the site are all built from the
+tagged tree, and the Release attaches one checksum manifest so you can prove that
+to yourself instead of taking it on trust.
 
 ## 1. What a release contains
 
@@ -17,6 +18,7 @@ yourself instead of taking it on trust.
 | **Tag** | `v<version>` on `main`. The pipeline refuses a tag whose number disagrees with `src/teamwork/version.py`, so the tag and the build cannot drift apart. | `git tag -l --sort=-v:refname \| head -1` |
 | **GitHub Release** | the wheel, the sdist, **one** `SHA256SUMS` covering both artefacts and both SBOMs, `sbom.cyclonedx.json`, `sbom.spdx.json`, and a build-provenance attestation | [Releases](https://github.com/Nidvue/Teamwork/releases) - accessed 2026-10-28 |
 | **npm package** | `@nidvue/teamwork`: `skills/tw/` - the same skill tree the clone installs - the prompts that ship beside it, and the project notices, published with `--provenance` | [npm](https://www.npmjs.com/package/@nidvue/teamwork) - accessed 2026-10-28 |
+| **Container image** | `ghcr.io/nidvue/teamwork:<tag>` and `:latest` multi-arch (`linux/amd64`, `linux/arm64`) published by `.github/workflows/ghcr.yml` | [Installation](guide/install.md) |
 | **Site** | this documentation site, rebuilt and deployed from the tagged revision | [teamwork.nidvue.com](https://teamwork.nidvue.com/) - accessed 2026-10-28 |
 
 `.github/workflows/release.yml` is the release pipeline: it runs the release
@@ -95,7 +97,7 @@ checks before it reports success.
 | **PyPI** | The distribution `teamwork-agents` is **not on PyPI** (`https://pypi.org/pypi/teamwork-agents/json` returns not-found - measured 2026-10-28), so `pip install teamwork-agents`, `pipx install teamwork-agents` and `uvx --from teamwork-agents` do not resolve. The GitHub-release wheel above is the only index-free install source for the Python package. <!-- release-consistency: channel-unavailable --> |
 | **A moved tag** | A published tag is immutable. The pipeline never creates, moves or re-points one, and a fix ships as a new patch release. Pin a tag when you want a fixed protocol revision - and do not expect that pin to move. |
 | **A signed binary** | There is no GPG signature on the wheel. Provenance is the sigstore attestation the Release attaches, verified with `gh attestation verify`. |
-| **Anything else** | No container image, no operating-system package, no hosted service. The wheel, the sdist, the two SBOMs, the npm bundle and the site are the complete set. |
+| **Anything else** | No operating-system package and no hosted service. Container images publish to GHCR (`ghcr.io/nidvue/teamwork:<tag>` and `ghcr.io/nidvue/teamwork:latest` for `linux/amd64` and `linux/arm64`) on `v*` tags via `.github/workflows/ghcr.yml`, alongside the wheel, the sdist, the two SBOMs, the npm bundle and the site. |
 
 ## 6. Read next
 

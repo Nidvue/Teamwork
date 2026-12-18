@@ -23,6 +23,7 @@ role's layer.
 | `process` | COO | the documented workflow and tooling actually run end to end |
 | `cost` | CFO | metering, cap enforcement, unit-economics assertions |
 | `system` | Architect | architecture conformance: boundaries, dependency direction, contracts, ADRs |
+| `feature` | Team Leader | slice end-to-end tests and independence proof for `F-nnnn` |
 | `ui` | Designer | UI use cases: flows, component states, accessibility |
 | `docs` | Technical Writer | every documented command and claim executed as written |
 | `unit` | Developer | unit tests for the code the Developer wrote |
@@ -145,7 +146,7 @@ interfaces frozen
       |
       +-- every role designs and runs its own layer, in parallel:
           goal · requirements · plan · tech · release · data · process · cost
-          system · ui · docs · unit · integration · acceptance · security
+          system · feature · ui · docs · unit · integration · acceptance · security
       |
       v
   PR -> Reviewer acceptance tests + independent review -> merge (same lane)

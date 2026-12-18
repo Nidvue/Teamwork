@@ -2,19 +2,22 @@
 
 Owner: Technical Writer.
 
-Related: [Installation](install.md) · [Enterprise runbook](enterprise.md) · [Configuration](configuration.md) · [CLI reference](cli.md) · [Home](../index.md)
+Related: [Installation](install.md) · [Enterprise runbook](enterprise.md) · [Kubernetes deployment](kubernetes.md) · [Configuration](configuration.md) · [CLI reference](cli.md) · [Home](../index.md)
 
-There are two supported paths to the same engine. Pick the one that matches
+There are three supported paths to the same engine. Pick the one that matches
 what is already on the host:
 
 | Path | Needs on the host | Best when |
 |---|---|---|
 | **OCI image** | Docker Engine/Desktop, or Podman | You want an immutable, versioned artifact and standard container tooling. |
+| **Kubernetes and Helm** | Cluster with `kubectl` or `helm` | You run HA replicas with Postgres, Redis, `NetworkPolicy` and Ingress ([Kubernetes deployment](kubernetes.md)). |
 | **Zero-install bootstrap** | Only the Python interpreter the product already requires | You want no extra software, and teamwork generates its own service definition. |
 
-Both paths ship the full engine: `SKILL.md`, `roles/`, `references/`,
-`templates/`, `scripts/privacy_scan.py` and `git` in the image. Nothing is
-published from a developer push; the GHCR workflow runs only on `v*` tags.
+Both `Dockerfile` (control plane) and `Dockerfile.agent` (isolated lane image,
+hardened with non-root `USER agent` and `npm install --ignore-scripts`) ship
+the full engine: `SKILL.md`, `roles/`, `references/`, `templates/`,
+`scripts/privacy_scan.py` and `git`. Nothing is published from a developer push;
+the GHCR workflow runs only on `v*` tags.
 
 ## Path A: the OCI image
 
@@ -22,14 +25,16 @@ The image is multi-arch (`linux/amd64` and `linux/arm64`), so Intel, Apple
 Silicon and Windows on ARM all pull the manifest that matches them. On Windows
 and macOS it is a **Linux container** run by Docker Desktop or Podman Desktop.
 
+`docker-compose.yml` uses `${TEAMWORK_IMAGE:-teamwork-agents:local}` so a local
+build works out of the box and released environments can pin a GHCR tag:
+
 ```console
-$ export TEAMWORK_IMAGE=ghcr.io/nidvue/teamwork:latest
 $ export TEAMWORK_WEBHOOK_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
-$ docker compose up --detach        # or: podman compose up --detach
+$ docker compose up --detach        # uses ${TEAMWORK_IMAGE:-teamwork-agents:local}
 $ curl http://127.0.0.1:8765/healthz
 ```
 
-If the registry is unavailable, build the same image from source:
+To pull the published release image instead, export `TEAMWORK_IMAGE=ghcr.io/nidvue/teamwork:latest` before starting Compose. If building from source:
 
 ```console
 $ git clone --depth 1 https://github.com/Nidvue/Teamwork.git
@@ -45,15 +50,19 @@ $ TEAMWORK_IMAGE=teamwork-agents:local docker compose up --detach
 | macOS | `TEAMWORK_PROJECT_REPO="$PWD"` | Docker Desktop and Podman Desktop need the directory shared in their settings. |
 | Windows (PowerShell) | `$env:TEAMWORK_PROJECT_REPO = (Get-Location).Path` | Compose accepts a Windows path; keep the leading drive letter. |
 
-The control plane binds `127.0.0.1:8765` inside the container and publishes the
-same port on the host. State lives in the named volume `teamwork-pi`; the signed
-key comes from `TEAMWORK_WEBHOOK_KEY` and is never baked into the image.
+Inside the container, `Dockerfile` binds `0.0.0.0:8765` (`--host 0.0.0.0 --port 8765`)
+so container port forwarding works across the bridge, while `docker-compose.yml`
+publishes `"127.0.0.1:8765:8765"` so only the host loopback interface is exposed.
+State lives in the named volume `teamwork-pi`, the signed key comes from
+`TEAMWORK_WEBHOOK_KEY` (never baked into the image), and the active Compose
+healthcheck probes `GET http://127.0.0.1:8765/healthz`.
 
 ## Path B: zero-install bootstrap
 
 Use the engine you already have (a skill clone or an installed package). The
 `deploy` command writes files only; it never starts a service, installs a
-package or contacts a network.
+package or contacts a network. For Kubernetes manifests (`deploy k8s`) or Helm
+charts (`deploy helm`), see [Kubernetes deployment](kubernetes.md).
 
 ```console
 $ python scripts/teamwork.py deploy plan --deploy-system Linux

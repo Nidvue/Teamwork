@@ -111,19 +111,18 @@ re-running anything. `teamwork.py commit` refuses a commit with no `--goal`,
 the "not recorded" state by accident.
 
 - `type` is one of `feat fix test docs design research refactor perf build ci chore revert`.
-- The summary says what changed and why it matters, in one line a reader can scan
-  in `git log --oneline`.
-- The task id, the goal, the status and the evidence live in the **task record**
-  (`selfcheck --test`, `tests run --evidence`) and the **ledger**, never in a
-  multi-line commit body. `teamwork.py commit` records the `--result` evidence in
-  the ledger detail, not the message.
+- The subject line says what changed and why it matters, in <=72 characters so
+  a reader can scan it in `git log --oneline`.
+- The seven fields (`Role`, `Producers`, `Goal`, `Deliverable`, `Why`, `Status`,
+  `Result`) travel in the commit body alongside the `selfcheck --test`,
+  `tests run --evidence`, and ledger records.
 - No line names a role, an agent instance or a mailbox: published history is the
   project's (decision 2026-11-11).
 
-`teamwork.py commit` builds this one-line message and refuses to commit when
-`--goal`, `--deliverable`, `--why`, `--status` or `--result` is missing: those
-flags are the discipline that forces the author to state the evidence before it
-lands, and the result is recorded in the ledger.
+`teamwork.py commit` builds this structured commit message and refuses to commit
+when `--goal`, `--deliverable`, `--why`, `--status` or `--result` is missing:
+those flags force the author to record the evidence before it lands, and the
+result is recorded in the ledger.
 
 ## Git LFS archival
 

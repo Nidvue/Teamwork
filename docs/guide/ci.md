@@ -13,12 +13,11 @@ target; the underlying command is shown so it can be run without `make`.
 $ make ci
 ```
 
-Runs lint, tests, the engine selftest, the skill-sync check, build/verify, release
-consistency, privacy scan, docs build, link check and the commit-identity audit
-in order, stopping at the first failure.
-The target is `release-check`, and `make ci` is its alias - the same recipe, not
-a superset. `make typecheck` is deliberately not in it: mypy is a report, not a
-gate, in CI as well as locally.
+Runs lint, blocking `typecheck`, tests, the engine selftest, the skill-sync
+check, build/verify, release consistency, privacy scan, docs build, link check
+and the commit-identity audit in order, stopping at the first failure. The
+target is `release-check`, and `make ci` is its alias - the same recipe, not a
+superset.
 
 ## Steps and targets
 
@@ -26,7 +25,7 @@ gate, in CI as well as locally.
 |---|---|---|
 | `make lint` | `ruff check .` + `ruff format --check .` + `python scripts/check_comments.py` | Style, import order, formatting and the no-comment rule. |
 | `make ci-fast` | `make lint` + `python scripts/teamwork.py links` + `pytest -q tests/unit/test_docs_contracts.py` | The single local gate the team preflight runs: the lint job's gates, link health and the docs contract, in about two seconds. It refuses an interpreter below the 3.11 floor, which is what CI runs. |
-| `make typecheck` | `mypy src/teamwork` | Type report (non-blocking in CI). |
+| `make typecheck` | `mypy src/teamwork` | Blocking type check in CI and `release-check`. |
 | `make test` | `pytest -q` | Unit, integration and acceptance tests. |
 | `make build` | `python -m build` | An sdist and a wheel are produced. |
 | `make verify` | `python scripts/verify_release.py` | The wheel bundles the skill and installs cleanly. |
@@ -105,43 +104,31 @@ configure the build. `NOTICE` beside `LICENSE` is the asymmetry to remember:
 | `identity` | ubuntu | `teamwork.py identity --audit --strict-authors --range ...` then `--guard-committer --range ...` on every push and pull request, including a prose-only push |
 | `lint` | ubuntu | `ruff check .`, then `ruff format --check .`, then `python scripts/check_comments.py` (the no-comment rule) |
 | `committer-guard` | ubuntu | `teamwork.py identity --guard-committer --range ...` on every push, naming a forge-stamped committer before it reaches `main` |
-| `typecheck` | ubuntu | `mypy src/teamwork` with `continue-on-error: true` - a report, not a gate |
-| `test` | 5 cells: ubuntu 3.11/3.12/3.13, macOS 3.13, Windows 3.13 | `pytest -q`, with the coverage gate on ubuntu 3.11 only |
+| `typecheck` | ubuntu | `mypy src/teamwork` (blocking gate on `code` pushes and PRs) |
+| `test` | 19 cells: 4 POSIX (`ubuntu` 3.11/3.12/3.13, `macos` 3.13) + 15 Windows `3.13` shards | `pytest -q`, with the coverage gate on `ubuntu` `3.11` only |
 | `build` | ubuntu | `make build` then `make verify` |
 | `privacy` | ubuntu | `make privacy`; runs when `code` **or** `prose` is true |
-| `release-consistency` | ubuntu | `check_release_consistency.py` offline: R1, R2, R6, R7 and R9 evaluate, R3/R4/R5/R8 print `SKIP` with the reason |
+| `release-consistency` | ubuntu | `check_release_consistency.py` offline (`R1`..`R10` framework): `R1`, `R2`, `R6`, `R7`, `R9` and `R10` evaluate; `R3`/`R4`/`R5`/`R8` print `SKIP` until `release.yml` runs online |
 | `docs` | ubuntu | link health (`teamwork.py links`), then `mkdocs build --strict`; runs when `code` **or** `prose` is true |
+| `docs-contract` | ubuntu | runs `make prose` (`check_prose.py`), `test_docs_contracts.py` and the doc/skill contract unit checks when `code` **or** `prose` is true |
+| `container` | ubuntu | builds the OCI image, runs `hadolint`, scans for HIGH/CRITICAL CVEs with Trivy, and exercises compose smoke probes |
 
 `docs.yml` builds and deploys the site to GitHub Pages on `main`; `release.yml`
-runs on `v*` tags and produces the wheel, sdist, checksums and SBOM.
+runs on `v*` tags (checking `R1`..`R10` online) and produces the wheel, sdist,
+checksums and SBOM; `ghcr.yml` publishes `ghcr.io/nidvue/teamwork` on `v*` tags.
 
-### Why five cells, not eleven
+### Why 19 cells (4 POSIX + 15 Windows shards)
 
-The matrix used to run every supported interpreter on every OS. Dropping 3.9 and
-3.10 (both end-of-life) and testing the newest interpreter on macOS and Windows
-keeps the cross-platform signal while removing lanes that could only repeat it.
-Durations are the last recorded runs, in minutes; they estimate the saving rather
-than claim a measured wall time.
-
-| Lane | Before | After |
-|---|---:|---:|
-| ubuntu 3.9 / 3.10 | 24 / 24 | - |
-| ubuntu 3.11 | 22 | 22 |
-| ubuntu 3.12 | 22 | 22 |
-| ubuntu 3.13 | 23 | 23 |
-| macOS 3.9 | 25 | - |
-| macOS 3.11 | 18 | - |
-| macOS 3.13 | 17 | 17 |
-| Windows 3.9 | 32 | - |
-| Windows 3.11 | 51 | - |
-| Windows 3.13 | 40 | 40 |
-| **Total** | **298** | **124** |
-
-11 lanes to 5, and 298 to 124 runner-minutes: 174 minutes saved (58.4%). The
-critical path is **Windows 3.13 at about 40 minutes**, still the long pole; the old
-wall-clock bound was the Windows 3.11 lane at 51 minutes. The 3.12 and 3.13
-interpreters stay on ubuntu, and the single coverage gate rides the ubuntu 3.11
-lane.
+The POSIX leg runs `ubuntu` 3.11 (full suite plus coverage gate), `ubuntu` 3.12
+(unit and acceptance), `ubuntu` 3.13 (full suite), and `macos` 3.13 (unit,
+acceptance, and `test_portability_flow.py`). Because Windows spawns test
+subprocesses several times slower than POSIX, the Windows `3.13` leg splits the
+suite across 15 path-based shards (`unit-a-c-heavy`, `unit-a-c`, `unit-d-f`,
+`unit-g-k`, `unit-l`, `unit-m-o`, `unit-p-preflight`, `unit-p`, `unit-q-r`,
+`unit-s-z`, `integration-a-l`, `integration-git-heavy`,
+`integration-git-mutants`, `integration-m-z-rest`, `acceptance`) so `test_ci_contracts.py`
+verifies every test file belongs to a bounded shard and no single shard hits
+the timeout cap.
 
 ## Reproduce a CI failure locally
 
