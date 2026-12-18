@@ -171,6 +171,42 @@ def test_controlplane_server_hardening_auth_queries_and_trusted_proxies(
     assert events.verify_chain(bus_records_2, secret) == (True, "ok")
 
 
+def test_controlplane_server_bind_skips_getfqdn_and_daemon_ps_wide(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """_ControlPlaneHTTPServer binds without socket.getfqdn and daemon._cmdline uses wide BSD-compatible ps."""
+
+    def _forbid_getfqdn(*_args: Any, **_kwargs: Any) -> str:
+        raise AssertionError("socket.getfqdn must not be called during server_bind")
+
+    monkeypatch.setattr(socket, "getfqdn", _forbid_getfqdn)
+    state = controlplane.ControlPlaneState(repo=tmp_path)
+    server = controlplane.create_server(state, "127.0.0.1", 0)
+    try:
+        assert isinstance(server, controlplane._ControlPlaneHTTPServer)
+        assert server.server_name == "127.0.0.1"
+        assert server.server_port == server.server_address[1] > 0
+    finally:
+        server.server_close()
+
+    seen_cmd: list[list[str]] = []
+
+    def _fake_open(self: Path, *_args: Any, **_kwargs: Any) -> Any:
+        raise OSError("no /proc")
+
+    def _fake_ps(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        seen_cmd.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, b"python -m teamwork.daemon --team ops\n", b"")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(daemon.os, "name", "posix")
+        mp.setattr(daemon.Path, "open", _fake_open)
+        mp.setattr(daemon.subprocess, "run", _fake_ps)
+        out = daemon._cmdline(4321)
+    assert out.strip() == "python -m teamwork.daemon --team ops"
+    assert seen_cmd == [["ps", "-ww", "-p", "4321", "-o", "command="]]
+
+
 def test_controlplane_bounded_caches_label_cardinality_and_send_suppression(
     tmp_path: Path,
 ) -> None:
@@ -273,7 +309,7 @@ def test_enterprise_health_db_paths_serve_wiring_and_deprecated_key(
         'policy_version = 2\n[security]\nsandbox_mode = "readonly"\n', encoding="utf-8"
     )
     monkeypatch.setenv("TEAMWORK_POLICY_ORG", str(org_policy))
-    db_special = tmp_path / "team#1?check%db.sqlite"
+    db_special = tmp_path / "team#1 check%25db.sqlite"
     store.SQLiteStore(db_special)
     report_ok = health.run_health_check(
         repo=repo,

@@ -8,6 +8,7 @@ import ipaddress
 import json
 import os
 import re
+import socketserver
 import threading
 import time
 from collections.abc import Iterator, Sequence
@@ -290,6 +291,12 @@ class _ControlPlaneHTTPServer(ThreadingHTTPServer):
         self._handlers_lock = threading.Lock()
         self._active_handlers: set[threading.Thread] = set()
         super().__init__(server_address, request_handler_class)
+
+    def server_bind(self) -> None:
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = str(host)
+        self.server_port = int(port)
 
     def process_request(self, request: Any, client_address: Any) -> None:
         if self._state.stopped.is_set():

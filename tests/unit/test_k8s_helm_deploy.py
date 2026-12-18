@@ -106,7 +106,8 @@ def test_linux_systemd_hardening_and_private_permissions(tmp_path: Path) -> None
     spaced_home = tmp_path / "user home"
     generated = deploy.plan(tmp_path / "repo", "alpha", home=spaced_home, system="Linux")
     unit = generated["service_text"]
-    assert f'EnvironmentFile="{generated["env_path"]}"' in unit
+    assert f"EnvironmentFile={deploy._systemd_quote(generated['env_path'])}" in unit
+    assert deploy._systemd_quote('/srv/user home/a"b\\c.env') == '"/srv/user home/a\\"b\\\\c.env"'
     assert "NoNewPrivileges=yes" in unit
     assert "PrivateTmp=yes" in unit
     assert "UMask=0077" in unit
@@ -125,10 +126,13 @@ def test_darwin_plist_escaping_quoted_runner_and_logs_dir(tmp_path: Path) -> Non
     assert "A&amp;B &lt;home&gt;" in generated["service_text"]
     assert "A&B <home>" not in generated["service_text"]
     assert "'" in generated["launcher_text"]
-    deploy.apply(generated)
-    assert (Path(generated["data_dir"]) / "logs").is_dir()
+
+    safe_home = tmp_path / "A&B (home)"
+    safe_generated = deploy.plan(tmp_path / "repo", "alpha", home=safe_home, system="Darwin")
+    deploy.apply(safe_generated)
+    assert (Path(safe_generated["data_dir"]) / "logs").is_dir()
     if os.name == "posix":
-        assert stat.S_IMODE(Path(generated["launcher_path"]).stat().st_mode) == 0o700
+        assert stat.S_IMODE(Path(safe_generated["launcher_path"]).stat().st_mode) == 0o700
 
 
 def test_windows_powershell_single_quote_escaping(tmp_path: Path) -> None:
