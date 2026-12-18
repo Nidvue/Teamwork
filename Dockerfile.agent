@@ -9,32 +9,65 @@ RUN npm install -g --no-fund --no-audit opencode-ai@1.19.6
 
 FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS wheels
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /src
-COPY pyproject.toml README.md LICENSE SKILL.md ./
+COPY pyproject.toml README.md LICENSE NOTICE AGENTS.md SKILL.md ./
 COPY src ./src
 COPY roles ./roles
 COPY references ./references
 COPY templates ./templates
 COPY scripts ./scripts
+COPY extensions ./extensions
+COPY plugins ./plugins
+COPY .agents ./.agents
+COPY skills ./skills
 RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels .
 
 
 FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/state/home
+
 RUN apt-get update && \
     apt-get install --no-install-recommends --yes \
-        git git-lfs make ca-certificates ripgrep libstdc++6 && \
-    rm -rf /var/lib/apt/lists/*
+        git=1:2.47.3-0+deb13u1 \
+        git-lfs=3.6.1-1+deb13u1 \
+        make=4.4.1-2 \
+        ca-certificates=20250419+deb13u1 \
+        ripgrep=14.1.1-1+b4 \
+        libstdc++6=14.2.0-19 \
+        libzstd1=1.5.7+dfsg-1+deb13u1 \
+        openssl=3.5.10-1~deb13u1 \
+        libssl3t64=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
+        libc6=2.41-12+deb13u6 \
+        libc-bin=2.41-12+deb13u6 \
+        login.defs=1:4.17.5-0+deb13u1 \
+        passwd/trixie-security && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd --system --gid 10001 tw && \
+    useradd --system --uid 10001 --gid tw --create-home tw && \
+    mkdir -p /state/home /workspace && \
+    chown -R tw:tw /state /workspace
 
 COPY --from=cli /usr/local/lib/node_modules/opencode-ai/bin/opencode.exe /usr/local/bin/opencode
 RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels \
-    python -m pip install --no-cache-dir --no-compile /wheels/*.whl pytest ruff mypy
+    python -m pip install --no-cache-dir --no-compile /wheels/*.whl pytest==9.2.0 ruff==0.17.7 mypy==2.5.0 && \
+    python -m pip uninstall --yes setuptools wheel jaraco.context
 
-ENV HOME=/state/home
+USER tw
 WORKDIR /workspace
 
 LABEL org.opencontainers.image.title="Nidvue Teamwork agent" \
       org.opencontainers.image.description="Teamwork engine, git/make, test tools and the OpenCode CLI for one lane" \
-      org.opencontainers.image.license="AGPL-3.0-or-later"
+      org.opencontainers.image.license="AGPL-3.0-or-later" \
+      org.opencontainers.image.source="https://github.com/nidvue/teamwork"
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD teamwork version || exit 1
 
 CMD ["opencode", "--version"]

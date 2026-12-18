@@ -62,7 +62,7 @@ updates:
       - dependencies
       - docs
 
-  - package-ecosystem: uv
+  - package-ecosystem: docker
     directory: "/"
     schedule:
       interval: weekly
@@ -72,4 +72,16 @@ updates:
     open-pull-requests-limit: 3
     labels:
       - dependencies
-      - python
+      - docker
+
+  - package-ecosystem: npm
+    directory: "/plugins/tw-status"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - npm

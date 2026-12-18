@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-_PIP_EXTRA = re.compile(r"pip install teamwork\[([^\]]+)\]")
+_PIP_EXTRA = re.compile(r"pip install teamwork-agents\[([^\]]+)\]")
 
 
 def _project() -> dict[str, Any]:
@@ -38,7 +38,7 @@ def test_optional_extras_declare_exact_requirements() -> None:
     extras = _project()["optional-dependencies"]
     assert extras["postgres"] == ["psycopg[binary]>=3"]
     assert extras["redis"] == ["redis>=5"]
-    assert extras["enterprise"] == ["teamwork[postgres,redis]"]
+    assert extras["enterprise"] == ["teamwork-agents[postgres,redis]"]
 
 
 def test_core_and_existing_extras_are_unchanged() -> None:
@@ -67,6 +67,6 @@ def test_backend_install_strings_are_declared_extras() -> None:
 
 def test_enterprise_extra_covers_both_backends() -> None:
     enterprise = _project()["optional-dependencies"]["enterprise"]
-    match = re.fullmatch(r"teamwork\[([^\]]+)\]", enterprise[0])
+    match = re.fullmatch(r"teamwork-agents\[([^\]]+)\]", enterprise[0])
     assert match, enterprise
     assert {name.strip() for name in match.group(1).split(",")} == {"postgres", "redis"}

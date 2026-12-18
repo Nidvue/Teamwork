@@ -1,7 +1,7 @@
 services:
   teamwork:
     build: .
-    image: teamwork-agents:local
+    image: ${TEAMWORK_IMAGE:-teamwork-agents:local}
     ports:
       - "127.0.0.1:8765:8765"
     environment:
@@ -27,7 +27,7 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
       - /var/tmp:rw,noexec,nosuid,size=64m
-      - /home/tw:rw,nosuid,size=64m
+      - /home/tw:rw,noexec,nosuid,size=64m
 
 volumes:
   teamwork-pi:

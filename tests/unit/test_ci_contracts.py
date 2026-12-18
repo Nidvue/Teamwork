@@ -96,7 +96,7 @@ SCOPE_OUTPUTS = {
     "prose": "steps.diff.outputs.prose",
 }
 
-CODE_ONLY_JOBS = ("lint", "typecheck", "test", "build")
+CODE_ONLY_JOBS = ("lint", "typecheck", "test", "build", "container")
 
 MATRIX_CELLS = (
     ("ubuntu-latest", "3.11"),

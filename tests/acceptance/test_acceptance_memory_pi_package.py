@@ -237,6 +237,15 @@ def test_the_tarball_has_no_engine_duplicate(tmp_path: Path) -> None:
     pkg = build(tmp_path)
     done = run_npm(["pack", "--dry-run", "--json"], pkg)
     assert done.returncode == 0, done.stderr
-    files = [entry["path"] for entry in json.loads(done.stdout)[0]["files"]]
+    payload = json.loads(done.stdout)
+    if isinstance(payload, list):
+        pack = payload[0]
+    elif isinstance(payload, dict) and "files" in payload:
+        pack = payload
+    elif isinstance(payload, dict) and payload:
+        pack = payload.get("@nidvue/teamwork") or next(iter(payload.values()))
+    else:
+        raise AssertionError(f"unexpected npm pack --json payload: {payload!r}")
+    files = [entry["path"] for entry in pack["files"]]
     assert "package.json" in files
     assert not [path for path in files if path.startswith("src/")], "engine shipped twice"
