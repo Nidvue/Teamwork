@@ -11,6 +11,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-19
+
+### Added
+
+- **Kubernetes and Helm runbook** - `docs/guide/kubernetes.md` documents container deployment, Postgres/Redis HA backends, and RBAC capability scopes, linked from `mkdocs.yml` and `README.md`.
+- **Container deployment hardening** - `Dockerfile.agent`, `docker-compose.yml`, and `.dockerignore` pin apt packages, ship runtime assets (`.agents`, `skills`, `extensions`, `plugins`, `NOTICE`, `AGENTS.md`), and exclude non-runtime trees.
+- **Scheduled CI reliability audit** - `.github/workflows/ci-audit.yml` runs weekly and fails when a pending release passes its bump window; `scripts/ci_history.py` emits root `episodes[]` records, retries transient `gh` errors with a 60 s timeout, supports `--no-logs`, filters `actions/runs` with `created=`, batches `releases` lookups, and fetches `/jobs` and `/logs` in bounded parallel.
+- **Shared prose skill** - `.agents/skills/tw-writing/SKILL.md` adds the `tw-writing` workflow with contract-preservation, HEAD-vantage session-leakage, concrete-subject, exclusion, and calibration rules.
+- **Unconditional `identity` CI gate** - `.github/workflows/ci.yml` runs `audit --strict-authors` and `guard-committer` in a dedicated job before the matrix, and `make dev` installs the git hooks.
+
+### Changed
+
+- **Engine modularization** - `contexttree.py`, `features.py`, `analytics.py`, and `audit_checks.py` are extracted from `src/teamwork/engine.py` with backward-compatible re-exports.
+- **Packaging and pack contract alignment** - `pyproject.toml` and `src/teamwork/backends.py` use `teamwork-agents[postgres,redis]`, wheel and sdist include matching runtime assets without `node_modules`, and the Pi package acceptance test handles list and dict `npm pack --dry-run --json` payloads.
+- **Dependency and action updates** - `@opencode/plugin` in `/plugins/tw-status` moved from `2.3.0` to `2.5.1`, and `softprops/action-gh-release` moved from `3.0.5` to `3.0.6`.
+- **Container workflow supply chain** - `docker/setup-qemu-action` (`4.4.0`), `docker/setup-buildx-action` (`4.4.1`), `docker/login-action` (`4.8.0`), and `docker/build-push-action` (`7.4.0`) are pinned to commit SHAs with release-tag comments; `ghcr.yml` adds concurrency control, full-depth checkout, and a `smoke` job ahead of `publish`.
+- **Dependabot coverage and CI-audit default** - `.github/dependabot.yml` replaces `uv` with `docker` (ignoring `python` major/minor and `node` major updates) and `npm` (`/plugins/tw-status`); `.github/workflows/ci-audit.yml` and `docs/Team/Release.md` default `days` to `14`.
+
+### Fixed
+
+- **Cross-platform runtime and CI portability** - `controlplane.server_bind` skips `socket.getfqdn`, `daemon.py` uses `ps -ww -p ... -o command=` and narrows `os.waitpid(..., os.WNOHANG)` to `sys.platform != "win32"`, command token splitting preserves `#` on Windows, `audit_checks.py` decodes `git-lfs version` as UTF-8, health tests cover `%3F` URIs, and tests avoid NTFS-invalid paths and `PosixPath` instantiation on Windows.
+- **Typecheck and base-image fixes** - `grades.undo_class` annotates its `rows` tuple list for `mypy 2.5.0`, and `Dockerfile` upgrades `login.defs` and `passwd/trixie-security` (`1:4.17.5-0+deb13u1`) to clear `CVE-2026-150246`.
+- **Documentation drift** - 20 audited CLI, configuration, environment, and reference mismatches across docs, `.env.example`, `SKILL.md`, and `references/` match the runtime.
+
+### Security
+
+- **Policy, ledger, and capability hardening** - signed ledger verification is enforced, org-to-repo policy merging cannot weaken security settings, capability tokens scope all 16 roles in `ALL_ROLE_SCOPES`, and `lanes.child_env` strips `TEAMWORK_CAPABILITY_TOKEN` and `TEAMWORK_CONTROLPLANE_TOKEN` (forwarding `TEAMWORK_LEDGER_KEY_ENV` only for review).
+- **Isolation, network, framing, and locking** - `sandbox`/`bwrap` mount and env validation is tightened, `otlp.py` blocks SSRF targets and caps response size at `65536` bytes, `mcp.py` enforces strict framing and a `1048576`-byte limit, and SQLite-WAL and Redis locks expose fencing epochs.
+- **Privacy allowlist and container runtime** - `.github/privacy-allow.txt` anchors exemptions with `@commit=` or `@path=` in `scripts/privacy_scan.py`, and both `Dockerfile` and `Dockerfile.agent` run as non-root UID/GID `10001` with `HEALTHCHECK`.
+
 ## [1.8.2] - 2026-12-09
 
 ### Fixed

@@ -560,7 +560,7 @@ Owner: Release Engineer. Workflow: `.github/workflows/ci-audit.yml`.
 
 | field | value |
 |---|---|
-| trigger | `schedule` weekly Monday 06:00 UTC; `workflow_dispatch` with `days` (default 90) |
+| trigger | `schedule` weekly Monday 06:00 UTC; `workflow_dispatch` with `days` (default 14) |
 | scope | the last `days` of GitHub Actions runs for `Nidvue/Teamwork`: every job, its log, and the commit, tag and release metadata the taxonomy needs |
 | permissions | `actions: read`, `contents: read`; no write scope, no stored secret |
 | report | the job summary plus the `ci-audit` artefact (`ci-audit.json`, `ci-audit.md`); locally `python scripts/ci_history.py --input gh --json ci-audit.json --md ci-audit.md` |
