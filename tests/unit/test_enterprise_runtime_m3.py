@@ -811,6 +811,12 @@ def test_locks_redis_postgres_database_store_and_io_hardening(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Locks persist monotonic epochs, Postgres/Redis backends fence & close, DB restore/migrations are atomic, and io closes fds."""
+    fake_now = [1_700_000_000.0]
+    monkeypatch.setattr(
+        locks,
+        "time",
+        SimpleNamespace(time=lambda: fake_now[0], monotonic=time.monotonic),
+    )
     lock_db = tmp_path / "locks.sqlite"
     lb = locks.SQLiteLockBackend(lock_db)
     assert lb.acquire("res", "owner-a", 5.0) is True
@@ -822,7 +828,7 @@ def test_locks_redis_postgres_database_store_and_io_hardening(
     ep2 = lb2.fence("res", "owner-b")
     assert ep2 == 2
     assert lb2.verify_fence("res", "owner-a", ep1) is False
-    time.sleep(0.25)
+    fake_now[0] += 1.0
     assert lb2.acquire("res", "owner-a", 5.0) is True
     ep3 = lb2.fence("res", "owner-a")
     assert ep3 is not None and ep3 > ep2
