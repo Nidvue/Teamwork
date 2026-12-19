@@ -1,9 +1,12 @@
+import base64
 import importlib.util
 import json
 import socket
 import subprocess
 import sys
+import threading
 import time
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -688,3 +691,330 @@ def test_no_logs_changes_only_the_log_fetching(tmp_path, monkeypatch):
         (f["run_id"], f["job_id"]) for f in blind["failures"]
     ]
     assert full["window"]["failed_jobs"] == blind["window"]["failed_jobs"]
+
+
+def _make_run(run_id, created_at, *, workflow="CI", sha=None, conclusion="failure"):
+    return {
+        "id": run_id,
+        "name": workflow,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": sha or f"{run_id:040x}",
+        "created_at": created_at,
+        "conclusion": conclusion,
+        "run_attempt": 1,
+        "actor": {"login": "developer"},
+        "pull_requests": [],
+    }
+
+
+def _make_job(job_id, name="unit", conclusion="failure"):
+    return {
+        "id": job_id,
+        "name": name,
+        "conclusion": conclusion,
+        "started_at": "2026-11-20T10:00:00Z",
+        "completed_at": "2026-11-20T10:01:00Z",
+        "runner_name": "ubuntu-latest",
+        "labels": ["ubuntu-latest"],
+        "steps": [{"name": name, "conclusion": conclusion}],
+    }
+
+
+def _version_payload(version):
+    encoded = base64.b64encode(f'__version__ = "{version}"\n'.encode()).decode("ascii")
+    return {"content": encoded}
+
+
+@pytest.mark.parametrize(
+    ("since", "until", "expected_created", "expected_commits"),
+    [
+        (
+            "2026-11-01",
+            None,
+            urllib.parse.quote(">=2026-11-01T00:00:00Z", safe=""),
+            "per_page=100&since=2026-11-01T00:00:00Z",
+        ),
+        (
+            None,
+            "2026-11-30",
+            urllib.parse.quote("<=2026-11-30T00:00:00Z", safe=""),
+            "per_page=100&until=2026-11-30T00:00:00Z",
+        ),
+        (
+            "2026-11-01",
+            "2026-11-30",
+            urllib.parse.quote("2026-11-01T00:00:00Z..2026-11-30T00:00:00Z", safe=""),
+            "per_page=100&since=2026-11-01T00:00:00Z&until=2026-11-30T00:00:00Z",
+        ),
+    ],
+)
+def test_gh_runs_query_uses_created_while_commits_uses_since_until(
+    monkeypatch, since, until, expected_created, expected_commits
+):
+    paths = []
+
+    def fake_run(command, **_kwargs):
+        path = command[-1]
+        paths.append(path)
+        if "/actions/runs?" in path:
+            return subprocess.CompletedProcess(command, 0, json.dumps({"workflow_runs": []}), "")
+        return subprocess.CompletedProcess(command, 0, "[]", "")
+
+    install_gh(monkeypatch, fake_run)
+    ci._load_gh("Nidvue/Teamwork", since, until, fetch_logs=True)
+    run_paths = [p for p in paths if "/actions/runs?" in p]
+    commit_paths = [p for p in paths if "/commits?" in p]
+    assert run_paths == [
+        f"repos/Nidvue/Teamwork/actions/runs?per_page=100&created={expected_created}"
+    ]
+    assert "since=" not in run_paths[0]
+    assert "until=" not in run_paths[0]
+    assert commit_paths == [f"repos/Nidvue/Teamwork/commits?{expected_commits}"]
+    assert "created=" not in commit_paths[0]
+
+
+def test_gh_filters_out_of_window_runs_before_fetching_jobs_or_logs(monkeypatch):
+    raw_runs = [
+        _make_run(101, "2026-10-31T23:59:59Z"),
+        _make_run(102, "2026-11-01T00:00:00Z"),
+        _make_run(103, "2026-11-30T00:00:00Z"),
+        _make_run(104, "2026-11-30T00:00:01Z"),
+    ]
+    requested_jobs = []
+    requested_logs = []
+    lock = threading.Lock()
+
+    def fake_run(command, **_kwargs):
+        path = command[-1]
+        if "/actions/runs?" in path:
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps({"workflow_runs": raw_runs}), ""
+            )
+        if "/jobs?per_page=100" in path:
+            run_id = int(path.split("/actions/runs/")[1].split("/jobs")[0])
+            with lock:
+                requested_jobs.append(run_id)
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps({"jobs": [_make_job(run_id * 10)]}), ""
+            )
+        if path.endswith("/logs"):
+            job_id = int(path.split("/actions/jobs/")[1].split("/logs")[0])
+            with lock:
+                requested_logs.append(job_id)
+            return subprocess.CompletedProcess(command, 0, f"log {job_id}", "")
+        return subprocess.CompletedProcess(command, 0, "[]", "")
+
+    install_gh(monkeypatch, fake_run)
+    runs, jobs_by_run, logs, _, _, _ = ci._load_gh(
+        "Nidvue/Teamwork", "2026-11-01", "2026-11-30", fetch_logs=True
+    )
+    assert [run["run_id"] for run in runs] == [102, 103]
+    assert sorted(requested_jobs) == [102, 103]
+    assert sorted(requested_logs) == [1020, 1030]
+    assert list(jobs_by_run) == [102, 103]
+    assert list(logs) == [(102, 1020), (103, 1030)]
+
+
+def test_gh_multi_run_fetches_jobs_logs_and_releases_in_deterministic_order(monkeypatch):
+    sha_v1 = "1" * 40
+    sha_v2 = "2" * 40
+    raw_runs = [
+        _make_run(4001, "2026-11-10T10:00:00Z"),
+        _make_run(4002, "2026-11-11T10:00:00Z"),
+        _make_run(4003, "2026-11-12T10:00:00Z", workflow="Publish GHCR", sha=sha_v2),
+    ]
+    jobs_barrier = threading.Barrier(3, timeout=5)
+    logs_barrier = threading.Barrier(2, timeout=5)
+    tags_barrier = threading.Barrier(2, timeout=5)
+    lock = threading.Lock()
+    paths = []
+
+    def fake_run(command, **_kwargs):
+        path = command[-1]
+        with lock:
+            paths.append(path)
+        if "/actions/runs?" in path:
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps({"workflow_runs": raw_runs}), ""
+            )
+        if "/jobs?per_page=100" in path:
+            jobs_barrier.wait()
+            run_id = int(path.split("/actions/runs/")[1].split("/jobs")[0])
+            if run_id == 4001:
+                jobs = [_make_job(5001), _make_job(5002)]
+            elif run_id == 4002:
+                return subprocess.CompletedProcess(command, 1, "", "gh: Not Found (HTTP 404)")
+            else:
+                jobs = [_make_job(5001), _make_job(5003, conclusion="success")]
+            return subprocess.CompletedProcess(command, 0, json.dumps({"jobs": jobs}), "")
+        if path.endswith("/logs"):
+            logs_barrier.wait()
+            job_id = int(path.split("/actions/jobs/")[1].split("/logs")[0])
+            if job_id == 5002:
+                return subprocess.CompletedProcess(command, 1, "", "gh: Not Found (HTTP 404)")
+            return subprocess.CompletedProcess(command, 0, f"output for {job_id}", "")
+        if "/commits?" in path:
+            return subprocess.CompletedProcess(command, 0, "[[]]", "")
+        if path.endswith("/tags?per_page=100"):
+            tags = [
+                {"name": "v1.0.0", "commit": {"sha": sha_v1}},
+                {"name": "not-a-release", "commit": {"sha": "3" * 40}},
+                {"name": "v2.0.0", "commit": {"sha": sha_v2}},
+            ]
+            return subprocess.CompletedProcess(command, 0, json.dumps([tags]), "")
+        if path.endswith("/releases?per_page=100"):
+            releases = [
+                {
+                    "tag_name": "v1.0.0",
+                    "published_at": "2026-11-10T12:00:00Z",
+                    "draft": False,
+                    "prerelease": False,
+                },
+                {
+                    "tag_name": "v2.0.0",
+                    "published_at": "2026-11-12T12:00:00Z",
+                    "draft": True,
+                    "prerelease": True,
+                },
+            ]
+            return subprocess.CompletedProcess(command, 0, json.dumps([releases]), "")
+        if path.endswith(f"/commits/{sha_v1}"):
+            tags_barrier.wait()
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                json.dumps({"commit": {"committer": {"date": "2026-11-10T11:00:00Z"}}}),
+                "",
+            )
+        if path.endswith(f"/commits/{sha_v2}"):
+            tags_barrier.wait()
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                json.dumps({"commit": {"committer": {"date": "2026-11-12T11:00:00Z"}}}),
+                "",
+            )
+        if "version.py?ref=v1.0.0" in path:
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps(_version_payload("1.0.0")), ""
+            )
+        if "version.py?ref=v2.0.0" in path:
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps(_version_payload("2.0.0")), ""
+            )
+        raise AssertionError(f"unexpected gh path: {path}")
+
+    repo = "Nidvue/Teamwork"
+    install_gh(monkeypatch, fake_run)
+    runs, jobs_by_run, logs, log_errors, _, refs_raw = ci._load_gh(
+        repo, None, None, fetch_logs=True
+    )
+    assert [run["run_id"] for run in runs] == [4001, 4002, 4003]
+    assert list(jobs_by_run) == [4001, 4002, 4003]
+    assert jobs_by_run[4002][0]["job_id"] == 0
+    assert jobs_by_run[4002][0]["name"] == "<jobs unavailable>"
+    assert jobs_by_run[4002][0]["conclusion"] == "failure"
+    assert list(logs) == [(4001, 5001), (4001, 5002), (4002, 0), (4003, 5001)]
+    assert logs[(4001, 5001)] == "output for 5001"
+    assert logs[(4003, 5001)] == "output for 5001"
+    assert logs[(4001, 5002)] is None
+    assert log_errors[(4001, 5002)].startswith("log unavailable:")
+    assert logs[(4002, 0)] is None
+    assert log_errors[(4002, 0)].startswith("log unavailable: jobs unavailable:")
+    assert paths.count(f"repos/{repo}/actions/jobs/5001/logs") == 1
+    assert paths.count(f"repos/{repo}/actions/jobs/5002/logs") == 1
+    assert paths.count(f"repos/{repo}/releases?per_page=100") == 1
+    assert not any("/releases/tags/" in p for p in paths)
+    assert refs_raw == [
+        {
+            "tag": "v1.0.0",
+            "tag_sha": sha_v1,
+            "tag_date": "2026-11-10T11:00:00Z",
+            "version": "1.0.0",
+            "release": {
+                "published_at": "2026-11-10T12:00:00Z",
+                "draft": False,
+                "prerelease": False,
+                "target_sha": sha_v1,
+            },
+            "ghcr": None,
+        },
+        {
+            "tag": "v2.0.0",
+            "tag_sha": sha_v2,
+            "tag_date": "2026-11-12T11:00:00Z",
+            "version": "2.0.0",
+            "release": {
+                "published_at": "2026-11-12T12:00:00Z",
+                "draft": True,
+                "prerelease": True,
+                "target_sha": sha_v2,
+            },
+            "ghcr": {
+                "run_id": 4003,
+                "conclusion": "failure",
+                "image_names": [],
+                "image_digest": None,
+            },
+        },
+    ]
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "stderr"),
+    [
+        (1, "", "gh: Not Found (HTTP 404)"),
+        (0, "{not valid json", ""),
+    ],
+)
+def test_gh_releases_failure_degrades_gracefully(monkeypatch, returncode, stdout, stderr):
+    sha_v1 = "4" * 40
+    sha_v2 = "5" * 40
+    release_calls = []
+
+    def fake_run(command, **_kwargs):
+        path = command[-1]
+        if "/actions/runs?" in path:
+            return subprocess.CompletedProcess(command, 0, json.dumps({"workflow_runs": []}), "")
+        if "/commits?" in path:
+            return subprocess.CompletedProcess(command, 0, "[[]]", "")
+        if path.endswith("/tags?per_page=100"):
+            tags = [
+                {"name": "v1.0.0", "commit": {"sha": sha_v1}},
+                {"name": "v1.1.0", "commit": {"sha": sha_v2}},
+            ]
+            return subprocess.CompletedProcess(command, 0, json.dumps([tags]), "")
+        if path.endswith("/releases?per_page=100"):
+            release_calls.append(path)
+            return subprocess.CompletedProcess(command, returncode, stdout, stderr)
+        if f"/commits/{sha_v1}" in path:
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                json.dumps({"commit": {"committer": {"date": "2026-11-01T00:00:00Z"}}}),
+                "",
+            )
+        if f"/commits/{sha_v2}" in path:
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                json.dumps({"commit": {"committer": {"date": "2026-11-02T00:00:00Z"}}}),
+                "",
+            )
+        if "version.py?ref=v1.0.0" in path:
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps(_version_payload("1.0.0")), ""
+            )
+        if "version.py?ref=v1.1.0" in path:
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps(_version_payload("1.1.0")), ""
+            )
+        raise AssertionError(f"unexpected gh path: {path}")
+
+    install_gh(monkeypatch, fake_run)
+    _, _, _, _, _, refs_raw = ci._load_gh("Nidvue/Teamwork", None, None, fetch_logs=True)
+    assert len(release_calls) == 1
+    assert [ref["tag"] for ref in refs_raw] == ["v1.0.0", "v1.1.0"]
+    assert [ref["release"] for ref in refs_raw] == [None, None]
+    assert [ref["version"] for ref in refs_raw] == ["1.0.0", "1.1.0"]
