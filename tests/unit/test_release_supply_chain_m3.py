@@ -279,3 +279,18 @@ def test_dependabot_covers_pip_actions_docker_and_npm_without_uv() -> None:
         ("docker", "/"),
         ("npm", "/plugins/tw-status"),
     } <= pairs
+    docker_entries = [item for item in doc["updates"] if item["package-ecosystem"] == "docker"]
+    assert len(docker_entries) == 1
+    assert docker_entries[0]["ignore"] == [
+        {
+            "dependency-name": "python",
+            "update-types": [
+                "version-update:semver-major",
+                "version-update:semver-minor",
+            ],
+        },
+        {
+            "dependency-name": "node",
+            "update-types": ["version-update:semver-major"],
+        },
+    ]
