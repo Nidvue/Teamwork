@@ -9,7 +9,9 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -404,13 +406,22 @@ NO_LOG_REASON = "log unavailable: --no-logs (log fetch skipped)"
 def _load_gh(repo, since, until, fetch_logs=True):
     if not repo:
         raise ValueError("--input gh requires --repo OWNER/REPO")
-    query = "per_page=100"
-    if since:
-        query += f"&since={_utc(since)}"
-    if until:
-        query += f"&until={_utc(until)}"
+    since_utc = _utc(since)
+    until_utc = _utc(until)
+    commits_query = "per_page=100"
+    if since_utc:
+        commits_query += f"&since={since_utc}"
+    if until_utc:
+        commits_query += f"&until={until_utc}"
+    runs_query = "per_page=100"
+    if since_utc and until_utc:
+        runs_query += "&created=" + urllib.parse.quote(f"{since_utc}..{until_utc}", safe="")
+    elif since_utc:
+        runs_query += "&created=" + urllib.parse.quote(f">={since_utc}", safe="")
+    elif until_utc:
+        runs_query += "&created=" + urllib.parse.quote(f"<={until_utc}", safe="")
     runs_raw = []
-    for page in _gh_pages(f"repos/{repo}/actions/runs?{query}"):
+    for page in _gh_pages(f"repos/{repo}/actions/runs?{runs_query}"):
         runs_raw.extend(page.get("workflow_runs") or [])
     runs = []
     for raw in runs_raw:
@@ -431,34 +442,34 @@ def _load_gh(repo, since, until, fetch_logs=True):
                 }
             )
         )
+    runs = [
+        r
+        for r in runs
+        if (not since_utc or not r["created_at"] or r["created_at"] >= since_utc)
+        and (not until_utc or not r["created_at"] or r["created_at"] <= until_utc)
+    ]
 
-    jobs_by_run = {}
-    logs = {}
-    log_errors = {}
-    for run in runs:
-        jobs = []
+    def _fetch_jobs(run):
         try:
             jobs_raw = _gh_items(f"repos/{repo}/actions/runs/{run['run_id']}/jobs?per_page=100")
-            for raw in jobs_raw:
-                jobs.append(
-                    _normalise_job(
-                        {
-                            "run_id": run["run_id"],
-                            "job_id": raw.get("id"),
-                            "name": raw.get("name"),
-                            "conclusion": raw.get("conclusion"),
-                            "started_at": raw.get("started_at"),
-                            "completed_at": raw.get("completed_at"),
-                            "runner": raw.get("runner_name"),
-                            "labels": raw.get("labels"),
-                            "steps": raw.get("steps"),
-                        }
-                    )
+            jobs = [
+                _normalise_job(
+                    {
+                        "run_id": run["run_id"],
+                        "job_id": raw.get("id"),
+                        "name": raw.get("name"),
+                        "conclusion": raw.get("conclusion"),
+                        "started_at": raw.get("started_at"),
+                        "completed_at": raw.get("completed_at"),
+                        "runner": raw.get("runner_name"),
+                        "labels": raw.get("labels"),
+                        "steps": raw.get("steps"),
+                    }
                 )
+                for raw in jobs_raw
+            ]
+            return jobs, None
         except ValueError as exc:
-            key = (run["run_id"], 0)
-            logs[key] = None
-            log_errors[key] = f"log unavailable: jobs unavailable: {exc}"
             jobs = [
                 _normalise_job(
                     {
@@ -474,6 +485,23 @@ def _load_gh(repo, since, until, fetch_logs=True):
                     }
                 )
             ]
+            return jobs, f"log unavailable: jobs unavailable: {exc}"
+
+    if len(runs) > 1:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            job_results = list(executor.map(_fetch_jobs, runs))
+    else:
+        job_results = [_fetch_jobs(run) for run in runs]
+
+    jobs_by_run = {}
+    logs = {}
+    log_errors = {}
+    pending_logs = []
+    for run, (jobs, error) in zip(runs, job_results, strict=True):
+        if error is not None:
+            key = (run["run_id"], 0)
+            logs[key] = None
+            log_errors[key] = error
         jobs_by_run[run["run_id"]] = jobs
         for job in jobs:
             if job["conclusion"] in FAIL_CONCLUSIONS:
@@ -481,40 +509,69 @@ def _load_gh(repo, since, until, fetch_logs=True):
                 if key in logs:
                     continue
                 if fetch_logs:
-                    logs[key], log_errors[key] = _gh_log(repo, job["job_id"])
+                    logs[key] = None
+                    log_errors[key] = ""
+                    pending_logs.append((key, job["job_id"]))
                 else:
                     logs[key] = None
                     log_errors[key] = NO_LOG_REASON
 
+    unique_job_ids = list(dict.fromkeys(job_id for _, job_id in pending_logs))
+    if len(runs) > 1 and len(unique_job_ids) > 1:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            fetched_logs = list(executor.map(lambda job_id: _gh_log(repo, job_id), unique_job_ids))
+    else:
+        fetched_logs = [_gh_log(repo, job_id) for job_id in unique_job_ids]
+    log_by_job_id = dict(zip(unique_job_ids, fetched_logs, strict=True))
+    for key, job_id in pending_logs:
+        logs[key], log_errors[key] = log_by_job_id[job_id]
+
     commits_raw = []
-    for page in _gh_pages(f"repos/{repo}/commits?{query}"):
+    for page in _gh_pages(f"repos/{repo}/commits?{commits_query}"):
         commits_raw.extend(page)
     commits_raw = [_gh_commit(raw) for raw in commits_raw]
 
     refs_raw = []
     tags = _gh_items(f"repos/{repo}/tags?per_page=100")
-    for tag in tags:
+    v_tags = [tag for tag in tags if (tag.get("name") or "").startswith("v")]
+    releases_by_tag = {}
+    if v_tags:
+        try:
+            releases_raw = _gh_items(f"repos/{repo}/releases?per_page=100")
+        except (ValueError, json.JSONDecodeError):
+            releases_raw = []
+        for raw_release in releases_raw:
+            if isinstance(raw_release, dict) and raw_release.get("tag_name"):
+                releases_by_tag[raw_release["tag_name"]] = raw_release
+
+    def _fetch_tag_meta(tag):
         name = tag.get("name") or ""
-        if not name.startswith("v"):
-            continue
         sha = ((tag.get("commit") or {}).get("sha") or "").lower()
         try:
             commit = _gh_json(f"repos/{repo}/commits/{sha}")
         except (ValueError, json.JSONDecodeError):
             commit = None
+        return commit, _gh_version(repo, name)
+
+    if len(v_tags) > 1:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            tag_meta = list(executor.map(_fetch_tag_meta, v_tags))
+    else:
+        tag_meta = [_fetch_tag_meta(tag) for tag in v_tags]
+
+    for tag, (commit, version) in zip(v_tags, tag_meta, strict=True):
+        name = tag.get("name") or ""
+        sha = ((tag.get("commit") or {}).get("sha") or "").lower()
         tag_date = ((commit or {}).get("commit") or {}).get("committer", {}).get("date")
+        raw_release = releases_by_tag.get(name)
         release = None
-        try:
-            raw_release = _gh_json(f"repos/{repo}/releases/tags/{name}")
-            if isinstance(raw_release, dict):
-                release = {
-                    "published_at": raw_release.get("published_at"),
-                    "draft": bool(raw_release.get("draft")),
-                    "prerelease": bool(raw_release.get("prerelease")),
-                    "target_sha": sha,
-                }
-        except (ValueError, json.JSONDecodeError):
-            release = None
+        if isinstance(raw_release, dict):
+            release = {
+                "published_at": raw_release.get("published_at"),
+                "draft": bool(raw_release.get("draft")),
+                "prerelease": bool(raw_release.get("prerelease")),
+                "target_sha": sha,
+            }
         ghcr = None
         for run in runs:
             if run["sha"] == sha and re.search(
@@ -532,7 +589,7 @@ def _load_gh(repo, since, until, fetch_logs=True):
                 "tag": name,
                 "tag_sha": sha,
                 "tag_date": tag_date,
-                "version": _gh_version(repo, name),
+                "version": version,
                 "release": release,
                 "ghcr": ghcr,
             }
