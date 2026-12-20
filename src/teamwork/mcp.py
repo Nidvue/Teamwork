@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import json
+import math
+import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -109,6 +111,28 @@ def _read_exact_text_bytes(stream_in: TextIO, length: int) -> str | None:
     return "".join(chunks)
 
 
+def _drain_text_headers(stream_in: TextIO) -> None:
+    while True:
+        more = stream_in.readline(8192)
+        if not more or not more.strip():
+            return
+        while len(more.encode("utf-8")) >= 8192 and not more.endswith("\n"):
+            more = stream_in.readline(8192)
+            if not more:
+                return
+
+
+def _drain_byte_headers(buf: BinaryIO) -> None:
+    while True:
+        more = buf.readline(8192)
+        if not more or not more.strip():
+            return
+        while len(more) >= 8192 and not more.endswith(b"\n"):
+            more = buf.readline(8192)
+            if not more:
+                return
+
+
 def _iter_framed_text(stream_in: TextIO) -> Iterator[tuple[str, str | None, int | None]]:
     while True:
         line = stream_in.readline(MAX_MESSAGE_BYTES + 1)
@@ -137,6 +161,11 @@ def _iter_framed_text(stream_in: TextIO) -> Iterator[tuple[str, str | None, int 
                     break
                 if len(nxt.encode("utf-8")) >= 8192 and not nxt.endswith("\n"):
                     oversized = True
+                    while True:
+                        rest = stream_in.readline(8192)
+                        if not rest or rest.endswith("\n"):
+                            break
+                    _drain_text_headers(stream_in)
                     break
                 header_line = nxt.strip()
             if oversized:
@@ -153,6 +182,9 @@ def _iter_framed_text(stream_in: TextIO) -> Iterator[tuple[str, str | None, int 
                 continue
             if content_length < 0 or content_length > MAX_MESSAGE_BYTES:
                 yield ("content-length", None, INVALID_REQUEST)
+                continue
+            if content_length == 0:
+                yield ("content-length", "", None)
                 continue
             body = _read_exact_text_bytes(stream_in, content_length)
             if body is None:
@@ -196,6 +228,11 @@ def _iter_framed_bytes(stream_in: io.TextIOWrapper) -> Iterator[tuple[str, str |
                     break
                 if len(nxt) >= 8192 and not nxt.endswith(b"\n"):
                     oversized = True
+                    while True:
+                        rest = buf.readline(8192)
+                        if not rest or rest.endswith(b"\n"):
+                            break
+                    _drain_byte_headers(buf)
                     break
                 header_line = nxt.decode("utf-8", "replace").strip()
             if oversized:
@@ -212,6 +249,9 @@ def _iter_framed_bytes(stream_in: io.TextIOWrapper) -> Iterator[tuple[str, str |
                 continue
             if content_length < 0 or content_length > MAX_MESSAGE_BYTES:
                 yield ("content-length", None, INVALID_REQUEST)
+                continue
+            if content_length == 0:
+                yield ("content-length", "", None)
                 continue
             body_bytes = buf.read(content_length)
             if not body_bytes or len(body_bytes) != content_length:
@@ -233,7 +273,9 @@ def _iter_framed_bytes(stream_in: io.TextIOWrapper) -> Iterator[tuple[str, str |
             yield ("ndjson", None, PARSE_ERROR)
 
 
-def _write_response(stream_out: TextIO, framing: str, response: dict[str, Any]) -> None:
+def _write_response(
+    stream_out: TextIO, framing: str, response: dict[str, Any] | list[dict[str, Any]]
+) -> None:
     encoded_str = json.dumps(response, sort_keys=True, ensure_ascii=False)
     if framing == "content-length":
         payload = encoded_str.encode("utf-8")
@@ -260,6 +302,17 @@ class MCPServer:
 
         return (path / config.DIR_ROLES).is_dir() or (path / config.F_MAP).is_file()
 
+    def _is_teams_layout(self, path: Path) -> bool:
+        from . import config
+
+        parts = path.parts
+        return (
+            len(parts) >= 5
+            and parts[-2] == config.TEAMS_SUBDIR
+            and parts[-3] == "Teamwork"
+            and parts[-4] == ".pi"
+        )
+
     def _team_root(self) -> Path:
         from . import config, names
 
@@ -269,15 +322,17 @@ class MCPServer:
         return self.root / config.TEAM_ROOT_DIR / config.TEAMS_SUBDIR / slug
 
     def _project_root(self) -> Path:
-        if self._is_team_root(self.root):
-            parents = self.root.parents
-            return parents[3] if len(parents) >= 4 else self.root
+        if self._is_team_root(self.root) and self._is_teams_layout(self.root):
+            return self.root.parents[3]
         return self.root
 
     def _team_board(self) -> dict[str, Any]:
-        from . import config
+        from . import config, layout
 
-        board = self._project_root().joinpath(*config.DIR_DOCS, "Board.md")
+        project_root = self._project_root()
+        board = project_root.joinpath(*config.DIR_DOCS, "Board.md")
+        if (board.exists() or board.is_symlink()) and not layout._inside(project_root, board):
+            raise ValueError("Board.md escapes project root")
         text = board.read_text(encoding="utf-8") if board.is_file() else ""
         return {"team": self._team_root().name, "board": text}
 
@@ -297,6 +352,8 @@ class MCPServer:
         tasks: list[dict[str, Any]] = []
         for role in roles:
             path = layout.role_dir(team_root, role) / config.F_TASKS
+            if (path.exists() or path.is_symlink()) and not layout._inside(team_root, path):
+                raise ValueError(f"TaskQueue.md for {role} escapes team root")
             for task in records.parse_tasks(path):
                 if status is not None and task["status"] != status:
                     continue
@@ -307,7 +364,11 @@ class MCPServer:
     def _criteria_list(self) -> dict[str, Any]:
         from . import layout, records
 
-        items = records.parse_criteria(layout.criteria_path(self._team_root()))
+        team_root = self._team_root()
+        path = layout.criteria_path(team_root)
+        if (path.exists() or path.is_symlink()) and not layout._inside(team_root, path):
+            raise ValueError("Criteria.md escapes team root")
+        items = records.parse_criteria(path)
         return {
             "criteria": items,
             "count": len(items),
@@ -317,7 +378,11 @@ class MCPServer:
     def _health_check(self) -> dict[str, Any]:
         from . import health
 
-        return health.run_health_check(self._project_root(), self._team_root()).to_dict()
+        return health.run_health_check(
+            self._project_root(),
+            self._team_root(),
+            skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
+        ).to_dict()
 
     def _call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -339,16 +404,18 @@ class MCPServer:
             return _error_result(f"{type(exc).__name__}: {exc}")
         return _text_result(data)
 
-    def handle(self, message: Any) -> dict[str, Any] | None:
+    def _handle_one(self, message: Any) -> dict[str, Any] | None:
         if not isinstance(message, dict):
             return _rpc_error(None, INVALID_REQUEST, "invalid JSON-RPC request")
         has_id = "id" in message
         msg_id = message.get("id")
-        if (
-            has_id
-            and msg_id is not None
-            and (isinstance(msg_id, bool) or not isinstance(msg_id, (str, int)))
-        ):
+        valid_id = (
+            msg_id is None
+            or isinstance(msg_id, str)
+            or (isinstance(msg_id, int) and not isinstance(msg_id, bool))
+            or (isinstance(msg_id, float) and math.isfinite(msg_id) and msg_id.is_integer())
+        )
+        if has_id and not valid_id:
             return _rpc_error(None, INVALID_REQUEST, "invalid JSON-RPC id")
         if message.get("jsonrpc") != "2.0":
             return _rpc_error(msg_id if has_id else None, INVALID_REQUEST, "jsonrpc must be '2.0'")
@@ -368,6 +435,8 @@ class MCPServer:
         if not has_id:
             return None
         if method == "initialize":
+            if not isinstance(message.get("params"), dict):
+                return _rpc_error(msg_id, INVALID_PARAMS, "initialize requires params object")
             return {
                 "jsonrpc": "2.0",
                 "id": msg_id,
@@ -401,6 +470,18 @@ class MCPServer:
             }
         return _rpc_error(msg_id, METHOD_NOT_FOUND, f"method not found: {method}")
 
+    def handle(self, message: Any) -> dict[str, Any] | list[dict[str, Any]] | None:
+        if isinstance(message, list):
+            if not message:
+                return _rpc_error(None, INVALID_REQUEST, "empty batch")
+            responses: list[dict[str, Any]] = []
+            for item in message:
+                reply = self._handle_one(item)
+                if reply is not None:
+                    responses.append(reply)
+            return responses if responses else None
+        return self._handle_one(message)
+
     def serve(self, stream_in: TextIO, stream_out: TextIO) -> int:
         if type(stream_in) is io.TextIOWrapper and getattr(stream_in, "buffer", None) is not None:
             messages = _iter_framed_bytes(stream_in)
@@ -410,7 +491,7 @@ class MCPServer:
             correlation_id = event_log.new_correlation_id()
             method = "<parse_error>"
             status = "error"
-            response: dict[str, Any] | None
+            response: dict[str, Any] | list[dict[str, Any]] | None
             if frame_error is not None:
                 label = (
                     "message too large or invalid framing"
@@ -426,11 +507,26 @@ class MCPServer:
                 else:
                     if isinstance(message, dict) and isinstance(message.get("method"), str):
                         method = str(message["method"])
+                    elif isinstance(message, list):
+                        method = "<batch>"
                     else:
                         method = "<invalid_request>"
                     response = self.handle(message)
                     if response is None:
                         status = "ok"
+                    elif isinstance(response, list):
+                        status = (
+                            "error"
+                            if any(
+                                "error" in item
+                                or (
+                                    isinstance(item.get("result"), dict)
+                                    and item["result"].get("isError") is True
+                                )
+                                for item in response
+                            )
+                            else "ok"
+                        )
                     else:
                         result = response.get("result")
                         status = (

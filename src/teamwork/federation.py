@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .config import STATUSES
+
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
@@ -39,6 +41,8 @@ class FederatedNode:
     def __post_init__(self) -> None:
         object.__setattr__(self, "repo", _validate_identifier(self.repo, "repo"))
         object.__setattr__(self, "task_id", _validate_identifier(self.task_id, "task_id"))
+        if self.status not in STATUSES:
+            raise ValueError(f"invalid status for {self.key}: {self.status!r}")
 
     @property
     def key(self) -> str:
@@ -84,43 +88,57 @@ class FederationGraph:
 
     def detect_cycles(self) -> list[list[str]]:
         state: dict[str, int] = {}
-        stack: list[str] = []
         cycles: list[list[str]] = []
-
-        def _visit(node_key: str) -> None:
-            state[node_key] = 1
-            stack.append(node_key)
-            node = self._nodes.get(node_key)
-            if node is not None:
-                for dep in node.deps:
-                    if dep not in self._nodes:
-                        continue
-                    dep_state = state.get(dep, 0)
-                    if dep_state == 1:
-                        start = stack.index(dep)
-                        cycles.append(stack[start:] + [dep])
-                    elif dep_state == 0:
-                        _visit(dep)
-            stack.pop()
-            state[node_key] = 2
-
-        for key in sorted(self._nodes):
-            if state.get(key, 0) == 0:
-                _visit(key)
+        for root in sorted(self._nodes):
+            if state.get(root, 0) != 0:
+                continue
+            state[root] = 1
+            path: list[str] = [root]
+            in_path: dict[str, int] = {root: 0}
+            root_node = self._nodes.get(root)
+            root_deps = list(root_node.deps) if root_node is not None else []
+            frames: list[tuple[str, list[str], int]] = [(root, root_deps, 0)]
+            while frames:
+                curr, curr_deps, idx = frames[-1]
+                if idx >= len(curr_deps):
+                    frames.pop()
+                    path.pop()
+                    in_path.pop(curr, None)
+                    state[curr] = 2
+                    continue
+                frames[-1] = (curr, curr_deps, idx + 1)
+                dep = curr_deps[idx]
+                if dep not in self._nodes:
+                    continue
+                dep_state = state.get(dep, 0)
+                if dep_state == 1:
+                    start = in_path[dep]
+                    cycles.append(path[start:] + [dep])
+                elif dep_state == 0:
+                    state[dep] = 1
+                    in_path[dep] = len(path)
+                    path.append(dep)
+                    dep_node = self._nodes.get(dep)
+                    dep_deps = list(dep_node.deps) if dep_node is not None else []
+                    frames.append((dep, dep_deps, 0))
         return cycles
 
     def ready_nodes(self) -> list[FederatedNode]:
         ready: list[FederatedNode] = []
         for key in sorted(self._nodes):
             node = self._nodes[key]
-            if node.status == "done":
+            if node.status != "todo":
                 continue
             if all(dep in self._nodes and self._nodes[dep].status == "done" for dep in node.deps):
                 ready.append(node)
         return ready
 
     def topological_waves(self) -> list[list[str]]:
-        """Partition non-done nodes into deterministic parallel waves; raises on cycles."""
+        """Partition non-done nodes into deterministic parallel waves; raises on missing deps or cycles."""
+        missing = self.missing_deps()
+        if missing:
+            details = ", ".join(f"{src}->{dep}" for src, dep in missing)
+            raise ValueError(f"missing federation dependencies: {details}")
         cycles = self.detect_cycles()
         if cycles:
             raise ValueError(f"federation dependency cycle detected: {' -> '.join(cycles[0])}")
@@ -165,6 +183,8 @@ def load_manifest(path: Path) -> FederationGraph:
         if not isinstance(status_raw, str) or not status_raw.strip():
             raise ValueError(f"invalid status for {repo}:{task_id}: {status_raw!r}")
         status = status_raw.strip()
+        if status not in STATUSES:
+            raise ValueError(f"invalid status for {repo}:{task_id}: {status!r}")
         raw_deps = entry.get("deps", [])
         if raw_deps is None:
             raw_deps = []

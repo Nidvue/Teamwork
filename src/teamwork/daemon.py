@@ -6,16 +6,19 @@ import argparse
 import json
 import os
 import secrets
+import shlex
 import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
 from typing import Any, cast
 
 from . import io as io_util
+from . import portable
 from .names import safe_component
 
 PID_MODE = 0o600
@@ -32,28 +35,7 @@ def _sleep(seconds: float) -> None:
 
 
 def _alive(pid: int) -> bool:
-    if pid <= 0:
-        return False
-    if os.name == "nt":
-        try:
-            result = subprocess.run(
-                ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
-                capture_output=True,
-                timeout=PS_TIMEOUT,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return False
-        return f',"{pid}",' in result.stdout.decode("utf-8", "replace")
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
-        return False
-    return True
+    return portable.pid_alive(pid)
 
 
 def _signal(pid: int, sig: int) -> bool:
@@ -146,6 +128,10 @@ def _probe_tcp(host: str, port: int) -> bool:
         return False
 
 
+def _valid_port(port: int) -> bool:
+    return not isinstance(port, bool) and isinstance(port, int) and 0 <= port <= 65535
+
+
 class Daemon:
     def __init__(self, root: Path, team: str | None = None) -> None:
         self.root = Path(root)
@@ -153,6 +139,7 @@ class Daemon:
         self.team_root = self.root / ".pi" / "Teamwork" / "Teams" / self.team
         self.pid_path = self.team_root / "Runtime" / "Daemon" / f"{self.team}.pid"
         self.meta_path = self.pid_path.with_name("Daemon.json")
+        self.lock_path = self.pid_path.with_name(f"{self.team}.lock")
 
     def _read_pid(self) -> int | None:
         try:
@@ -169,13 +156,24 @@ class Daemon:
 
     def _write_pid(self, pid: int) -> None:
         self.pid_path.parent.mkdir(parents=True, exist_ok=True)
-        binary = getattr(os, "O_BINARY", 0)
-        fd = os.open(self.pid_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | binary, PID_MODE)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(self.pid_path.parent),
+            prefix=f".{self.pid_path.name}.",
+            suffix=".tmp",
+        )
         try:
-            os.write(fd, f"{pid}\n".encode("ascii"))
-        finally:
-            os.close(fd)
-        os.chmod(self.pid_path, PID_MODE)
+            try:
+                os.write(fd, f"{pid}\n".encode("ascii"))
+            finally:
+                os.close(fd)
+            os.chmod(tmp_name, PID_MODE)
+            os.replace(tmp_name, str(self.pid_path))
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
 
     def _clear_pid(self) -> None:
         self.pid_path.unlink(missing_ok=True)
@@ -207,7 +205,20 @@ class Daemon:
 
     def _owns(self, pid: int) -> bool:
         cmdline = _cmdline(pid)
-        return "teamwork.daemon" in cmdline and any(self.team in token for token in cmdline.split())
+        if not cmdline:
+            return False
+        try:
+            tokens = shlex.split(cmdline, posix=(os.name != "nt"))
+        except ValueError:
+            tokens = cmdline.split()
+        if "teamwork.daemon" not in tokens:
+            return False
+        for idx, tok in enumerate(tokens):
+            if tok == "--team" and idx + 1 < len(tokens) and tokens[idx + 1] == self.team:
+                return True
+            if tok == f"--team={self.team}":
+                return True
+        return False
 
     def _terminate(self, pid: int) -> str:
         if not _signal(pid, signal.SIGTERM):
@@ -257,18 +268,24 @@ class Daemon:
         db: Path | str | None = None,
         token: str | None = None,
     ) -> dict:
+        if not _valid_port(port):
+            return {"ok": False, "reason": "invalid_port", "pid": None}
         from . import controlplane, telemetry
 
         sink = telemetry.TelemetryCollector(service_name=f"teamwork-{self.team_root.name.lower()}")
         raw_secret = os.environ.get(signing_key_env, "") if signing_key_env else ""
+        if signing_key_env and signing_key_env != "TEAMWORK_WEBHOOK_KEY" and not raw_secret.strip():
+            return {"ok": False, "reason": "missing_signing_key", "pid": None}
         signing_key = raw_secret.encode("utf-8") if raw_secret.strip() else None
         db_path = Path(db) if db is not None else None
+        instance_token = token or secrets.token_hex(16)
         state = controlplane.ControlPlaneState(
             repo=self.root,
             team_root=self.team_root,
             db_path=db_path,
             sink=sink,
             signing_key=signing_key,
+            auth_token=instance_token,
         )
 
         server_ref: list[Any] = []
@@ -285,13 +302,13 @@ class Daemon:
         prev_int = signal.signal(signal.SIGINT, on_signal) if is_main else None
 
         bound_port = port
+        my_pid = os.getpid()
         try:
             server = controlplane.create_server(state, host=host, port=port)
             server_ref.append(server)
             bound_port = int(server.server_address[1])
-            instance_token = token or secrets.token_hex(16)
-            self._write_pid(os.getpid())
-            self._write_meta(pid=os.getpid(), host=host, port=bound_port, token=instance_token)
+            self._write_pid(my_pid)
+            self._write_meta(pid=my_pid, host=host, port=bound_port, token=instance_token)
             if not stop_requested.is_set():
                 server.serve_forever(poll_interval=controlplane.SERVE_POLL_INTERVAL)
         except KeyboardInterrupt:
@@ -299,14 +316,15 @@ class Daemon:
         finally:
             if server_ref:
                 controlplane.finish_shutdown(server_ref[0], state)
-            self._clear_pid()
-            self._clear_meta()
+            if self._read_pid() == my_pid:
+                self._clear_pid()
+                self._clear_meta()
             if is_main:
                 if prev_term is not None:
                     signal.signal(signal.SIGTERM, prev_term)
                 if prev_int is not None:
                     signal.signal(signal.SIGINT, prev_int)
-        return {"ok": True, "pid": os.getpid(), "host": host, "port": bound_port}
+        return {"ok": True, "pid": my_pid, "host": host, "port": bound_port}
 
     def _wait_for_ready(self, proc: subprocess.Popen[bytes], host: str) -> tuple[bool, int, str]:
         deadline = time.monotonic() + START_TIMEOUT
@@ -333,69 +351,77 @@ class Daemon:
         signing_key_env: str = "TEAMWORK_WEBHOOK_KEY",
         db: Path | str | None = None,
     ) -> dict:
-        current = self.status()
-        if current["running"]:
-            return {"ok": False, "reason": "already_running", "pid": current["pid"]}
+        if not _valid_port(port):
+            return {"ok": False, "reason": "invalid_port", "pid": None}
         if foreground:
+            with io_util.lock(self.lock_path):
+                current = self.status()
+                if current["running"]:
+                    return {"ok": False, "reason": "already_running", "pid": current["pid"]}
             return self._serve(
                 host=host,
                 port=port,
                 signing_key_env=signing_key_env,
                 db=db,
             )
-        self._clear_meta()
-        try:
-            if signing_key_env == "TEAMWORK_WEBHOOK_KEY" and db is None:
-                proc: Any = _spawn(self.root, self.team, host, port)
-            else:
-                proc = _spawn(
-                    self.root,
-                    self.team,
-                    host,
-                    port,
-                    signing_key_env=signing_key_env,
-                    db=str(db) if db is not None else None,
-                )
-        except OSError:
-            return {"ok": False, "reason": "spawn_failed", "pid": None}
-        if callable(getattr(proc, "poll", None)):
-            ready, bound_port, reason = self._wait_for_ready(proc, host)
-            if not ready:
-                if proc.poll() is None:
-                    self._terminate(proc.pid)
-                    try:
-                        proc.wait(timeout=1.0)
-                    except subprocess.SubprocessError:
-                        pass
-                self._clear_pid()
-                self._clear_meta()
-                return {"ok": False, "reason": reason, "pid": None}
-            self._write_pid(proc.pid)
-            if hasattr(proc, "_child_created"):
-                cast(Any, proc)._child_created = False
-            return {"ok": True, "pid": proc.pid, "host": host, "port": bound_port}
-        pid = int(getattr(proc, "pid", proc))
-        self._write_pid(pid)
-        self._write_meta(pid=pid, host=host, port=port, token=secrets.token_hex(16))
-        return {"ok": True, "pid": pid, "host": host, "port": port}
+        with io_util.lock(self.lock_path):
+            current = self.status()
+            if current["running"]:
+                return {"ok": False, "reason": "already_running", "pid": current["pid"]}
+            self._clear_meta()
+            try:
+                if signing_key_env == "TEAMWORK_WEBHOOK_KEY" and db is None:
+                    proc: Any = _spawn(self.root, self.team, host, port)
+                else:
+                    proc = _spawn(
+                        self.root,
+                        self.team,
+                        host,
+                        port,
+                        signing_key_env=signing_key_env,
+                        db=str(db) if db is not None else None,
+                    )
+            except OSError:
+                return {"ok": False, "reason": "spawn_failed", "pid": None}
+            if callable(getattr(proc, "poll", None)):
+                ready, bound_port, reason = self._wait_for_ready(proc, host)
+                if not ready:
+                    if proc.poll() is None:
+                        self._terminate(proc.pid)
+                        try:
+                            proc.wait(timeout=1.0)
+                        except subprocess.SubprocessError:
+                            pass
+                    self._clear_pid()
+                    self._clear_meta()
+                    return {"ok": False, "reason": reason, "pid": None}
+                self._write_pid(proc.pid)
+                if hasattr(proc, "_child_created"):
+                    cast(Any, proc)._child_created = False
+                return {"ok": True, "pid": proc.pid, "host": host, "port": bound_port}
+            pid = int(getattr(proc, "pid", proc))
+            self._write_pid(pid)
+            self._write_meta(pid=pid, host=host, port=port, token=secrets.token_hex(16))
+            return {"ok": True, "pid": pid, "host": host, "port": port}
 
     def stop(self) -> dict:
-        pid = self._read_pid()
-        if pid is None:
-            if self.pid_path.exists():
+        with io_util.lock(self.lock_path):
+            pid = self._read_pid()
+            if pid is None:
+                if self.pid_path.exists():
+                    self._clear_pid()
+                    self._clear_meta()
+                return {"ok": True, "pid": None, "reason": "not_running"}
+            if not _alive(pid):
                 self._clear_pid()
                 self._clear_meta()
-            return {"ok": True, "pid": None, "reason": "not_running"}
-        if not _alive(pid):
+                return {"ok": True, "pid": pid, "reason": "stale"}
+            if not self._owns(pid):
+                return {"ok": False, "pid": pid, "reason": "not_owned"}
+            reason = self._terminate(pid)
             self._clear_pid()
             self._clear_meta()
-            return {"ok": True, "pid": pid, "reason": "stale"}
-        if not self._owns(pid):
-            return {"ok": False, "pid": pid, "reason": "not_owned"}
-        reason = self._terminate(pid)
-        self._clear_pid()
-        self._clear_meta()
-        return {"ok": True, "pid": pid, "reason": reason}
+            return {"ok": True, "pid": pid, "reason": reason}
 
     def status(self) -> dict:
         pid = self._read_pid()
@@ -433,13 +459,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--signing-key-env", default="TEAMWORK_WEBHOOK_KEY")
     parser.add_argument("--db", default=None)
     args = parser.parse_args(argv)
-    Daemon(Path(args.worker), args.team)._serve(
+    if not _valid_port(args.port):
+        print(f"teamwork: port must be between 0 and 65535, got {args.port!r}", file=sys.stderr)
+        return 2
+    verdict = Daemon(Path(args.worker), args.team)._serve(
         host=args.host,
         port=args.port,
         signing_key_env=args.signing_key_env,
         db=args.db,
     )
-    return 0
+    return 0 if verdict.get("ok") else 2
 
 
 if __name__ == "__main__":

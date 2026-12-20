@@ -5,11 +5,16 @@ from __future__ import annotations
 import bisect
 import json
 import math
+import re
 import threading
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
+
+MAX_SERIES_DEFAULT = 4096
+_PROM_METRIC_RE = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
+_PROM_LABEL_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 
 DEFAULT_HISTOGRAM_BUCKETS: tuple[float, ...] = (
     0.005,
@@ -29,10 +34,22 @@ DEFAULT_HISTOGRAM_BUCKETS: tuple[float, ...] = (
 )
 
 
+def _validate_metric_name(name: str) -> str:
+    if not isinstance(name, str) or not _PROM_METRIC_RE.fullmatch(name):
+        raise ValueError(f"invalid Prometheus metric name: {name!r}")
+    return name
+
+
 def _label_key(labels: Mapping[str, str] | None) -> tuple[tuple[str, str], ...]:
     if not labels:
         return ()
-    return tuple(sorted((str(k), str(v)) for k, v in labels.items()))
+    items: list[tuple[str, str]] = []
+    for k, v in labels.items():
+        key = str(k)
+        if not _PROM_LABEL_RE.fullmatch(key):
+            raise ValueError(f"invalid Prometheus label name: {key!r}")
+        items.append((key, str(v)))
+    return tuple(sorted(items))
 
 
 def _escape_prom(value: str) -> str:
@@ -54,6 +71,14 @@ def _format_prom_float(value: float) -> str:
     return f"{value:g}"
 
 
+def _otel_double(value: float) -> float | str:
+    if math.isnan(value):
+        return "NaN"
+    if math.isinf(value):
+        return "Infinity" if value > 0 else "-Infinity"
+    return value
+
+
 def _bucket_labels(labels: tuple[tuple[str, str], ...], le: str) -> tuple[tuple[str, str], ...]:
     filtered = tuple((k, v) for k, v in labels if k != "le")
     return filtered + (("le", le),)
@@ -71,7 +96,7 @@ class _HistogramSeries:
 
     def observe(self, value: float, bounds: tuple[float, ...]) -> None:
         val = float(value)
-        if math.isnan(val):
+        if not math.isfinite(val) or val < 0.0:
             return
         self.count += 1
         self.total += val
@@ -86,8 +111,11 @@ class TelemetryCollector:
         self,
         service_name: str = "nidvue-teamwork",
         histogram_buckets: Sequence[float] | None = None,
+        max_series: int = MAX_SERIES_DEFAULT,
     ) -> None:
         self.service_name = service_name
+        self.max_series = max(1, int(max_series))
+        self.dropped_series = 0
         raw_bounds = (
             DEFAULT_HISTOGRAM_BUCKETS if histogram_buckets is None else tuple(histogram_buckets)
         )
@@ -100,14 +128,24 @@ class TelemetryCollector:
         self._counters: dict[tuple[str, tuple[tuple[str, str], ...]], float] = {}
         self._histograms: dict[tuple[str, tuple[tuple[str, str], ...]], _HistogramSeries] = {}
 
+    def _has_capacity_for_new_series(self) -> bool:
+        total = len(self._gauges) + len(self._counters) + len(self._histograms)
+        if total >= self.max_series:
+            self.dropped_series += 1
+            return False
+        return True
+
     def record_gauge(
         self,
         name: str,
         value: float,
         labels: Mapping[str, str] | None = None,
     ) -> None:
-        key = (name, _label_key(labels))
+        metric = _validate_metric_name(name)
+        key = (metric, _label_key(labels))
         with self._lock:
+            if key not in self._gauges and not self._has_capacity_for_new_series():
+                return
             self._gauges[key] = float(value)
 
     def record_counter(
@@ -116,9 +154,15 @@ class TelemetryCollector:
         delta: float = 1.0,
         labels: Mapping[str, str] | None = None,
     ) -> None:
-        key = (name, _label_key(labels))
+        metric = _validate_metric_name(name)
+        val = float(delta)
+        if not math.isfinite(val) or val < 0.0:
+            return
+        key = (metric, _label_key(labels))
         with self._lock:
-            self._counters[key] = self._counters.get(key, 0.0) + float(delta)
+            if key not in self._counters and not self._has_capacity_for_new_series():
+                return
+            self._counters[key] = self._counters.get(key, 0.0) + val
 
     def observe_histogram(
         self,
@@ -126,14 +170,20 @@ class TelemetryCollector:
         value: float,
         labels: Mapping[str, str] | None = None,
     ) -> None:
-        """Observe one sample into bounded fixed buckets."""
-        key = (name, _label_key(labels))
+        """Observe one non-negative finite sample into bounded fixed buckets."""
+        metric = _validate_metric_name(name)
+        val = float(value)
+        if not math.isfinite(val) or val < 0.0:
+            return
+        key = (metric, _label_key(labels))
         with self._lock:
             series = self._histograms.get(key)
             if series is None:
+                if not self._has_capacity_for_new_series():
+                    return
                 series = _HistogramSeries(len(self._buckets))
                 self._histograms[key] = series
-            series.observe(value, self._buckets)
+            series.observe(val, self._buckets)
 
     def render_prometheus(self) -> str:
         with self._lock:
@@ -188,7 +238,7 @@ class TelemetryCollector:
                     "gauge": {
                         "dataPoints": [
                             {
-                                "asDouble": value,
+                                "asDouble": _otel_double(value),
                                 "timeUnixNano": now_ns,
                                 "attributes": [
                                     {"key": k, "value": {"stringValue": v}} for k, v in labels
@@ -203,10 +253,11 @@ class TelemetryCollector:
                 {
                     "name": name,
                     "sum": {
+                        "aggregationTemporality": 2,
                         "isMonotonic": True,
                         "dataPoints": [
                             {
-                                "asDouble": value,
+                                "asDouble": _otel_double(value),
                                 "timeUnixNano": now_ns,
                                 "attributes": [
                                     {"key": k, "value": {"stringValue": v}} for k, v in labels
@@ -225,7 +276,7 @@ class TelemetryCollector:
                         "dataPoints": [
                             {
                                 "count": str(count),
-                                "sum": total,
+                                "sum": _otel_double(total),
                                 "bucketCounts": [str(c) for c in buckets],
                                 "explicitBounds": list(self._buckets),
                                 "timeUnixNano": now_ns,
@@ -249,4 +300,4 @@ class TelemetryCollector:
                 }
             ]
         }
-        return json.dumps(payload, sort_keys=True, ensure_ascii=False)
+        return json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False)

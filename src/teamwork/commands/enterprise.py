@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import re
 import signal
 import sys
 from pathlib import Path
+from typing import Any
 
 from .. import config as configlib
 from .. import federation, health, policy, telemetry
@@ -39,15 +42,36 @@ _KNOWN_CONFIG_KEYS = configlib.KNOWN_ENV
 
 _RENAMED_CONFIG_KEYS = {"TEAMWORK_CAPABILITY_KEY": "TEAMWORK_CAPABILITY_SECRET"}
 
+_TSV_CTRL_RE = re.compile(r"[\x00-\x1f\x7f]+")
 
-def _config_report() -> dict:
+
+def _sanitize_tsv(value: str) -> str:
+    return _TSV_CTRL_RE.sub(" ", str(value))
+
+
+def _config_report_with_errors() -> tuple[dict[str, Any], list[str]]:
     from .. import config
 
     unknown: list[str] = []
     renamed: list[str] = []
     invalid: list[str] = []
+    errors: list[str] = []
+    seen_invalid: set[str] = set()
     values: dict[str, str] = {}
     effective: dict[str, str] = {}
+
+    def _add_invalid(env_name: str, message: str) -> None:
+        if env_name not in seen_invalid:
+            seen_invalid.add(env_name)
+            invalid.append(env_name)
+        errors.append(message)
+
+    for entry in getattr(config, "ENV_ERRORS", []):
+        name = str(entry.get("name") or "")
+        err = str(entry.get("error") or "")
+        if name:
+            _add_invalid(name, err or f"{name} is invalid")
+
     for key in sorted(os.environ):
         if not key.startswith("TEAMWORK_"):
             continue
@@ -57,27 +81,84 @@ def _config_report() -> dict:
             renamed.append(f"{key}->{new_name}")
         elif key not in _KNOWN_CONFIG_KEYS:
             unknown.append(key)
+
     for env_name, attr in _INT_SETTINGS:
         raw = os.environ.get(env_name, "").strip()
         if not raw:
             effective[attr] = str(getattr(config, attr))
             continue
         try:
-            effective[attr] = str(int(raw))
+            parsed = int(raw)
         except ValueError:
-            invalid.append(env_name)
+            if env_name not in seen_invalid:
+                _add_invalid(env_name, f"{env_name} must be an integer, got {raw!r}")
+            continue
+        if parsed < 1:
+            if env_name not in seen_invalid:
+                _add_invalid(env_name, f"{env_name} must be at least 1, got {parsed}")
+            continue
+        effective[attr] = str(parsed)
+
+    rework_raw = os.environ.get("TEAMWORK_SLO_REWORK_RATE", "").strip()
+    if rework_raw:
+        try:
+            rework_val = float(rework_raw)
+        except ValueError:
+            if "TEAMWORK_SLO_REWORK_RATE" not in seen_invalid:
+                _add_invalid(
+                    "TEAMWORK_SLO_REWORK_RATE",
+                    f"TEAMWORK_SLO_REWORK_RATE must be a number, got {rework_raw!r}",
+                )
+        else:
+            if not math.isfinite(rework_val):
+                if "TEAMWORK_SLO_REWORK_RATE" not in seen_invalid:
+                    _add_invalid(
+                        "TEAMWORK_SLO_REWORK_RATE",
+                        f"TEAMWORK_SLO_REWORK_RATE must be a finite number, got {rework_raw!r}",
+                    )
+            elif rework_val <= 0.0:
+                if "TEAMWORK_SLO_REWORK_RATE" not in seen_invalid:
+                    _add_invalid(
+                        "TEAMWORK_SLO_REWORK_RATE",
+                        f"TEAMWORK_SLO_REWORK_RATE must be greater than 0.0, got {rework_val}",
+                    )
+            elif rework_val > 1.0:
+                if "TEAMWORK_SLO_REWORK_RATE" not in seen_invalid:
+                    _add_invalid(
+                        "TEAMWORK_SLO_REWORK_RATE",
+                        f"TEAMWORK_SLO_REWORK_RATE must be at most 1.0, got {rework_val}",
+                    )
+
+    arbiter_raw = os.environ.get("TEAMWORK_MEMORY_ARBITER", "").strip()
+    if arbiter_raw and arbiter_raw not in config.TRIBUNAL:
+        if "TEAMWORK_MEMORY_ARBITER" not in seen_invalid:
+            _add_invalid(
+                "TEAMWORK_MEMORY_ARBITER",
+                f"TEAMWORK_MEMORY_ARBITER must be one of {', '.join(config.TRIBUNAL)}, got {arbiter_raw!r}",
+            )
+
     status = "invalid" if invalid else "valid"
-    return {
-        "status": status,
-        "unknown": unknown,
-        "renamed": renamed,
-        "invalid": invalid,
-        "values": values,
-        "effective": effective,
-    }
+    return (
+        {
+            "status": status,
+            "unknown": unknown,
+            "renamed": renamed,
+            "invalid": invalid,
+            "values": values,
+            "effective": effective,
+        },
+        errors,
+    )
+
+
+def _config_report() -> dict:
+    report, _errors = _config_report_with_errors()
+    return report
 
 
 def _masked(name: str, value: str) -> str:
+    if not value.strip():
+        return "<empty>"
     upper = name.upper()
     if any(marker in upper for marker in _SECRET_MARKERS):
         return "<set>"
@@ -119,9 +200,8 @@ def cmd_metrics(args: argparse.Namespace) -> int:
     ledger_path = engine.ledger_path(root)
     ledger_count = 0
     if ledger_path.is_file():
-        ledger_count = sum(
-            1 for line in ledger_path.read_text(encoding="utf-8").splitlines() if line.strip()
-        )
+        with ledger_path.open("r", encoding="utf-8") as handle:
+            ledger_count = sum(1 for line in handle if line.strip())
     sink.record_counter("teamwork_ledger_records_total", float(ledger_count), labels)
 
     if getattr(args, "export", False):
@@ -154,32 +234,58 @@ def cmd_policy(args: argparse.Namespace) -> int:
         print(f"teamwork: repository policy is unreadable: {exc}", file=sys.stderr)
         return 2
 
+    tokens = getattr(args, "tokens", None)
+    usd = getattr(args, "usd", None)
+    if tokens is not None and (isinstance(tokens, bool) or tokens < 0):
+        print(f"teamwork: --tokens must be a non-negative integer, got {tokens!r}", file=sys.stderr)
+        return 2
+    if usd is not None and (isinstance(usd, bool) or not math.isfinite(usd) or usd < 0.0):
+        print(f"teamwork: --usd must be a non-negative finite number, got {usd!r}", file=sys.stderr)
+        return 2
+
     exit_code = 0
+    payload: dict[str, Any] = {}
     check_paths = list(getattr(args, "check_paths", None) or [])
+    as_json = bool(getattr(args, "as_json", False))
     if check_paths:
         profile = policy.review_profile_for_paths(pol, check_paths)
         protected = [p for p in check_paths if policy.is_protected_path(pol, p)]
-        print(f"profile={profile}")
-        print(f"protected={','.join(protected) if protected else 'none'}")
+        payload["profile"] = profile
+        payload["protected"] = protected
+        if not as_json:
+            print(f"profile={profile}")
+            print(f"protected={','.join(protected) if protected else 'none'}")
         if protected:
             exit_code = 2
 
-    tokens = getattr(args, "tokens", None)
-    usd = getattr(args, "usd", None)
     if tokens is not None or usd is not None:
         verdict = policy.evaluate_budget(pol, tokens=int(tokens or 0), usd=float(usd or 0.0))
-        print(f"budget_allowed={'true' if verdict.allowed else 'false'}")
-        for reason in verdict.reasons:
-            print(f"budget_reason={reason}")
+        payload["budget_allowed"] = bool(verdict.allowed)
+        payload["budget_reasons"] = list(verdict.reasons)
+        if not as_json:
+            print(f"budget_allowed={'true' if verdict.allowed else 'false'}")
+            for reason in verdict.reasons:
+                print(f"budget_reason={reason}")
         if not verdict.allowed:
             exit_code = 2
 
     if not check_paths and tokens is None and usd is None:
-        print(f"policy_version={pol.policy_version}")
-        print(f"sandbox_mode={pol.sandbox_mode}")
-        print(f"require_signed_ledger={'true' if pol.require_signed_ledger else 'false'}")
-        print(f"max_tokens_per_task={pol.max_tokens_per_task}")
-        print(f"max_usd_per_milestone={pol.max_usd_per_milestone:.2f}")
+        payload = {
+            "policy_version": pol.policy_version,
+            "sandbox_mode": pol.sandbox_mode,
+            "require_signed_ledger": bool(pol.require_signed_ledger),
+            "max_tokens_per_task": pol.max_tokens_per_task,
+            "max_usd_per_milestone": pol.max_usd_per_milestone,
+        }
+        if not as_json:
+            print(f"policy_version={pol.policy_version}")
+            print(f"sandbox_mode={pol.sandbox_mode}")
+            print(f"require_signed_ledger={'true' if pol.require_signed_ledger else 'false'}")
+            print(f"max_tokens_per_task={pol.max_tokens_per_task}")
+            print(f"max_usd_per_milestone={pol.max_usd_per_milestone:.2f}")
+
+    if as_json:
+        sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
     return exit_code
 
 
@@ -214,6 +320,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     pol.add_argument("--tokens", type=int, default=None, help="evaluate token spend against cap")
     pol.add_argument("--usd", type=float, default=None, help="evaluate USD spend against cap")
+    pol.add_argument("--json", dest="as_json", action="store_true", help="emit JSON report")
     pol.set_defaults(func=cmd_policy)
 
     h = sub.add_parser(
@@ -237,6 +344,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
         parents=[common],
         help="run one-shot operability diagnostics: health, config, ledger and secrets",
     )
+    doc.add_argument("--db", default=None, help="optional SQLiteStore database path")
     doc.add_argument("--json", dest="as_json", action="store_true", help="emit JSON verdicts")
     doc.set_defaults(func=cmd_doctor)
 
@@ -266,60 +374,110 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
 
     dbp = sub.add_parser("db", parents=[common], help="backup, restore, verify or migrate SQLite")
     dbp.add_argument("--path", default=None, help="database file to operate on")
+    dbp.add_argument("--json", dest="as_json", action="store_true", help="emit JSON verdict")
     dbsub = dbp.add_subparsers(dest="db_command", required=True)
-    bk = dbsub.add_parser("backup", help="checkpoint WAL and copy the live database")
+    bk = dbsub.add_parser(
+        "backup", parents=[common], help="checkpoint WAL and copy the live database"
+    )
     bk.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
+    bk.add_argument(
+        "--json", dest="as_json", action="store_true", default=argparse.SUPPRESS, help="emit JSON"
+    )
     bk.add_argument("--dest", required=True, help="destination database path")
     bk.set_defaults(func=cmd_db)
-    rs = dbsub.add_parser("restore", help="replace the database from a verified image")
+    rs = dbsub.add_parser(
+        "restore", parents=[common], help="replace the database from a verified image"
+    )
     rs.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
+    rs.add_argument(
+        "--json", dest="as_json", action="store_true", default=argparse.SUPPRESS, help="emit JSON"
+    )
     rs.add_argument("--src", required=True, help="source database image")
     rs.add_argument("--force", action="store_true", help="replace an existing destination")
     rs.set_defaults(func=cmd_db)
-    vf = dbsub.add_parser("verify", help="report integrity, schema version and journal mode")
+    vf = dbsub.add_parser(
+        "verify", parents=[common], help="report integrity, schema version and journal mode"
+    )
     vf.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
+    vf.add_argument(
+        "--json", dest="as_json", action="store_true", default=argparse.SUPPRESS, help="emit JSON"
+    )
     vf.set_defaults(func=cmd_db)
-    mg = dbsub.add_parser("migrate", help="apply store migrations and report the version change")
+    mg = dbsub.add_parser(
+        "migrate", parents=[common], help="apply store migrations and report the version change"
+    )
     mg.add_argument("--path", default=argparse.SUPPRESS, help="database file to operate on")
+    mg.add_argument(
+        "--json", dest="as_json", action="store_true", default=argparse.SUPPRESS, help="emit JSON"
+    )
     mg.set_defaults(func=cmd_db)
 
     sarif_p = sub.add_parser("sarif", parents=[common], help="import third-party scan findings")
     sarif_sub = sarif_p.add_subparsers(dest="sarif_command", required=True)
-    imp = sarif_sub.add_parser("import", help="parse SARIF 2.1.0 and route findings by owner")
+    imp = sarif_sub.add_parser(
+        "import", parents=[common], help="parse SARIF 2.1.0 and route findings by owner"
+    )
     imp.add_argument("--file", required=True, help="path to the SARIF document")
     imp.add_argument("--json", dest="as_json", action="store_true", help="emit JSON findings")
     imp.set_defaults(func=cmd_sarif_import)
 
     cfg = sub.add_parser("config", parents=[common], help="inspect effective configuration")
     cfg_sub = cfg.add_subparsers(dest="config_command", required=True)
-    show = cfg_sub.add_parser("show", help="print env, repo config and policy values")
+    show = cfg_sub.add_parser(
+        "show", parents=[common], help="print env, repo config and policy values"
+    )
     show.add_argument("--effective", action="store_true", help="include resolved integer settings")
     show.add_argument("--json", dest="as_json", action="store_true", help="emit JSON values")
     show.set_defaults(func=cmd_config_show)
     check = cfg_sub.add_parser(
-        "check", help="report unknown or renamed config keys and effective values"
+        "check",
+        parents=[common],
+        help="report unknown or renamed config keys and effective values",
     )
     check.add_argument("--json", dest="as_json", action="store_true", help="emit JSON values")
     check.set_defaults(func=cmd_config_check)
 
     slo_p = sub.add_parser("slo", parents=[common], help="evaluate enterprise SLOs")
     slo_sub = slo_p.add_subparsers(dest="slo_command", required=True)
-    ev = slo_sub.add_parser("evaluate", help="evaluate live metrics against the SLO defaults")
+    ev = slo_sub.add_parser(
+        "evaluate", parents=[common], help="evaluate live metrics against the SLO defaults"
+    )
     ev.add_argument("--json", dest="as_json", action="store_true", help="emit JSON violations")
     ev.set_defaults(func=cmd_slo)
 
     cap = sub.add_parser("capability", parents=[common], help="issue and verify scoped tokens")
+    cap.add_argument("--json", dest="as_json", action="store_true", help="emit JSON verdict")
     cap_sub = cap.add_subparsers(dest="capability_command", required=True)
-    issue = cap_sub.add_parser("issue", help="issue an HMAC-signed capability token")
+    issue = cap_sub.add_parser(
+        "issue", parents=[common], help="issue an HMAC-signed capability token"
+    )
     issue.add_argument("--secret-env", required=True, help="environment variable holding the key")
     issue.add_argument("--subject", required=True, help="token subject")
     issue.add_argument(
         "--scope", dest="scopes", action="append", required=True, help="scope to grant (repeatable)"
     )
+    issue.add_argument(
+        "--json", dest="as_json", action="store_true", default=argparse.SUPPRESS, help="emit JSON"
+    )
     issue.set_defaults(func=cmd_capability)
-    verify = cap_sub.add_parser("verify", help="verify a token against a required scope")
-    verify.add_argument("--token", required=True, help="token to verify")
+    verify = cap_sub.add_parser(
+        "verify", parents=[common], help="verify a token against a required scope"
+    )
+    verify.add_argument("--token", default=None, help="token to verify")
+    verify.add_argument(
+        "--token-env",
+        default=None,
+        help="environment variable holding the token to verify",
+    )
+    verify.add_argument(
+        "--secret-env",
+        default="TEAMWORK_CAPABILITY_SECRET",
+        help="environment variable holding the signing secret",
+    )
     verify.add_argument("--scope", required=True, help="required scope")
+    verify.add_argument(
+        "--json", dest="as_json", action="store_true", default=argparse.SUPPRESS, help="emit JSON"
+    )
     verify.set_defaults(func=cmd_capability)
 
 
@@ -381,9 +539,21 @@ def cmd_serve(args: argparse.Namespace) -> int:
         )
         return 2
     host = str(getattr(args, "host", "127.0.0.1") or "127.0.0.1")
-    port = int(getattr(args, "port", 8765) or 8765)
+    raw_port = getattr(args, "port", None)
+    port = 8765 if raw_port is None else int(raw_port)
+    if isinstance(raw_port, bool) or not (0 <= port <= 65535):
+        print(f"teamwork: port must be between 0 and 65535, got {raw_port!r}", file=sys.stderr)
+        return 2
     repo = engine.project_path(args)
     root = engine.project_root(args)
+    ledger = root / configlib.F_LEDGER
+    if not ledger.exists():
+        root.mkdir(parents=True, exist_ok=True)
+        try:
+            with ledger.open("x", encoding="utf-8", newline="\n"):
+                pass
+        except FileExistsError:
+            pass
     state = controlplane.ControlPlaneState(
         repo=repo,
         team_root=root,
@@ -395,17 +565,19 @@ def cmd_serve(args: argparse.Namespace) -> int:
         state.request_stop()
 
     previous = signal.signal(signal.SIGTERM, on_sigterm)
-    server = controlplane.create_server(state, host, port)
+    server: Any = None
     try:
+        server = controlplane.create_server(state, host, port)
         server.timeout = controlplane.SERVE_POLL_INTERVAL
         bound_host, bound_port = server.server_address[:2]
-        print(f"serving=http://{str(bound_host)}:{bound_port}")
+        print(f"serving=http://{str(bound_host)}:{bound_port}", flush=True)
         while not state.stopped.is_set():
             server.handle_request()
     except KeyboardInterrupt:
         state.request_stop()
     finally:
-        controlplane.finish_shutdown(server, state)
+        if server is not None:
+            controlplane.finish_shutdown(server, state)
         signal.signal(signal.SIGTERM, previous)
     return 0
 
@@ -427,7 +599,10 @@ def cmd_db(args: argparse.Namespace) -> int:
         verdict = database.verify(path)
     else:
         verdict = database.migrate(path)
-    _verdict_lines(verdict)
+    if getattr(args, "as_json", False):
+        sys.stdout.write(json.dumps(verdict, sort_keys=True) + "\n")
+    else:
+        _verdict_lines(verdict)
     return 0 if verdict.get("ok") else 2
 
 
@@ -440,6 +615,12 @@ def cmd_sarif_import(args: argparse.Namespace) -> int:
     except (OSError, UnicodeError):
         print(f"teamwork: cannot read SARIF file: {path}", file=sys.stderr)
         return 2
+    repo_root = Path(getattr(args, "project", None) or ".").resolve()
+    try:
+        parsed = sarif.parse_sarif(text, strict=True, repo_root=repo_root)
+    except (ValueError, TypeError) as exc:
+        print(f"teamwork: invalid SARIF file {path}: {exc}", file=sys.stderr)
+        return 2
     findings = [
         sarif.Finding(
             rule_id=item.rule_id,
@@ -448,7 +629,7 @@ def cmd_sarif_import(args: argparse.Namespace) -> int:
             line=item.line,
             message=item.message,
         )
-        for item in sarif.parse_sarif(text)
+        for item in parsed
     ]
     routed = sarif.route_findings(findings, config.SCAN_ROUTE)
     if getattr(args, "as_json", False):
@@ -474,7 +655,9 @@ def cmd_sarif_import(args: argparse.Namespace) -> int:
         for owner in sorted(routed):
             for item in routed[owner]:
                 print(
-                    f"{owner}\t{item.level}\t{item.path}:{item.line}\t{item.rule_id}\t{item.message}"
+                    f"{_sanitize_tsv(owner)}\t{_sanitize_tsv(item.level)}\t"
+                    f"{_sanitize_tsv(item.path)}:{item.line}\t"
+                    f"{_sanitize_tsv(item.rule_id)}\t{_sanitize_tsv(item.message)}"
                 )
     return 0
 
@@ -482,10 +665,12 @@ def cmd_sarif_import(args: argparse.Namespace) -> int:
 def cmd_config_show(args: argparse.Namespace) -> int:
     from .. import config, policy
 
-    try:
-        for env_name, attr in _INT_SETTINGS:
-            config._env_int(env_name, int(getattr(config, attr)))
-    except SystemExit:
+    report, errors = _config_report_with_errors()
+    if report["invalid"]:
+        for message in errors:
+            sys.stderr.write(f"teamwork.py: error: {message}\n")
+        if getattr(args, "as_json", False):
+            sys.stdout.write(json.dumps(report, sort_keys=True) + "\n")
         return 2
 
     env_values = {
@@ -518,7 +703,9 @@ def cmd_config_show(args: argparse.Namespace) -> int:
 
 
 def cmd_config_check(args: argparse.Namespace) -> int:
-    report = _config_report()
+    report, errors = _config_report_with_errors()
+    for message in errors:
+        sys.stderr.write(f"teamwork.py: error: {message}\n")
     if getattr(args, "as_json", False):
         sys.stdout.write(json.dumps(report, sort_keys=True) + "\n")
     else:
@@ -542,13 +729,18 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         team_root = engine.project_root(args)
     except SystemExit:
         team_root = None
+    db_path = Path(args.db) if getattr(args, "db", None) else None
     report = health.run_health_check(
         repo=repo,
         team_root=team_root,
+        db_path=db_path,
         skip_git_check=os.environ.get("TEAMWORK_SKIP_GIT_CHECK") == "1",
     )
-    problems = engine.ledger_verify(team_root) if team_root is not None else []
-    config_report = _config_report()
+    ledger_check = next((chk for chk in report.checks if chk.name == "ledger"), None)
+    ledger_status = ledger_check.status if ledger_check is not None else health.STATUS_OK
+    config_report, config_errors = _config_report_with_errors()
+    for message in config_errors:
+        sys.stderr.write(f"teamwork.py: error: {message}\n")
     capability = os.environ.get("TEAMWORK_CAPABILITY_SECRET", "").strip()
     if not capability:
         legacy = os.environ.get("TEAMWORK_CAPABILITY_KEY", "").strip()
@@ -560,7 +752,6 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             capability = legacy
     health_status = report.status
     config_status = config_report["status"]
-    ledger_status = "ok" if not problems else "fail"
     capability_value = "<set>" if capability else "<missing>"
     payload = {
         "health": health_status,
@@ -573,11 +764,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     else:
         for key in sorted(payload):
             print(f"{key}={payload[key]}")
+    enforce_caps = os.environ.get("TEAMWORK_ENFORCE_CAPABILITIES", "").strip() == "1"
     bad = (
         health_status in (health.STATUS_FAIL, health.STATUS_DEGRADED)
         or config_status == "invalid"
-        or ledger_status != "ok"
-        or not capability
+        or ledger_status != health.STATUS_OK
+        or (enforce_caps and not capability)
     )
     return 2 if bad else 0
 
@@ -591,7 +783,13 @@ def cmd_slo(args: argparse.Namespace) -> int:
         for task in engine.parse_tasks(engine.task_file(root, role)):
             if task.get("status") != "done":
                 open_tasks += 1
-    metrics = slo.measure_from_ledger(engine.ledger_path(root), open_tasks=open_tasks)
+    try:
+        metrics = slo.measure_from_ledger(
+            engine.ledger_path(root), open_tasks=open_tasks, strict=True
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"teamwork: {exc}", file=sys.stderr)
+        return 2
     violations = slo.evaluate_slos(slo.SLOConfig(), metrics)
     if getattr(args, "as_json", False):
         payload = {
@@ -621,6 +819,7 @@ def cmd_slo(args: argparse.Namespace) -> int:
 def cmd_capability(args: argparse.Namespace) -> int:
     from .. import capabilities
 
+    as_json = bool(getattr(args, "as_json", False))
     verb = str(getattr(args, "capability_command", "") or "")
     if verb == "issue":
         name = str(getattr(args, "secret_env", "") or "")
@@ -633,13 +832,36 @@ def cmd_capability(args: argparse.Namespace) -> int:
         if not token:
             print("teamwork: could not issue capability token", file=sys.stderr)
             return 2
-        print(f"subject={args.subject}")
-        print(f"scopes={','.join(scopes) if scopes else 'none'}")
-        print(f"token={token}")
+        if as_json:
+            sys.stdout.write(
+                json.dumps(
+                    {"subject": str(args.subject), "scopes": scopes, "token": token},
+                    sort_keys=True,
+                )
+                + "\n"
+            )
+        else:
+            print(f"subject={args.subject}")
+            print(f"scopes={','.join(scopes) if scopes else 'none'}")
+            print(f"token={token}")
         return 0
 
-    secret = os.environ.get("TEAMWORK_CAPABILITY_SECRET", "")
-    if not secret:
+    raw_token = getattr(args, "token", None)
+    token_env = getattr(args, "token_env", None)
+    if (raw_token is None and not token_env) or (raw_token is not None and token_env):
+        print("teamwork: pass exactly one of --token or --token-env", file=sys.stderr)
+        return 2
+    if token_env:
+        token = os.environ.get(str(token_env), "")
+        if not token:
+            print(f"teamwork: capability token {token_env!r} is missing or empty", file=sys.stderr)
+            return 2
+    else:
+        token = str(raw_token)
+
+    secret_env = str(getattr(args, "secret_env", None) or "TEAMWORK_CAPABILITY_SECRET")
+    secret = os.environ.get(secret_env, "")
+    if not secret and secret_env == "TEAMWORK_CAPABILITY_SECRET":
         legacy = os.environ.get("TEAMWORK_CAPABILITY_KEY", "")
         if legacy:
             print(
@@ -649,13 +871,16 @@ def cmd_capability(args: argparse.Namespace) -> int:
             secret = legacy
     if not secret:
         print(
-            "teamwork: capability secret 'TEAMWORK_CAPABILITY_SECRET' is missing or empty",
+            f"teamwork: capability secret {secret_env!r} is missing or empty",
             file=sys.stderr,
         )
         return 2
-    verdict = capabilities.verify_token(secret, str(args.token), str(args.scope))
-    print(f"ok={'true' if verdict['ok'] else 'false'}")
-    print(f"subject={verdict['subject']}")
-    print(f"scopes={','.join(verdict['scopes']) if verdict['scopes'] else 'none'}")
-    print(f"reason={verdict['reason']}")
+    verdict = capabilities.verify_token(secret, token, str(args.scope))
+    if as_json:
+        sys.stdout.write(json.dumps(verdict, sort_keys=True) + "\n")
+    else:
+        print(f"ok={'true' if verdict['ok'] else 'false'}")
+        print(f"subject={verdict['subject']}")
+        print(f"scopes={','.join(verdict['scopes']) if verdict['scopes'] else 'none'}")
+        print(f"reason={verdict['reason']}")
     return 0 if verdict["ok"] else 2

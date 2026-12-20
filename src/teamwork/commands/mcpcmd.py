@@ -22,5 +22,7 @@ def cmd_mcp_serve(args: argparse.Namespace) -> int:
 def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
     m = sub.add_parser("mcp", parents=[common], help="run the native MCP stdio server")
     msub = m.add_subparsers(dest="mcp_command", required=True)
-    serve = msub.add_parser("serve", help="serve read-only MCP tools on stdin/stdout")
+    serve = msub.add_parser(
+        "serve", parents=[common], help="serve read-only MCP tools on stdin/stdout"
+    )
     serve.set_defaults(func=cmd_mcp_serve)

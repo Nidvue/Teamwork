@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import posixpath
 import urllib.parse
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fnmatch import fnmatch
+from pathlib import Path
 
 _LEVELS = {
     "error": "error",
@@ -50,18 +52,36 @@ def _integer(value: object) -> int:
     return 0
 
 
-def _normalize_uri(raw: str) -> str:
+def _normalize_uri(raw: str, repo_root: Path | None = None) -> str:
     text = raw.strip()
+    if not text:
+        return ""
+    has_file_scheme = False
     if text.startswith("file://localhost/"):
         text = text[len("file://localhost/") :]
+        has_file_scheme = True
     elif text.startswith("file:///"):
         text = text[len("file:///") :]
+        has_file_scheme = True
     elif text.startswith("file://"):
         text = text[len("file://") :]
+        has_file_scheme = True
     text = urllib.parse.unquote(text).replace("\\", "/")
-    while text.startswith("./"):
-        text = text[2:]
-    return text
+    if repo_root is not None:
+        root_posix = repo_root.resolve().as_posix().rstrip("/")
+        candidate = (
+            "/" + text.lstrip("/") if has_file_scheme and not text.startswith("./") else text
+        )
+        if candidate.startswith(root_posix + "/"):
+            text = candidate[len(root_posix) + 1 :]
+        elif candidate == root_posix:
+            return ""
+    normalized = posixpath.normpath(text)
+    if normalized == ".":
+        return ""
+    while normalized.startswith("./"):
+        normalized = normalized[2:]
+    return normalized
 
 
 def _rules(run: dict[str, object]) -> list[dict[str, object]]:
@@ -73,29 +93,49 @@ def _rules(run: dict[str, object]) -> list[dict[str, object]]:
 
 
 def _level(result: dict[str, object], rule: dict[str, object]) -> str:
-    return _string(result.get("level")) or _string(
+    explicit = _string(result.get("level")) or _string(
         _object(rule.get("defaultConfiguration")).get("level")
     )
+    if explicit:
+        return explicit
+    if _string(result.get("kind")).strip().lower() == "fail":
+        return "warning"
+    return ""
 
 
-def _location(result: dict[str, object]) -> tuple[str, int]:
+def _location(result: dict[str, object], repo_root: Path | None = None) -> tuple[str, int]:
     locations = result.get("locations")
     if not isinstance(locations, list) or not locations:
         return "", 0
     physical = _object(_object(locations[0]).get("physicalLocation"))
     artifact = _object(physical.get("artifactLocation"))
     region = _object(physical.get("region"))
-    return _normalize_uri(_string(artifact.get("uri"))), max(0, _integer(region.get("startLine")))
+    return _normalize_uri(_string(artifact.get("uri")), repo_root=repo_root), max(
+        0, _integer(region.get("startLine"))
+    )
 
 
-def parse_sarif(text: str) -> list[Finding]:
-    """Read results in document order; invalid JSON yields no findings."""
+def parse_sarif(
+    text: str,
+    *,
+    strict: bool = False,
+    repo_root: Path | None = None,
+) -> list[Finding]:
+    """Read results in document order; invalid JSON yields no findings unless strict=True."""
     try:
         document: object = json.loads(text)
     except ValueError:
+        if strict:
+            raise
         return []
-    runs = _object(document).get("runs")
+    if not isinstance(document, dict):
+        if strict:
+            raise ValueError("SARIF document must be a JSON object")
+        return []
+    runs = document.get("runs")
     if not isinstance(runs, list):
+        if strict:
+            raise ValueError("SARIF document missing 'runs' list")
         return []
     findings: list[Finding] = []
     for run in runs:
@@ -121,7 +161,7 @@ def parse_sarif(text: str) -> list[Finding]:
                 rule = rules[raw_index]
             if not rule_id:
                 rule_id = _string(rule.get("id")) or _string(_object(item.get("rule")).get("id"))
-            path, line = _location(item)
+            path, line = _location(item, repo_root=repo_root)
             findings.append(
                 Finding(
                     rule_id=rule_id,

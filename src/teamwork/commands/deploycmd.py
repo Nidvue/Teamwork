@@ -12,7 +12,9 @@ from .. import deploy, engine
 
 def _deploy_k8s_or_helm(args: argparse.Namespace, verb: str, port: int) -> int:
     namespace = str(getattr(args, "namespace", None) or deploy.DEFAULT_K8S_NAMESPACE)
+    name = str(getattr(args, "name", None) or deploy.DEFAULT_K8S_NAME)
     image = str(getattr(args, "image", None) or deploy.DEFAULT_K8S_IMAGE)
+    storage_size = str(getattr(args, "storage_size", None) or deploy.DEFAULT_STORAGE_SIZE)
     raw_replicas = getattr(args, "replicas", None)
     replicas = deploy.DEFAULT_K8S_REPLICAS if raw_replicas is None else int(raw_replicas)
     ingress_host = getattr(args, "ingress_host", None)
@@ -26,6 +28,8 @@ def _deploy_k8s_or_helm(args: argparse.Namespace, verb: str, port: int) -> int:
             replicas=replicas,
             port=port,
             ingress_host=ingress_host,
+            name=name,
+            storage_size=storage_size,
         )
         sys.stdout.write(deploy.to_json(verdict) + "\n")
         return 0 if verdict["ok"] else 2
@@ -36,6 +40,8 @@ def _deploy_k8s_or_helm(args: argparse.Namespace, verb: str, port: int) -> int:
         replicas=replicas,
         port=port,
         ingress_host=ingress_host,
+        name=name,
+        storage_size=storage_size,
     )
     sys.stdout.write(
         deploy.to_json(
@@ -92,6 +98,33 @@ def argparse_home(args: argparse.Namespace) -> Path | None:
     return None if raw is None else Path(raw)
 
 
+def _add_native_flags(leaf: argparse.ArgumentParser) -> None:
+    leaf.add_argument(
+        "--deploy-system",
+        choices=("auto", "Linux", "Darwin", "Windows"),
+        default=argparse.SUPPRESS,
+        help="target host OS (default: auto-detect)",
+    )
+    leaf.add_argument(
+        "--home",
+        default=argparse.SUPPRESS,
+        help="override the user home for generated paths",
+    )
+    leaf.add_argument(
+        "--port",
+        type=int,
+        default=argparse.SUPPRESS,
+        help="bind port (default: 8765)",
+    )
+    leaf.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="emit JSON output (always enabled for deploy)",
+    )
+
+
 def _add_container_flags(leaf: argparse.ArgumentParser) -> None:
     leaf.add_argument(
         "--output",
@@ -102,6 +135,11 @@ def _add_container_flags(leaf: argparse.ArgumentParser) -> None:
         "--namespace",
         default=deploy.DEFAULT_K8S_NAMESPACE,
         help=f"target Kubernetes namespace (default: {deploy.DEFAULT_K8S_NAMESPACE})",
+    )
+    leaf.add_argument(
+        "--name",
+        default=deploy.DEFAULT_K8S_NAME,
+        help=f"workload resource name (default: {deploy.DEFAULT_K8S_NAME})",
     )
     leaf.add_argument(
         "--image",
@@ -115,6 +153,11 @@ def _add_container_flags(leaf: argparse.ArgumentParser) -> None:
         help=f"replica count (default: {deploy.DEFAULT_K8S_REPLICAS})",
     )
     leaf.add_argument(
+        "--storage-size",
+        default=deploy.DEFAULT_STORAGE_SIZE,
+        help=f"persistent volume claim size (default: {deploy.DEFAULT_STORAGE_SIZE})",
+    )
+    leaf.add_argument(
         "--ingress-host",
         default=None,
         help="optional TLS Ingress hostname",
@@ -124,6 +167,13 @@ def _add_container_flags(leaf: argparse.ArgumentParser) -> None:
         type=int,
         default=argparse.SUPPRESS,
         help="service and container HTTP port (default: 8765)",
+    )
+    leaf.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="emit JSON output (always enabled for deploy)",
     )
 
 
@@ -141,17 +191,29 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     d.add_argument("--home", default=None, help="override the user home for generated paths")
     d.add_argument("--port", type=int, default=8765, help="bind port (default: 8765)")
+    d.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        help="emit JSON output (always enabled for deploy)",
+    )
     leaves = d.add_subparsers(dest="deploy_command", required=True)
-    leaves.add_parser("plan", help="print the generated plan as JSON (writes nothing)")
-    leaves.add_parser("apply", help="write the key, env file and native service definition")
-    leaves.add_parser("status", help="report which generated files exist")
+    for verb, help_text in (
+        ("plan", "print the generated plan as JSON (writes nothing)"),
+        ("apply", "write the key, env file and native service definition"),
+        ("status", "report which generated files exist"),
+    ):
+        leaf = leaves.add_parser(verb, parents=[common], help=help_text)
+        _add_native_flags(leaf)
     k8s_leaf = leaves.add_parser(
         "k8s",
+        parents=[common],
         help="generate hardened Kubernetes YAML manifests",
     )
     _add_container_flags(k8s_leaf)
     helm_leaf = leaves.add_parser(
         "helm",
+        parents=[common],
         help="generate a Helm v2 chart",
     )
     _add_container_flags(helm_leaf)

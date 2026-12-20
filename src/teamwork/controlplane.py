@@ -8,6 +8,7 @@ import ipaddress
 import json
 import os
 import re
+import socket
 import socketserver
 import threading
 import time
@@ -29,6 +30,7 @@ READYZ_CACHE_SECONDS = 5.0
 RATE_WINDOW_SECONDS = 1.0
 RATE_MAX_REQUESTS = 60
 IDEMPOTENCY_WINDOW_SECONDS = 600.0
+WEBHOOK_MAX_SKEW_SECONDS = 300
 MAX_EVENT_ID_LENGTH = 256
 MAX_SEEN_EVENTS = 10000
 MAX_RATE_CLIENTS = 10000
@@ -36,6 +38,7 @@ MAX_WEBHOOK_LABELS = 64
 MAX_ACTIVE_HANDLERS = 128
 
 _EVENT_LABEL_SANITIZE_RE = re.compile(r"[^a-zA-Z0-9_.:-]+")
+_DECIMAL_RE = re.compile(r"^[0-9]+$")
 
 
 def _sanitize_event_label(event_type: str) -> str:
@@ -43,6 +46,14 @@ def _sanitize_event_label(event_type: str) -> str:
     if not cleaned or len(cleaned) > 128:
         return "other"
     return cleaned
+
+
+def _unwrap_ip(
+    addr: ipaddress.IPv4Address | ipaddress.IPv6Address,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        return addr.ipv4_mapped
+    return addr
 
 
 def _parse_trusted_proxies(
@@ -67,7 +78,8 @@ def _ip_in_networks(
     addr: ipaddress.IPv4Address | ipaddress.IPv6Address,
     networks: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...],
 ) -> bool:
-    return any(addr in net for net in networks)
+    unwrapped = _unwrap_ip(addr)
+    return any(unwrapped in net for net in networks)
 
 
 class ControlPlaneState:
@@ -116,6 +128,8 @@ class ControlPlaneState:
         self._webhook_labels: set[str] = set()
         self._guard_lock = threading.Lock()
         self._ready_lock = threading.Lock()
+        self._ready_cond = threading.Condition(self._ready_lock)
+        self._ready_inflight = False
         self._ready_cache: dict | None = None
         self._ready_cache_at = 0.0
 
@@ -141,28 +155,29 @@ class ControlPlaneState:
     def effective_client_ip(self, peer_ip: str, forwarded_for: str = "") -> str:
         """Resolve client IP from X-Forwarded-For only when peer is a trusted proxy."""
         peer = str(peer_ip or "").strip() or "local"
-        networks = self.trusted_proxy_networks()
-        if not networks or not forwarded_for.strip():
-            return peer
         try:
-            peer_addr = ipaddress.ip_address(peer)
+            peer_addr = _unwrap_ip(ipaddress.ip_address(peer))
         except ValueError:
             return peer
+        canonical_peer = str(peer_addr)
+        networks = self.trusted_proxy_networks()
+        if not networks or not forwarded_for.strip():
+            return canonical_peer
         if not _ip_in_networks(peer_addr, networks):
-            return peer
+            return canonical_peer
         hops = [part.strip() for part in forwarded_for.split(",") if part.strip()]
         if not hops:
-            return peer
+            return canonical_peer
         last_valid: str | None = None
         for hop in reversed(hops):
             try:
-                hop_addr = ipaddress.ip_address(hop)
+                hop_addr = _unwrap_ip(ipaddress.ip_address(hop))
             except ValueError:
-                return peer
+                return canonical_peer
             last_valid = str(hop_addr)
             if not _ip_in_networks(hop_addr, networks):
                 return last_valid
-        return last_valid or peer
+        return last_valid or canonical_peer
 
     def remember_event_id(self, event_id: str) -> bool:
         """Return True only for a valid-length delivery not seen inside the dedupe window."""
@@ -221,14 +236,32 @@ class ControlPlaneState:
             return candidate
 
     def readyz(self, probe):
-        """Cache a dependency probe for a short window so polling stays cheap."""
+        """Cache a dependency probe with single-flight execution outside the lock."""
         now = time.monotonic()
-        with self._ready_lock:
-            if self._ready_cache is not None and now - self._ready_cache_at < READYZ_CACHE_SECONDS:
-                return self._ready_cache
+        with self._ready_cond:
+            while True:
+                if (
+                    self._ready_cache is not None
+                    and now - self._ready_cache_at < READYZ_CACHE_SECONDS
+                ):
+                    return self._ready_cache
+                if not self._ready_inflight:
+                    self._ready_inflight = True
+                    break
+                self._ready_cond.wait()
+                now = time.monotonic()
+        try:
             value = probe()
+        except BaseException:
+            with self._ready_cond:
+                self._ready_inflight = False
+                self._ready_cond.notify_all()
+            raise
+        with self._ready_cond:
             self._ready_cache = value
             self._ready_cache_at = time.monotonic()
+            self._ready_inflight = False
+            self._ready_cond.notify_all()
             return value
 
     def request_stop(self) -> None:
@@ -273,11 +306,11 @@ class ControlPlaneState:
 
 
 class _ControlPlaneHTTPServer(ThreadingHTTPServer):
-    """Hardened ThreadingHTTPServer with daemon threads and bounded active handler tracking."""
+    """Hardened ThreadingHTTPServer with daemon threads, pre-spawned shutdown watcher, and bounded handlers."""
 
     daemon_threads = True
     block_on_close = False
-    allow_reuse_address = True
+    allow_reuse_address = os.name != "nt"
 
     def __init__(
         self,
@@ -290,9 +323,39 @@ class _ControlPlaneHTTPServer(ThreadingHTTPServer):
         self._handler_slots = threading.BoundedSemaphore(max(1, max_handlers))
         self._handlers_lock = threading.Lock()
         self._active_handlers: set[threading.Thread] = set()
+        self._shutdown_requested = threading.Event()
+        self._serving = threading.Event()
+        self._watcher_done = threading.Event()
         super().__init__(server_address, request_handler_class)
+        self._watcher = threading.Thread(target=self._watch_shutdown, daemon=True)
+        self._watcher.start()
+
+    def _watch_shutdown(self) -> None:
+        self._shutdown_requested.wait()
+        if self._serving.is_set() and not self._watcher_done.is_set():
+            self.shutdown()
+
+    def serve_forever(self, poll_interval: float = SERVE_POLL_INTERVAL) -> None:
+        if self._state.stopped.is_set() or self._shutdown_requested.is_set():
+            self._watcher_done.set()
+            self._shutdown_requested.set()
+            return
+        self._serving.set()
+        try:
+            super().serve_forever(poll_interval=poll_interval)
+        finally:
+            self._watcher_done.set()
+            self._shutdown_requested.set()
+
+    def server_close(self) -> None:
+        self._watcher_done.set()
+        self._shutdown_requested.set()
+        super().server_close()
 
     def server_bind(self) -> None:
+        exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if os.name == "nt" and exclusive is not None:
+            self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
         socketserver.TCPServer.server_bind(self)
         host, port = self.server_address[:2]
         self.server_name = str(host)
@@ -335,9 +398,11 @@ class _ControlPlaneHTTPServer(ThreadingHTTPServer):
 
 
 def begin_shutdown(server: ThreadingHTTPServer, state: ControlPlaneState) -> None:
-    """Ask serve_forever to stop from a helper thread, safe inside a signal handler."""
+    """Signal the pre-spawned shutdown watcher without spawning threads in a signal handler."""
     state.request_stop()
-    threading.Thread(target=server.shutdown, daemon=True).start()
+    event = getattr(server, "_shutdown_requested", None)
+    if isinstance(event, threading.Event):
+        event.set()
 
 
 def finish_shutdown(
@@ -362,6 +427,31 @@ def verify_webhook_signature(body: bytes, header_sig: str, secret: bytes) -> boo
     return hmac.compare_digest(cleaned, expected)
 
 
+def _read_exact_with_deadline(
+    rfile: Any,
+    length: int,
+    connection: Any,
+    timeout: float = REQUEST_TIMEOUT_SECONDS,
+) -> bytes:
+    if length == 0:
+        return b""
+    deadline = time.monotonic() + max(0.0, timeout)
+    chunks: list[bytes] = []
+    remaining = length
+    while remaining > 0:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("request body read timed out")
+        if connection is not None:
+            connection.settimeout(left)
+        chunk = rfile.read(min(65536, remaining))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
 def _is_authorized(handler: Any, state: ControlPlaneState) -> bool:
     expected = state.auth_token()
     if not expected:
@@ -377,8 +467,27 @@ def _is_authorized(handler: Any, state: ControlPlaneState) -> bool:
 def _resolve_client_ip(handler: Any, state: ControlPlaneState) -> str:
     peer = str(getattr(handler, "client_address", ("local", 0))[0])
     headers = getattr(handler, "headers", None)
-    forwarded = str(headers.get("X-Forwarded-For") or "") if headers is not None else ""
+    raw_values = headers.get_all("X-Forwarded-For") if headers is not None else None
+    forwarded = ", ".join(str(v) for v in raw_values if v) if raw_values else ""
     return state.effective_client_ip(peer, forwarded)
+
+
+def _parse_content_length(headers: Any) -> tuple[int | None, str | None]:
+    raw_values = headers.get_all("Content-Length") if headers is not None else None
+    if not raw_values:
+        return 0, None
+    if len(raw_values) > 1:
+        return None, "multiple_content_length"
+    text = str(raw_values[0]).strip()
+    if not _DECIMAL_RE.fullmatch(text):
+        return None, "invalid_content_length"
+    try:
+        length = int(text)
+    except ValueError:
+        return None, "invalid_content_length"
+    if length < 0:
+        return None, "invalid_content_length"
+    return length, None
 
 
 def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
@@ -386,6 +495,11 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
 
     class ControlPlaneHandler(BaseHTTPRequestHandler):
         timeout = REQUEST_TIMEOUT_SECONDS
+        server_version = "teamwork"
+        sys_version = ""
+
+        def version_string(self) -> str:
+            return self.server_version
 
         def log_message(self, format: str, *args: Any) -> None:
             return None
@@ -395,6 +509,10 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                 self.send_response(code)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                if getattr(self, "close_connection", False):
+                    self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError):
@@ -410,6 +528,14 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
             route = urlsplit(raw_path).path
             state.record_request(raw_path)
             with state.track_request():
+                client = _resolve_client_ip(self, state)
+                if not state.allow_request(client):
+                    self._send(
+                        int(HTTPStatus.TOO_MANY_REQUESTS),
+                        "application/json",
+                        b'{"error":"rate_limited"}',
+                    )
+                    return
                 if route == "/healthz":
                     self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
                     return
@@ -447,7 +573,7 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         )
                         return
                     body = state.sink.render_prometheus().encode("utf-8")
-                    self._send(int(HTTPStatus.OK), "text/plain; version=0.0.4", body)
+                    self._send(int(HTTPStatus.OK), "text/plain; version=0.0.4; charset=utf-8", body)
                     return
                 self._send(int(HTTPStatus.NOT_FOUND), "application/json", b'{"error":"not_found"}')
 
@@ -474,32 +600,54 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         b'{"error":"rate_limited"}',
                     )
                     return
-                connection = getattr(self, "connection", None)
-                if connection is not None:
-                    connection.settimeout(REQUEST_TIMEOUT_SECONDS)
-                try:
-                    length = int(self.headers.get("Content-Length") or "0")
-                except (TypeError, ValueError):
+                if self.headers.get("Transfer-Encoding") is not None:
+                    self.close_connection = True
+                    self._send(
+                        int(HTTPStatus.NOT_IMPLEMENTED),
+                        "application/json",
+                        b'{"error":"transfer_encoding_unsupported"}',
+                    )
+                    return
+                length, length_error = _parse_content_length(self.headers)
+                if length_error is not None or length is None:
+                    self.close_connection = True
                     self._send(
                         int(HTTPStatus.BAD_REQUEST),
                         "application/json",
-                        b'{"error":"invalid_content_length"}',
+                        json.dumps({"error": length_error or "invalid_content_length"}).encode(
+                            "utf-8"
+                        ),
                     )
                     return
-                if length < 0 or length > MAX_BODY_BYTES:
-                    rfile = getattr(self, "rfile", None)
-                    if rfile is not None and length > 0:
-                        try:
-                            rfile.read(min(length, MAX_BODY_BYTES + 1))
-                        except OSError:
-                            pass
+                if length > MAX_BODY_BYTES:
+                    self.close_connection = True
                     self._send(
                         int(HTTPStatus.REQUEST_ENTITY_TOO_LARGE),
                         "application/json",
                         b'{"error":"body_too_large"}',
                     )
                     return
-                raw = self.rfile.read(length)
+                connection = getattr(self, "connection", None)
+                try:
+                    raw = _read_exact_with_deadline(
+                        self.rfile, length, connection, REQUEST_TIMEOUT_SECONDS
+                    )
+                except (TimeoutError, OSError):
+                    self.close_connection = True
+                    self._send(
+                        int(HTTPStatus.REQUEST_TIMEOUT),
+                        "application/json",
+                        b'{"error":"request_timeout"}',
+                    )
+                    return
+                if len(raw) != length:
+                    self.close_connection = True
+                    self._send(
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json",
+                        b'{"error":"incomplete_body"}',
+                    )
+                    return
                 signing_key = state.signing_key
                 if not signing_key:
                     self._send(
@@ -508,8 +656,29 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         b'{"error":"missing_signing_key"}',
                     )
                     return
+                raw_ts = self.headers.get("X-Teamwork-Timestamp")
+                require_ts = os.environ.get("TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP") == "1"
+                signed_body = raw
+                if raw_ts is not None or require_ts:
+                    ts_text = str(raw_ts or "").strip()
+                    if not ts_text or not _DECIMAL_RE.fullmatch(ts_text):
+                        self._send(
+                            int(HTTPStatus.UNAUTHORIZED),
+                            "application/json",
+                            b'{"error":"invalid_timestamp"}',
+                        )
+                        return
+                    ts_val = int(ts_text)
+                    if abs(int(time.time()) - ts_val) > WEBHOOK_MAX_SKEW_SECONDS:
+                        self._send(
+                            int(HTTPStatus.UNAUTHORIZED),
+                            "application/json",
+                            b'{"error":"timestamp_out_of_window"}',
+                        )
+                        return
+                    signed_body = f"{ts_text}.".encode("ascii") + raw
                 sig = self.headers.get("X-Teamwork-Signature") or ""
-                if not verify_webhook_signature(raw, sig, signing_key):
+                if not verify_webhook_signature(signed_body, sig, signing_key):
                     self._send(
                         int(HTTPStatus.UNAUTHORIZED),
                         "application/json",
@@ -546,7 +715,9 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         b'{"error":"invalid_event_id"}',
                     )
                     return
-                if delivery_id and not state.remember_event_id(delivery_id):
+                if not delivery_id:
+                    delivery_id = hashlib.sha256(raw).hexdigest()
+                if not state.remember_event_id(delivery_id):
                     self._send(
                         int(HTTPStatus.ACCEPTED),
                         "application/json",
