@@ -328,9 +328,10 @@ def _unsafe_text_writes(module_path):
 
     The 3.9-era ban on ``Path.write_text(..., newline=...)`` is retired by the
     3.11 floor: the keyword exists from 3.10 and is a normal API here. What stays
-    a defect is ``open(..., "w"/"a")`` without ``newline="\\n"``, which emits
-    CRLF on Windows and breaks byte-identical output. Checked statically, so the
-    guard runs on every platform.
+    a defect is text ``open(..., "w"/"a")`` without ``newline="\\n"``, which emits
+    CRLF on Windows and breaks byte-identical output. Binary modes (``"b"``) never
+    translate newlines and are excluded. Checked statically, so the guard runs on
+    every platform.
     """
     import ast
 
@@ -348,9 +349,39 @@ def _unsafe_text_writes(module_path):
             for kw in node.keywords:
                 if kw.arg == "mode" and isinstance(kw.value, ast.Constant):
                     mode = kw.value.value
-            if isinstance(mode, str) and any(c in mode for c in "wa") and "newline" not in kwargs:
+            if (
+                isinstance(mode, str)
+                and "b" not in mode
+                and any(c in mode for c in "wa")
+                and "newline" not in kwargs
+            ):
                 offenders.append((node.lineno, "open() without newline='\\n'"))
     return offenders
+
+
+def test_unsafe_text_writes_allows_binary_and_rejects_text_without_newline(tmp_path: Path):
+    binary = tmp_path / "binary.py"
+    binary.write_text(
+        'def f(p):\n    with p.open("ab") as h:\n        h.write(b"x")\n'
+        '    with p.open("wb") as h:\n        h.write(b"y")\n',
+        encoding="utf-8",
+    )
+    assert _unsafe_text_writes(binary) == []
+
+    text_append = tmp_path / "text_append.py"
+    text_append.write_text(
+        'def f(p):\n    with p.open("a", encoding="utf-8") as h:\n        h.write("x")\n',
+        encoding="utf-8",
+    )
+    assert _unsafe_text_writes(text_append) == [(2, "open() without newline='\\n'")]
+
+    text_safe = tmp_path / "text_safe.py"
+    text_safe.write_text(
+        'def f(p):\n    with p.open("a", encoding="utf-8", newline="\\n") as h:\n'
+        '        h.write("x")\n',
+        encoding="utf-8",
+    )
+    assert _unsafe_text_writes(text_safe) == []
 
 
 def test_no_crlf_text_writes():

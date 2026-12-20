@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,23 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 PIN = "1335d394"
 ARTIFACTS = ROOT / "Scratch" / "ablation-2026-12-05-clean"
-WORKTREES = Path("/tmp") / f"teamwork-ablation-{os.getpid()}"
+_WORKTREES_DIR: Path | None = None
+
+
+def _worktrees_dir() -> Path:
+    global _WORKTREES_DIR
+    if _WORKTREES_DIR is None:
+        _WORKTREES_DIR = Path(tempfile.mkdtemp(prefix="teamwork-ablation-"))
+    return _WORKTREES_DIR
+
+
+def _cleanup_worktrees() -> None:
+    global _WORKTREES_DIR
+    if _WORKTREES_DIR is not None:
+        shutil.rmtree(_WORKTREES_DIR, ignore_errors=True)
+        _WORKTREES_DIR = None
+
+
 REPORT = ROOT / "docs" / "Team" / "reports" / "agent-text-ablation-2026-12-05.md"
 PYTHON = os.environ.get("ABLATION_PYTHON", sys.executable)
 JUDGE_MODEL = "opencode-go/deepseek-v4-pro"
@@ -211,7 +228,7 @@ def _remove_exec_docs(root: Path) -> None:
 
 def _prepare_bases(state: dict[str, Any], force: bool = False) -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
-    base_workspace = WORKTREES / "bases"
+    base_workspace = _worktrees_dir() / "bases"
     base_workspace.mkdir(parents=True, exist_ok=True)
     for task in TASKS:
         for condition in CONDITIONS:
@@ -299,7 +316,7 @@ def _run_session(
     timeout: float,
 ) -> dict[str, Any]:
     key = f"{task}-{condition}-{repeat}"
-    directory = WORKTREES / "sessions" / key
+    directory = _worktrees_dir() / "sessions" / key
     if directory.exists():
         shutil.rmtree(directory)
     directory.parent.mkdir(parents=True, exist_ok=True)
@@ -773,14 +790,21 @@ def main() -> int:
     args = parser.parse_args()
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     state = _load_state()
-    if args.stage in ("prepare", "all"):
-        _prepare_bases(state, force=args.force)
-    if args.stage in ("run", "all"):
-        _run_all(state, jobs=args.jobs, timeout=args.timeout, force=args.force)
-    if args.stage in ("judge", "all"):
-        _judge(state, force=args.force)
-    if args.stage in ("report", "all"):
-        _report(state)
+    try:
+        if args.stage in ("prepare", "all"):
+            _prepare_bases(state, force=args.force)
+        if args.stage in ("run", "all"):
+            _run_all(state, jobs=args.jobs, timeout=args.timeout, force=args.force)
+        if args.stage in ("judge", "all"):
+            _judge(state, force=args.force)
+        if args.stage in ("report", "all"):
+            _report(state)
+    except BaseException:
+        _cleanup_worktrees()
+        raise
+    else:
+        if args.stage == "all":
+            _cleanup_worktrees()
     return 0
 
 

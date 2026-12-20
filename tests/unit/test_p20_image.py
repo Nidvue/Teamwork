@@ -79,12 +79,11 @@ def test_publish_lowercases_the_image_name() -> None:
     assert "ghcr.io/${{ github.repository }}" not in ghcr
     assert LOWERCASE_IMAGE_STEP in ghcr
     assert "steps.image.outputs.name" not in ghcr
-    assert ghcr.count("${{ env.IMAGE }}") == 2
-    assert (
-        "tags: |\n"
-        "            ${{ env.IMAGE }}:${{ github.ref_name }}\n"
-        "            ${{ env.IMAGE }}:latest"
-    ) in ghcr
+    assert "tags: ${{ steps.tags.outputs.tags }}" in ghcr
+    assert 'TAGS="${IMAGE}:${TAG}"' in ghcr
+    assert 'TAGS="${TAGS}"$\'\\n\'"${IMAGE}:latest"' in ghcr
+    assert "sort -V | tail -n 1" in ghcr
+    assert "^v[0-9]+\\.[0-9]+\\.[0-9]+$" in ghcr
 
 
 def test_simulate_nidvue_teamwork_lowercases_the_image_name() -> None:

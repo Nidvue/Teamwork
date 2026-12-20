@@ -149,8 +149,9 @@ import urllib.request
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from http.client import HTTPMessage
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 __all__ = [
     "HttpError",
@@ -187,7 +188,7 @@ TARBALL_LAYOUT = (
 )
 
 GITHUB_BEARER_ENV = ("GITHUB_TOKEN", "GH_TOKEN")
-GITHUB_BEARER_HOSTS = ("api.github.com", "github.com")
+GITHUB_BEARER_HOSTS = ("api.github.com",)
 
 NPM_REGISTRY = "https://registry.npmjs.org/@nidvue%2Fteamwork"
 GITHUB_RELEASES = "https://api.github.com/repos/Nidvue/Teamwork/releases"
@@ -393,17 +394,59 @@ def _current_github_bearer() -> str | None:
 
 
 def _is_github_host(url: str) -> bool:
-    """Whether ``url`` names a GitHub host a token may be sent to.
+    """Whether ``url`` names the GitHub API host a token may be sent to.
 
     The host is taken from the **URL**, never from a global flag: the same
-    process fetches the npm registry and the PyPI JSON API, and only the GitHub
-    requests may carry the credential.
+    process fetches the npm registry and the PyPI JSON API, and only HTTPS
+    requests to ``api.github.com`` may carry the credential.
     """
     try:
-        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        parsed = urllib.parse.urlsplit(url)
     except ValueError:
         return False
-    return host in GITHUB_BEARER_HOSTS or host.endswith(".github.com")
+    host = (parsed.hostname or "").lower()
+    return parsed.scheme.lower() == "https" and host == "api.github.com"
+
+
+def _origin(url: str) -> tuple[str, str, int | None]:
+    parsed = urllib.parse.urlsplit(url)
+    scheme = parsed.scheme.lower()
+    host = (parsed.hostname or "").lower()
+    port = parsed.port
+    if port is None:
+        port = 443 if scheme == "https" else 80 if scheme == "http" else None
+    return (scheme, host, port)
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Redirect handler that blocks HTTPS downgrades and strips cross-origin credentials."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: HTTPMessage,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        try:
+            new_parsed = urllib.parse.urlsplit(newurl)
+            new_origin = _origin(newurl)
+            old_origin = _origin(req.full_url)
+        except ValueError as exc:
+            raise urllib.error.URLError(f"refusing invalid redirect URL {newurl}") from exc
+        if new_parsed.scheme.lower() != "https":
+            raise urllib.error.URLError(f"refusing non-https redirect to {newurl}")
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is None:
+            return None
+        if old_origin != new_origin:
+            for hdr_dict in (redirected.headers, redirected.unredirected_hdrs):
+                for name in list(hdr_dict):
+                    if name.lower() in ("authorization", "cookie"):
+                        del hdr_dict[name]
+        return redirected
 
 
 def _redact(text: str) -> str:
@@ -428,8 +471,9 @@ def _request_headers(url: str) -> dict[str, str]:
 def _http_get(url: str) -> bytes:
     request = urllib.request.Request(url, headers=_request_headers(url))
     deadline = time.monotonic() + HTTP_TOTAL_DEADLINE
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
+        with opener.open(request, timeout=HTTP_TIMEOUT) as response:
             status = getattr(response, "status", 200)
             chunks: list[bytes] = []
             total = 0
@@ -1178,10 +1222,10 @@ def load_redactions(path: Path) -> list[dict[str, str]]:
         recorded = entry["recorded"]
         if not isinstance(recorded, str) or not ISO_DATE.match(recorded):
             raise InputError(f"{label}: recorded {recorded!r} is not YYYY-MM-DD")
-        key = (version, file)
-        if key in seen:
+        pair = (version, file)
+        if pair in seen:
             raise InputError(f"{label}: duplicate redaction for {version} {file}")
-        seen.add(key)
+        seen.add(pair)
         entries.append({key_: str(entry[key_]) for key_ in REDACTION_KEYS})
     return entries
 
@@ -1348,6 +1392,18 @@ def classify_pending_release(
     )
 
 
+def _is_valid_npm_tarball_url(url: str) -> bool:
+    """Only allow HTTPS tarballs hosted on registry.npmjs.org or *.npmjs.org."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return False
+    if parsed.scheme.lower() != "https":
+        return False
+    host = (parsed.hostname or "").lower()
+    return host == "registry.npmjs.org" or host.endswith(".npmjs.org")
+
+
 def rule_r3_npm_payloads(
     repo_root: Path,
     exceptions: Sequence[dict[str, str]] = (),
@@ -1399,6 +1455,11 @@ def rule_r3_npm_payloads(
         tarball = dist.get("tarball") if isinstance(dist, dict) else None
         if not isinstance(tarball, str) or not tarball:
             findings.append(f"{version}: npm record has no dist.tarball")
+            continue
+        if not _is_valid_npm_tarball_url(tarball):
+            findings.append(
+                f"{version}: dist.tarball URL rejected (must be https on npmjs.org): {tarball}"
+            )
             continue
         try:
             blob = get_bytes(tarball)

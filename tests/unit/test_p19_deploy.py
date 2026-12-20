@@ -154,29 +154,36 @@ def test_sigterm_handler_is_installed_before_the_listener_binds(monkeypatch) -> 
 
 
 @pytest.mark.skipif(
-    os.name == "nt" or sys.platform == "darwin",
-    reason="Windows SIGTERM is an uncatchable TerminateProcess; the macOS subprocess hangs past 30s here while the integration test proves the same returncode 0 on Darwin",
+    os.name == "nt",
+    reason="Windows SIGTERM is an uncatchable TerminateProcess",
 )
-def test_serve_cli_exits_cleanly_on_sigterm() -> None:
-    import os
+def test_serve_cli_exits_cleanly_on_sigterm(tmp_path: Path) -> None:
     import signal
-    import socket
     import subprocess
-    import sys
+    import urllib.request
 
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = int(sock.getsockname()[1])
-    env = dict(os.environ, TEAMWORK_WEBHOOK_KEY="p19-sigterm-key", PYTHONPATH=str(ROOT / "src"))
+    team_root = tmp_path / ".pi" / "Teamwork" / "Teams" / "Teamwork"
+    team_root.mkdir(parents=True)
+    (team_root / "Ledger.jsonl").write_text("", encoding="utf-8")
+    env = dict(
+        os.environ,
+        TEAMWORK_WEBHOOK_KEY="p19-sigterm-key",
+        TEAMWORK_SKIP_GIT_CHECK="1",
+        PYTHONPATH=str(ROOT / "src"),
+    )
     process = subprocess.Popen(
         [
             sys.executable,
             str(ROOT / "scripts" / "teamwork.py"),
+            "--project",
+            str(tmp_path),
+            "--team",
+            "Teamwork",
             "serve",
             "--host",
             "127.0.0.1",
             "--port",
-            str(port),
+            "0",
             "--signing-key-env",
             "TEAMWORK_WEBHOOK_KEY",
         ],
@@ -186,16 +193,35 @@ def test_serve_cli_exits_cleanly_on_sigterm() -> None:
         env=env,
     )
     try:
-        deadline = time.monotonic() + 5.0
+        line_box: list[str] = []
+
+        def _read_serving_line() -> None:
+            if process.stdout is not None:
+                line_box.append(process.stdout.readline().strip())
+
+        reader = threading.Thread(target=_read_serving_line, daemon=True)
+        reader.start()
+        reader.join(timeout=10.0)
+        assert line_box and line_box[0].startswith("serving=http://"), (
+            f"serve did not announce address: {line_box!r}"
+        )
+        base = line_box[0].split("serving=", 1)[1]
+        deadline = time.monotonic() + 10.0
+        healthy = False
         while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise AssertionError(f"serve exited early: {process.communicate()}")
             try:
-                with socket.create_connection(("127.0.0.1", port), timeout=0.1):
-                    break
+                with urllib.request.urlopen(f"{base}/healthz", timeout=2) as response:
+                    if response.status == 200:
+                        healthy = True
+                        break
             except OSError:
-                time.sleep(0.02)
+                time.sleep(0.05)
+        assert healthy, f"{base}/healthz never returned 200"
         process.send_signal(signal.SIGTERM)
-        process.communicate(timeout=30)
-        assert process.returncode == 0
+        out, err = process.communicate(timeout=30)
+        assert process.returncode == 0, (out, err)
     finally:
         if process.poll() is None:
             process.kill()

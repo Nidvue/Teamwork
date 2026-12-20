@@ -45,8 +45,8 @@ format: ## Auto-format the tree and apply safe lint fixes.
 	$(PYTHON) -m ruff format .
 	$(PYTHON) -m ruff check --fix .
 
-typecheck: ## Type-check the runtime with mypy; the author gate runs it, not just the reviewer.
-	$(PYTHON) -m mypy src/teamwork
+typecheck: ## Type-check the runtime and scripts with mypy; the author gate runs it, not just the reviewer.
+	$(PYTHON) -m mypy src/teamwork scripts
 
 test: ## Run the full test suite.
 	$(PYTHON) -m pytest -q

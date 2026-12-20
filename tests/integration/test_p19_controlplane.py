@@ -7,9 +7,9 @@ import hmac
 import json
 import os
 import signal
-import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -33,12 +33,6 @@ def project(tmp_path: Path) -> Path:
 SECRET = b"p19-integration-secret"
 
 
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
 def _request(
     base: str, path: str, data: bytes | None = None, headers: dict[str, str] | None = None
 ):
@@ -60,7 +54,6 @@ def _request(
 
 
 def test_live_control_plane_probe_metrics_webhook_and_sigterm(project: Path) -> None:
-    port = _free_port()
     env = dict(os.environ, TEAMWORK_WEBHOOK_KEY=SECRET.decode(), TEAMWORK_SKIP_GIT_CHECK="1")
     env["PYTHONPATH"] = str(ROOT / "src")
     process = subprocess.Popen(
@@ -75,7 +68,7 @@ def test_live_control_plane_probe_metrics_webhook_and_sigterm(project: Path) -> 
             "--host",
             "127.0.0.1",
             "--port",
-            str(port),
+            "0",
             "--signing-key-env",
             "TEAMWORK_WEBHOOK_KEY",
         ],
@@ -84,8 +77,20 @@ def test_live_control_plane_probe_metrics_webhook_and_sigterm(project: Path) -> 
         text=True,
         env=env,
     )
-    base = f"http://127.0.0.1:{port}"
     try:
+        line_box: list[str] = []
+
+        def _read_serving_line() -> None:
+            if process.stdout is not None:
+                line_box.append(process.stdout.readline().strip())
+
+        reader = threading.Thread(target=_read_serving_line, daemon=True)
+        reader.start()
+        reader.join(timeout=10.0)
+        assert line_box and line_box[0].startswith("serving=http://"), (
+            f"serve did not announce address: {line_box!r}"
+        )
+        base = line_box[0].split("serving=", 1)[1]
         ready = False
         for _ in range(60):
             if process.poll() is not None:

@@ -27,6 +27,7 @@ import subprocess
 import sys
 import time
 import types
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -34,6 +35,35 @@ import pytest
 from teamwork import engine, lanes, layout, sandbox
 
 ROSTER = "ceo,developer-1,developer-2,tester-1,reviewer-1,reviewer-2"
+_TRACKED_ROOTS: list[Path] = []
+
+
+@pytest.fixture(autouse=True)
+def _cleanup_live_lanes() -> Iterator[None]:
+    _TRACKED_ROOTS.clear()
+    try:
+        yield
+    finally:
+        for root in list(_TRACKED_ROOTS):
+            if not root.exists():
+                continue
+            try:
+                for run in lanes.live_runs(root):
+                    pid = run.get("pid")
+                    if isinstance(pid, int) and pid > 0:
+                        lanes.terminate(pid)
+            except OSError:
+                pass
+        _TRACKED_ROOTS.clear()
+
+
+def _wait_until(predicate, timeout: float = 5.0, interval: float = 0.02) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(interval)
+    return bool(predicate())
 
 
 def team_root(project: Path) -> Path:
@@ -44,7 +74,9 @@ def team_root(project: Path) -> Path:
 
 def init(cli, project: Path) -> Path:
     assert cli("--project", project, "init", "--agents", ROSTER, "--no-git") == 0
-    return team_root(project)
+    root = team_root(project)
+    _TRACKED_ROOTS.append(root)
+    return root
 
 
 def test_the_all_roles_pointer_is_true_so_the_lane_gets_the_rules(cli, project: Path) -> None:
@@ -537,7 +569,7 @@ def test_a_lane_past_its_deadline_is_killed_by_the_supervisor(
     record["deadline"] = time.time() - 1
     lanes.write_run(root, record)
     assert cli("--project", project, "lane", "status", "L-0001") == 0
-    time.sleep(0.2)
+    assert _wait_until(lambda: not lanes.live_runs(root))
     finished = runs(root)[0]
     assert finished["state"] == lanes.TIMEOUT
     assert finished["cause"] == "budget"
@@ -578,7 +610,10 @@ def test_a_lane_alive_but_silent_dies_at_a_third_of_its_budget(
     lanes.write_run(root, record)
     os.utime(record["log"], (silent_since, silent_since))
     assert cli("--project", project, "lane", "status", "L-0001") == 0
-    time.sleep(0.2)
+    if tick is None:
+        _wait_until(lambda: bool(runs(root)[0].get("silence")), timeout=0.5)
+    else:
+        assert _wait_until(lambda: runs(root)[0]["state"] == lanes.TIMEOUT)
     finished = runs(root)[0]
     if tick is None:
         assert finished["state"] != lanes.TIMEOUT
@@ -702,7 +737,7 @@ def test_a_buffered_log_is_not_silence_while_the_child_burns_cpu(
     os.utime(record["log"], (silent_since, silent_since))
     monkeypatch.setattr(lanes, "child_cpu", lambda pid: 2.0)
     assert cli("--project", project, "lane", "status", "L-0001") == 0
-    time.sleep(0.2)
+    _wait_until(lambda: runs(root)[0]["state"] not in lanes.LIVE, timeout=0.2)
     still = runs(root)[0]
     assert still["state"] in lanes.LIVE, still
     assert not still.get("cause"), still
@@ -730,7 +765,7 @@ def test_a_tick_burned_in_an_earlier_poll_is_not_silence_now(
     os.utime(record["log"], (silent_since, silent_since))
     monkeypatch.setattr(lanes, "child_cpu", lambda pid: 2.0)
     assert cli("--project", project, "lane", "status", "L-0001") == 0
-    time.sleep(0.2)
+    _wait_until(lambda: runs(root)[0]["state"] not in lanes.LIVE, timeout=0.2)
     still = runs(root)[0]
     assert still["state"] in lanes.LIVE, still
     assert not still.get("cause"), still
@@ -1678,7 +1713,7 @@ def test_a_dead_lane_s_review_claim_is_released_without_waiting_out_the_lease(
     record["deadline"] = time.time() - 1
     lanes.write_run(root, record)
     assert cli("--project", project, "lane", "status", "L-0001") == 0
-    time.sleep(0.2)
+    assert _wait_until(lambda: not lanes.live_runs(root))
     assert not lanes.live_runs(root)
 
     released = lanes.release_dead_review_claims(root)

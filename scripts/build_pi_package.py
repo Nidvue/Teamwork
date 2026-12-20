@@ -118,16 +118,24 @@ def copy_skill(dest: Path) -> None:
     shutil.copytree(ROOT / "extensions", dest / "extensions")
 
 
-def copy_opencode_plugin(dest: Path) -> None:
+def copy_opencode_plugin(dest: Path, ver: str | None = None) -> None:
     """Ship the TUI widget where OpenCode discovers a package's ./tui part."""
     source = ROOT / PLUGIN_PATH
     if not source.is_dir():
         return
+    target = dest / PLUGIN_PATH
     shutil.copytree(
         source,
-        dest / PLUGIN_PATH,
+        target,
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules"),
     )
+    if ver is not None:
+        manifest_path = target / "package.json"
+        if manifest_path.is_file():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["version"] = ver
+            with manifest_path.open("w", encoding="utf-8", newline="\n") as handle:
+                handle.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
 
 def copy_sibling_skills(dest: Path) -> None:
@@ -169,7 +177,8 @@ def ship_readme(dest: Path) -> None:
 
     rewritten = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", absolute, text)
     rewritten = re.sub(r'(src=)"([^"]+)"', raw, rewritten)
-    Path(dest / "README.md").open("w", encoding="utf-8", newline="\n").write(rewritten)
+    with Path(dest / "README.md").open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(rewritten)
 
 
 def copy_docs(dest: Path) -> None:
@@ -243,12 +252,11 @@ def main(argv: list[str]) -> int:
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
     ver = version()
-    Path(dest / "package.json").open("w", encoding="utf-8", newline="\n").write(
-        json.dumps(package_json(ver), indent=2, ensure_ascii=False) + "\n"
-    )
+    with Path(dest / "package.json").open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(package_json(ver), indent=2, ensure_ascii=False) + "\n")
     copy_skill(dest)
     copy_sibling_skills(dest)
-    copy_opencode_plugin(dest)
+    copy_opencode_plugin(dest, ver)
     copy_docs(dest)
     ship_readme(dest)
     manifest = json.loads((dest / "package.json").read_text(encoding="utf-8"))

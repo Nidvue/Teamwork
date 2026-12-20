@@ -7,7 +7,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /src
-COPY . .
+COPY pyproject.toml README.md LICENSE NOTICE AGENTS.md SKILL.md ./
+COPY src ./src
+COPY roles ./roles
+COPY references ./references
+COPY templates ./templates
+COPY scripts ./scripts
+COPY extensions ./extensions
+COPY plugins/tw-status/index.ts plugins/tw-status/package.json plugins/tw-status/tui.tsx ./plugins/tw-status/
+COPY .agents/skills ./.agents/skills
+COPY skills ./skills
 RUN python -m pip install --no-cache-dir pip==24.0 build==1.6.1 && \
     python -m build --wheel --outdir /wheels
 

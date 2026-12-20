@@ -64,8 +64,8 @@ imaging = [
   "cairosvg>=2.7,<3",
   "Pillow>=10,<14",
 ]
-postgres = ["psycopg[binary]>=3"]
-redis = ["redis>=5"]
+postgres = ["psycopg[binary]>=3,<4"]
+redis = ["redis>=5,<7"]
 enterprise = ["teamwork-agents[postgres,redis]"]
 
 [project.scripts]
@@ -188,10 +188,10 @@ indent-style = "space"
 line-ending = "lf"
 
 [tool.pyright]
-# The canonical gate is `mypy src/teamwork` (Makefile / CI); this section keeps a
+# The canonical gate is `mypy src/teamwork scripts` (Makefile / CI); this section keeps a
 # second checker on the same file set. No module is excluded: engine.py is
 # type-checked like every other module since T-0018 removed its exemption.
-include = ["src/teamwork"]
+include = ["src/teamwork", "scripts"]
 
 [tool.mypy]
 # NOTE: the supported floor is 3.11, enforced by `requires-python`, the 3.11 CI
@@ -199,7 +199,8 @@ include = ["src/teamwork"]
 # against the interpreter running it (3.12 in CI) rather than pinning
 # `python_version`; `from __future__ import annotations` stays as the one lazy
 # annotation convention across the tree.
-files = ["src/teamwork"]
+files = ["src/teamwork", "scripts"]
+explicit_package_bases = true
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true
