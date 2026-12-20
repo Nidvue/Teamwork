@@ -64,7 +64,8 @@ the tarball.
 | opencode | `opencode run [--model M] "<packet>"` | |
 | Codex | `codex exec [--model M] "<packet>"` | |
 | Gemini CLI | `gemini -p [--model M] "<packet>"` | |
-| Cursor | `cursor-agent -p "<packet>"` | |
+| Cursor | `cursor-agent -p "<packet>"` | `cursor-agent` omits `--model`; select models via `CURSOR_MODEL`, host settings, or `TEAMWORK_LANE_CMD` |
+| Antigravity (`agy`) | `agy` CLI (via `ANTIGRAVITY_CLI`) | reads `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`; use `TEAMWORK_LANE_CMD` fallback when `agy` is unavailable in a remote sandbox |
 | Generic (no agent runtime) | `TEAMWORK_LANE_CMD` / `LaneCommand` | a template split **without a shell**; the fallback every host has |
 
 The template takes whole-argument placeholders - `{prompt}` `{packet}` `{log}`
@@ -72,6 +73,23 @@ The template takes whole-argument placeholders - `{prompt}` `{packet}` `{log}`
 `"my-agent --task {packet} {model}"`. With no placeholder the prompt is appended
 as the last argument. `LaneHost` pins the detected host; `TEAMWORK_AGENT_HOST`
 does the same from the environment.
+
+### Two-tier orchestrator host mapping
+
+These pairings are examples for opt-in two-tier orchestrator mode
+(`orchestrator enable --planner <provider/model> --executor <provider/model>
+[--reviewer-alt <provider/model>] --mode roles|two-phase --allow-switch
+--reason '<who asked>'`). The engine ships no model and never invents a model id;
+pass explicit IDs through `TEAMWORK_MODEL_PLANNER`, `TEAMWORK_MODEL_EXECUTOR`,
+`TEAMWORK_MODEL_ALT`, or the flags above.
+
+| Host | Planner tier (frontier) | Executor tier (fast) | Notes |
+|---|---|---|---|
+| Antigravity (`agy`) | Gemini 4 Neon / Carbon | Gemini 4 Hydrogen | `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`; fall back to `TEAMWORK_LANE_CMD` when `agy` is absent in a remote sandbox |
+| Claude Code | Opus / Sonnet | Haiku | `claude -p --model M` |
+| OpenCode / DeepSeek | reasoning planner model | Flash / chat executor model | `opencode run --model M` |
+| Pi | frontier model | fast model | pass both `--provider P` and `--model M` (`--provider` requires `--model`) |
+| Codex | frontier reasoning model | fast coding model | `codex exec --model M` |
 
 A host that also offers its own teammate, scheduler or messaging tool does not
 change this protocol: such a tool is not part of it, and no surface may require
@@ -147,10 +165,18 @@ commits; the same work finished in 8 calls once the packet named the commands.
 | `LaneMax` | 8 | ceiling on lanes per wave, whatever the measured complexity |
 | `LaneHost` / `TEAMWORK_LANE_HOST` | detected | which host's CLI to launch |
 | `LaneCommand` / `TEAMWORK_LANE_CMD` | - | launcher template, overrides the host |
+| `LaneEnvAllowlist` / `TEAMWORK_LANE_ENV_ALLOWLIST` | unset | comma-separated extra environment variable names passed into child lanes |
+| `Orchestrator` / `TEAMWORK_ORCHESTRATOR` | `off` | `off`, `roles`, or `two-phase` dispatch mode |
+| `OrchestratorMode` | `off` | active orchestrator mode stored in `Settings.json` |
+| `PlanMinutes` / `TEAMWORK_PLAN_MINUTES` | 8 | wall-clock planning budget in minutes |
+| `PlanToolBudget` / `TEAMWORK_PLAN_TOOL_BUDGET` | 10 | tool-call budget per planning pass |
+| `MaxReplans` / `TEAMWORK_MAX_REPLANS` | 2 | replan cap before `escalated` runs on the planner tier |
 | `SwarmMinutes` | 60 | swarm budget; `swarm run --minutes 0` means none |
 
 Every lane child gets `TEAMWORK_ROOT`, `TEAMWORK_TEAM`, `TEAMWORK_LANE` and
-`TEAMWORK_LANE_AGENT`, so an instance started from any cwd acts on this team.
+`TEAMWORK_LANE_AGENT` (plus any variable explicitly listed in
+`TEAMWORK_LANE_ENV_ALLOWLIST` / `LaneEnvAllowlist`), so an instance started from
+any cwd acts on this team without leaking unrelated host variables.
 
 ## Degraded modes (still complete, just slower)
 
@@ -180,12 +206,13 @@ Every lane child gets `TEAMWORK_ROOT`, `TEAMWORK_TEAM`, `TEAMWORK_LANE` and
 ## Host detection also drives model routing
 
 The same detection that picks the launcher informs `model auto`: it reads the host
-(pi, claude, opencode, codex, cursor, gemini) and the model that host exposes, then
+(pi, claude, opencode, codex, cursor, gemini, antigravity / `agy`) and the model that host exposes, then
 *plans* the strongest available model for the decision lanes and the economy model
 for the mechanical lanes. Automatic routing is off by default: the plan writes
 nothing unless the user's explicit demand switches it with
 `model auto --apply --allow-switch --reason '<who asked>'`. `TEAMWORK_AGENT_HOST`
-pins detection when the markers are ambiguous. Policy: [Concurrency](Concurrency.md).
+pins detection when the markers are ambiguous; on Antigravity, the markers are
+`ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI` and `AGY_MODEL`. Policy: [Concurrency](Concurrency.md).
 
 ## Update the skill copy through npm
 

@@ -47,8 +47,21 @@ independent checks; they are one check sampled twice.
   model is an explicit demand, never a background change: the user asks, then the
   CEO sets `TEAMWORK_MODEL_ALT` and runs
   `model auto --apply --allow-switch --reason '<who asked>'` to alternate Reviewer,
-  Tester and Security Auditor instances. `coordination` reports `C-DIV-MODEL` when
-  every lane resolves to one model; the remedy is to ask the user, not to switch.
+  Tester and Security Auditor instances. Under opt-in two-tier orchestrator mode,
+  `orchestrator enable --reviewer-alt <provider/model>` assigns the alternate
+  model to `Reviewer-2` (odd-indexed verification lanes) to clear `C-DIV-MODEL`
+  so both Reviewer lanes do not share one set of blind spots. `coordination`
+  reports `C-DIV-MODEL` when every lane resolves to one model; the remedy is to
+  ask the user, not to switch.
+- **`team-leader` is `strong` tier.** In two-tier routing, `team-leader` sits in
+  the `strong` tier alongside `reviewer`, `architect`, `security-auditor`, `ceo`
+  and `cto`, so feature decomposition and boundary calls stay on the strong or
+  planner model while squad execution runs on the executor or economy tier.
+- **`allow_premium` provenance stamping.** Per `D-20261117-CEO-4`, running with
+  explicit `--allow-switch --reason '<who asked>'` stamps `allow_premium` on the
+  named lane's own entry in `Settings.json` (with the reason in the ledger), not
+  as a team-wide switch. One lane's approval never covers drift on another lane,
+  and an entry with no explicit model stays flagged as `unset`.
 - **One task, one branch, one claim.** `branch start` names the branch from the
   task id, so two tasks can never share one by accident. A duplicate title or a
   shared board reference is a defect (`C-DIV-TASK`, `C-DIV-SHARED`), not parallel
@@ -143,6 +156,16 @@ Mechanisms:
 - **Echo is still a failure.** Evidence character-identical to the author's line,
   or a citation that names no record, is not verification; `C-TRUST-ECHO` is
   reported and the reviewer must record its own run.
+- **No self-credit; sibling vs prose-only rules.** A Reviewer never credits its
+  own run or a record written by the author's role (`creditable_tests` rejects
+  `by_role == author_role`, and packets state that a Reviewer never reviews,
+  merges, or credits its own work). Passing, non-noise records from an independent
+  sibling role at the same revision (or same patch) qualify as credits via
+  `review --credit TS-nnnn`, with one sampled credit re-run by the Reviewer.
+  Prose-only deliverables (`fast` profile) have no code suite to credit: record
+  requirement conformance, link/prose checks, and Reviewer `acceptance` directly
+  instead of inventing a synthetic suite credit, and do not report
+  `C-REVIEW-NOCREDIT` when no creditable record exists.
 - **A fix is a delta.** A fail stores the failed revision; the next packet prints
   the round, the previous findings and `delta since <sha>`. Re-review the delta and
   re-run the failed criterion - a full second pass per rejection is the largest

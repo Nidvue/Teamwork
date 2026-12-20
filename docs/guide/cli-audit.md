@@ -5,7 +5,7 @@ Owner: Technical Writer.
 Related: [Home](../index.md) · [CLI reference](cli.md)
 
 The audit trail and the controls that read it: ledger, trace, coordination,
-throughput, graph, hunt, loop, model routing and the auxiliary scripts.
+throughput, graph, hunt, loop, model routing, orchestrator and the auxiliary scripts.
 
 This page is one part of the [CLI reference](cli.md) set; the overview lists every group.
 
@@ -289,6 +289,91 @@ own API, so the model is a property of the **agent**, not of the project.
 
 Automatic routing policy: [references/Concurrency.md](https://github.com/Nidvue/Teamwork/blob/main/references/Concurrency.md).
 
+### `orchestrator` - two-tier planner/executor dispatch
+
+```text
+teamwork orchestrator status [--json]
+teamwork orchestrator enable --planner <provider/model> --executor <provider/model>
+                             [--reviewer-alt <provider/model>] [--mode roles|two-phase]
+                             --allow-switch --reason <reason>
+teamwork orchestrator disable [--by <agent>] --reason <reason>
+teamwork orchestrator plan <role> <T-id> [--file <plan.md>] [--validate]
+teamwork orchestrator handoff <role> <T-id> --to execute|replan|escalated [--reason <reason>]
+```
+
+Two-tier orchestrator mode is **off by default** (`TEAMWORK_ORCHESTRATOR=off`).
+Enabling it requires explicit `--allow-switch --reason <reason>`, and the
+reason is recorded in the ledger.
+
+- `orchestrator status` prints the active mode (`off`, `roles`, or `two-phase`),
+  configured planner/executor/alt models, budgets, and per-task phase counts.
+  `--json` emits the same state for scripts.
+- `orchestrator enable` activates `roles` or `two-phase` dispatch with explicit
+  `--planner` and `--executor` values, optional `--reviewer-alt` for Reviewer
+  decorrelation, `--allow-switch`, and `--reason`.
+- `orchestrator disable` turns orchestrator mode back off and records `--reason`
+  and optional `--by <agent>`.
+- `orchestrator plan` writes or validates the Plan Handoff Packet for `<role>`
+  and `<T-id>`. Pass `--file <plan.md>` to register an authored plan and
+  `--validate` to verify all five required sections before handoff.
+- `orchestrator handoff` advances `<role>/<T-id>` to `execute`, `replan`, or
+  `escalated` with an optional `--reason` recorded in task state.
+
+#### Two-phase Plan Handoff Packet
+
+State lives in `Runtime/Orchestrator/<role>-<T-id>.json`, and each versioned
+packet lives at `Agents/<Instance>/Plans/<T-id>-plan-v<N>.md`. Every packet has
+five required sections:
+
+1. `## 1. Objective & Non-Goals`
+2. `## 2. Owned Files & Symbol Targets`
+3. `## 3. Atomic Execution Steps`
+4. `## 4. Verification Commands`
+5. `## 5. Re-plan if:`
+
+`fast` tasks skip planning and run straight on the executor tier. `standard` and
+`deep` tasks run `plan` (`8` minutes / `10` tool calls on the planner tier), then
+`execute` (compact packet on the executor tier). A task moves to `replan` on
+`LANE-RESULT: replan <trigger + evidence>`, a non-mechanical review failure or
+`review_fails >= 2`, or base drift on owned files. After `MaxReplans` (`2`), it
+moves to `escalated` and runs directly on the planner tier.
+
+#### Orchestrator environment variables and `Settings.json` keys
+
+| Environment variable | `Settings.json` key | Default | Meaning |
+|---|---|---|---|
+| `TEAMWORK_ORCHESTRATOR` | `Orchestrator`, `OrchestratorMode` | `off` | `off`, `roles`, or `two-phase` dispatch mode |
+| `TEAMWORK_MODEL_PLANNER` | - | unset | planner-tier `provider/model` override |
+| `TEAMWORK_MODEL_EXECUTOR` | - | unset | executor-tier `provider/model` override |
+| `TEAMWORK_MODEL_ALT` | - | unset | alternate model for verification lanes under `--allow-switch` |
+| `TEAMWORK_PLAN_MINUTES` | `PlanMinutes` | `8` | wall-clock planning budget in minutes |
+| `TEAMWORK_PLAN_TOOL_BUDGET` | `PlanToolBudget` | `10` | tool-call budget for one planning pass |
+| `TEAMWORK_MAX_REPLANS` | `MaxReplans` | `2` | replan cap before `escalated` runs on the planner tier |
+| `TEAMWORK_LANE_ENV_ALLOWLIST` | `LaneEnvAllowlist` | unset | comma-separated extra environment variable names passed into lanes |
+
+### Token-budget and handle extensions
+
+```text
+teamwork load <agent> [--compact] [--since-epoch]
+teamwork tests list [--full] [--rev <sha>] [--area <area>]
+teamwork archive --task <role>/<T-id>
+teamwork trace <role>/<T-id>
+```
+
+- `load <agent> --compact --since-epoch` tracks a per-instance delta watermark
+  in `Runtime/LoadState/<Instance>.json` and omits entries already seen in the
+  current epoch.
+- `tests list` prints a one-line clipped summary per record by default; pass
+  `--full` for full rows, `--rev <sha>` to filter by revision, and `--area <area>`
+  to filter by test area.
+- `archive --task <role>/<T-id>` and `trace <role>/<T-id>` accept role-qualified
+  handles to disambiguate matching task ids across queues.
+- Retries and rework passes emit delta packets (previous findings, changed
+  paths, failed criterion), and unchanged revisions reuse cached preflight
+  verdicts.
+- Token and byte telemetry is exported via `teamwork metrics` (Prometheus text
+  and OpenTelemetry JSON) alongside the ledger-derived counts.
+
 ### `imaging probe`
 
 ```text
@@ -375,4 +460,4 @@ a chat - the file is plaintext by construction.
 - [CLI: records and knowledge](cli-records.md) - learning, context, criteria and tests.
 - [CLI: review and governance](cli-review.md) - review, archive, decisions, disputes, red lines, skills.
 - [CLI: feature teams and git workflow](cli-workflow.md) - features, branches, PRs, commits, hooks.
-- [CLI: audit and control (this page)](cli-audit.md) - ledger, trace, coordination, loop, model, scripts.
+- [CLI: audit and control (this page)](cli-audit.md) - ledger, trace, coordination, loop, model, orchestrator, scripts.
