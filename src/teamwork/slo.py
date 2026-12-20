@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,18 +44,24 @@ class SLOViolation:
     severity: str
 
 
-def _load_records(ledger: Path) -> list[dict[str, Any]]:
+def _load_records(ledger: Path, *, strict: bool = False) -> list[dict[str, Any]]:
     if not ledger.is_file():
         return []
     records: list[dict[str, Any]] = []
-    for line in ledger.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            value = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(value, dict):
+    with ledger.open("r", encoding="utf-8") as handle:
+        for line_no, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                value = json.loads(line)
+            except ValueError as exc:
+                if strict:
+                    raise ValueError(f"corrupt ledger JSON at line {line_no}: {exc}") from exc
+                continue
+            if not isinstance(value, dict):
+                if strict:
+                    raise ValueError(f"non-object ledger JSON at line {line_no}")
+                continue
             records.append(value)
     return records
 
@@ -89,15 +96,19 @@ def _p90(values: list[float]) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
-    index = min(len(ordered) - 1, int(0.9 * (len(ordered) - 1)))
-    return ordered[index]
+    rank = max(1, math.ceil(0.9 * len(ordered)))
+    return ordered[min(len(ordered) - 1, rank - 1)]
 
 
 def measure_from_ledger(
-    ledger: Path, *, open_tasks: int = 0, now: datetime.datetime | None = None
+    ledger: Path,
+    *,
+    open_tasks: int = 0,
+    now: datetime.datetime | None = None,
+    strict: bool = False,
 ) -> TeamMetrics:
     """Derive SLO inputs from recorded review and merge events, not placeholders."""
-    records = _load_records(ledger)
+    records = _load_records(ledger, strict=strict)
     claims: dict[str, datetime.datetime] = {}
     opened: dict[str, datetime.datetime] = {}
     merged: set[str] = set()
@@ -118,14 +129,20 @@ def measure_from_ledger(
             verdicts.setdefault(target, []).append(action)
         elif action == "pr.open":
             opened[target] = ts
+            merged.discard(target)
         elif action == "pr.merge":
             merged.add(target)
+            opened.pop(target, None)
+        elif action in ("pr.close", "task.drop"):
+            opened.pop(target, None)
+            claims.pop(target, None)
     current = as_utc(now) if now is not None else datetime.datetime.now(datetime.UTC)
     stalls = [
         max(0.0, (current - ts).total_seconds() / 3600.0)
         for target, ts in opened.items()
         if target not in merged
     ]
+    stalls.extend(max(0.0, (current - ts).total_seconds() / 3600.0) for ts in claims.values())
     rework_rate = (
         sum(1 for actions in verdicts.values() if "review.fail" in actions) / len(verdicts)
         if verdicts

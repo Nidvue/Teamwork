@@ -7,9 +7,10 @@ workspace, and no module imports the command layer to read it.
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import resources as _resources
@@ -330,6 +331,7 @@ KNOWN_ENV = frozenset(
         "TEAMWORK_PROVIDER",
         "TEAMWORK_PROVIDER_LIMITS",
         "TEAMWORK_REDIS_URL",
+        "TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP",
         "TEAMWORK_REVIEW_FAIL_LIMIT",
         "TEAMWORK_REVIEW_LEASE_MINUTES",
         "TEAMWORK_ROOT",
@@ -357,6 +359,86 @@ KNOWN_ENV = frozenset(
 )
 
 
+ENV_ERRORS: list[dict[str, str]] = []
+
+
+def _is_config_or_doctor_cli(argv: Sequence[str]) -> bool:
+    """Return True when argv invokes ``config check``, ``config show``, or ``doctor``."""
+    idx = 0
+    total = len(argv)
+    while idx < total:
+        token = argv[idx]
+        if token in ("--project", "--team"):
+            idx += 2
+            continue
+        if token.startswith(("--project=", "--team=")):
+            idx += 1
+            continue
+        break
+    if idx >= total:
+        return False
+    command = argv[idx]
+    if command == "doctor":
+        return True
+    if command != "config":
+        return False
+    idx += 1
+    while idx < total:
+        token = argv[idx]
+        if token in ("--project", "--team"):
+            idx += 2
+            continue
+        if token.startswith(("--project=", "--team=")):
+            idx += 1
+            continue
+        return token in ("check", "show")
+    return False
+
+
+_DEFER_ENV_ERRORS = _is_config_or_doctor_cli(sys.argv[1:])
+
+
+def _record_or_exit(name: str, message: str, *, defer: bool) -> None:
+    if defer:
+        ENV_ERRORS.append({"name": name, "error": message})
+        return
+    sys.stderr.write(f"teamwork.py: error: {message}\n")
+    raise SystemExit(2) from None
+
+
+def _validate_range_impl(
+    name: str,
+    raw: str,
+    minimum: int,
+    maximum: int | None = None,
+    allowed: tuple[str, ...] | None = None,
+    *,
+    defer: bool = False,
+) -> int | str | None:
+    text = raw.strip()
+    if allowed is not None:
+        if text not in allowed:
+            _record_or_exit(
+                name,
+                f"{name} must be one of {', '.join(allowed)}, got {text!r}",
+                defer=defer,
+            )
+            return None
+        return text
+    try:
+        value = int(text)
+    except ValueError:
+        _record_or_exit(name, f"{name} must be an integer, got {text!r}", defer=defer)
+        return None
+    if value < minimum:
+        _record_or_exit(name, f"{name} must be at least {minimum}, got {value}", defer=defer)
+        return None
+    if maximum is not None and value > maximum:
+        _record_or_exit(name, f"{name} must be at most {maximum}, got {value}", defer=defer)
+        return None
+    return value
+
+
 def validate_range(
     name: str,
     raw: str,
@@ -369,29 +451,19 @@ def validate_range(
     A malformed, out-of-range or unknown value prints one line naming the
     variable and exits 2 (usage), the same failure shape as ``_env_int``.
     """
-    text = raw.strip()
-    if allowed is not None:
-        if text not in allowed:
-            sys.stderr.write(
-                f"teamwork.py: error: {name} must be one of {', '.join(allowed)}, got {text!r}\n"
-            )
-            raise SystemExit(2) from None
-        return text
-    try:
-        value = int(text)
-    except ValueError:
-        sys.stderr.write(f"teamwork.py: error: {name} must be an integer, got {text!r}\n")
-        raise SystemExit(2) from None
-    if value < minimum:
-        sys.stderr.write(f"teamwork.py: error: {name} must be at least {minimum}, got {value}\n")
-        raise SystemExit(2) from None
-    if maximum is not None and value > maximum:
-        sys.stderr.write(f"teamwork.py: error: {name} must be at most {maximum}, got {value}\n")
-        raise SystemExit(2) from None
-    return value
+    parsed = _validate_range_impl(name, raw, minimum, maximum, allowed, defer=False)
+    assert parsed is not None
+    return parsed
 
 
-def _env_int(name: str, default: int, minimum: int = 1, maximum: int | None = None) -> int:
+def _env_int(
+    name: str,
+    default: int,
+    minimum: int = 1,
+    maximum: int | None = None,
+    *,
+    _defer: bool = False,
+) -> int:
     """Read an integer from the environment, or fail as a usage error.
 
     A malformed value used to raise ``ValueError`` while this module was still
@@ -405,67 +477,94 @@ def _env_int(name: str, default: int, minimum: int = 1, maximum: int | None = No
     raw = os.environ.get(name, "").strip()
     if not raw:
         return default
-    return int(validate_range(name, raw, minimum, maximum))
+    parsed = _validate_range_impl(name, raw, minimum, maximum, defer=_defer)
+    return default if parsed is None else int(parsed)
 
 
 def _env_float(
-    name: str, default: float, minimum: float = 0.0, maximum: float | None = None
+    name: str,
+    default: float,
+    minimum: float = 0.0,
+    maximum: float | None = None,
+    *,
+    _defer: bool = False,
 ) -> float:
-    """Read a strictly positive fractional threshold, or fail as a usage error."""
+    """Read a strictly positive finite fractional threshold, or fail as a usage error."""
     raw = os.environ.get(name, "").strip()
     if not raw:
         return default
     try:
         value = float(raw)
     except ValueError:
-        sys.stderr.write(f"teamwork.py: error: {name} must be a number, got {raw!r}\n")
-        raise SystemExit(2) from None
+        _record_or_exit(name, f"{name} must be a number, got {raw!r}", defer=_defer)
+        return default
+    if not math.isfinite(value):
+        _record_or_exit(name, f"{name} must be a finite number, got {raw!r}", defer=_defer)
+        return default
     if value <= minimum:
-        sys.stderr.write(
-            f"teamwork.py: error: {name} must be greater than {minimum}, got {value}\n"
-        )
-        raise SystemExit(2) from None
+        _record_or_exit(name, f"{name} must be greater than {minimum}, got {value}", defer=_defer)
+        return default
     if maximum is not None and value > maximum:
-        sys.stderr.write(f"teamwork.py: error: {name} must be at most {maximum}, got {value}\n")
-        raise SystemExit(2) from None
+        _record_or_exit(name, f"{name} must be at most {maximum}, got {value}", defer=_defer)
+        return default
     return value
 
 
-SLOT_TTL_MINUTES = _env_int("TEAMWORK_SLOT_TTL_MINUTES", 90)
+def _env_enum(
+    name: str,
+    default: str,
+    allowed: tuple[str, ...],
+    *,
+    _defer: bool = False,
+) -> str:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    parsed = _validate_range_impl(name, raw, 0, allowed=allowed, defer=_defer)
+    return default if parsed is None else str(parsed)
 
-REVIEW_FAIL_LIMIT = _env_int("TEAMWORK_REVIEW_FAIL_LIMIT", 3)
 
-REVIEW_LEASE_MINUTES = _env_int("TEAMWORK_REVIEW_LEASE_MINUTES", 20)
+SLOT_TTL_MINUTES = _env_int("TEAMWORK_SLOT_TTL_MINUTES", 90, _defer=_DEFER_ENV_ERRORS)
 
-MEMORY_LEASE_MINUTES = _env_int("TEAMWORK_MEMORY_LEASE_MINUTES", 30)
+REVIEW_FAIL_LIMIT = _env_int("TEAMWORK_REVIEW_FAIL_LIMIT", 3, _defer=_DEFER_ENV_ERRORS)
 
-MEMORY_STALL_MINUTES = _env_int("TEAMWORK_MEMORY_STALL_MINUTES", 15)
+REVIEW_LEASE_MINUTES = _env_int("TEAMWORK_REVIEW_LEASE_MINUTES", 20, _defer=_DEFER_ENV_ERRORS)
 
-SHORT_CAP = _env_int("TEAMWORK_SHORT_CAP", 24)
+MEMORY_LEASE_MINUTES = _env_int("TEAMWORK_MEMORY_LEASE_MINUTES", 30, _defer=_DEFER_ENV_ERRORS)
 
-LONG_CAP = _env_int("TEAMWORK_LONG_CAP", 64)
+MEMORY_STALL_MINUTES = _env_int("TEAMWORK_MEMORY_STALL_MINUTES", 15, _defer=_DEFER_ENV_ERRORS)
 
-ARCHIVE_CAP = _env_int("TEAMWORK_ARCHIVE_CAP", 256)
+SHORT_CAP = _env_int("TEAMWORK_SHORT_CAP", 24, _defer=_DEFER_ENV_ERRORS)
 
-STALE_DAYS = _env_int("TEAMWORK_STALE_DAYS", 3)
+LONG_CAP = _env_int("TEAMWORK_LONG_CAP", 64, _defer=_DEFER_ENV_ERRORS)
 
-PROMOTE_USES = _env_int("TEAMWORK_PROMOTE_USES", 2)
+ARCHIVE_CAP = _env_int("TEAMWORK_ARCHIVE_CAP", 256, _defer=_DEFER_ENV_ERRORS)
 
-PROMOTE_MIN_IMPORTANCE = _env_int("TEAMWORK_PROMOTE_MIN_IMPORTANCE", 2)
+STALE_DAYS = _env_int("TEAMWORK_STALE_DAYS", 3, _defer=_DEFER_ENV_ERRORS)
 
-STALE_AFTER_DAYS = _env_int("TEAMWORK_STALE_AFTER_DAYS", 90)
+PROMOTE_USES = _env_int("TEAMWORK_PROMOTE_USES", 2, _defer=_DEFER_ENV_ERRORS)
 
-DREAM_BUDGET_SECONDS = _env_int("TEAMWORK_DREAM_BUDGET_SECONDS", 2)
+PROMOTE_MIN_IMPORTANCE = _env_int("TEAMWORK_PROMOTE_MIN_IMPORTANCE", 2, _defer=_DEFER_ENV_ERRORS)
 
-WIKI_BUDGET_BYTES = _env_int("TEAMWORK_WIKI_BUDGET_BYTES", 1200)
+STALE_AFTER_DAYS = _env_int("TEAMWORK_STALE_AFTER_DAYS", 90, _defer=_DEFER_ENV_ERRORS)
 
-WIKI_MAX_PAGES = _env_int("TEAMWORK_WIKI_MAX_PAGES", 20)
+DREAM_BUDGET_SECONDS = _env_int("TEAMWORK_DREAM_BUDGET_SECONDS", 2, _defer=_DEFER_ENV_ERRORS)
 
-TEAMWORK_SLO_REVIEW_P90_MINUTES = _env_int("TEAMWORK_SLO_REVIEW_P90_MINUTES", 15)
+WIKI_BUDGET_BYTES = _env_int("TEAMWORK_WIKI_BUDGET_BYTES", 1200, _defer=_DEFER_ENV_ERRORS)
 
-TEAMWORK_SLO_MERGE_STALL_HOURS = _env_int("TEAMWORK_SLO_MERGE_STALL_HOURS", 2)
+WIKI_MAX_PAGES = _env_int("TEAMWORK_WIKI_MAX_PAGES", 20, _defer=_DEFER_ENV_ERRORS)
 
-TEAMWORK_SLO_REWORK_RATE = _env_float("TEAMWORK_SLO_REWORK_RATE", 0.30, 0.0, 1.0)
+TEAMWORK_SLO_REVIEW_P90_MINUTES = _env_int(
+    "TEAMWORK_SLO_REVIEW_P90_MINUTES", 15, _defer=_DEFER_ENV_ERRORS
+)
+
+TEAMWORK_SLO_MERGE_STALL_HOURS = _env_int(
+    "TEAMWORK_SLO_MERGE_STALL_HOURS", 2, _defer=_DEFER_ENV_ERRORS
+)
+
+TEAMWORK_SLO_REWORK_RATE = _env_float(
+    "TEAMWORK_SLO_REWORK_RATE", 0.30, 0.0, 1.0, _defer=_DEFER_ENV_ERRORS
+)
 
 SLO_ENV_KEYS = (
     "TEAMWORK_SLO_REVIEW_P90_MINUTES",
@@ -590,17 +689,15 @@ SCRATCH_PATTERNS = ("*.tmp", "*.temp", "*.bak", "*.orig", "*.rej", "*.log")
 
 EVIDENCE_DIRS = (DIR_ARTIFACTS, DIR_REPORTS, DIR_RUNS)
 
-MAX_ROUNDS = _env_int("TEAMWORK_MAX_DISPUTE_ROUNDS", 3)
+MAX_ROUNDS = _env_int("TEAMWORK_MAX_DISPUTE_ROUNDS", 3, _defer=_DEFER_ENV_ERRORS)
 
 TRIBUNAL = ("ceo", "cto", "cfo")
 
-MEMORY_ARBITER_ROLE = str(
-    validate_range(
-        "TEAMWORK_MEMORY_ARBITER",
-        os.environ.get("TEAMWORK_MEMORY_ARBITER", "").strip() or "cto",
-        0,
-        allowed=TRIBUNAL,
-    )
+MEMORY_ARBITER_ROLE = _env_enum(
+    "TEAMWORK_MEMORY_ARBITER",
+    "cto",
+    TRIBUNAL,
+    _defer=_DEFER_ENV_ERRORS,
 )
 
 ROLE_PARENT = {

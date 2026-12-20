@@ -14,6 +14,7 @@ import platform
 import re
 import secrets
 import shlex
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
@@ -32,12 +33,14 @@ DEFAULT_K8S_NAMESPACE = "teamwork"
 DEFAULT_K8S_NAME = "teamwork"
 DEFAULT_K8S_IMAGE = f"ghcr.io/nidvue/teamwork:v{__version__}"
 DEFAULT_K8S_PORT = 8765
-DEFAULT_K8S_REPLICAS = 2
+DEFAULT_K8S_REPLICAS = 1
 DEFAULT_STORAGE_SIZE = "1Gi"
 
 _DNS_LABEL_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 _HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
 _STORAGE_RE = re.compile(r"^[0-9]+(Ki|Mi|Gi|Ti|K|M|G|T)?$")
+_IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@-]*$")
+_DIGEST_RE = re.compile(r"^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[0-9a-fA-F]{16,}$")
 
 
 def _resolve_system(system: str | None) -> str:
@@ -66,6 +69,12 @@ def _validate_port(port: int) -> int:
     return port
 
 
+def _validate_extra_egress_ports(ports: Sequence[int] | None) -> tuple[int, ...]:
+    if not ports:
+        return ()
+    return tuple(_validate_port(p) for p in ports)
+
+
 def _validate_dns_label(value: str, field: str) -> str:
     cleaned = str(value or "").strip()
     if not _DNS_LABEL_RE.fullmatch(cleaned):
@@ -81,8 +90,25 @@ def _validate_replicas(replicas: int) -> int:
 
 def _validate_image(image: str) -> str:
     cleaned = str(image or "").strip()
-    if not cleaned or any(ch.isspace() or ord(ch) < 32 for ch in cleaned):
+    if (
+        not cleaned
+        or len(cleaned) > 512
+        or any(ch.isspace() or ord(ch) < 32 for ch in cleaned)
+        or ".." in cleaned
+        or "//" in cleaned
+        or cleaned.endswith((":", "@", "/"))
+        or not _IMAGE_RE.fullmatch(cleaned)
+    ):
         raise ValueError(f"invalid container image: {image!r}")
+    if "@" in cleaned:
+        repo_part, digest_part = cleaned.split("@", 1)
+        if not repo_part or "@" in digest_part or not _DIGEST_RE.fullmatch(digest_part):
+            raise ValueError(f"invalid container image: {image!r}")
+    else:
+        last_slash = cleaned.rfind("/")
+        last_colon = cleaned.rfind(":")
+        if last_colon > last_slash and not cleaned[last_colon + 1 :]:
+            raise ValueError(f"invalid container image: {image!r}")
     return cleaned
 
 
@@ -270,7 +296,7 @@ def plan(
                 "",
             ]
         )
-        apply_hint = f"launchctl load {service_path}"
+        apply_hint = f"launchctl load {shlex.quote(str(service_path))}"
     elif system == "Windows":
         launcher_path = base / RUN_WINDOWS
         launcher_text = "\n".join(
@@ -291,7 +317,8 @@ def plan(
                 "",
             ]
         )
-        apply_hint = f"powershell -NoProfile -ExecutionPolicy Bypass -File {service_path}"
+        escaped_service = str(service_path).replace('"', '\\"')
+        apply_hint = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{escaped_service}"'
     else:
         raise ValueError(f"unsupported platform: {system!r}")
 
@@ -368,6 +395,7 @@ def render_k8s(
     ingress_host: str | None = None,
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
+    extra_egress_ports: Sequence[int] = (),
 ) -> dict[str, str]:
     """Render hardened Kubernetes YAML manifests as ``{filename: content}``."""
     ns = _validate_dns_label(namespace, "namespace")
@@ -377,8 +405,10 @@ def render_k8s(
     svc_port = _validate_port(port)
     host = _validate_ingress_host(ingress_host)
     size = _validate_storage_size(storage_size)
+    egress_ports = _validate_extra_egress_ports(extra_egress_ports)
     secret_name = f"{app}-secrets"
     pvc_name = f"{app}-pi"
+    strategy_type = "Recreate" if reps == 1 else "RollingUpdate"
 
     manifests: dict[str, str] = {}
 
@@ -446,6 +476,8 @@ def render_k8s(
             f"    app.kubernetes.io/version: {_yaml_scalar(__version__)}",
             "spec:",
             f"  replicas: {reps}",
+            "  strategy:",
+            f"    type: {strategy_type}",
             "  selector:",
             "    matchLabels:",
             f"      app.kubernetes.io/name: {_yaml_scalar(app)}",
@@ -468,6 +500,8 @@ def render_k8s(
             f"        - name: {_yaml_scalar(app)}",
             f"          image: {_yaml_scalar(img)}",
             "          imagePullPolicy: IfNotPresent",
+            "          command:",
+            '            - "teamwork"',
             "          args:",
             '            - "serve"',
             '            - "--host"',
@@ -488,12 +522,25 @@ def render_k8s(
             "                secretKeyRef:",
             f"                  name: {_yaml_scalar(secret_name)}",
             "                  key: TEAMWORK_WEBHOOK_KEY",
+            "            - name: TEAMWORK_CONTROLPLANE_TOKEN",
+            "              valueFrom:",
+            "                secretKeyRef:",
+            f"                  name: {_yaml_scalar(secret_name)}",
+            "                  key: TEAMWORK_CONTROLPLANE_TOKEN",
+            "                  optional: true",
             "          securityContext:",
             "            readOnlyRootFilesystem: true",
             "            allowPrivilegeEscalation: false",
             "            capabilities:",
             "              drop:",
             '                - "ALL"',
+            "          lifecycle:",
+            "            preStop:",
+            "              exec:",
+            "                command:",
+            '                  - "/bin/sh"',
+            '                  - "-c"',
+            '                  - "sleep 5"',
             "          livenessProbe:",
             "            httpGet:",
             "              path: /healthz",
@@ -520,12 +567,17 @@ def render_k8s(
             "          volumeMounts:",
             "            - name: tmp",
             "              mountPath: /tmp",
+            "            - name: home",
+            "              mountPath: /home/tw",
             "            - name: pi-state",
             "              mountPath: /srv/teamwork/.pi",
             "      volumes:",
             "        - name: tmp",
             "          emptyDir:",
             '            sizeLimit: "64Mi"',
+            "        - name: home",
+            "          emptyDir:",
+            '            sizeLimit: "16Mi"',
             "        - name: pi-state",
             "          persistentVolumeClaim:",
             f"            claimName: {_yaml_scalar(pvc_name)}",
@@ -574,6 +626,23 @@ def render_k8s(
         ]
     )
 
+    egress_lines = [
+        "    - ports:",
+        "        - protocol: UDP",
+        "          port: 53",
+        "        - protocol: TCP",
+        "          port: 53",
+        "        - protocol: TCP",
+        "          port: 443",
+    ]
+    for extra_port in egress_ports:
+        egress_lines.extend(
+            [
+                "        - protocol: TCP",
+                f"          port: {extra_port}",
+            ]
+        )
+
     manifests["networkpolicy.yaml"] = "\n".join(
         [
             "apiVersion: networking.k8s.io/v1",
@@ -595,13 +664,7 @@ def render_k8s(
             "        - protocol: TCP",
             f"          port: {svc_port}",
             "  egress:",
-            "    - ports:",
-            "        - protocol: UDP",
-            "          port: 53",
-            "        - protocol: TCP",
-            "          port: 53",
-            "        - protocol: TCP",
-            "          port: 443",
+            *egress_lines,
             "",
         ]
     )
@@ -625,8 +688,8 @@ def render_k8s(
                 f"    - host: {_yaml_scalar(host)}",
                 "      http:",
                 "        paths:",
-                "          - path: /",
-                "            pathType: Prefix",
+                "          - path: /webhook",
+                "            pathType: Exact",
                 "            backend:",
                 "              service:",
                 f"                name: {_yaml_scalar(app)}",
@@ -658,6 +721,7 @@ def render_helm(
     ingress_host: str | None = None,
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
+    extra_egress_ports: Sequence[int] = (),
 ) -> dict[str, str]:
     """Render a Helm v2 chart as ``{relative_path: content}``."""
     ns = _validate_dns_label(namespace, "namespace")
@@ -667,6 +731,7 @@ def render_helm(
     svc_port = _validate_port(port)
     host = _validate_ingress_host(ingress_host)
     size = _validate_storage_size(storage_size)
+    egress_ports = _validate_extra_egress_ports(extra_egress_ports)
     image_repo, image_tag = _split_image(img)
 
     files: dict[str, str] = {}
@@ -683,6 +748,12 @@ def render_helm(
         ]
     )
 
+    extra_egress_yaml = (
+        ["  extraEgressPorts: []"]
+        if not egress_ports
+        else ["  extraEgressPorts:", *(f"    - {p}" for p in egress_ports)]
+    )
+
     ingress_enabled = "true" if host is not None else "false"
     ingress_host_value = host or "teamwork.example.invalid"
     files["values.yaml"] = "\n".join(
@@ -697,7 +768,10 @@ def render_helm(
             "  type: ClusterIP",
             f"  port: {svc_port}",
             "secret:",
+            "  create: false",
             f"  existingSecret: {_yaml_scalar(f'{app}-secrets')}",
+            '  webhookKey: ""',
+            '  controlplaneToken: ""',
             "persistence:",
             "  enabled: true",
             f"  size: {_yaml_scalar(size)}",
@@ -729,6 +803,7 @@ def render_helm(
             "  minAvailable: 1",
             "networkPolicy:",
             "  enabled: true",
+            *extra_egress_yaml,
             "serviceMonitor:",
             "  enabled: false",
             "  interval: 30s",
@@ -782,17 +857,42 @@ def render_helm(
         ]
     )
 
+    files["templates/secret.yaml"] = "\n".join(
+        [
+            "{{- if .Values.secret.create }}",
+            "apiVersion: v1",
+            "kind: Secret",
+            "metadata:",
+            "  name: {{ .Values.secret.existingSecret | quote }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
+            "  labels:",
+            '    {{- include "teamwork.labels" . | nindent 4 }}',
+            "type: Opaque",
+            "stringData:",
+            '  TEAMWORK_WEBHOOK_KEY: {{ required "secret.webhookKey is required when secret.create is true" .Values.secret.webhookKey | quote }}',
+            "  TEAMWORK_CONTROLPLANE_TOKEN: {{ .Values.secret.controlplaneToken | quote }}",
+            "{{- end }}",
+            "",
+        ]
+    )
+
     files["templates/deployment.yaml"] = "\n".join(
         [
             "apiVersion: apps/v1",
             "kind: Deployment",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
             "  replicas: {{ .Values.replicaCount }}",
+            "  strategy:",
+            "    {{- if gt (int .Values.replicaCount) 1 }}",
+            "    type: RollingUpdate",
+            "    {{- else }}",
+            "    type: Recreate",
+            "    {{- end }}",
             "  selector:",
             "    matchLabels:",
             '      {{- include "teamwork.selectorLabels" . | nindent 6 }}',
@@ -807,14 +907,16 @@ def render_helm(
             "        {{- toYaml .Values.podSecurityContext | nindent 8 }}",
             "      containers:",
             "        - name: {{ .Chart.Name }}",
-            '          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"',
-            "          imagePullPolicy: {{ .Values.image.pullPolicy }}",
+            '          image: "{{- if hasPrefix "@" .Values.image.tag }}{{ .Values.image.repository }}{{ .Values.image.tag }}{{- else }}{{ .Values.image.repository }}:{{ .Values.image.tag }}{{- end }}"',
+            "          imagePullPolicy: {{ .Values.image.pullPolicy | quote }}",
+            "          command:",
+            '            - "teamwork"',
             "          args:",
             '            - "serve"',
             '            - "--host"',
             '            - "0.0.0.0"',
             '            - "--port"',
-            '            - "{{ .Values.service.port }}"',
+            "            - {{ .Values.service.port | quote }}",
             '            - "--signing-key-env"',
             '            - "TEAMWORK_WEBHOOK_KEY"',
             "          ports:",
@@ -827,10 +929,23 @@ def render_helm(
             "            - name: TEAMWORK_WEBHOOK_KEY",
             "              valueFrom:",
             "                secretKeyRef:",
-            "                  name: {{ .Values.secret.existingSecret }}",
+            "                  name: {{ .Values.secret.existingSecret | quote }}",
             "                  key: TEAMWORK_WEBHOOK_KEY",
+            "            - name: TEAMWORK_CONTROLPLANE_TOKEN",
+            "              valueFrom:",
+            "                secretKeyRef:",
+            "                  name: {{ .Values.secret.existingSecret | quote }}",
+            "                  key: TEAMWORK_CONTROLPLANE_TOKEN",
+            "                  optional: true",
             "          securityContext:",
             "            {{- toYaml .Values.securityContext | nindent 12 }}",
+            "          lifecycle:",
+            "            preStop:",
+            "              exec:",
+            "                command:",
+            '                  - "/bin/sh"',
+            '                  - "-c"',
+            '                  - "sleep 5"',
             "          livenessProbe:",
             "            httpGet:",
             "              path: /healthz",
@@ -852,14 +967,19 @@ def render_helm(
             "          volumeMounts:",
             "            - name: tmp",
             "              mountPath: /tmp",
+            "            - name: home",
+            "              mountPath: /home/tw",
             "            {{- if .Values.persistence.enabled }}",
             "            - name: pi-state",
-            "              mountPath: {{ .Values.persistence.mountPath }}",
+            "              mountPath: {{ .Values.persistence.mountPath | quote }}",
             "            {{- end }}",
             "      volumes:",
             "        - name: tmp",
             "          emptyDir:",
             '            sizeLimit: "64Mi"',
+            "        - name: home",
+            "          emptyDir:",
+            '            sizeLimit: "16Mi"',
             "        {{- if .Values.persistence.enabled }}",
             "        - name: pi-state",
             "          persistentVolumeClaim:",
@@ -875,11 +995,11 @@ def render_helm(
             "kind: Service",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
-            "  type: {{ .Values.service.type }}",
+            "  type: {{ .Values.service.type | quote }}",
             "  selector:",
             '    {{- include "teamwork.selectorLabels" . | nindent 4 }}',
             "  ports:",
@@ -898,7 +1018,7 @@ def render_helm(
             "kind: PersistentVolumeClaim",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}-pi',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
@@ -922,7 +1042,7 @@ def render_helm(
             "kind: PodDisruptionBudget",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
@@ -946,7 +1066,7 @@ def render_helm(
             "kind: NetworkPolicy",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
@@ -968,6 +1088,10 @@ def render_helm(
             "          port: 53",
             "        - protocol: TCP",
             "          port: 443",
+            "        {{- range .Values.networkPolicy.extraEgressPorts }}",
+            "        - protocol: TCP",
+            "          port: {{ . }}",
+            "        {{- end }}",
             "{{- end }}",
             "",
         ]
@@ -980,7 +1104,7 @@ def render_helm(
             "kind: ServiceMonitor",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
@@ -989,8 +1113,8 @@ def render_helm(
             '      {{- include "teamwork.selectorLabels" . | nindent 6 }}',
             "  endpoints:",
             "    - port: http",
-            "      path: {{ .Values.serviceMonitor.path }}",
-            "      interval: {{ .Values.serviceMonitor.interval }}",
+            "      path: {{ .Values.serviceMonitor.path | quote }}",
+            "      interval: {{ .Values.serviceMonitor.interval | quote }}",
             "{{- end }}",
             "",
         ]
@@ -1003,7 +1127,7 @@ def render_helm(
             "kind: Ingress",
             "metadata:",
             '  name: {{ include "teamwork.fullname" . }}',
-            "  namespace: {{ .Values.namespace | default .Release.Namespace }}",
+            "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
@@ -1018,8 +1142,8 @@ def render_helm(
             "    - host: {{ .Values.ingress.host | quote }}",
             "      http:",
             "        paths:",
-            "          - path: /",
-            "            pathType: Prefix",
+            "          - path: /webhook",
+            "            pathType: Exact",
             "            backend:",
             "              service:",
             '                name: {{ include "teamwork.fullname" . }}',
@@ -1055,6 +1179,7 @@ def write_k8s(
     ingress_host: str | None = None,
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
+    extra_egress_ports: Sequence[int] = (),
 ) -> dict[str, Any]:
     """Write hardened Kubernetes manifests under ``output_dir``."""
     manifests = render_k8s(
@@ -1065,6 +1190,7 @@ def write_k8s(
         ingress_host=ingress_host,
         name=name,
         storage_size=storage_size,
+        extra_egress_ports=extra_egress_ports,
     )
     written = _write_tree(output_dir, manifests)
     return {
@@ -1086,6 +1212,7 @@ def write_helm(
     ingress_host: str | None = None,
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
+    extra_egress_ports: Sequence[int] = (),
 ) -> dict[str, Any]:
     """Write a complete Helm v2 chart under ``output_dir``."""
     chart = render_helm(
@@ -1096,6 +1223,7 @@ def write_helm(
         ingress_host=ingress_host,
         name=name,
         storage_size=storage_size,
+        extra_egress_ports=extra_egress_ports,
     )
     written = _write_tree(output_dir, chart)
     return {

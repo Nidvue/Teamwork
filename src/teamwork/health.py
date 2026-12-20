@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import policy
+from . import gitutil, policy
 
 STATUS_OK = "ok"
 STATUS_DEGRADED = "degraded"
@@ -45,15 +46,12 @@ class HealthReport:
 
 
 def _check_git(repo: Path) -> CheckResult:
-    res = subprocess.run(
-        ["git", "-C", str(repo), "status", "--porcelain"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-        timeout=15,
-    )
+    try:
+        res = gitutil.run_git(repo, "status", "--porcelain", timeout=15)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return CheckResult("git", STATUS_DEGRADED, str(exc))
+    if res.returncode == gitutil.GIT_TIMEOUT_EXIT:
+        return CheckResult("git", STATUS_DEGRADED, "git status timed out")
     if res.returncode != 0:
         return CheckResult("git", STATUS_DEGRADED, "not a git repository")
     dirty = [line for line in res.stdout.splitlines() if line.strip()]
@@ -75,7 +73,7 @@ def _check_policy(
     )
     try:
         pol = policy.load_policy(resolved_org, resolved_repo)
-    except (OSError, ValueError) as exc:
+    except (OSError, UnicodeError, ValueError, TypeError, AttributeError) as exc:
         return CheckResult("policy", STATUS_FAIL, str(exc))
     return CheckResult(
         "policy",
@@ -86,6 +84,17 @@ def _check_policy(
 
 def _check_store(db_path: Path | None) -> CheckResult:
     if db_path is None:
+        configured: list[str] = []
+        if os.environ.get("TEAMWORK_POSTGRES_DSN", "").strip():
+            configured.append("postgres")
+        if os.environ.get("TEAMWORK_REDIS_URL", "").strip():
+            configured.append("redis")
+        if configured:
+            return CheckResult(
+                "store",
+                STATUS_OK,
+                f"markdown backend; configured: {', '.join(configured)}",
+            )
         return CheckResult("store", STATUS_OK, "markdown backend")
     if not db_path.is_file():
         return CheckResult("store", STATUS_OK, "database not created yet")
@@ -125,16 +134,25 @@ def _check_ledger(team_root: Path | None) -> CheckResult:
             return CheckResult("ledger", STATUS_DEGRADED, "Ledger.jsonl missing")
         count = 0
         records: list[dict] = []
-        for line in ledger.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            try:
-                records.append(json.loads(line))
-            except ValueError as exc:
-                return CheckResult(
-                    "ledger", STATUS_FAIL, f"corrupt json at line {count + 1}: {exc}"
-                )
-            count += 1
+        try:
+            with ledger.open("r", encoding="utf-8") as handle:
+                for line in handle:
+                    if not line.strip():
+                        continue
+                    try:
+                        rec = json.loads(line)
+                    except ValueError as exc:
+                        return CheckResult(
+                            "ledger", STATUS_FAIL, f"corrupt json at line {count + 1}: {exc}"
+                        )
+                    if not isinstance(rec, dict):
+                        return CheckResult(
+                            "ledger", STATUS_FAIL, f"non-object json at line {count + 1}"
+                        )
+                    records.append(rec)
+                    count += 1
+        except (OSError, UnicodeError, ValueError) as exc:
+            return CheckResult("ledger", STATUS_FAIL, f"unreadable ledger: {exc}")
         chained = any("hash" in rec or "sig" in rec or "prev" in rec for rec in records)
         if chained:
             problems = engine.ledger_verify(

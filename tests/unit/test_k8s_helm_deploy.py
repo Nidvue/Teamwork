@@ -202,18 +202,22 @@ def test_render_k8s_hardened_manifests_and_optional_ingress() -> None:
         assert "terminationGracePeriodSeconds: 30" in dep_text
 
     pdb_single = deploy.render_k8s(replicas=1)
+    pdb_multi = deploy.render_k8s(replicas=2)
+    assert "maxUnavailable: 1" in without_ingress["pdb.yaml"]
     assert "maxUnavailable: 1" in pdb_single["pdb.yaml"]
-    assert "minAvailable: 1" in without_ingress["pdb.yaml"]
+    assert "minAvailable: 1" in pdb_multi["pdb.yaml"]
+    assert "type: Recreate" in pdb_single["deployment.yaml"]
+    assert "type: RollingUpdate" in pdb_multi["deployment.yaml"]
 
     with_ingress = deploy.render_k8s(ingress_host="teamwork.example.com", port=9000)
     assert "ingress.yaml" in with_ingress
     ing_doc = _parse_yaml_if_available(with_ingress["ingress.yaml"])
     if ing_doc is not None:
         assert ing_doc["spec"]["tls"][0]["hosts"] == ["teamwork.example.com"]
-        assert (
-            ing_doc["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]["port"]["number"]
-            == 9000
-        )
+        path_entry = ing_doc["spec"]["rules"][0]["http"]["paths"][0]
+        assert path_entry["path"] == "/webhook"
+        assert path_entry["pathType"] == "Exact"
+        assert path_entry["backend"]["service"]["port"]["number"] == 9000
 
     for manifest in with_ingress.values():
         _parse_yaml_if_available(manifest)
@@ -230,6 +234,8 @@ def test_render_k8s_hardened_manifests_and_optional_ingress() -> None:
         {"ingress_host": "bad..host"},
         {"storage_size": "10XB"},
         {"image": "ghcr.io/bad image"},
+        {"image": 'ghcr.io/nidvue/teamwork:v1"bad'},
+        {"image": "ghcr.io/nidvue/teamwork@not-a-digest"},
     ],
 )
 def test_render_k8s_rejects_invalid_inputs(kwargs: dict[str, Any]) -> None:
@@ -251,6 +257,7 @@ def test_render_and_write_helm_chart_v2(tmp_path: Path) -> None:
         "Chart.yaml",
         "values.yaml",
         "templates/_helpers.tpl",
+        "templates/secret.yaml",
         "templates/deployment.yaml",
         "templates/service.yaml",
         "templates/pvc.yaml",
