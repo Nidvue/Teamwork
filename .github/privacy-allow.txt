@@ -185,3 +185,8 @@
 @commit=a2c8a0b76fa4 ^bulbitech\.com$
 @commit=e4c328e4 ^ping@bulbitech\.com$
 @commit=e4c328e4 ^bulbitech\.com$
+
+# M7 Wave 1B (48cbf6ef): fabricated consent-corpus token test fixture replaced at
+# source in HEAD ("sample" key replaces "token"). Path-anchored to the single unit
+# test module so only its historical blob is exempted during --history scans.
+@path=tests/unit/test_enterprise_security_m7.py ^rare-word$
