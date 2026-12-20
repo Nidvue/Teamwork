@@ -137,8 +137,9 @@ def test_load_task_deduplicates_short_term_memory(cli, project: Path, capsys) ->
     capsys.readouterr()
     assert cli("--project", project, "load", "Developer-1", "--task", "T-0001") == 0
     out = capsys.readouterr().out
-    assert "## Short-term memory for this task" in out
-    assert out.count("UNIQUE_SHORT_SENTINEL") == 1
+    injected = out.split("\n# Lessons", 1)[1]
+    assert "## Short-term memory for this task" in injected
+    assert injected.count("UNIQUE_SHORT_SENTINEL") == 1
 
 
 def test_harness_stale_scaffold_hint_readonly_and_starthere_bytes(

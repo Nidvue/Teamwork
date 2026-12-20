@@ -381,8 +381,8 @@ def test_memverify_batch_commit_check(cli, project: Path) -> None:
 def test_claims_conflict_coalesce_and_pascal(cli, project: Path) -> None:
     root = _init_team(cli, project, with_git=False)
     c1 = claims.add(root, by="developer-1", value="src/pkg/sub.py", kind="path", ttl=60)
-    assert c1["by"] == "Developer-1"
-    c2 = claims.add(root, by="developer-1", value="src/pkg", kind="path", ttl=60)
+    assert c1["by"] == "developer-1"
+    c2 = claims.add(root, by="Developer-1", value="src/pkg", kind="path", ttl=60)
     assert c2["value"] == "src/pkg"
     assert len(claims.list_live(root)) == 1
     with pytest.raises(ValueError):

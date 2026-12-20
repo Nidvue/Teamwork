@@ -47,7 +47,19 @@ GLOBAL_FLAGS = {
     "--tags",
     "--team",
 }
-RECALL_FLAGS = {"--agent", "--all", "--global", "--layer", "--project", "--team", "--transcripts"}
+RECALL_FLAGS = {
+    "--agent",
+    "--all",
+    "--budget",
+    "--full",
+    "--global",
+    "--include-superseded",
+    "--layer",
+    "--limit",
+    "--project",
+    "--team",
+    "--transcripts",
+}
 TOUCH_FLAGS = {"--by", "--layer", "--project", "--team"}
 FORGET_FLAGS = {"--by", "--layer", "--project", "--team"}
 MEMORY_FLAGS = {"--project", "--team"}

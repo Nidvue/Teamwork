@@ -468,8 +468,7 @@ def cmd_load(args) -> int:
         f' "<query>" --agent {role}; global -> teamwork.py recall "<query>" --global'
     )
     print()
-    display_keep = [e for e in keep if not (task and str(e.get("id") or "").strip() in short_ids)]
-    for e in display_keep:
+    for e in keep:
         print(
             f"- [{e['key'] or 'note'}] importance={e['importance']} uses={e['uses']}"
             f" last_used={e['last_used']}: {e['body']}"
