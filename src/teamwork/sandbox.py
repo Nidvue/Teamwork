@@ -51,6 +51,18 @@ SENSITIVE_ENV_PREFIXES = (
     "OPENAI_",
     "ANTHROPIC_",
     "DEEPSEEK_",
+    "GEMINI_",
+    "MISTRAL_",
+    "COHERE_",
+    "XAI_",
+    "GROQ_",
+    "HF_",
+    "CLOUDFLARE_",
+    "STRIPE_",
+    "SENTRY_",
+    "SLACK_",
+    "TEAMWORK_LEDGER_",
+    "TEAMWORK_CAPABILITY_",
     "NPM_",
     "PYPI_",
     "SSH_",
@@ -74,6 +86,10 @@ SENSITIVE_ENV_SUBSTRINGS = (
     "COOKIE",
     "KUBECONFIG",
     "VAULT_",
+    "AUTH",
+    "_KEY",
+    "CERT",
+    "BEARER",
     "DSN",
     "URL",
     "URI",
@@ -418,9 +434,10 @@ def _validated_extra_env(extra_env: Mapping[str, str] | None) -> dict[str, str]:
     return validated
 
 
-def _validated_mount_path(label: str, path: str | Path) -> str:
+def _validated_mount_path(label: str, path: str | Path, *, reject_colon: bool = False) -> str:
     text = str(path)
-    if any(bad in text for bad in (",", "\n", "\r")):
+    bad_chars = (",", "\n", "\r", ":") if reject_colon else (",", "\n", "\r")
+    if any(bad in text for bad in bad_chars):
         raise ValueError(f"invalid mount path for {label}: {text!r}")
     return text
 
@@ -453,9 +470,10 @@ def build_container_argv(
     safe_name = _safe_name(name)
     safe_env = _container_env(env, allow_env)
     safe_env.update(_validated_extra_env(extra_env))
-    wt_src = _validated_mount_path("worktree source", worktree)
-    wt_dst = _validated_mount_path("worktree target", worktree_target)
-    st_src = _validated_mount_path("state source", state)
+    is_apple = backend == "apple-container"
+    wt_src = _validated_mount_path("worktree source", worktree, reject_colon=is_apple)
+    wt_dst = _validated_mount_path("worktree target", worktree_target, reject_colon=is_apple)
+    st_src = _validated_mount_path("state source", state, reject_colon=is_apple)
     argv = [
         runtime,
         "run",
@@ -491,7 +509,7 @@ def build_container_argv(
         argv += ["--init"]
     if readonly_root:
         argv += ["--read-only", "--tmpfs", "/tmp", "--tmpfs", "/run"]
-    if backend == "apple-container":
+    if is_apple:
         argv += ["-v", f"{wt_src}:{wt_dst}", "-v", f"{st_src}:/state"]
     else:
         argv += [
@@ -501,16 +519,16 @@ def build_container_argv(
             f"type=bind,source={st_src},target=/state",
         ]
     for source, target in ro_binds:
-        src = _validated_mount_path("ro_bind source", source)
-        dst = _validated_mount_path("ro_bind target", target)
-        if backend == "apple-container":
+        src = _validated_mount_path("ro_bind source", source, reject_colon=is_apple)
+        dst = _validated_mount_path("ro_bind target", target, reject_colon=is_apple)
+        if is_apple:
             argv += ["-v", f"{src}:{dst}:ro"]
         else:
             argv += ["--mount", f"type=bind,source={src},target={dst},readonly"]
     for source, target in rw_binds:
-        src = _validated_mount_path("rw_bind source", source)
-        dst = _validated_mount_path("rw_bind target", target)
-        if backend == "apple-container":
+        src = _validated_mount_path("rw_bind source", source, reject_colon=is_apple)
+        dst = _validated_mount_path("rw_bind target", target, reject_colon=is_apple)
+        if is_apple:
             argv += ["-v", f"{src}:{dst}"]
         else:
             argv += ["--mount", f"type=bind,source={src},target={dst}"]
@@ -633,7 +651,7 @@ def build_bwrap_argv(
         argv += ["--bind", str(source), str(target)]
     argv += ["--remount-ro", "/", "--chdir", "/workspace"]
     safe_env = _container_env(env, allow_env)
-    safe_env["PATH"] = _bwrap_path(env, (*roots, *(source for source, _ in ro_binds)))
+    safe_env["PATH"] = _bwrap_path(env, (*roots, *(target for _, target in ro_binds)))
     safe_env.update(_validated_extra_env(extra_env))
     for key in sorted(safe_env):
         argv += ["--setenv", key, safe_env[key]]
@@ -967,7 +985,7 @@ class SandboxLauncher:
         self.worktree_target = worktree_target
         self.container_cwd = container_cwd
         self.team = team
-        self._procs: dict[str, subprocess.Popen[str]] = {}
+        self._procs: dict[str, subprocess.Popen[Any]] = {}
         self._plans: dict[str, SandboxPlan] = {}
 
     def mode(self) -> str:
@@ -1030,16 +1048,27 @@ class SandboxLauncher:
         plan = self._plans.pop("__prepared__", None)
         if plan is not None:
             self._plans[lane_id] = plan
-        proc = subprocess.Popen(
-            argv,
-            cwd=str(cwd),
-            env=safe_env if self._backend == "local" else None,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        proc_env = safe_env if self._backend == "local" else None
+        if self.state is not None:
+            log_dir = Path(self.state)
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log_path = log_dir / f"{_safe_name(lane_id)}.log"
+            with log_path.open("ab") as log_handle:
+                proc: subprocess.Popen[Any] = subprocess.Popen(
+                    argv,
+                    cwd=str(cwd),
+                    env=proc_env,
+                    stdout=log_handle,
+                    stderr=subprocess.STDOUT,
+                )
+        else:
+            proc = subprocess.Popen(
+                argv,
+                cwd=str(cwd),
+                env=proc_env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
         self._procs[lane_id] = proc
         return {
             "lane_id": lane_id,
@@ -1119,7 +1148,7 @@ def launcher_for_mode(mode: str, *, launcher: LauncherAdapter | None = None) -> 
             sandbox_mode="bwrap",
             backend="bwrap",
             network="host",
-            die_with_parent=False,
+            die_with_parent=True,
         )
     if resolved in ("local", "docker"):
         return SandboxLauncher(sandbox_mode=resolved)

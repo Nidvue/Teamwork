@@ -13,15 +13,41 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
 
-from teamwork import contribute_intake, engine
+from teamwork import contribute, contribute_consent, contribute_intake, engine
 
 ROLE = ("Developer", "developer@agents.nidvue.com")
-MECHANISM = "tw-m-aaaaaaaaaaaa"
+CLEAN_DRAFT = {
+    "invariant": "A missing check lets a defect pass silently.",
+    "trigger": "a guard is absent",
+    "check": "the guard is asserted",
+    "preconditions": ["a python runtime"],
+    "boundary": {
+        "empty": "an empty input returns no rows",
+        "duplicate": "a repeated call returns the same rows",
+        "concurrent": "two writers keep one owner",
+        "failure": "a failed call writes nothing",
+    },
+    "price": "one assertion and no latency",
+    "security": "the boundary fails closed",
+    "falsifier": "the guard passes a planted defect",
+    "observed_in": {"deployments": 3, "domains": ["web"], "stacks": ["python"]},
+    "replaces": "none",
+    "synthetic_repro": "a synthetic defect is refused",
+    "consent": {
+        "deployment": "key-abc123",
+        "granted_at": "2026-12-03",
+        "policy_version": 1,
+    },
+}
+CLEAN_RECORD = contribute.validate(CLEAN_DRAFT)
+MECHANISM = CLEAN_RECORD["mechanism_id"]
 
 
 def team_root(project: Path) -> Path:
@@ -96,23 +122,62 @@ def make_patch(work: Path, steps: list, identity: tuple = ROLE) -> str:
     return done.stdout.decode("utf-8")
 
 
-def make_bundle(root: Path, patch: str, mechanism: str = MECHANISM) -> Path:
-    bundle = root / "Runtime" / "Contributions" / mechanism
-    bundle.mkdir(parents=True)
-    (bundle / "mechanism.yaml").write_text("mechanism_id: tw-m-aaaaaaaaaaaa\n", encoding="utf-8")
-    (bundle / "contribution.patch").write_text(patch, encoding="utf-8")
-    (bundle / "contribution.patch.sig").write_text("unused-in-intake\n", encoding="utf-8")
-    (bundle / "consent.json").write_text(
-        json.dumps({"deployment_public_key": "a" * 64}), encoding="utf-8"
-    )
-    (bundle / "public_key.pub").write_text("ssh-ed25519 AAAA test\n", encoding="utf-8")
-    names = ("consent.json", "contribution.patch", "contribution.patch.sig", "public_key.pub")
+def _sign_bundle_patch(patch_bytes: bytes, bundle: Path) -> None:
+    if shutil.which("ssh-keygen") is None:
+        pytest.skip("ssh-keygen is not installed")
+    with tempfile.TemporaryDirectory(prefix="tw-intake-key-") as key_dir:
+        key_path = Path(key_dir) / "contribution"
+        subprocess.run(
+            [
+                "ssh-keygen",
+                "-q",
+                "-t",
+                "ed25519",
+                "-N",
+                "",
+                "-C",
+                "tw-contribution",
+                "-f",
+                str(key_path),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        pub_path = Path(str(key_path) + ".pub")
+        (bundle / "public_key.pub").write_bytes(pub_path.read_bytes())
+        scratch_patch = Path(key_dir) / "contribution.patch"
+        scratch_patch.write_bytes(patch_bytes.replace(b"\r\n", b"\n"))
+        sig_path = contribute_consent.sign_file(key_path, scratch_patch)
+        (bundle / "contribution.patch.sig").write_bytes(sig_path.read_bytes())
+
+
+def write_manifest(bundle: Path, mechanism: str = MECHANISM, names: tuple | None = None) -> None:
+    listed = names or contribute_intake.REQUIRED_BUNDLE_FILES
     manifest = {
         "mechanism_id": mechanism,
         "network": "none",
-        "files": {name: hashlib.sha256((bundle / name).read_bytes()).hexdigest() for name in names},
+        "files": {
+            name: hashlib.sha256((bundle / name).read_bytes()).hexdigest() for name in listed
+        },
     }
     (bundle / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def make_bundle(root: Path, patch: str, mechanism: str = MECHANISM) -> Path:
+    bundle = root / "Runtime" / "Contributions" / mechanism
+    bundle.mkdir(parents=True)
+    record = dict(CLEAN_RECORD)
+    record["mechanism_id"] = mechanism
+    (bundle / "mechanism.yaml").write_text(contribute.render(record, True), encoding="utf-8")
+    patch_bytes = patch.encode("utf-8")
+    (bundle / "contribution.patch").write_bytes(patch_bytes)
+    _sign_bundle_patch(patch_bytes, bundle)
+    key_hash = hashlib.sha256((bundle / "public_key.pub").read_bytes()).hexdigest()
+    (bundle / "consent.json").write_text(
+        json.dumps({"mechanism_id": mechanism, "deployment_public_key": key_hash}),
+        encoding="utf-8",
+    )
+    write_manifest(bundle, mechanism)
     return bundle
 
 
@@ -656,3 +721,98 @@ def test_check_patch_text_reads_a_crlf_patch_without_git(tmp_path):
 
         assert "deletes a test function without a replacement: test_gone" in str(caught.value)
         assert "corrupt patch" not in str(caught.value)
+
+
+def test_manifest_missing_mechanism_yaml_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    write_manifest(
+        bundle,
+        names=("consent.json", "contribution.patch", "contribution.patch.sig", "public_key.pub"),
+    )
+
+    assert intake(cli, project, bundle) == 1
+    assert "does not hash mechanism.yaml" in capsys.readouterr().err
+    assert_no_row(root)
+
+
+def test_forged_signature_with_rehashed_manifest_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    (bundle / "contribution.patch.sig").write_text("forged-signature\n", encoding="utf-8")
+    write_manifest(bundle)
+
+    assert intake(cli, project, bundle) == 1
+    assert "signature verification failed" in capsys.readouterr().err
+    assert_no_row(root)
+
+
+def test_tampered_patch_with_rehashed_manifest_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    (bundle / "contribution.patch").write_text(patch + "\n", encoding="utf-8")
+    write_manifest(bundle)
+
+    assert intake(cli, project, bundle) == 1
+    assert "signature verification failed" in capsys.readouterr().err
+    assert_no_row(root)
+
+
+def test_mismatched_public_key_hash_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    (bundle / "consent.json").write_text(
+        json.dumps({"mechanism_id": MECHANISM, "deployment_public_key": "0" * 64}),
+        encoding="utf-8",
+    )
+    write_manifest(bundle)
+
+    assert intake(cli, project, bundle) == 1
+    assert "does not match consent deployment_public_key" in capsys.readouterr().err
+    assert_no_row(root)
+
+
+def test_invalid_mechanism_yaml_schema_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    (bundle / "mechanism.yaml").write_text(
+        f'mechanism_id: "{MECHANISM}"\nexportable: true\n', encoding="utf-8"
+    )
+    write_manifest(bundle)
+
+    assert intake(cli, project, bundle) == 1
+    assert "schema validation" in capsys.readouterr().err
+    assert_no_row(root)
+
+
+def test_non_exportable_mechanism_yaml_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    (bundle / "mechanism.yaml").write_text(contribute.render(CLEAN_RECORD, False), encoding="utf-8")
+    write_manifest(bundle)
+
+    assert intake(cli, project, bundle) == 1
+    assert "not marked exportable" in capsys.readouterr().err
+    assert_no_row(root)
+
+
+def test_mismatched_consent_mechanism_id_is_refused(cli, project, tmp_path, capsys):
+    root = prepare(cli, project)
+    patch = make_patch(tmp_path, [{"src/mechanism_guard.py": "def check():\n    return True\n"}])
+    bundle = make_bundle(root, patch)
+    key_hash = hashlib.sha256((bundle / "public_key.pub").read_bytes()).hexdigest()
+    (bundle / "consent.json").write_text(
+        json.dumps({"mechanism_id": "tw-m-000000000000", "deployment_public_key": key_hash}),
+        encoding="utf-8",
+    )
+    write_manifest(bundle)
+
+    assert intake(cli, project, bundle) == 1
+    assert "consent.json names another mechanism" in capsys.readouterr().err
+    assert_no_row(root)

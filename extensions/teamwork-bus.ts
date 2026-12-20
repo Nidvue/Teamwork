@@ -1,5 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const KEY = "teamwork-bus";
@@ -20,12 +28,15 @@ export type Mail = {
   created?: string;
   state?: string;
   expires?: string;
+  expires_ts?: number;
   scope?: string;
   sender_session?: string;
 };
 
 export type Claim = {
   id?: string;
+  kind?: string;
+  value?: string;
   path?: string;
   task?: string;
   area?: string;
@@ -34,6 +45,7 @@ export type Claim = {
   root?: string;
   created?: string;
   expires?: string;
+  expires_ts?: number;
   state?: string;
 };
 
@@ -42,11 +54,68 @@ function ancestors(start: string): string[] {
   let dir = resolve(start);
   for (let depth = 0; depth < 8; depth += 1) {
     out.push(dir);
-    const parent = resolve(dir, "..");
+    const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
   return out;
+}
+
+function stripTeamSuffix(dir: string): string {
+  const full = resolve(dir);
+  const parent = dirname(full);
+  const grand = dirname(parent);
+  const great = dirname(grand);
+  if (
+    basename(parent) === "Teams" &&
+    basename(grand) === "Teamwork" &&
+    basename(great) === ".pi"
+  ) {
+    return dirname(great);
+  }
+  return full;
+}
+
+function rootFromBus(bus: string): string {
+  const full = resolve(bus);
+  const parent = dirname(full);
+  const grand = dirname(parent);
+  if (
+    basename(full) === "Bus" &&
+    basename(parent) === "Teamwork" &&
+    basename(grand) === ".pi"
+  ) {
+    return dirname(grand);
+  }
+  return "";
+}
+
+function canonicalPath(inputPath: string): string {
+  const abs = resolve(inputPath);
+  try {
+    return realpathSync(abs);
+  } catch {
+    let current = abs;
+    const tail: string[] = [];
+    while (true) {
+      const parent = dirname(current);
+      if (parent === current) return abs;
+      tail.unshift(basename(current));
+      current = parent;
+      try {
+        return resolve(realpathSync(current), ...tail);
+      } catch {
+        continue;
+      }
+    }
+  }
+}
+
+function pathOverlaps(left: string, right: string): boolean {
+  if (left === right) return true;
+  const leftPrefix = left.endsWith(sep) ? left : left + sep;
+  const rightPrefix = right.endsWith(sep) ? right : right + sep;
+  return right.startsWith(leftPrefix) || left.startsWith(rightPrefix);
 }
 
 function cwdOf(ctx: ExtensionContext | undefined): string {
@@ -56,16 +125,16 @@ function cwdOf(ctx: ExtensionContext | undefined): string {
 
 export function projectRoot(cwd: string, env: NodeJS.ProcessEnv = process.env): string {
   const set = (env.TEAMWORK_ROOT || "").trim();
-  if (set) return resolve(set);
+  if (set) return stripTeamSuffix(set);
   for (const dir of ancestors(cwd)) {
     if (existsSync(join(dir, ...BUS))) return dir;
   }
-  return resolve(cwd);
+  return stripTeamSuffix(cwd);
 }
 
 export function busRoot(root: string, env: NodeJS.ProcessEnv = process.env): string {
   const set = (env.TEAMWORK_BUS || "").trim();
-  return set ? resolve(set) : join(resolve(root), ...BUS);
+  return set ? resolve(set) : join(stripTeamSuffix(root), ...BUS);
 }
 
 export function sessionId(env: NodeJS.ProcessEnv = process.env): string {
@@ -115,6 +184,14 @@ function readJson(path: string): Record<string, unknown> | null {
   }
 }
 
+function atomicWriteJson(path: string, data: unknown): void {
+  const dir = dirname(path);
+  const name = basename(path);
+  const tmp = join(dir, `.${name}.${process.pid}.${Date.now()}.tmp`);
+  writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", "utf-8");
+  renameSync(tmp, path);
+}
+
 function records(dir: string): Record<string, unknown>[] {
   if (!existsSync(dir)) return [];
   const out: Record<string, unknown>[] = [];
@@ -126,11 +203,24 @@ function records(dir: string): Record<string, unknown>[] {
   return out;
 }
 
-export function live(record: { expires?: string; state?: string }, now = Date.now()): boolean {
+export function live(
+  record: { expires?: string; expires_ts?: number | string; state?: string },
+  now = Date.now(),
+  requireExpiry = false,
+): boolean {
   const state = (record.state || "").trim().toLowerCase();
   if (DEAD.has(state)) return false;
-  const stamp = Date.parse((record.expires || "").trim());
-  return !Number.isFinite(stamp) || stamp > now;
+  if (record.expires_ts !== undefined && record.expires_ts !== null) {
+    if (typeof record.expires_ts !== "number" || !Number.isFinite(record.expires_ts)) return false;
+    if (record.expires_ts === 0) return !requireExpiry;
+    if (record.expires_ts < 0) return false;
+    return record.expires_ts * 1000 > now;
+  }
+  const rawExpires = typeof record.expires === "string" ? record.expires.trim() : "";
+  if (!rawExpires) return !requireExpiry;
+  const stamp = Date.parse(rawExpires);
+  if (!Number.isFinite(stamp)) return false;
+  return stamp > now;
 }
 
 function rank(row: { priority?: string }): number {
@@ -148,7 +238,7 @@ export function pendingMail(
     for (const row of records(join(bus, busKey(key)))) {
       const mail = row as Mail;
       if ((mail.state || "pending").trim().toLowerCase() !== "pending") continue;
-      if (!live(mail, now)) continue;
+      if (!live(mail, now, false)) continue;
       const id = String(mail.id || "");
       if (!id) continue;
       const ref = `${key}/${id}`;
@@ -177,16 +267,32 @@ export function claims(bus: string): Claim[] {
   return records(join(bus, CLAIMS)) as Claim[];
 }
 
-export function holder(bus: string, path: string, session = "", now = Date.now()): Claim | null {
-  const target = resolve(path);
+export function holder(
+  bus: string,
+  path: string,
+  session = "",
+  now = Date.now(),
+  env: NodeJS.ProcessEnv = process.env,
+  root = "",
+): Claim | null {
+  const fallbackBase = root || rootFromBus(bus) || projectRoot(process.cwd(), env);
+  const targetInput = isAbsolute(path) ? path : resolve(fallbackBase, path);
+  const target = canonicalPath(targetInput);
+  const agent = (env.TEAMWORK_AGENT || "").trim().toLowerCase();
   for (const claim of claims(bus)) {
-    if (!claim.path) continue;
+    const claimPath =
+      typeof claim.path === "string" && claim.path.trim()
+        ? claim.path.trim()
+        : claim.kind === "path" && typeof claim.value === "string" && claim.value.trim()
+          ? claim.value.trim()
+          : "";
+    if (!claimPath) continue;
     if (session && claim.session && claim.session === session) continue;
-    if (!live(claim, now)) continue;
-    const raw = claim.path;
-    const base = (claim.root || "").trim();
-    const absolute = isAbsolute(raw) ? resolve(raw) : resolve(base || ".", raw);
-    if (absolute === target) return claim;
+    if (agent && typeof claim.by === "string" && claim.by.trim().toLowerCase() === agent) continue;
+    if (!live(claim, now, true)) continue;
+    const base = (claim.root || "").trim() || fallbackBase;
+    const absolute = canonicalPath(isAbsolute(claimPath) ? claimPath : resolve(base, claimPath));
+    if (pathOverlaps(absolute, target)) return claim;
   }
   return null;
 }
@@ -229,7 +335,7 @@ function saveDelivered(bus: string, session: string, seen: Set<string>): void {
   if (!path) return;
   try {
     mkdirSync(join(bus, WATERMARKS), { recursive: true });
-    writeFileSync(path, JSON.stringify({ session, seen: [...seen].sort() }, null, 2) + "\n", "utf-8");
+    atomicWriteJson(path, { session, seen: [...seen].sort() });
   } catch {
     // Best-effort persistence; in-memory DELIVERED still guards the active process.
   }
@@ -239,18 +345,17 @@ function ref(row: Mail & { key?: string }): string {
   return `${row.key || ""}/${row.id || ""}`;
 }
 
-function take(bus: string, rows: (Mail & { key?: string })[], session: string): void {
+export function take(bus: string, rows: (Mail & { key?: string })[], session: string): void {
   for (const row of rows) {
     const key = row.key || "";
     if (!key.startsWith("session:")) continue;
-    const path = join(bus, busKey(key), `${row.id}.json`);
+    const rawId = String(row.id || "");
+    const safeId = safeComponent(rawId);
+    if (!rawId || safeId !== rawId) continue;
+    const path = join(bus, busKey(key), `${safeId}.json`);
     const row_ = readJson(path);
     if (!row_) continue;
-    writeFileSync(
-      path,
-      JSON.stringify({ ...row_, state: "taken", taken_by: session }, null, 2) + "\n",
-      "utf-8",
-    );
+    atomicWriteJson(path, { ...row_, state: "taken", taken_by: session });
   }
 }
 
@@ -286,8 +391,9 @@ export default function teamworkBus(pi: ExtensionAPI): void {
     const target = writeTarget(event.toolName, (event.input ?? {}) as Record<string, unknown>);
     if (!target) return;
     const cwd = cwdOf(ctx);
+    const root = projectRoot(cwd);
     const absolute = isAbsolute(target) ? resolve(target) : resolve(cwd, target);
-    const hit = holder(busRoot(projectRoot(cwd)), absolute, sessionId());
+    const hit = holder(busRoot(root), absolute, sessionId(), Date.now(), process.env, root);
     if (!hit) return;
     const until = (hit.expires || "").trim();
     const reason = `refused: ${absolute} is claimed by ${hit.by || "another session"} (${

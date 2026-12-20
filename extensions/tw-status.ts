@@ -136,12 +136,13 @@ function findEngine(cwd: string): Engine | null {
 }
 
 function readStatus(engine: string, project: string): Promise<Payload | null> {
-  const python = process.env.TEAMWORK_PYTHON || "python3";
+  const defaultPython = process.platform === "win32" ? "python" : "python3";
+  const python = process.env.TEAMWORK_PYTHON || defaultPython;
   return new Promise((settle) => {
     execFile(
       python,
       [engine, "status", "--json", "--project", project],
-      { timeout: 4_000, maxBuffer: 4 << 20 },
+      { timeout: 4_000, maxBuffer: 4 << 20, windowsHide: true },
       (error, stdout) => {
         if (error) return settle(null);
         try {
@@ -438,6 +439,8 @@ function isPiHost(): boolean {
 export default function teamworkStatus(pi: ExtensionAPI): void {
   if (!isPiHost()) return;
   let enabled = true;
+  let inFlight = false;
+  let disposed = false;
   let timer: ReturnType<typeof setInterval> | null = null;
   let context: ExtensionContext | null = null;
 
@@ -447,6 +450,7 @@ export default function teamworkStatus(pi: ExtensionAPI): void {
   };
 
   const stale = (): void => {
+    disposed = true;
     stop();
     context = null;
   };
@@ -471,6 +475,7 @@ export default function teamworkStatus(pi: ExtensionAPI): void {
   };
 
   const refresh = async (): Promise<void> => {
+    if (disposed || inFlight) return;
     const ctx = context;
     if (!ctx) return;
     if (!live(ctx)) return;
@@ -485,7 +490,9 @@ export default function teamworkStatus(pi: ExtensionAPI): void {
         clear(ctx);
         return;
       }
+      inFlight = true;
       const payload = await readStatus(engine.engine, engine.project);
+      if (disposed || !enabled || context !== ctx || !live(ctx)) return;
       if (!payload) {
         ctx.ui.setWidget(KEY, [`${GLYPH.stalled} teamwork: status unavailable`]);
         return;
@@ -495,6 +502,8 @@ export default function teamworkStatus(pi: ExtensionAPI): void {
     } catch {
       stop();
       clear(ctx);
+    } finally {
+      inFlight = false;
     }
   };
 
@@ -510,11 +519,13 @@ export default function teamworkStatus(pi: ExtensionAPI): void {
   };
 
   pi.on("session_start", async (_event, ctx) => {
+    disposed = false;
     context = ctx;
     start();
   });
 
   pi.on("session_shutdown", async (_event, ctx) => {
+    disposed = true;
     stop();
     clear(ctx);
     context = null;
@@ -527,6 +538,7 @@ export default function teamworkStatus(pi: ExtensionAPI): void {
       context = ctx;
       enabled = !enabled;
       if (enabled) {
+        disposed = false;
         start();
         ctx.ui.notify("teamwork status: on", "info");
       } else {

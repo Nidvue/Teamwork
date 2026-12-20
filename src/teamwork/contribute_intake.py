@@ -17,7 +17,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import grades
+from . import contribute, grades
 from .config import DIR_RUNTIME
 from .contribute import MECHANISM_ID_RE
 from .contribute_consent import (
@@ -25,6 +25,7 @@ from .contribute_consent import (
     Refused,
     load_policy,
     sha256_file,
+    verify_file,
 )
 from .names import ROLE_DISPLAY, role_identity
 
@@ -32,6 +33,13 @@ INTAKE_DIR = "intake"
 OUTCOMES_DIR = "outcomes"
 RETIRED_DIR = "retired"
 RESULTS = ("helped", "hurt", "none")
+REQUIRED_BUNDLE_FILES = (
+    "consent.json",
+    "contribution.patch",
+    "contribution.patch.sig",
+    "mechanism.yaml",
+    "public_key.pub",
+)
 _KEY_RE = re.compile(r"^[0-9a-f]{64}$")
 _DELETE_MODE_RE = re.compile(r"^(?:deleted file mode|delete mode) \d+ (.+)$")
 _DIFF_RE = re.compile(r"^diff --git a/(.+) b/(.+)$")
@@ -69,6 +77,58 @@ def is_retired(root: Path, mechanism: str) -> bool:
     return retirement_path(root, mechanism).is_file()
 
 
+def _parse_mechanism_yaml(text: str) -> tuple[dict, bool]:
+    """Parse the deterministic JSON-scalar YAML emitted by ``contribute.render``."""
+    record: dict = {}
+    section: str | None = None
+    exportable: bool | None = None
+    for raw_line in _lf(text).splitlines():
+        if not raw_line.strip():
+            continue
+        if raw_line.startswith("  "):
+            if section is None or ":" not in raw_line:
+                raise Refused("mechanism.yaml has invalid indentation")
+            subkey, subraw = raw_line.strip().split(":", 1)
+            subkey = subkey.strip()
+            subval = subraw.strip()
+            if not subkey or not subval or subkey in record[section]:
+                raise Refused(f"mechanism.yaml has invalid nested key '{subkey}'")
+            try:
+                record[section][subkey] = json.loads(subval)
+            except ValueError as exc:
+                raise Refused(f"mechanism.yaml has invalid value for '{section}.{subkey}'") from exc
+            continue
+        section = None
+        if ":" not in raw_line:
+            raise Refused("mechanism.yaml has a malformed line")
+        key, raw_val = raw_line.split(":", 1)
+        key = key.strip()
+        val = raw_val.strip()
+        if not key:
+            raise Refused("mechanism.yaml has an empty key")
+        if val == "":
+            if key in record or key == "exportable":
+                raise Refused(f"mechanism.yaml has invalid section '{key}'")
+            record[key] = {}
+            section = key
+            continue
+        try:
+            parsed = json.loads(val)
+        except ValueError as exc:
+            raise Refused(f"mechanism.yaml has invalid value for '{key}'") from exc
+        if key == "exportable":
+            if not isinstance(parsed, bool):
+                raise Refused("mechanism.yaml exportable must be a boolean")
+            exportable = parsed
+            continue
+        if key in record:
+            raise Refused(f"mechanism.yaml duplicates field '{key}'")
+        record[key] = parsed
+    if exportable is None:
+        raise Refused("mechanism.yaml is missing exportable")
+    return record, exportable
+
+
 def verify_manifest(bundle: Path) -> tuple:
     manifest_path = bundle / "manifest.json"
     if not manifest_path.is_file():
@@ -77,22 +137,69 @@ def verify_manifest(bundle: Path) -> tuple:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except ValueError as exc:
         raise Refused(f"manifest.json is not valid JSON: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise Refused("manifest.json must be a JSON object")
     mechanism = str(manifest.get("mechanism_id", ""))
     if MECHANISM_ID_RE.fullmatch(mechanism) is None:
         raise Refused("manifest.json names no valid mechanism id")
     files = manifest.get("files")
-    if not isinstance(files, dict) or "contribution.patch" not in files:
-        raise Refused("manifest.json does not hash contribution.patch")
+    if not isinstance(files, dict):
+        raise Refused("manifest.json files must be a JSON object")
+    for required in REQUIRED_BUNDLE_FILES:
+        if required not in files:
+            raise Refused(f"manifest.json does not hash {required}")
     for name, digest in files.items():
-        if Path(name).name != name:
+        if (
+            not isinstance(name, str)
+            or not name
+            or name in (".", "..")
+            or "/" in name
+            or "\\" in name
+            or Path(name).name != name
+        ):
             raise Refused(f"manifest.json names a path outside the bundle: {name}")
+        if not isinstance(digest, str) or _KEY_RE.fullmatch(digest) is None:
+            raise Refused(f"manifest.json has an invalid digest for {name}")
         target = bundle / name
-        if not target.is_file():
+        if target.is_symlink() or not target.is_file():
             raise Refused(f"the bundle is missing {name}")
         if sha256_file(target) != digest:
             raise Refused(f"manifest hash mismatch for {name}")
-    if not (bundle / "mechanism.yaml").is_file():
-        raise Refused("the bundle is missing mechanism.yaml")
+    try:
+        consent = json.loads((bundle / "consent.json").read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise Refused(f"consent.json is not valid JSON: {exc}") from exc
+    if not isinstance(consent, dict):
+        raise Refused("consent.json must be a JSON object")
+    consent_key = consent.get("deployment_public_key")
+    if not isinstance(consent_key, str) or _KEY_RE.fullmatch(consent_key) is None:
+        raise Refused("consent.json names no valid deployment_public_key")
+    if "mechanism_id" in consent and consent.get("mechanism_id") != mechanism:
+        raise Refused("consent.json names another mechanism")
+    actual_key_hash = sha256_file(bundle / "public_key.pub")
+    if actual_key_hash != consent_key:
+        raise Refused("public_key.pub does not match consent deployment_public_key")
+    mechanism_record, exportable = _parse_mechanism_yaml(
+        (bundle / "mechanism.yaml").read_text(encoding="utf-8")
+    )
+    try:
+        validated = contribute.validate(mechanism_record)
+    except contribute.SchemaError as exc:
+        raise Refused(f"mechanism.yaml failed schema validation: {exc}") from exc
+    if validated["mechanism_id"] != mechanism:
+        raise Refused("mechanism.yaml mechanism_id does not match manifest.json")
+    if not exportable:
+        raise Refused("mechanism.yaml is not marked exportable")
+    if (
+        verify_file(
+            bundle / "public_key.pub",
+            bundle / "contribution.patch",
+            bundle / "contribution.patch.sig",
+            consent_key,
+        )
+        is not True
+    ):
+        raise Refused("contribution.patch signature verification failed")
     return manifest, files
 
 

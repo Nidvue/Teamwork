@@ -22,7 +22,9 @@ def cmd_contribute(args: argparse.Namespace) -> int:
     if verb == "approve":
         return contribute_consent.approve(root, str(args.mechanism), str(args.by), str(args.reason))
     if verb == "revoke":
-        return contribute_consent.revoke(root, str(args.mechanism), str(args.reason))
+        return contribute_consent.revoke(
+            root, str(args.mechanism), str(args.reason), by=str(getattr(args, "by", "") or "")
+        )
     if verb == "intake":
         return contribute_intake.intake(root, Path(args.bundle), str(args.authorize))
     if verb == "outcome":
@@ -70,6 +72,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     leaves = c.add_subparsers(dest="contribute_command", required=True)
     p = leaves.add_parser(
         "propose",
+        parents=[common],
         help="validate a mechanism draft (JSON) and write it when E1, E2, E4, E5 pass",
     )
     p.add_argument("--draft", required=True, help="JSON draft of the mechanism record")
@@ -82,38 +85,48 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     p.set_defaults(func=cmd_contribute)
     e = leaves.add_parser(
         "export",
+        parents=[common],
         help="package an exportable mechanism inside a no-network namespace",
     )
     e.add_argument("--mechanism", required=True, help="mechanism id written by propose")
     e.set_defaults(func=cmd_contribute)
 
     leaves.add_parser(
-        "keygen", help="create the Ed25519 contribution keypair under Runtime/Contributions/key"
+        "keygen",
+        parents=[common],
+        help="create the Ed25519 contribution keypair under Runtime/Contributions/key",
     ).set_defaults(func=cmd_contribute)
 
-    a = leaves.add_parser("approve", help="record the owner's approval of one mechanism")
+    a = leaves.add_parser(
+        "approve", parents=[common], help="record the owner's approval of one mechanism"
+    )
     a.add_argument("mechanism", help="mechanism id written by propose")
     a.add_argument("--by", required=True, help="who approves")
     a.add_argument("--reason", required=True, help="why the export is approved")
     a.set_defaults(func=cmd_contribute)
 
-    r = leaves.add_parser("revoke", help="withdraw an exported mechanism")
+    r = leaves.add_parser("revoke", parents=[common], help="withdraw an exported mechanism")
     r.add_argument("mechanism", help="mechanism id to withdraw")
+    r.add_argument("--by", default="", help="who withdraws the contribution")
     r.add_argument("--reason", required=True, help="why the contribution is withdrawn")
     r.set_defaults(func=cmd_contribute)
 
-    i = leaves.add_parser("intake", help="validate a received bundle before accepting it")
+    i = leaves.add_parser(
+        "intake", parents=[common], help="validate a received bundle before accepting it"
+    )
     i.add_argument("bundle", help="bundle directory written by export")
     i.add_argument("--authorize", default="", help="who authorized a gate-surface change, and why")
     i.set_defaults(func=cmd_contribute)
 
-    o = leaves.add_parser("outcome", help="record a k-anonymous deployment outcome")
+    o = leaves.add_parser(
+        "outcome", parents=[common], help="record a k-anonymous deployment outcome"
+    )
     o.add_argument("mechanism", help="mechanism id")
     o.add_argument("--result", required=True, choices=("helped", "hurt", "none"))
     o.add_argument("--deployments", required=True, type=int)
     o.add_argument("--key", action="append", default=[], help="deployment public key hash")
     o.set_defaults(func=cmd_contribute)
 
-    leaves.add_parser("audit", help="list drafts and exports with a hash and date").set_defaults(
-        func=cmd_contribute
-    )
+    leaves.add_parser(
+        "audit", parents=[common], help="list drafts and exports with a hash and date"
+    ).set_defaults(func=cmd_contribute)

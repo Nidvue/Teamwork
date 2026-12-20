@@ -46,6 +46,13 @@ DEFAULT_POLICY = {
 }
 _POLICY_MODES = ("off", "mechanisms")
 _IDENTITY_RE = re.compile(r"^(?P<name>.+) <(?P<email>[^<>]+)>$")
+_PRINCIPAL_RE = re.compile(r"^[A-Za-z0-9._@-]+$")
+_ACTOR_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._@'()-]{0,79}$")
+
+
+def _valid_actor(value: str) -> bool:
+    cleaned = value.strip()
+    return bool(cleaned) and _ACTOR_RE.fullmatch(cleaned) is not None
 
 
 class Refused(RuntimeError):
@@ -197,6 +204,10 @@ def approve(root: Path, mechanism: str, by: str, reason: str) -> int:
     if not by.strip() or not reason.strip():
         print("teamwork: contribute approve: --by and --reason are required", file=sys.stderr)
         return 1
+    if not _valid_actor(by):
+        print(f"teamwork: contribute approve: invalid actor {by!r}", file=sys.stderr)
+        return 1
+    actor = by.strip()
     key, public = key_paths(root)
     if not key.is_file() or not public.is_file():
         print("teamwork: contribute approve: run contribute keygen first", file=sys.stderr)
@@ -217,7 +228,7 @@ def approve(root: Path, mechanism: str, by: str, reason: str) -> int:
         "mechanism_id": mechanism,
         "deployment_public_key": public_key_hash(root),
         "approved_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "approved_by": by,
+        "approved_by": actor,
         "reason": reason,
         "policy_version": POLICY_VERSION,
     }
@@ -227,22 +238,36 @@ def approve(root: Path, mechanism: str, by: str, reason: str) -> int:
     from . import engine
 
     engine.ledger_append(
-        root, "contribute.approve", actor=by, target=mechanism, detail=f"approved by {by}: {reason}"
+        root,
+        "contribute.approve",
+        actor=actor,
+        target=mechanism,
+        detail=f"approved by {actor}: {reason}",
     )
     print(f"contribute approve: {mechanism} -> {target}")
     return 0
 
 
-def revoke(root: Path, mechanism: str, reason: str) -> int:
+def revoke(root: Path, mechanism: str, reason: str, by: str = "") -> int:
     if MECHANISM_ID_RE.fullmatch(mechanism) is None:
         print(f"teamwork: contribute revoke: invalid mechanism id '{mechanism}'", file=sys.stderr)
         return 1
     if not reason.strip():
         print("teamwork: contribute revoke: --reason is required", file=sys.stderr)
         return 1
+    raw_actor = by.strip() if by else os.environ.get("TEAMWORK_AGENT", "").strip()
+    if not raw_actor:
+        try:
+            raw_actor = str(load_policy(root).get("approver") or "owner").strip()
+        except (OSError, ValueError):
+            raw_actor = "owner"
+    if not _valid_actor(raw_actor):
+        print(f"teamwork: contribute revoke: invalid actor {raw_actor!r}", file=sys.stderr)
+        return 1
     data = {
         "mechanism_id": mechanism,
         "revoked_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "revoked_by": raw_actor,
         "reason": reason,
     }
     target = revocation_path(root, mechanism)
@@ -250,7 +275,13 @@ def revoke(root: Path, mechanism: str, reason: str) -> int:
     target.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     from . import engine
 
-    engine.ledger_append(root, "contribute.revoke", target=mechanism, detail=f"revoked: {reason}")
+    engine.ledger_append(
+        root,
+        "contribute.revoke",
+        actor=raw_actor,
+        target=mechanism,
+        detail=f"revoked by {raw_actor}: {reason}",
+    )
     print(f"contribute revoke: {mechanism} withdrawn -> {target}")
     return 0
 
@@ -276,31 +307,57 @@ def sign_file(key: Path, path: Path) -> Path:
 
 
 def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bool:
-    line = f"{principal} {public.read_text(encoding='utf-8').strip()}\n"
-    with tempfile.NamedTemporaryFile("wb", suffix=".allowed", delete=False) as handle:
-        handle.write(line.encode("utf-8"))
-        allowed = Path(handle.name)
+    if (
+        not isinstance(principal, str)
+        or not principal
+        or principal.startswith("-")
+        or _PRINCIPAL_RE.fullmatch(principal) is None
+    ):
+        return False
+    if shutil.which("ssh-keygen") is None:
+        return False
     try:
-        with path.open("rb") as handle:
-            done = subprocess.run(
-                [
-                    "ssh-keygen",
-                    "-Y",
-                    "verify",
-                    "-f",
-                    str(allowed),
-                    "-I",
-                    principal,
-                    "-n",
-                    SIGN_NAMESPACE,
-                    "-s",
-                    str(signature),
-                ],
-                stdin=handle,
-                capture_output=True,
-            )
+        pub_text = public.read_text(encoding="utf-8").strip()
+        if not pub_text or "\n" in pub_text or "\r" in pub_text:
+            return False
+        payload = path.read_bytes().replace(b"\r\n", b"\n")
+        sig_bytes = signature.read_bytes().replace(b"\r\n", b"\n")
+    except (OSError, UnicodeError):
+        return False
+    line = f"{principal} {pub_text}\n"
+    allowed: Path | None = None
+    sig_tmp: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile("wb", suffix=".allowed", delete=False) as handle:
+            handle.write(line.encode("utf-8"))
+            allowed = Path(handle.name)
+        with tempfile.NamedTemporaryFile("wb", suffix=".sig", delete=False) as handle:
+            handle.write(sig_bytes)
+            sig_tmp = Path(handle.name)
+        done = subprocess.run(
+            [
+                "ssh-keygen",
+                "-Y",
+                "verify",
+                "-f",
+                str(allowed),
+                "-I",
+                principal,
+                "-n",
+                SIGN_NAMESPACE,
+                "-s",
+                str(sig_tmp),
+            ],
+            input=payload,
+            capture_output=True,
+        )
+    except OSError:
+        return False
     finally:
-        allowed.unlink(missing_ok=True)
+        if allowed is not None:
+            allowed.unlink(missing_ok=True)
+        if sig_tmp is not None:
+            sig_tmp.unlink(missing_ok=True)
     return done.returncode == 0
 
 
@@ -452,7 +509,13 @@ def export_bundle(root: Path, mechanism: str, identity: tuple | None = None) -> 
         signature = sign_file(key, patch_path)
         if signature.parent != staging:
             raise Refused("the signature landed outside the bundle")
-        files = ("consent.json", "contribution.patch", "contribution.patch.sig", "public_key.pub")
+        files = (
+            "consent.json",
+            "contribution.patch",
+            "contribution.patch.sig",
+            "mechanism.yaml",
+            "public_key.pub",
+        )
         manifest = {
             "mechanism_id": mechanism,
             "network": "none",

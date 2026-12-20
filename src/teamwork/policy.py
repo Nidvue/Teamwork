@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import math
 import os
 import posixpath
 import tomllib
@@ -17,6 +18,14 @@ DEFAULT_POLICY: dict[str, Any] = {
         ".github/workflows/**",
         "pyproject.toml",
         "SECURITY.md",
+        "policy.toml",
+        "Policy.toml",
+        "src/teamwork/policy.py",
+        "src/teamwork/ledgersign.py",
+        "src/teamwork/capabilities.py",
+        "src/teamwork/sandbox.py",
+        "src/teamwork/hooks.py",
+        "scripts/privacy_scan.py",
     ],
     "review_profiles": {
         "fast": ["docs/**", "README.md", "CHANGELOG.md", "assets/**"],
@@ -149,8 +158,10 @@ def _deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[st
 
 
 def _read_toml(path: Path | None) -> dict[str, Any]:
-    if path is None or not path.is_file():
+    if path is None:
         return {}
+    if not path.is_file():
+        raise FileNotFoundError(f"policy file not found: {path}")
     return dict(tomllib.loads(path.read_text(encoding="utf-8")))
 
 
@@ -172,6 +183,72 @@ def _unique_strs(items: Any) -> tuple[str, ...]:
     return tuple(seen)
 
 
+def _require_mapping(data: Mapping[str, Any], key: str, label: str) -> Mapping[str, Any]:
+    if key not in data:
+        return {}
+    value = data[key]
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{label} must be a TOML table")
+    return value
+
+
+def _require_str_list(value: Any, label: str) -> list[str]:
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{label} must be a list of strings")
+    return list(value)
+
+
+def _require_bool(value: Any, label: str) -> bool:
+    if not isinstance(value, bool):
+        raise ValueError(f"{label} must be a boolean")
+    return value
+
+
+def _require_int(value: Any, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{label} must be an integer")
+    return value
+
+
+def _require_finite_float(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a finite number")
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError(f"{label} must be finite")
+    return result
+
+
+def _validate_policy_doc(data: Mapping[str, Any], source: str) -> None:
+    if "policy_version" in data:
+        _require_int(data["policy_version"], f"{source}.policy_version")
+    if "protected_paths" in data:
+        _require_str_list(data["protected_paths"], f"{source}.protected_paths")
+    profiles = _require_mapping(data, "review_profiles", f"{source}.review_profiles")
+    if "fast" in profiles:
+        _require_str_list(profiles["fast"], f"{source}.review_profiles.fast")
+    if "deep" in profiles:
+        _require_str_list(profiles["deep"], f"{source}.review_profiles.deep")
+    budget = _require_mapping(data, "budget", f"{source}.budget")
+    if "max_tokens_per_task" in budget:
+        _require_int(budget["max_tokens_per_task"], f"{source}.budget.max_tokens_per_task")
+    if "max_usd_per_milestone" in budget:
+        _require_finite_float(
+            budget["max_usd_per_milestone"], f"{source}.budget.max_usd_per_milestone"
+        )
+    if "hard_stop" in budget:
+        _require_bool(budget["hard_stop"], f"{source}.budget.hard_stop")
+    if "enforce_org_ceilings" in budget:
+        _require_bool(budget["enforce_org_ceilings"], f"{source}.budget.enforce_org_ceilings")
+    security = _require_mapping(data, "security", f"{source}.security")
+    if "require_signed_ledger" in security:
+        _require_bool(security["require_signed_ledger"], f"{source}.security.require_signed_ledger")
+    if "lock_baseline" in security:
+        _require_bool(security["lock_baseline"], f"{source}.security.lock_baseline")
+    if "sandbox_mode" in security and not isinstance(security["sandbox_mode"], str):
+        raise ValueError(f"{source}.security.sandbox_mode must be a string")
+
+
 def load_policy(
     org_policy: Path | None = None,
     repo_policy: Path | None = None,
@@ -179,18 +256,20 @@ def load_policy(
     """Load default policy overlaid with optional org baseline and repo override TOML files."""
     org_data = _read_toml(org_policy)
     repo_data = _read_toml(repo_policy)
+    _validate_policy_doc(org_data, "org")
+    _validate_policy_doc(repo_data, "repo")
     org_merged = _deep_merge(DEFAULT_POLICY, org_data)
     raw = _deep_merge(org_merged, repo_data)
 
-    org_profiles = org_merged.get("review_profiles") or {}
-    repo_profiles = repo_data.get("review_profiles") or {}
-    profiles = raw.get("review_profiles") or {}
-    org_budget = org_merged.get("budget") or {}
-    repo_budget = repo_data.get("budget") or {}
-    budget = raw.get("budget") or {}
-    org_security = org_merged.get("security") or {}
-    repo_security = repo_data.get("security") or {}
-    security = raw.get("security") or {}
+    org_profiles = org_merged["review_profiles"]
+    repo_profiles = _require_mapping(repo_data, "review_profiles", "repo.review_profiles")
+    profiles = raw["review_profiles"]
+    org_budget = org_merged["budget"]
+    repo_budget = _require_mapping(repo_data, "budget", "repo.budget")
+    budget = raw["budget"]
+    org_security = org_merged["security"]
+    repo_security = _require_mapping(repo_data, "security", "repo.security")
+    security = raw["security"]
 
     org_sandbox = str(org_security.get("sandbox_mode") or "local").strip().lower()
     if org_sandbox not in VALID_SANDBOX_MODES:
@@ -198,6 +277,11 @@ def load_policy(
     sandbox = str(security.get("sandbox_mode") or "local").strip().lower()
     if sandbox not in VALID_SANDBOX_MODES:
         raise ValueError(f"unsupported sandbox_mode: {sandbox!r}")
+
+    org_only_sec = _require_mapping(org_data, "security", "org.security")
+    org_only_budget = _require_mapping(org_data, "budget", "org.budget")
+    lock_baseline = bool(org_only_sec.get("lock_baseline", False))
+    enforce_ceilings = lock_baseline or bool(org_only_budget.get("enforce_org_ceilings", False))
 
     if org_data:
         protected_paths = _unique_strs(
@@ -208,6 +292,10 @@ def load_policy(
         )
         deep_paths = _unique_strs(
             [*list(org_profiles.get("deep") or ()), *list(repo_profiles.get("deep") or ())]
+        )
+        fast_paths = tuple(
+            str(p)
+            for p in ((org_profiles.get("fast") if lock_baseline else profiles.get("fast")) or ())
         )
         hard_stop = bool(org_budget.get("hard_stop", True)) or bool(
             repo_budget.get("hard_stop", False)
@@ -220,35 +308,51 @@ def load_policy(
     else:
         protected_paths = tuple(str(p) for p in (raw.get("protected_paths") or ()))
         deep_paths = tuple(str(p) for p in (profiles.get("deep") or ()))
+        fast_paths = tuple(str(p) for p in (profiles.get("fast") or ()))
         hard_stop = bool(budget.get("hard_stop", True))
         require_signed_ledger = bool(security.get("require_signed_ledger", False))
 
-    max_tokens = int(budget.get("max_tokens_per_task", 250000))
-    max_usd = float(budget.get("max_usd_per_milestone", 25.0))
-    org_only_sec = org_data.get("security") or {}
-    org_only_budget = org_data.get("budget") or {}
-    if org_data and (
-        bool(org_only_sec.get("lock_baseline")) or bool(org_only_budget.get("enforce_org_ceilings"))
-    ):
-        org_tokens = int(org_budget.get("max_tokens_per_task", 250000))
-        org_usd = float(org_budget.get("max_usd_per_milestone", 25.0))
+    org_tokens = _require_int(
+        org_budget.get("max_tokens_per_task", 250000), "org.budget.max_tokens_per_task"
+    )
+    org_usd = _require_finite_float(
+        org_budget.get("max_usd_per_milestone", 25.0), "org.budget.max_usd_per_milestone"
+    )
+    if org_tokens < 0:
+        raise ValueError("org.budget.max_tokens_per_task must be non-negative")
+    if org_usd < 0:
+        raise ValueError("org.budget.max_usd_per_milestone must be non-negative")
+
+    max_tokens = _require_int(budget.get("max_tokens_per_task", 250000), "max_tokens_per_task")
+    max_usd = _require_finite_float(
+        budget.get("max_usd_per_milestone", 25.0), "max_usd_per_milestone"
+    )
+    if org_data and enforce_ceilings:
         if "max_tokens_per_task" in repo_budget:
-            repo_tokens = int(repo_budget["max_tokens_per_task"])
+            repo_tokens = _require_int(
+                repo_budget["max_tokens_per_task"], "repo.budget.max_tokens_per_task"
+            )
             if org_tokens > 0 and repo_tokens > 0:
                 max_tokens = min(org_tokens, repo_tokens)
             elif org_tokens > 0:
                 max_tokens = org_tokens
         if "max_usd_per_milestone" in repo_budget:
-            repo_usd = float(repo_budget["max_usd_per_milestone"])
+            repo_usd = _require_finite_float(
+                repo_budget["max_usd_per_milestone"], "repo.budget.max_usd_per_milestone"
+            )
             if org_usd > 0 and repo_usd > 0:
                 max_usd = min(org_usd, repo_usd)
             elif org_usd > 0:
                 max_usd = org_usd
+    if max_tokens < 0:
+        raise ValueError("max_tokens_per_task must be non-negative")
+    if max_usd < 0:
+        raise ValueError("max_usd_per_milestone must be non-negative")
 
     return Policy(
-        policy_version=int(raw.get("policy_version", 1)),
+        policy_version=_require_int(raw.get("policy_version", 1), "policy_version"),
         protected_paths=protected_paths,
-        fast_paths=tuple(str(p) for p in (profiles.get("fast") or ())),
+        fast_paths=fast_paths,
         deep_paths=deep_paths,
         max_tokens_per_task=max_tokens,
         max_usd_per_milestone=max_usd,
@@ -271,14 +375,36 @@ def _normalize_match_path(path: str) -> tuple[str, bool]:
     return norm, escaped
 
 
+def _match_segments(path_parts: tuple[str, ...], pat_parts: tuple[str, ...]) -> bool:
+    p_len = len(path_parts)
+    g_len = len(pat_parts)
+    dp = [[False] * (g_len + 1) for _ in range(p_len + 1)]
+    dp[p_len][g_len] = True
+    for g in range(g_len - 1, -1, -1):
+        if pat_parts[g] == "**":
+            dp[p_len][g] = dp[p_len][g + 1]
+    for p in range(p_len - 1, -1, -1):
+        for g in range(g_len - 1, -1, -1):
+            if pat_parts[g] == "**":
+                dp[p][g] = dp[p][g + 1] or dp[p + 1][g]
+            elif fnmatch.fnmatch(path_parts[p], pat_parts[g]):
+                dp[p][g] = dp[p + 1][g + 1]
+    return dp[0][0]
+
+
 def _matches_any(path: str, patterns: tuple[str, ...]) -> bool:
     norm, escaped = _normalize_match_path(path)
     if not norm or escaped:
         return False
+    path_parts = tuple(seg for seg in norm.split("/") if seg)
     for pattern in patterns:
-        if fnmatch.fnmatch(norm, pattern):
-            return True
-        if pattern.endswith("/**") and norm.startswith(pattern[:-3] + "/"):
+        cleaned_pat = pattern.strip().replace("\\", "/")
+        while cleaned_pat.startswith("./"):
+            cleaned_pat = cleaned_pat[2:]
+        pat_parts = tuple(seg for seg in cleaned_pat.strip("/").split("/") if seg)
+        if not pat_parts:
+            continue
+        if _match_segments(path_parts, pat_parts):
             return True
     return False
 
@@ -305,11 +431,19 @@ def review_profile_for_paths(policy: Policy, paths: tuple[str, ...] | list[str])
 
 def evaluate_budget(policy: Policy, tokens: int, usd: float) -> BudgetVerdict:
     """Evaluate token and USD spend against FinOps policy caps."""
+    if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens < 0:
+        raise ValueError("tokens must be a non-negative integer")
+    spend = _require_finite_float(usd, "usd")
+    if spend < 0:
+        raise ValueError("usd must be non-negative")
+    cap_usd = _require_finite_float(policy.max_usd_per_milestone, "max_usd_per_milestone")
+    if cap_usd < 0:
+        raise ValueError("max_usd_per_milestone must be non-negative")
     reasons: list[str] = []
     if tokens > policy.max_tokens_per_task:
         reasons.append(f"tokens {tokens} > cap {policy.max_tokens_per_task}")
-    if usd > policy.max_usd_per_milestone:
-        reasons.append(f"usd {usd:.2f} > cap {policy.max_usd_per_milestone:.2f}")
+    if spend > cap_usd:
+        reasons.append(f"usd {spend:.2f} > cap {cap_usd:.2f}")
     if not reasons:
         return BudgetVerdict(allowed=True, hard_stop=False, reasons=())
     return BudgetVerdict(

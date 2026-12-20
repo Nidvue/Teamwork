@@ -55,6 +55,9 @@ def _b64url_decode(segment: str) -> bytes:
     return base64.b64decode(padded.encode("ascii"), altchars=b"-_", validate=True)
 
 
+MAX_TTL_SECONDS = 86400
+
+
 def _failure(reason: str) -> dict[str, Any]:
     return {"ok": False, "subject": "", "scopes": [], "reason": reason}
 
@@ -66,26 +69,41 @@ def issue_token(
     *,
     ttl_seconds: int = 3600,
     now: int | None = None,
+    team: str = "",
 ) -> str:
     if not isinstance(secret, str) or not secret:
         return ""
-    if not isinstance(ttl_seconds, int) or isinstance(ttl_seconds, bool) or ttl_seconds <= 0:
+    if not isinstance(team, str):
+        return ""
+    if (
+        not isinstance(ttl_seconds, int)
+        or isinstance(ttl_seconds, bool)
+        or ttl_seconds <= 0
+        or ttl_seconds > MAX_TTL_SECONDS
+    ):
+        return ""
+    if now is not None and (not isinstance(now, int) or isinstance(now, bool)):
         return ""
     issued = int(time.time()) if now is None else now
     expires = issued + ttl_seconds
     scope_list = list(scopes)
+    team_claim = team.strip()
     if now is None:
         nonce = secrets.token_urlsafe(12)
     else:
-        nonce_input = f"{secret}|{subject}|{issued}|{expires}|{','.join(scope_list)}".encode()
+        nonce_input = (
+            f"{secret}|{subject}|{issued}|{expires}|{','.join(scope_list)}|{team_claim}".encode()
+        )
         nonce = hmac.new(secret.encode("utf-8"), nonce_input, hashlib.sha256).hexdigest()[:16]
-    payload = {
+    payload: dict[str, Any] = {
         "sub": subject,
         "scopes": scope_list,
         "iat": issued,
         "exp": expires,
         "nonce": nonce,
     }
+    if team_claim:
+        payload["team"] = team_claim
     body = _b64url_encode(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     )
@@ -101,10 +119,13 @@ def verify_token(
     required_scope: str,
     *,
     now: int | None = None,
+    team: str = "",
 ) -> dict[str, Any]:
     try:
         if not isinstance(secret, str) or not secret:
             return _failure("invalid_secret")
+        if not isinstance(team, str):
+            return _failure("malformed")
         if not isinstance(token, str) or token.count(".") != 1:
             return _failure("malformed")
         body, signature = token.split(".")
@@ -121,6 +142,7 @@ def verify_token(
         issued = payload.get("iat")
         expires = payload.get("exp")
         nonce = payload.get("nonce")
+        token_team = payload.get("team")
         if (
             not isinstance(subject, str)
             or not isinstance(scopes, list)
@@ -130,8 +152,16 @@ def verify_token(
             or not isinstance(expires, int)
             or isinstance(expires, bool)
             or not isinstance(nonce, str)
+            or (token_team is not None and not isinstance(token_team, str))
         ):
             return _failure("malformed")
+        expected_team = team.strip()
+        if expected_team or token_team is not None:
+            actual_team = token_team.strip() if isinstance(token_team, str) else ""
+            if not expected_team or not actual_team:
+                return _failure("team_mismatch")
+            if not hmac.compare_digest(actual_team, expected_team):
+                return _failure("team_mismatch")
         current = int(time.time()) if now is None else now
         if issued > current + 60:
             return _failure("future_iat")
