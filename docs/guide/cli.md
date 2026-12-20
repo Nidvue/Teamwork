@@ -1317,6 +1317,7 @@ tool, starts a service or contacts a network. All `deploy` verbs accept `--json`
 | `teamwork deploy status` | Report which generated native files exist. |
 | `teamwork deploy k8s` | Generate hardened Kubernetes Deployment (`DEFAULT_K8S_REPLICAS = 1`, `Recreate`), Service, PDB, and `NetworkPolicy` manifests (`--name`, `--storage-size`, `--replicas`, `--namespace`, `--image`, `--ingress-host`, `--port`, `--json`). |
 | `teamwork deploy helm` | Generate a Helm chart (`Chart.yaml`, `values.yaml`, `templates/secret.yaml`, and templates) for the control plane (same container flags as `k8s`). |
+| `teamwork deploy harness` | Plan, sync, or verify the skill bundle, companion skills, and optional instruction bridge files for target or detected agent harnesses (`--target`, `--scope`, `--dest`, `--home`, `--bridge-rules`, `--apply`, `--check`, `--json`). |
 
 The native target is a systemd user unit on Linux, a launchd `LaunchAgents` plist on
 macOS and a scheduled-task installer script on Windows. Use
