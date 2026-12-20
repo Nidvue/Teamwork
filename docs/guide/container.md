@@ -59,10 +59,11 @@ State lives in the named volume `teamwork-pi`, `read_only: true` pairs with
 `tmpfs` mounts at `/tmp`, `/var/tmp` and `/home/tw` (`rw,noexec,nosuid,size=64m`),
 and the signing key comes from `TEAMWORK_WEBHOOK_KEY` (never baked into the
 image). `Dockerfile` `HEALTHCHECK` probes `GET http://127.0.0.1:8765/healthz`
-and runs `teamwork health --skip-git-check`; Compose sets
+and runs `teamwork health --skip-git-check`. Compose sets
 `TEAMWORK_SKIP_GIT_CHECK=1`, `cap_drop: [ALL]`, `no-new-privileges:true`,
-`mem_limit: 512m`, `cpus: 1.0`, `pids_limit: 256`, and runs
-`teamwork health --skip-git-check` as its healthcheck.
+`mem_limit: 512m`, `cpus: 1.0`, `pids_limit: 256`, and probes
+`http://127.0.0.1:8765/healthz` via `urllib.request.urlopen` (without calling
+`teamwork health --skip-git-check`).
 
 ## Path B: zero-install bootstrap
 
