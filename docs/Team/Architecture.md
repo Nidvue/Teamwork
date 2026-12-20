@@ -80,6 +80,7 @@ Teamwork/
 │   ├── harness.py            # harness surface: registry, whole-proposal lint, always-on budget
 │   ├── health.py             # enterprise health and readiness probe for CI and operators
 │   ├── hooks.py              # the git hooks: install/status/uninstall + the pre-commit/pre-push rules
+│   ├── host_adapters.py      # universal agent-harness registry, CLI argv builders, skill/rule sync
 │   ├── hunt.py               # a bounded discovery loop: dry rounds, seen set, a page on a stall
 │   ├── imaging.py            # offline image-model probe
 │   ├── io.py                 # atomic writes, the lock, die()

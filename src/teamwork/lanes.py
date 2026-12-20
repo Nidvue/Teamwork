@@ -54,7 +54,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config, engine, gitutil, lanerun, messages, policy, sandbox
+from . import config, engine, gitutil, host_adapters, lanerun, messages, policy, sandbox
 from .attention import new_attention, parse_attention, write_attention
 from .config import (
     DEFAULT_BASE,
@@ -151,21 +151,11 @@ MAX_CONCURRENT_PLANNERS = 2
 
 MAX_ESCALATED_RUNS = 2
 
-PLACEHOLDERS = ("prompt", "packet", "log", "agent", "model", "provider", "cwd", "run")
+PLACEHOLDERS = ("prompt", "packet", "log", "agent", "model", "provider", "session", "cwd", "run")
 
 PLACEHOLDER_TOKENS = frozenset("{" + name + "}" for name in PLACEHOLDERS)
 
-HOST_BINARIES = {
-    "pi": "pi",
-    "claude": "claude",
-    "codex": "codex",
-    "opencode": "opencode",
-    "gemini": "gemini",
-    "cursor": "cursor-agent",
-    "antigravity": "agy",
-    "agy": "agy",
-    "aider": "aider",
-}
+HOST_BINARIES = host_adapters.default_host_binaries()
 
 
 def lanes_dir(root: Path) -> Path:
@@ -334,7 +324,7 @@ def lane_command(root: Path) -> str:
 
 def lane_host(root: Path, override: str = "") -> str:
     host = (override or str(_setting(root, "LaneHost", "", "TEAMWORK_LANE_HOST"))).strip().lower()
-    return host or engine.detect_agent_host()
+    return host_adapters.normalize_host(host) if host else engine.detect_agent_host()
 
 
 def _stamp() -> str:
@@ -552,48 +542,22 @@ def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> d
 def _builtin_argv(
     host: str, binary: str, prompt: str, model: str, provider: str, session: str
 ) -> list:
-    """The launcher command line for a host CLI, with the host's own rules applied.
+    """The launcher command line for a host CLI, with the host's own rules applied."""
+    return host_adapters.build_host_argv(
+        host_adapters.normalize_host(host),
+        binary,
+        prompt,
+        model,
+        provider,
+        session,
+    )
 
-    Pi refuses `--provider` on its own ("--provider requires --model"), so the
-    provider is only passed when a model is configured; with no model the lane
-    runs on the host's default and the provider stays a lease bucket, not a flag.
-    A lane that dies in the first second on a rejected argument is the failure this
-    rule prevents.
-    """
-    if host == "pi":
-        argv = [binary, "-p"]
-        argv += ["--session-id", session] if session else ["--no-session"]
-        if model:
-            if provider:
-                argv += ["--provider", provider]
-            argv += ["--model", model]
-        return argv + [prompt]
-    if host == "claude":
-        argv = [binary, "-p"]
-        if model:
-            argv += ["--model", model]
-        return argv + [prompt]
-    if host == "codex":
-        argv = [binary, "exec"]
-        if model:
-            argv += ["--model", model]
-        return argv + [prompt]
-    if host == "opencode":
-        argv = [binary, "run"]
-        if model:
-            argv += ["--model", model]
-        return argv + [prompt]
-    if host == "cursor":
-        return [binary, "-p", prompt]
-    if host == "aider":
-        argv = [binary, "--message", prompt, "--yes-always", "--no-auto-commits"]
-        if model:
-            argv += ["--model", model]
-        return argv
-    argv = [binary, "-p"]
-    if model:
-        argv += ["--model", model]
-    return argv + [prompt]
+
+_ELIDABLE_FLAGS: dict[str, frozenset[str]] = {
+    "model": frozenset({"--model", "-m"}),
+    "provider": frozenset({"--provider"}),
+    "session": frozenset({"--session", "--session-id", "-s"}),
+}
 
 
 def _template_argv(
@@ -606,6 +570,7 @@ def _template_argv(
     provider: str,
     run_id: str,
     cwd: Path,
+    session: str = "",
 ) -> list:
     values = {
         "prompt": prompt,
@@ -614,15 +579,33 @@ def _template_argv(
         "agent": agent,
         "model": model,
         "provider": provider,
+        "session": session,
         "cwd": str(cwd),
         "run": run_id,
     }
-    argv = []
+    argv: list[str] = []
     used = False
     for token in engine._split_command_tokens(template):
         if token in PLACEHOLDER_TOKENS:
-            argv.append(values[token[1:-1]])
+            name = token[1:-1]
+            val = values[name]
+            if not val and name in _ELIDABLE_FLAGS:
+                if argv and argv[-1] in _ELIDABLE_FLAGS[name]:
+                    argv.pop()
+                continue
+            argv.append(val)
             used = True
+        elif "=" in token:
+            head, _, tail = token.partition("=")
+            if tail in PLACEHOLDER_TOKENS:
+                name = tail[1:-1]
+                val = values[name]
+                if not val and name in _ELIDABLE_FLAGS:
+                    continue
+                argv.append(f"{head}={val}")
+                used = True
+            else:
+                argv.append(token)
         else:
             argv.append(token)
     if not used:
@@ -675,7 +658,9 @@ def launcher_ready(root: Path, override: str = "") -> tuple[bool, str]:
             f"no host launcher ({resolved!r} is not one of "
             f"{', '.join(sorted(HOST_BINARIES))}); set TEAMWORK_LANE_CMD or LaneHost"
         )
-    if not shutil.which(HOST_BINARIES[resolved]):
+    if not host_adapters.resolve_host_binary(
+        resolved, which=shutil.which, binary_map=HOST_BINARIES
+    ):
         return (
             False,
             f"host {resolved!r} needs {HOST_BINARIES[resolved]!r} on PATH and it is not there",
@@ -715,6 +700,7 @@ def launcher_argv(
             provider,
             run_id,
             cwd or project_of(root),
+            session=session,
         )
     host = lane_host(root, host)
     if host not in HOST_BINARIES:
@@ -729,15 +715,16 @@ def launcher_argv(
                 provider,
                 run_id,
                 cwd or project_of(root),
+                session=session,
             )
         die(
             f"no launcher for host {host!r}: it is not one of "
             f"{', '.join(sorted(HOST_BINARIES))}. Set TEAMWORK_LANE_CMD to a command "
             "template (placeholders: {prompt} {packet} {log} {agent} {model} {provider} "
-            "{cwd} {run}), or set LaneHost/TEAMWORK_AGENT_HOST to a supported host.",
+            "{session} {cwd} {run}), or set LaneHost/TEAMWORK_AGENT_HOST to a supported host.",
             2,
         )
-    found = shutil.which(HOST_BINARIES[host])
+    found = host_adapters.resolve_host_binary(host, which=shutil.which, binary_map=HOST_BINARIES)
     if not found and print_only:
         return _builtin_argv(host, HOST_BINARIES[host], prompt, model, provider, session)
     if not found:
