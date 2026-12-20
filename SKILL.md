@@ -277,6 +277,11 @@ fallback). Retrieve by id, never whole files (`references/State.md`).
   cap is `AlwaysOnBudgetKb` (106496 B): trim surfaces, never raise it.
 - Split at `preflight` slice warnings: 6/300 (`fast`), 12/600 (`standard`),
   24/1,200 (`deep`) files/lines.
+- Use `load <agent> --compact --since-epoch` (watermark in
+  `Runtime/LoadState/<Instance>.json`), delta retry/rework packets, preflight
+  verdict caching, and clipped `tests list` (`--full --rev --area` for full
+  rows); pass `<role>/<T-id>` to `archive --task` and `trace` when task ids
+  collide across queues.
 
 ### 5m. The intern protocol
 
@@ -307,6 +312,20 @@ Use `graph` (waves, critical path, unproved edges), `graph --cut`,
 (bounded discovery with dry test, round limit, budget, history and stall alert).
 Send back units via `review --result fail --scope '<paths>'`. Use code
 (`grades.py`), not models, for deterministic checks (`references/Loops.md`).
+
+### 5p. Two-tier orchestrator mode (opt-in)
+
+Off by default (`TEAMWORK_ORCHESTRATOR=off`); enable only on explicit demand:
+`orchestrator status|enable|disable|plan|handoff` (requires
+`--allow-switch --reason '<who asked>'` plus `--planner`, `--executor`, optional
+`--reviewer-alt`, and `--mode roles|two-phase`). `fast` tasks skip planning.
+`standard` and `deep` tasks run `plan` (`8m`/`10` calls on the planner tier,
+writing `Agents/<Instance>/Plans/<T-id>-plan-v<N>.md`) -> `execute` (compact
+5-section Plan Handoff Packet on the executor tier) -> `replan` (on
+`LANE-RESULT: replan <trigger + evidence>`, non-mechanical review failure /
+`review_fails >= 2`, or base drift on owned files). Replans cap at
+`MaxReplans=2`, then escalate directly to the planner tier (`escalated`).
+Host-specific model pairings live in [references/Adapters.md](references/Adapters.md).
 
 ### 6. Close
 

@@ -270,5 +270,43 @@ the user's explicit demand; the `--reason` is recorded in the ledger.
   plan; without `--allow-switch` it is inert.
 - Re-run it when the host or the budget changes, always after a fresh explicit
   demand; it is idempotent.
-- `TEAMWORK_AGENT_HOST=claude|pi|opencode|codex|cursor|gemini` overrides
+- `TEAMWORK_AGENT_HOST=claude|pi|opencode|codex|cursor|gemini|agy` overrides
   detection when the markers are ambiguous (CI, wrapper scripts).
+
+### Two-tier orchestrator scheduling and slot pools
+
+When opt-in two-tier orchestrator mode is enabled (`TEAMWORK_ORCHESTRATOR=roles|two-phase`,
+off by default), planning and execution stay separated at the scheduler level:
+
+- **Independent slot pools.** Planner and executor lanes lease from separate
+  provider slot pools under `Runtime/Slots/<provider>/`. A wide wave of executor
+  lanes cannot starve planning or replanning, and a slow planner cannot hold up
+  `fast` execution.
+- **`fast` single-phase vs `standard`/`deep` two-phase waves.** `fast` tasks skip
+  planning and dispatch straight to the executor tier. `standard` and `deep`
+  tasks run `plan` (`PlanMinutes=8`, `PlanToolBudget=10` on the planner tier,
+  writing `Agents/<Instance>/Plans/<T-id>-plan-v<N>.md` and
+  `Runtime/Orchestrator/<role>-<T-id>.json`), then `execute` (compact 5-section
+  Plan Handoff Packet on the executor tier).
+- **Replan cap and escalation.** A task re-enters `replan` on
+  `LANE-RESULT: replan <trigger + evidence>`, a non-mechanical review failure
+  or `review_fails >= 2`, or base drift on owned files. After `MaxReplans`
+  (default `2`, env `TEAMWORK_MAX_REPLANS`), it transitions to `escalated` and
+  runs directly on the planner tier instead of looping on the executor.
+- **Zero-slot guard.** When a provider pool has zero free slots (or cap `0`),
+  dispatch starts zero lanes for that pool instead of spinning past the cap;
+  `slot acquire` returns exit `3`.
+- **Spend cap enforcement (`_cost_gate`).** `spawn`, `swarm` and
+  `model auto --apply` call `_cost_gate` before starting work. If configured
+  spend limits (`TEAMWORK_COST_TOKENS`, `TEAMWORK_COST_USD`) are exceeded or
+  repository policy is unreadable, the gate fails closed and logs the break to
+  `Runtime/CostEvents.jsonl`.
+- **Delta retry and rework packets.** Retries and rework passes carry only the
+  delta (previous findings, changed paths, failed criterion, revision range)
+  rather than replaying full history. Pair them with
+  `load <agent> --compact --since-epoch` (watermark in
+  `Runtime/LoadState/<Instance>.json`) and clipped `tests list` summaries
+  (`--full` only when needed).
+- **Model overrides.** `TEAMWORK_MODEL_PLANNER` and `TEAMWORK_MODEL_EXECUTOR`
+  supply the planner and executor tiers; `TEAMWORK_MODEL_ALT` supplies the
+  alternate verification model only inside an explicit `--allow-switch` plan.
