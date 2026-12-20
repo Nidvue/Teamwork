@@ -211,7 +211,7 @@ def cmd_dispute_round(args) -> int:
                 "dispute.escalate",
                 args.by,
                 d["id"],
-                f"auto-escalated after {MAX_ROUNDS} rounds: {d['topic']}",
+                f"auto-escalated after {MAX_ROUNDS} rounds: {d.get('topic') or d.get('title') or d['id']}",
             )
             _dispute_tribunal_notice(root, d)
             return 2

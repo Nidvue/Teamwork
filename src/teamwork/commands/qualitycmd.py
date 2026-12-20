@@ -12,15 +12,21 @@ def cmd_archive(args) -> int:
 
     path = archive_path(root)
     paths = record_paths(path.parent, path.name)
-    wanted_tasks = [
-        value.strip().rsplit("/", 1)[-1].upper()
-        for value in (getattr(args, "task", None) or [])
-        if value.strip()
-    ]
+    wanted_specs: list[tuple[str, str]] = []
+    for raw in getattr(args, "task", None) or []:
+        value = raw.strip()
+        if not value:
+            continue
+        if "/" in value:
+            head, tail = value.rsplit("/", 1)
+            wanted_specs.append((resolve_role(head), tail.strip().upper()))
+        else:
+            wanted_specs.append(("", value.upper()))
     if not paths:
-        if wanted_tasks:
-            for task in wanted_tasks:
-                print(f"# no archive entry for {task}")
+        if wanted_specs:
+            for role_name, task in wanted_specs:
+                label = f"{role_name}/{task}" if role_name else task
+                print(f"# no archive entry for {label}")
             return 0
         print(f"# no archive yet ({path.relative_to(project_of(root))})")
         print("# entries are appended automatically when a review passes")
@@ -35,30 +41,26 @@ def cmd_archive(args) -> int:
             if bodies:
                 chunks.append("\n## " + "\n## ".join(bodies))
     text = "\n".join(c for c in chunks if c)
-    if wanted_tasks:
+    if wanted_specs:
         body = text.rstrip().split("\n## ")[1:]
+
+        def _spec_matches(block: str, role_name: str, task_id: str) -> bool:
+            heading = block.split("\n", 1)[0].strip()
+            if not re.match(rf"^{re.escape(task_id)}(?:\s|$)", heading, re.IGNORECASE):
+                return False
+            if role_name:
+                return f"({role_name})" in heading.lower() or f"({role_name}-" in heading.lower()
+            return True
+
         matches = [
             block
             for block in body
-            if any(
-                re.match(
-                    rf"^{re.escape(task)}(?:\s|$)",
-                    block.split("\n", 1)[0].strip(),
-                    re.IGNORECASE,
-                )
-                for task in wanted_tasks
-            )
+            if any(_spec_matches(block, role_name, task) for role_name, task in wanted_specs)
         ]
-        for task in wanted_tasks:
-            if not any(
-                re.match(
-                    rf"^{re.escape(task)}(?:\s|$)",
-                    block.split("\n", 1)[0].strip(),
-                    re.IGNORECASE,
-                )
-                for block in body
-            ):
-                print(f"# no archive entry for {task}")
+        for role_name, task in wanted_specs:
+            if not any(_spec_matches(block, role_name, task) for block in body):
+                label = f"{role_name}/{task}" if role_name else task
+                print(f"# no archive entry for {label}")
         if not matches:
             return 0
         limit = 0 if full or args.all else args.limit

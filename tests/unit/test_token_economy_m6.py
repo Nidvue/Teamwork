@@ -378,11 +378,32 @@ def test_reviewer_self_credit_blocked_sibling_allowed_and_clipped_lookups(
     )
     credit_ids = [r["id"] for r in credits]
     assert "TS-0001" in credit_ids
-    assert "TS-0002" not in credit_ids
+    assert "TS-0002" in credit_ids
+    assert cli("--project", project, "tests", "add", "--layer", "unit", "--area", "auth") == 0
+    recs = engine.parse_tests(engine.tests_path(root))
+    auth_id = [r["id"] for r in recs if r["area"] == "auth"][0]
     assert (
-        "reviewer"
+        cli(
+            "--project",
+            project,
+            "tests",
+            "run",
+            auth_id,
+            "--by",
+            "Developer-1",
+            "--result",
+            "pass",
+            "--rev",
+            head,
+            "--evidence",
+            f"pytest @{head} -> 5 passed",
+        )
+        == 0
+    )
+    assert (
+        "author"
         in engine.credit_refusal(
-            root, "developer", tasks[0], "TS-0002", reviewer="Reviewer-1"
+            root, "developer", tasks[0], auth_id, reviewer="Reviewer-1"
         ).lower()
     )
 

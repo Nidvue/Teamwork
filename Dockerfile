@@ -33,7 +33,7 @@ RUN apt-get update && \
 COPY --from=builder /wheels /wheels
 RUN python -m pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels && \
     python -m pip uninstall --yes setuptools wheel jaraco.context && \
-    mkdir -p /srv/teamwork && chown tw:tw /srv/teamwork
+    mkdir -p /srv/teamwork/.pi && chown -R tw:tw /srv/teamwork
 
 LABEL org.opencontainers.image.title="Nidvue Teamwork" \
       org.opencontainers.image.description="Full Nidvue Teamwork engine with skill bundle, privacy scanner and git" \

@@ -16,6 +16,7 @@ services:
     ports:
       - "127.0.0.1:8765:8765"
     environment:
+      - TEAMWORK_CONTROLPLANE_TOKEN
       - TEAMWORK_WEBHOOK_KEY
       - TEAMWORK_SKIP_GIT_CHECK=1
       - TEAMWORK_ROOT=/srv/teamwork/.pi/Teamwork/Teams/Teamwork

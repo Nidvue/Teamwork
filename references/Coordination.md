@@ -156,12 +156,12 @@ Mechanisms:
 - **Echo is still a failure.** Evidence character-identical to the author's line,
   or a citation that names no record, is not verification; `C-TRUST-ECHO` is
   reported and the reviewer must record its own run.
-- **No self-credit; sibling vs prose-only rules.** A Reviewer never credits its
-  own run or a record written by the author's role (`creditable_tests` rejects
-  `by_role == author_role`, and packets state that a Reviewer never reviews,
-  merges, or credits its own work). Passing, non-noise records from an independent
-  sibling role at the same revision (or same patch) qualify as credits via
-  `review --credit TS-nnnn`, with one sampled credit re-run by the Reviewer.
+- **Author denial; sibling, reviewer, and prose-only rules.** Author runs
+  (`claimed_by`, or `by_role == author_role` when unclaimed) are never credits,
+  while independent sibling-instance records (distinct from `claimed_by`) and
+  uncompacted Reviewer records at the same revision or patch remain creditable
+  via `review --credit TS-nnnn` (a compacted session rejects stale credits with
+  `compact`; one sampled credit is re-run by the Reviewer).
   Prose-only deliverables (`fast` profile) have no code suite to credit: record
   requirement conformance, link/prose checks, and Reviewer `acceptance` directly
   instead of inventing a synthetic suite credit, and do not report

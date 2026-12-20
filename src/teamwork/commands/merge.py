@@ -107,11 +107,11 @@ def _require_landed_revision(project: Path, rev: str, pr_id: str) -> None:
     and the third is unverifiable. Only a full 40-hex sha that resolves to a
     commit here is accepted.
     """
-    if not re.fullmatch(r"[0-9a-f]{7,40}", rev):
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
         die(
-            f"--merge-commit '{rev}' is not a commit sha: pass a 7-40 hex sha "
-            "of the commit that landed (git rev-parse <rev>), never a ref name "
-            "or a word from a merge note.",
+            f"--merge-commit '{rev}' is not a full commit sha: pass the 40-hex sha "
+            "of the commit that landed (git rev-parse <rev>), never an abbreviated "
+            "sha, a ref name or a word from a merge note.",
             2,
         )
     if not is_git_repo(project) or (
@@ -150,8 +150,13 @@ def _pr_set(args, root: Path, project: Path, path: Path) -> int:
         pr = prs[idx]
     old = pr["status"] or "(none)"
     req_merge = (args.merge_commit or "").strip().lower()
+    if req_merge and status == "merged":
+        _require_landed_revision(project, req_merge, pr["id"])
+    existing = (pr.get("merge_commit") or "").strip().lower()
     if old == status and (
-        not req_merge or req_merge == (pr.get("merge_commit") or "").strip().lower()
+        not req_merge
+        or req_merge == existing
+        or (len(existing) >= 7 and req_merge.startswith(existing))
     ):
         if status == "merged" and (req_merge or pr.get("merge_commit")):
             _sync_task_after_repair(

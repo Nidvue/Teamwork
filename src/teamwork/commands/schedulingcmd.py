@@ -359,15 +359,13 @@ def cmd_pulse(args) -> int:
             print("# apply with `pulse --commit` (auto mode) or `instance add <role>`")
             print()
 
-    will_spawn = False
     spawn_skip_why = ""
     if args.commit and mode == "auto" and getattr(args, "spawn", True):
         from .. import lanes as lane_runtime
 
-        ready_ok, spawn_skip_why = lane_runtime.launcher_ready(
+        _ready_ok, spawn_skip_why = lane_runtime.launcher_ready(
             root, getattr(args, "host", "") or ""
         )
-        will_spawn = bool(ready_ok)
 
     claim_holders = {pascal(lane) for _own, t, lane, _age in claims if review_is_held(t)}
     capacity: dict[str, int] = {}
@@ -379,7 +377,7 @@ def cmd_pulse(args) -> int:
             if pascal(t.get("claimed_by") or "") == pascal(a)
             and t["status"] in ("doing", "selfcheck")
         )
-        per_lane = 1 if will_spawn else LANE_WIP
+        per_lane = LANE_WIP
         limit = 1 if role_name == "reviewer" else per_lane
         if role_name == "reviewer" and pascal(a) in claim_holders:
             limit = 0

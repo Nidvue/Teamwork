@@ -252,12 +252,6 @@ class _AtomicFakeRedis:
         argv = tuple(args[numkeys:])
         self.calls.append((numkeys, keys))
         holder = str(argv[0])
-        if script == backends._FENCE_SCRIPT:
-            assert numkeys == 2
-            lock_key, fence_key = keys
-            if self.data.get(lock_key) != holder:
-                return None
-            return self.data.get(fence_key)
         assert numkeys == 3
         lock_key, fence_key, active_key = keys
         if script == backends._ACQUIRE_SCRIPT:

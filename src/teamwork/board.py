@@ -500,9 +500,15 @@ def render(
                 _escape_cell(old[5]),
             ]
         else:
+            raw_title = fields.get("title", "").strip()
+            task_label = (
+                f"{key[1]} · {raw_title}"
+                if raw_title and not raw_title.startswith("·")
+                else f"{key[1]} {raw_title}".strip()
+            )
             cells = [
                 _escape_cell(display_role(key[0])),
-                _escape_cell(f"{key[1]} {fields.get('title', '')}".strip()),
+                _escape_cell(task_label),
                 _escape_cell(fields.get("priority", "-")),
                 _escape_cell(fields["status"]),
                 "-",

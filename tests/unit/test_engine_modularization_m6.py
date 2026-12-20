@@ -465,16 +465,16 @@ def test_m12_lock_cleans_up_on_write_failure_and_backup_atomic(tmp_path: Path, m
     conn.close()
 
 
-def test_contexttree_l1_omits_empty_fields_and_clips_verbose_fields() -> None:
-    """_context_task_fields drops blank optionals, retains tags, and clips evidence at 160 chars."""
+def test_contexttree_l1_retains_headers_and_clips_verbose_fields() -> None:
+    """_context_task_fields retains L1 field headers for search and clips verbose evidence at 160 chars."""
     long_ev = "pytest " + ("x" * 220)
     lines = contexttree._context_task_fields(
         {"title": "Trim", "status": "todo", "tags": "", "evidence": long_ev, "review_fails": 0}
     )
     rendered = "\n".join(lines)
     assert "- tags:" in rendered
-    assert "- branch:" not in rendered
-    assert "- review_fails:" not in rendered
+    assert "- worktree:" in rendered
+    assert "- review_fails: 0" in rendered
     ev_line = next(ln for ln in lines if ln.startswith("- evidence: "))
     assert len(ev_line) <= len("- evidence: ") + 160
     assert ev_line.endswith("...")
