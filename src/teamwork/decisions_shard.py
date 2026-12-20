@@ -8,7 +8,9 @@ from pathlib import Path
 
 from .records import write_record
 
-DECISION_HEADING_RE = re.compile(r"^##\s+(D-(\d{4})(\d{2})\d{2}-[^\s]+)(.*)$")
+DECISION_HEADING_RE = re.compile(r"^##\s+(D-[A-Za-z0-9-]+)\b(.*)$")
+_DATED_DECISION_RE = re.compile(r"^D-(\d{4})(\d{2})\d{2}-")
+_FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
 @dataclass(frozen=True)
@@ -21,6 +23,13 @@ class DecisionEntry:
     body: str
 
 
+def _decision_month(decision_id: str) -> str:
+    match = _DATED_DECISION_RE.match(decision_id)
+    if match:
+        return f"{match.group(1)}-{match.group(2)}"
+    return "undated"
+
+
 def parse_decisions(text: str) -> tuple[str, list[DecisionEntry]]:
     """Split ``Decisions.md`` into ``(preamble, entries)`` without losing any entry text."""
     lines = text.splitlines(keepends=True)
@@ -30,6 +39,8 @@ def parse_decisions(text: str) -> tuple[str, list[DecisionEntry]]:
     current_month = ""
     current_title = ""
     current_lines: list[str] = []
+    fence_char = ""
+    fence_len = 0
 
     def _flush() -> None:
         if current_id:
@@ -43,12 +54,25 @@ def parse_decisions(text: str) -> tuple[str, list[DecisionEntry]]:
             )
 
     for line in lines:
-        match = DECISION_HEADING_RE.match(line.rstrip("\r\n"))
+        stripped = line.rstrip("\r\n")
+        fence = _FENCE_LINE_RE.match(stripped)
+        if fence:
+            marker = fence.group(1)
+            if not fence_char:
+                fence_char, fence_len = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len:
+                fence_char, fence_len = "", 0
+            if current_id:
+                current_lines.append(line)
+            else:
+                preamble_lines.append(line)
+            continue
+        match = None if fence_char else DECISION_HEADING_RE.match(stripped)
         if match:
             _flush()
             current_id = match.group(1)
-            current_month = f"{match.group(2)}-{match.group(3)}"
-            current_title = match.group(4).strip(" -")
+            current_month = _decision_month(current_id)
+            current_title = match.group(2).strip(" -")
             current_lines = [line]
         elif current_id:
             current_lines.append(line)

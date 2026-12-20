@@ -107,15 +107,15 @@ def _require_landed_revision(project: Path, rev: str, pr_id: str) -> None:
     and the third is unverifiable. Only a full 40-hex sha that resolves to a
     commit here is accepted.
     """
-    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+    if not re.fullmatch(r"[0-9a-f]{7,40}", rev):
         die(
-            f"--merge-commit '{rev}' is not a full commit sha: pass the 40-hex sha "
-            "of the commit that landed (git rev-parse <rev>), never a ref name, "
-            "an abbreviated sha or a word from a merge note.",
+            f"--merge-commit '{rev}' is not a commit sha: pass a 7-40 hex sha "
+            "of the commit that landed (git rev-parse <rev>), never a ref name "
+            "or a word from a merge note.",
             2,
         )
     if not is_git_repo(project) or (
-        run_git(project, "cat-file", "-e", f"{rev}^{{commit}}").returncode != 0
+        run_git(project, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode != 0
     ):
         die(
             f"{rev} does not resolve to a commit in {project}: {pr_id} may only be "
@@ -135,7 +135,12 @@ def _pr_set(args, root: Path, project: Path, path: Path) -> int:
     carries, and the ledger keeps the old and the new status so the correction is
     auditable.
     """
+    from ..engine import caller_agent
+
     actor, _arole = validate_actor(root, args.by, "repairer", allow_role=False)
+    wt_actor = caller_agent(root)
+    if wt_actor and pascal(wt_actor) != pascal(actor):
+        bind_caller(wt_actor, "repairer")
     status = args.status
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "reviews.lock"):
         prs = parse_reviews(path)
@@ -144,12 +149,15 @@ def _pr_set(args, root: Path, project: Path, path: Path) -> int:
             die(f"no PR '{args.pr}'")
         pr = prs[idx]
     old = pr["status"] or "(none)"
-    if old == status:
-        if status == "merged" and (args.merge_commit or pr.get("merge_commit")):
+    req_merge = (args.merge_commit or "").strip().lower()
+    if old == status and (
+        not req_merge or req_merge == (pr.get("merge_commit") or "").strip().lower()
+    ):
+        if status == "merged" and (req_merge or pr.get("merge_commit")):
             _sync_task_after_repair(
                 root,
                 pr,
-                str(args.merge_commit or pr["merge_commit"]).strip().lower(),
+                str(req_merge or pr["merge_commit"]).strip().lower(),
                 actor,
                 "the PR was already merged and the task record had not caught up",
             )
@@ -222,7 +230,7 @@ def _sync_task_after_repair(root: Path, pr: dict, sha: str, actor: str, reason: 
     records that disagree about one fact are worse than no repair, so the repair
     moves the task to `done` with the same revision it just wrote to the PR.
     """
-    role = resolve_role(str(pr.get("role") or pr.get("agent") or ""))
+    role = resolve_role(str(pr.get("role") or pr.get("author") or ""))
     if not role:
         return
     tpath = task_file(root, role)
@@ -378,9 +386,14 @@ def archive_segment_for_task(root: Path, task_id: str) -> str:
     if not folder.is_dir():
         return ""
     heads = (f"## {want} ", f"## {want}\n")
-    for path in sorted(folder.glob("*.md")):
-        if not ARCHIVE_SEGMENT_RE.fullmatch(path.name):
-            continue
+    from ..records_shard import shard_sort_key
+
+    candidates = sorted(
+        (path for path in folder.glob("*.md") if ARCHIVE_SEGMENT_RE.fullmatch(path.name)),
+        key=lambda path: shard_sort_key(path.name),
+        reverse=True,
+    )
+    for path in candidates:
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -803,7 +816,8 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
         if r.returncode != 0:
             die(f"could not switch to {base} in {here}: {r.stderr.strip()}")
         if current_branch(here) != base:
-            run_git(here, "checkout", was_on)
+            if was_on:
+                run_git(here, "checkout", was_on)
             die(
                 f"could not put {here} on {base} (it ended up on "
                 f"{current_branch(here) or 'a detached HEAD'}); nothing was merged.",

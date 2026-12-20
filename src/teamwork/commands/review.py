@@ -29,7 +29,6 @@ from ..engine import (
     authorized_reason,
     awaiting_review,
     bind_caller,
-    boardlib,
     branch_exists,
     branch_worktree,
     claim_stamp,
@@ -61,7 +60,6 @@ from ..engine import (
     pascal,
     project_of,
     project_root,
-    re,
     record_revision,
     require_reason,
     resolve_role,
@@ -74,7 +72,6 @@ from ..engine import (
     review_profile_for,
     review_revision,
     reviews_path,
-    run_git,
     stored_claim_lease,
     task_file,
     today_iso,
@@ -82,6 +79,24 @@ from ..engine import (
     view_text,
     write_reviews,
     write_tasks,
+)
+from ..preflight import (  # noqa: F401
+    _RE_EVIDENCE_REV,
+    _RE_PREFLIGHT_DIGEST,
+    _RE_SUPERSEDED_REV,
+    BOARD_ANCHORS,
+    PREFLIGHT_BOARD_PATH,
+    PREFLIGHT_DIGEST_CHECKS,
+    PREFLIGHT_FAIL,
+    PREFLIGHT_GATE_TIMEOUT,
+    PREFLIGHT_OK,
+    PREFLIGHT_ORDER,
+    PREFLIGHT_SETTINGS_KEY,
+    PREFLIGHT_UNVERIFIED,
+    PREFLIGHT_WARN,
+    SLICE_BUDGETS,
+    PreflightCheck,
+    PreflightResult,
 )
 
 
@@ -593,11 +608,9 @@ def cmd_review(args) -> int:
                 if review_root is None and current_branch(project) == t["branch"]:
                     review_root = project
                 if review_root is not None:
-                    dirty = [
-                        ln[3:].strip()
-                        for ln in run_git(review_root, "status", "--porcelain").stdout.splitlines()
-                        if ln.strip()
-                    ]
+                    from .merge import _uncommitted_paths
+
+                    dirty = _uncommitted_paths(review_root)
                     dirty = [
                         d
                         for d in dirty
@@ -905,143 +918,3 @@ def _review_queue(root: Path, full: bool = False, packet: bool = False) -> int:
         "(a claim lapses after its profile lease)"
     )
     return 0
-
-
-PREFLIGHT_SETTINGS_KEY = "PreflightCommand"
-
-PREFLIGHT_GATE_TIMEOUT = 3600
-
-_RE_EVIDENCE_REV = re.compile(r"@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z_])")
-_RE_SUPERSEDED_REV = re.compile(
-    r"@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z_])[^@|]{0,40}?\bsuperseded\b"
-    r"|\bsuperseded\b[^@|]{0,20}?@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z_])"
-)
-
-_RE_PREFLIGHT_DIGEST = re.compile(r"preflight:\s*PF-[0-9a-f]+ @[0-9a-f]+[^|]*")
-
-PREFLIGHT_BOARD_PATH = "/".join(DIR_DOCS + ("Board.md",))
-
-BOARD_ANCHORS = (boardlib.TABLE_HEAD, boardlib.FLIGHT_HEAD, "## In flight")
-
-PREFLIGHT_OK = "ok"
-PREFLIGHT_WARN = "warn"
-PREFLIGHT_FAIL = "fail"
-PREFLIGHT_UNVERIFIED = "unverified"
-
-PREFLIGHT_ORDER = (
-    "branch",
-    "identity",
-    "evidence",
-    "mergeable",
-    "board",
-    "features",
-    "slice",
-    "gateid",
-    "commitstyle",
-    "gate",
-)
-
-SLICE_BUDGETS = {
-    "fast": (6, 300),
-    "standard": (12, 600),
-    "deep": (24, 1200),
-}
-
-PREFLIGHT_DIGEST_CHECKS = tuple(PREFLIGHT_ORDER)
-
-
-class PreflightCheck:
-    """One mechanical check: its verdict, the measured line, and the exact fix.
-
-    ``status`` is a closed set. Only ``fail`` makes preflight red: ``warn`` is a
-    real defect that does not stop a review (a two-commit branch is reviewable
-    once squashed), and ``unverified`` is a check the author did not ask to run -
-    reporting that as a failure would teach the lane to skip the command.
-    """
-
-    __slots__ = ("detail", "fix", "name", "status")
-
-    def __init__(self, name: str, status: str, detail: str, fix: str = "") -> None:
-        self.name = name
-        self.status = status
-        self.detail = detail
-        self.fix = fix
-
-
-class PreflightResult:
-    """The whole mechanical answer for one task revision.
-
-    Built without printing, so the command an author runs and the gate that blocks
-    the self-check consume the same object and can never disagree.
-    """
-
-    __slots__ = ("base", "branch", "checks", "revision", "role", "task_id")
-
-    def __init__(
-        self,
-        role: str,
-        task_id: str,
-        branch: str,
-        base: str,
-        revision: str,
-        checks: list,
-    ) -> None:
-        self.role = role
-        self.task_id = task_id
-        self.branch = branch
-        self.base = base
-        self.revision = revision
-        self.checks = checks
-
-    @property
-    def short_revision(self) -> str:
-        return self.revision[:12] or "-"
-
-    @property
-    def failed(self) -> list:
-        return [check for check in self.checks if check.status == PREFLIGHT_FAIL]
-
-    @property
-    def digest(self) -> str:
-        """A stable fingerprint of the verdict for one revision.
-
-        The revision alone is not enough: the same tree turns green once the
-        evidence is re-pointed or the board re-rendered, and a digest that did not
-        move would let a stale preflight ride a fixed branch. Every digestable
-        check's name and status is folded in, in ``PREFLIGHT_ORDER``.
-        """
-        import hashlib
-
-        payload = [self.revision] + [
-            f"{check.name}={check.status}"
-            for check in self.checks
-            if check.name in PREFLIGHT_DIGEST_CHECKS
-        ]
-        return hashlib.sha256("\n".join(payload).encode("utf-8")).hexdigest()[:12]
-
-    def summary(self) -> str:
-        """`fail` if any check failed; `pass` names the checks it did not measure.
-
-        The verdict stays `pass` when nothing failed - the shipped contract, and
-        five tests pin the string - but a run that measured only part of the gate
-        now says so on the same line (finding T-0012: a `pass` over six unmeasured
-        checks is quoted as the mechanical gate). `--run` measures the gate; the
-        line is what a review copies.
-        """
-        failing = ", ".join(check.name for check in self.failed)
-        unmeasured = ", ".join(
-            check.name for check in self.checks if check.status in ("unverified", "warn")
-        )
-        verdict = "fail" if failing else "pass"
-        line = (
-            f"PREFLIGHT {verdict} @{self.short_revision} :: {len(self.checks)} checks, "
-            f"{len(self.failed)} failed"
-        )
-        if failing:
-            return line + f" ({failing})"
-        if unmeasured:
-            return line + f" (not measured: {unmeasured})"
-        return line
-
-    def digest_line(self) -> str:
-        return f"PREFLIGHT digest: PF-{self.digest} @{self.short_revision}"

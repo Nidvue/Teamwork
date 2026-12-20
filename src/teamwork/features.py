@@ -560,10 +560,46 @@ def _feature_add(
     if problems:
         return _feature_refusal("add", None, problems[0].message, as_json, rev)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "features.lock"):
-        current = parse_features(feature_record_path(root))
+        current, rev, _present = feature_records_visible(root)
+        for existing in current:
+            if existing["statement"].strip().casefold() == statement.casefold():
+                if as_json:
+                    print(
+                        json.dumps(
+                            {
+                                "id": existing["id"],
+                                "changed": False,
+                                "reason": "duplicate statement",
+                                "rev": rev,
+                            },
+                            indent=2,
+                            ensure_ascii=False,
+                        )
+                    )
+                else:
+                    print(
+                        f"teamwork: {existing['id']} already records that statement - not duplicated"
+                    )
+                return 0
         candidate["id"] = next_feature_id(current)
-        current.append(candidate)
-        write_features(feature_record_path(root), current)
+        for dep in deps:
+            if dep == candidate["id"]:
+                return _feature_refusal(
+                    "add",
+                    None,
+                    f"a feature cannot depend on itself: {dep}",
+                    as_json,
+                    rev,
+                )
+            if find_feature(current, dep) is None:
+                return _feature_refusal("add", None, f"unknown feature {dep}", as_json, rev)
+        problems = candidate_problems(current, candidate)
+        if problems:
+            return _feature_refusal("add", None, problems[0].message, as_json, rev)
+        disk_current = parse_features(feature_record_path(root))
+        candidate["id"] = next_feature_id(disk_current)
+        disk_current.append(candidate)
+        write_features(feature_record_path(root), disk_current)
     ledger_append(
         root,
         "feature.add",
@@ -729,6 +765,24 @@ def _feature_set(
     edited["state"] = target
     edited["updated"] = today_iso()
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "features.lock"):
+        visible_now, rev, _present = feature_records_visible(root)
+        v_idx = find_feature(visible_now, record["id"])
+        if v_idx is None:
+            return _feature_refusal("set", None, f"unknown feature {record['id']}", as_json, rev)
+        fresh = visible_now[v_idx]
+        if pascal(fresh.get("owner") or "") != pascal(actor) and (
+            args.paths is not None or args.depends_on is not None
+        ):
+            return _feature_refusal(
+                "set",
+                fresh,
+                f"field belongs to {fresh.get('owner')} (you are {actor})",
+                as_json,
+                rev,
+            )
+        re_problems = candidate_problems(visible_now, edited, previous=fresh)
+        if re_problems:
+            return _feature_refusal("set", fresh, re_problems[0].message, as_json, rev)
         current = parse_features(feature_record_path(root))
         at = find_feature(current, record["id"])
         if at is None:

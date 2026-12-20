@@ -82,7 +82,18 @@ LESSONS_HEADER = (
     "Related: [task queue](TaskQueue.md) | [short-term](ShortTermMemory.md)\n"
 )
 
-LESSON_RE = re.compile(r"^##\s+(L-\d{4})\s*(?:-|:)?\s*(.*)$", re.ASCII)
+
+def id_sort_key(ident: str) -> tuple[str, int, str]:
+    """Sort prefixed numeric IDs numerically so ``K-10000`` follows ``K-9999``."""
+    raw = str(ident or "").strip()
+    if "-" in raw:
+        prefix, rest = raw.split("-", 1)
+        if rest.isdigit():
+            return (prefix.upper(), int(rest), raw)
+    return (raw.upper(), 0, raw)
+
+
+LESSON_RE = re.compile(r"^##\s+(L-\d{4,})(?=\s|$|:|·|-)\s*(?:-|:)?\s*(.*)$", re.ASCII)
 
 LESSON_FIELDS = (
     "role",
@@ -108,7 +119,7 @@ KNOWLEDGE_HEADER = (
     "> `teamwork.py knowledge ...`.\n"
 )
 
-KNOWLEDGE_RE = re.compile(r"^##\s+(K-\d{4})\s*(?:-|:)?\s*(.*)$", re.ASCII)
+KNOWLEDGE_RE = re.compile(r"^##\s+(K-\d{4,})(?=\s|$|:|·|-)\s*(?:-|:)?\s*(.*)$", re.ASCII)
 
 KNOWLEDGE_FIELDS = (
     "statement",
@@ -275,7 +286,7 @@ def parse_reviews(path: Path) -> list:
 def render_reviews(prs: list) -> str:
     assign_ids(prs, "P-")
     out = [REVIEWS_HEADER, ""]
-    for pr in sorted(prs, key=lambda x: x["id"]):
+    for pr in sorted(prs, key=lambda x: id_sort_key(x["id"])):
         out.append(f"## {pr['id']} · {one_line(pr['title']) or 'PR'}")
         for field in (
             "status",
@@ -546,7 +557,9 @@ def render_tests(records: list, path: Path | None = None) -> str:
         )
     out = [header, ""]
     order = {ly: i for i, ly in enumerate(TEST_LAYERS)}
-    for r in sorted(records, key=lambda x: (order.get(x["layer"], 9), x["area"], x["id"])):
+    for r in sorted(
+        records, key=lambda x: (order.get(x["layer"], 9), x["area"], id_sort_key(x["id"]))
+    ):
         out.append(f"## {r['id']} · {one_line(r['layer'])} · {one_line(r['area'])}")
         for field in (
             "layer",
@@ -638,7 +651,7 @@ def find_test(records: list, handle: str):
     return None
 
 
-FEATURE_RE = re.compile(r"^##\s+(F-\d{4})\s*(?:·|:)?\s*(.*)$")
+FEATURE_RE = re.compile(r"^##\s+(F-\d{4,})(?=\s|$|:|·|-)\s*(?:·|:)?\s*(.*)$")
 
 FEATURE_META_RE = re.compile(r"^-\s+([a-z][a-z_-]*):\s*(.*)$")
 
@@ -1010,7 +1023,9 @@ def parse_tasks(path: Path) -> list:
 
 def render_tasks(tasks: list, owner: str, path: Path | None = None) -> str:
     assign_ids(tasks, "T-")
-    ordered = sorted(tasks, key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), t["id"]))
+    ordered = sorted(
+        tasks, key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), id_sort_key(t["id"]))
+    )
     out = [header_for(F_TASKS, owner, path), ""]
     for t in ordered:
         out.append(f"## {t['id']} · {one_line(t['title']) or 'task'}")
@@ -1204,7 +1219,19 @@ def executable(t: dict, lookup: dict, cache: dict, root: Path, claimant: str = "
             if not dep_satisfied(root, dep, cache):
                 return False
         else:
-            if lookup.get(dep.lower()) != "done":
+            dep_id = dep
+            mode = "done"
+            if "@" in dep_id:
+                dep_id, mode = dep_id.split("@", 1)
+                dep_id, mode = dep_id.strip(), mode.strip().lower()
+            if mode not in ("done", "review", "started"):
+                mode = "done"
+            wanted = {
+                "done": ("done",),
+                "review": ("review", "done"),
+                "started": ("doing", "selfcheck", "review", "done"),
+            }[mode]
+            if lookup.get(dep_id.lower()) not in wanted:
                 return False
     return True
 
@@ -1666,7 +1693,7 @@ def parse_disputes(path: Path) -> list:
 def render_disputes(disputes: list) -> str:
     assign_ids(disputes, "D-")
     out = [DISPUTE_HEADER.format(rounds=MAX_ROUNDS), ""]
-    for d in sorted(disputes, key=lambda x: x["id"]):
+    for d in sorted(disputes, key=lambda x: id_sort_key(x["id"])):
         out.append(f"## {d['id']} · {one_line(d['topic']) or 'dispute'}")
         for field, value in (
             ("status", d["status"]),
@@ -1867,7 +1894,7 @@ def parse_lessons(path: Path) -> list:
 
 def render_lessons(items: list) -> str:
     out = [LESSONS_HEADER, ""]
-    for item in sorted(items, key=lambda entry: entry["id"]):
+    for item in sorted(items, key=lambda entry: id_sort_key(entry["id"])):
         out.append(f"## {item['id']} - {one_line(item['mistake'])}")
         for field in LESSON_FIELDS:
             if field in ("task", "skill", "superseded_by", "check", "no_check") and not item.get(
@@ -2012,7 +2039,7 @@ def parse_knowledge(path: Path) -> list:
 
 def render_knowledge(items: list) -> str:
     out = [KNOWLEDGE_HEADER.rstrip(), ""]
-    for item in sorted(items, key=lambda entry: entry["id"]):
+    for item in sorted(items, key=lambda entry: id_sort_key(entry["id"])):
         out.append(f"## {item['id']} - {one_line(item['topic'])}")
         for field in KNOWLEDGE_FIELDS:
             if field in KNOWLEDGE_OPTIONAL and not item.get(field):
@@ -2047,7 +2074,7 @@ def next_knowledge_id(items: list) -> str:
     """`K-` plus four digits, allocated from the maximum already in the file."""
     highest = 0
     for item in items:
-        match = re.fullmatch(r"K-(\d{4})", item["id"])
+        match = re.fullmatch(r"K-(\d{4,})", item["id"])
         if match:
             highest = max(highest, int(match.group(1)))
     return f"K-{highest + 1:04d}"
@@ -2061,7 +2088,7 @@ def rank_knowledge(items: list) -> list:
     The id tie-break keeps the output reproducible when two records share every
     ranking field.
     """
-    ordered = sorted(items, key=lambda item: item["id"])
+    ordered = sorted(items, key=lambda item: id_sort_key(item["id"]))
     ordered.sort(
         key=lambda item: (int(item["importance"]), int(item["uses"]), item["updated"]),
         reverse=True,

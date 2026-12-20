@@ -238,16 +238,16 @@ def test_query_matches_trigram_substring_inside_a_word(cli, ws: Path, capsys) ->
     root = team_root(ws)
     assert cli("--project", ws, "index", "rebuild") == 0
     capsys.readouterr()
-    hits = searchindex.query(root, "tree")
+    hits = searchindex.query(root, "term")
     assert any(hit["uri"] == "ctx://role/developer/tasks/T-0001" for hit in hits)
     assert all(isinstance(hit["bm25"], float) for hit in hits)
-    assert cli("--project", ws, "context", "find", "tree", "--limit", "0") == 0
+    assert cli("--project", ws, "context", "find", "term", "--limit", "0") == 0
     scanned = [
         line
         for line in capsys.readouterr().out.splitlines()
         if line.startswith("- ") and not line.startswith("- no context")
     ]
-    assert cli("--project", ws, "index", "query", "tree") == 0
+    assert cli("--project", ws, "index", "query", "term") == 0
     indexed = [
         line
         for line in capsys.readouterr().out.splitlines()

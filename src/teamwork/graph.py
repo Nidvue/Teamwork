@@ -138,6 +138,8 @@ def _queues(root: Path) -> dict:
 
 def edges(root: Path, nodes: dict) -> list:
     """``(dep, node)`` for every open dependency edge, sorted for stable output."""
+    from .records import DEP_RE
+
     found = set()
     for role, tasks in _queues(root).items():
         for task in tasks:
@@ -149,8 +151,16 @@ def edges(root: Path, nodes: dict) -> list:
                 if target is None:
                     continue
                 dep = f"{target[0]}:{target[1]}"
-                if dep in nodes and dep != node:
-                    found.add((dep, node))
+                if dep not in nodes or dep == node:
+                    continue
+                match = DEP_RE.match((raw or "").strip())
+                mode = (match.group("mode") or "done") if match else "done"
+                dep_status = nodes[dep].status
+                if mode == "started" and dep_status in ("doing", "selfcheck", "review", "done"):
+                    continue
+                if mode == "review" and dep_status in ("review", "done"):
+                    continue
+                found.add((dep, node))
     return sorted(found)
 
 

@@ -38,6 +38,7 @@ from .records import (
     days_since,
     executable,
     local_dep_map,
+    norm_role,
     parse_reviews,
     parse_tasks,
     parse_tests,
@@ -195,6 +196,22 @@ def _ready_for_role(root: Path, role: str) -> list:
     return ready
 
 
+def _iso_epoch(raw: str) -> float | None:
+    """Convert an ISO timestamp (including trailing ``Z``) to epoch seconds."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        stamp = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        return stamp.timestamp()
+    return stamp.astimezone(datetime.UTC).timestamp()
+
+
 def review_latency(root: Path, *, ledger_read_fn: Callable[[Path], list] | None = None) -> dict:
     """Claim -> verdict durations from the ledger, in minutes."""
     read_ledger = _resolve_engine_attr("ledger_read", ledger_read_fn)
@@ -202,15 +219,14 @@ def review_latency(root: Path, *, ledger_read_fn: Callable[[Path], list] | None 
     durations = []
     for record in read_ledger(root):
         action = record.get("action")
-        key = (record.get("role") or "", record.get("target") or "")
-        try:
-            stamp = datetime.datetime.fromisoformat(record.get("ts") or "")
-        except ValueError:
+        key = (norm_role(record.get("role") or ""), (record.get("target") or "").upper())
+        stamp_ts = _iso_epoch(record.get("ts") or "")
+        if stamp_ts is None:
             continue
         if action == "review.claim":
-            claims[key] = stamp
+            claims[key] = stamp_ts
         elif action in ("review.pass", "review.fail") and key in claims:
-            durations.append((stamp - claims.pop(key)).total_seconds() / 60)
+            durations.append((stamp_ts - claims.pop(key)) / 60)
     durations.sort()
 
     def pct(share: float):
@@ -297,10 +313,10 @@ def _activity_text(record: dict) -> str:
 
 def _activity_age(record: dict, now: float) -> int | None:
     stamp = str(record.get("ts") or "")
-    try:
-        when = datetime.datetime.fromisoformat(stamp)
-    except ValueError:
+    when_ts = _iso_epoch(stamp)
+    if when_ts is None:
         return None
+    when = datetime.datetime.fromtimestamp(when_ts)
     return max(int(now - when.timestamp()), 0)
 
 
@@ -871,22 +887,19 @@ def review_economy(
     same_rev = _resolve_engine_attr("_same_revision", same_revision_fn)
     rec_rev = _resolve_engine_attr("record_revision", record_revision_fn)
 
-    cutoff = datetime.datetime.now() - datetime.timedelta(days=COORD_CREDIT_DAYS)
-    index = {(role, task["id"].upper()): task for role, task in tasks}
+    cutoff_ts = datetime.datetime.now().timestamp() - COORD_CREDIT_DAYS * 86400
+    index = {(norm_role(role), task["id"].upper()): task for role, task in tasks}
     by_id = {task["id"].upper(): task for _, task in tasks}
     recent, credited, repasses = 0, 0, 0
     for record in read_ledger(root):
         if record.get("action") != "review.pass":
             continue
-        try:
-            stamp = datetime.datetime.fromisoformat(record.get("ts") or "")
-        except ValueError:
-            continue
-        if stamp < cutoff:
+        stamp_ts = _iso_epoch(record.get("ts") or "")
+        if stamp_ts is None or stamp_ts < cutoff_ts:
             continue
         recent += 1
         target = (record.get("target") or "").upper()
-        task = index.get((record.get("role") or "", target)) or by_id.get(target)
+        task = index.get((norm_role(record.get("role") or ""), target)) or by_id.get(target)
         if task is None:
             continue
         if "credited:" in (task.get("review_evidence") or ""):
@@ -923,16 +936,13 @@ def review_economy(
 
 def _recent_reclaims(root: Path, *, ledger_read_fn: Callable[[Path], list] | None = None) -> list:
     read_ledger = _resolve_engine_attr("ledger_read", ledger_read_fn)
-    cutoff = datetime.datetime.now() - datetime.timedelta(days=COORD_RECLAIM_DAYS)
+    cutoff_ts = datetime.datetime.now().timestamp() - COORD_RECLAIM_DAYS * 86400
     rows = []
     for record in read_ledger(root):
         if record.get("action") != "task.reclaim":
             continue
-        try:
-            stamp = datetime.datetime.fromisoformat(record.get("ts") or "")
-        except ValueError:
-            continue
-        if stamp >= cutoff:
+        stamp_ts = _iso_epoch(record.get("ts") or "")
+        if stamp_ts is not None and stamp_ts >= cutoff_ts:
             rows.append(record)
     return rows
 
@@ -951,10 +961,8 @@ def merge_health(root: Path, *, ledger_read_fn: Callable[[Path], list] | None = 
     for record in read_ledger(root):
         if record.get("action") != "pr.merge":
             continue
-        try:
-            stamp = datetime.datetime.fromisoformat(record.get("ts") or "")
-            stamp_ts = stamp.timestamp()
-        except (TypeError, ValueError):
+        stamp_ts = _iso_epoch(str(record.get("ts") or ""))
+        if stamp_ts is None:
             continue
         if stamp_ts >= cutoff_ts:
             recent += 1
@@ -1196,7 +1204,7 @@ def coordination_report(
         )
     project = project_of(root)
     if is_git_repo(project):
-        task_index = {(role, task["id"].upper()): task for role, task in tasks}
+        task_index = {(norm_role(role), task["id"].upper()): task for role, task in tasks}
         abandoned = []
         for pr in prs:
             branch = (pr.get("branch") or "").strip()

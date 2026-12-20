@@ -299,10 +299,13 @@ def _write_task_archive_index(path: Path, role: str, rows: dict) -> None:
 
 
 def _task_archive_target(folder: Path, month: str, section: str) -> tuple[str, str]:
+    from ..records_shard import shard_sort_key
+
     names = sorted(
-        p.name for p in folder.glob(f"{month}-*.md") if TASK_ARCHIVE_SEGMENT_RE.fullmatch(p.name)
+        (p.name for p in folder.glob(f"{month}-*.md") if TASK_ARCHIVE_SEGMENT_RE.fullmatch(p.name)),
+        key=shard_sort_key,
     )
-    number = int(names[-1].split("-")[-1][:-3]) if names else 0
+    number = shard_sort_key(names[-1])[2] if names else 0
     if not number:
         return f"{month}-1.md", ""
     name = f"{month}-{number}.md"
@@ -828,8 +831,16 @@ def cmd_task_authorize(args) -> int:
             2,
         )
     path = task_file(root, role)
-    claimed = (os.environ.get("TEAMWORK_AGENT") or "").strip()
-    actor, arole = validate_actor(root, claimed or args.by, "authorizer")
+    from ..engine import caller_agent
+
+    claimed = (
+        os.environ.get("TEAMWORK_AGENT")
+        or os.environ.get("TEAMWORK_LANE_AGENT")
+        or caller_agent(root)
+        or ""
+    ).strip()
+    bound = bind_caller(claimed or args.by, "authorizer")
+    actor, arole = validate_actor(root, bound, "authorizer")
     if arole != "ceo":
         die(
             f"only the CEO authorizes a closed lane (you are {actor}, {arole}); "
@@ -937,6 +948,16 @@ def cmd_task_reclaim(args) -> int:
 def cmd_task_rm(args) -> int:
     root = project_root(args)
     role = resolve_role(args.agent)
+    from ..engine import caller_agent, require_runnable_task_graph
+
+    env_actor = (
+        os.environ.get("TEAMWORK_AGENT") or os.environ.get("TEAMWORK_LANE_AGENT") or ""
+    ).strip()
+    wt_actor = caller_agent(root)
+    if env_actor or wt_actor:
+        bound = bind_caller(env_actor or wt_actor or args.by, "actor")
+        if pascal(bound) != pascal(args.by):
+            bind_caller(args.by, "actor")
     actor, arole = validate_actor(root, args.by, "actor")
     if arole != role and not args.force:
         die(f"only the {role} role may remove its own task (you are {actor})")
@@ -950,8 +971,26 @@ def cmd_task_rm(args) -> int:
         idx = find_task(tasks, args.handle)
         if idx is None:
             die(f"no task '{args.handle}' for {args.agent}")
+        blockers = _task_drop_blockers(root, tasks[idx])
+        if blockers and not args.force:
+            die(
+                f"refusing to remove {role}/{tasks[idx]['id']}: "
+                + "; ".join(blockers)
+                + ". Pass --force <reason> to remove live work.",
+                2,
+            )
+        previous = path.read_text(encoding="utf-8") if path.is_file() else None
         removed = tasks.pop(idx)
         write_tasks(path, tasks, role)
+        if not args.force:
+            try:
+                require_runnable_task_graph(root, role, tasks)
+            except SystemExit:
+                if previous is not None:
+                    from ..io import atomic_write
+
+                    atomic_write(path, previous)
+                raise
     ledger_append(
         root,
         "task.rm",

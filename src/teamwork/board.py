@@ -62,14 +62,15 @@ import difflib
 import re
 from pathlib import Path
 
-TASK_RE = re.compile(r"^## (T-\d{4}) (.*)$")
+TASK_RE = re.compile(r"^## (T-\d{4,})(?=\s|$|:|·|-) (.*)$")
 FIELD_RE = re.compile(r"^- ([a-z_]+):[ \t]*([^\n]*)$")
 OPEN = {"todo", "doing", "selfcheck", "review", "blocked"}
 BOARD_ROW = re.compile(
-    r"^\| ([a-z-]+) \| (T-\d{4}) \| ([^|]*) \| ([a-z]+) \| ([^|]*) \| ([^|]*) \|$", re.M
+    r"^\| ([a-z-]+) \| (T-\d{4,}) \| ((?:\\.|[^|])*) \| ([a-z]+) \| ((?:\\.|[^|])*) \| ((?:\\.|[^|])*) \|$",
+    re.M,
 )
 FLIGHT_ROW = re.compile(
-    r"^\| ([a-z-]+) \| (T-\d{4}) (.*?) \| (P\d) \| ([a-z]+) \| ([^|]*) \|$", re.M
+    r"^\| ([a-z-]+) \| (T-\d{4,}) (.*?) \| (P\d) \| ([a-z]+) \| ((?:\\.|[^|])*) \|$", re.M
 )
 TABLE_HEAD = "| role | id | area | state | pr | merged revision |"
 IN_FLIGHT_HEAD = "## In flight"
@@ -118,6 +119,11 @@ TABLE_ANCHOR = "Rows whose PR is not merged"
 FLIGHT_ANCHOR = "The task queue (`teamwork.py"
 
 
+def _escape_cell(value: str) -> str:
+    cleaned = " ".join(str(value or "").splitlines()).strip()
+    return re.sub(r"(?<!\\)\|", r"\\|", cleaned)
+
+
 def norm_role(name: str) -> str:
     """`SecurityAuditor`, `security-auditor` and `securityauditor` are one role."""
     return re.sub(r"[^a-z0-9]", "", name.lower())
@@ -148,26 +154,22 @@ def display_role(role: str) -> str:
 def parse_queues(root: Path) -> dict[tuple[str, str], dict[str, str]]:
     """Every record in the queues, keyed by (folded role, id), floor or no floor.
 
-    The unfiltered view exists so a test can compare the board against the queues
-    themselves rather than against `queues()`, which is the view that can hide a
-    record from both sides of the comparison.
+    Delegates to ``records.parse_tasks`` so task bodies and fenced code blocks
+    cannot spoof metadata fields.
     """
+    from .records import parse_tasks
+
     out: dict[tuple[str, str], dict[str, str]] = {}
     for path in sorted((root / "Roles").glob("*/TaskQueue.md")):
         role = norm_role(path.parent.name)
         display_role(role)
-        current: dict[str, str] | None = None
-        for line in path.read_text(encoding="utf-8").splitlines():
-            head = TASK_RE.match(line)
-            if head:
-                current = out.setdefault((role, head.group(1)), {})
-                current["title"] = head.group(2).strip()
+        for task in parse_tasks(path):
+            task_id = str(task.get("id") or "")
+            if not task_id:
                 continue
-            if current is None:
-                continue
-            field = FIELD_RE.match(line)
-            if field:
-                current[field.group(1)] = field.group(2).strip()
+            out[(role, task_id)] = {
+                str(k): str(v) if v is not None else "" for k, v in task.items() if k != "body"
+            }
     return out
 
 
@@ -364,7 +366,9 @@ def _feature_rows(root: Path) -> list[str]:
             if under:
                 squads.setdefault(under.lower(), []).append(instance)
     rows = []
-    for record in sorted(records, key=lambda r: r.get("id", "")):
+    from .records import id_sort_key
+
+    for record in sorted(records, key=lambda r: id_sort_key(r.get("id", ""))):
         if record.get("state") not in config.FEATURE_OPEN_STATES:
             continue
         owner = record.get("owner") or "-"
@@ -451,12 +455,12 @@ def render(
             "| "
             + " | ".join(
                 [
-                    display_role(key[0]),
-                    key[1],
-                    fields.get("area") or "-",
-                    fields.get("status", ""),
-                    fields.get("pr") or "-",
-                    fields.get("merge_commit") or "-",
+                    _escape_cell(display_role(key[0])),
+                    _escape_cell(key[1]),
+                    _escape_cell(fields.get("area") or "-"),
+                    _escape_cell(fields.get("status", "")),
+                    _escape_cell(fields.get("pr") or "-"),
+                    _escape_cell(fields.get("merge_commit") or "-"),
                 ]
             )
             + " |"
@@ -489,23 +493,28 @@ def render(
         old = listed.get(key)
         if old is not None:
             cells = [
-                display_role(key[0]),
-                f"{key[1]} {old[2]}".strip(),
-                old[3],
-                fields["status"],
-                old[5],
+                _escape_cell(display_role(key[0])),
+                _escape_cell(f"{key[1]} {old[2]}".strip()),
+                _escape_cell(old[3]),
+                _escape_cell(fields["status"]),
+                _escape_cell(old[5]),
             ]
         else:
             cells = [
-                display_role(key[0]),
-                f"{key[1]} {fields.get('title', '')}".strip(),
-                fields.get("priority", "-"),
-                fields["status"],
+                _escape_cell(display_role(key[0])),
+                _escape_cell(f"{key[1]} {fields.get('title', '')}".strip()),
+                _escape_cell(fields.get("priority", "-")),
+                _escape_cell(fields["status"]),
                 "-",
             ]
         flight.append("| " + " | ".join(cells) + " |")
     i = lines.index(FLIGHT_HEAD)
-    j = next(i for i, line in enumerate(lines) if line.startswith(FLIGHT_ANCHOR))
+    j = next((idx for idx, line in enumerate(lines) if line.startswith(FLIGHT_ANCHOR)), None)
+    if j is None:
+        raise ValueError(
+            f"the in-flight table is not closed by a {FLIGHT_ANCHOR!r} anchor: "
+            "the skeleton is templates/Docs/Board.md"
+        )
     after = "\n".join(lines[:i] + flight + [""] + lines[j:]) + "\n"
     if root is not None:
         after = _render_feature_table(after, root)

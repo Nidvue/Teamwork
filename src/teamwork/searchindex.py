@@ -13,7 +13,9 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from .config import CONTEXT_ROOT, DIR_RUNTIME
+from .config import CONTEXT_ROOT, DIR_LOCKS, DIR_RUNTIME
+from .io import _replace_with_retry, lock
+from .ledger import ledger_head_path
 
 INDEX_NAME = "search.sqlite"
 TABLE = "documents"
@@ -63,10 +65,40 @@ def _read_only_uri(path: Path) -> str:
     return path.resolve().as_uri() + "?mode=ro"
 
 
-def _documents(root: Path) -> list[dict]:
+def _source_stamp(root: Path, nodes: dict | None = None) -> tuple[str, str]:
+    """Return ``(max_mtime_ns, ledger_head)`` across indexed corpus sources."""
+    if nodes is None:
+        from . import engine
+
+        _tree, nodes = engine.context_tree(root)
+    max_mtime = 0
+    seen_paths: set[Path] = set()
+    for node in nodes.values():
+        path = node.path
+        if path is None or path in seen_paths:
+            continue
+        seen_paths.add(path)
+        try:
+            mtime = path.stat().st_mtime_ns
+        except OSError:
+            continue
+        if mtime > max_mtime:
+            max_mtime = mtime
+    head = ""
+    head_file = ledger_head_path(root)
+    try:
+        if head_file.is_file():
+            head = head_file.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        head = ""
+    return str(max_mtime), head
+
+
+def _documents(root: Path) -> tuple[list[dict], str, str]:
     from . import engine
 
     _tree, nodes = engine.context_tree(root)
+    max_mtime, head = _source_stamp(root, nodes)
     documents = []
     for node in nodes.values():
         l0 = engine._context_l0(node)
@@ -89,7 +121,7 @@ def _documents(root: Path) -> list[dict]:
                 "content": content,
             }
         )
-    return sorted(documents, key=lambda item: item["uri"])
+    return sorted(documents, key=lambda item: item["uri"]), max_mtime, head
 
 
 def _clear_wal(path: Path) -> None:
@@ -101,46 +133,71 @@ def _clear_wal(path: Path) -> None:
 
 def rebuild(root: Path) -> dict:
     require_fts5()
-    documents = _documents(root)
     target = index_path(root)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    built = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-    handle, temp_name = tempfile.mkstemp(prefix="search-", suffix=".sqlite", dir=target.parent)
-    os.close(handle)
-    temporary = Path(temp_name)
-    try:
-        connection = sqlite3.connect(temporary)
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "index.lock"):
+        documents, max_mtime, head = _documents(root)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        built = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+        handle, temp_name = tempfile.mkstemp(prefix="search-", suffix=".sqlite", dir=target.parent)
+        os.close(handle)
+        temporary = Path(temp_name)
         try:
-            connection.execute("PRAGMA journal_mode=WAL")
-            connection.execute(SCHEMA)
-            connection.executemany(
-                INSERT,
-                [
-                    (
-                        item["uri"],
-                        item["type"],
-                        item["l0"],
-                        item["l1"],
-                        item["tags"],
-                        item["content"],
-                    )
-                    for item in documents
-                ],
-            )
-            connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
-            connection.execute("INSERT INTO meta (key, value) VALUES ('built', ?)", (built,))
-            connection.commit()
-            connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            connection = sqlite3.connect(temporary)
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+                connection.execute(SCHEMA)
+                connection.executemany(
+                    INSERT,
+                    [
+                        (
+                            item["uri"],
+                            item["type"],
+                            item["l0"],
+                            item["l1"],
+                            item["tags"],
+                            item["content"],
+                        )
+                        for item in documents
+                    ],
+                )
+                connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
+                connection.executemany(
+                    "INSERT INTO meta (key, value) VALUES (?, ?)",
+                    [
+                        ("built", built),
+                        ("source_mtime", max_mtime),
+                        ("ledger_head", head),
+                    ],
+                )
+                connection.commit()
+                connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                connection.close()
+            _clear_wal(temporary)
+            _replace_with_retry(temporary, target)
+            _clear_wal(target)
+        finally:
+            if temporary.exists():
+                temporary.unlink()
+            _clear_wal(temporary)
+    return {"path": str(target), "documents": len(documents), "built": built}
+
+
+def _index_is_stale(root: Path, target: Path) -> bool:
+    try:
+        connection = sqlite3.connect(_read_only_uri(target), uri=True)
+        try:
+            meta = dict(connection.execute("SELECT key, value FROM meta").fetchall())
         finally:
             connection.close()
-        _clear_wal(temporary)
-        os.replace(temporary, target)
-        _clear_wal(target)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
-        _clear_wal(temporary)
-    return {"path": str(target), "documents": len(documents), "built": built}
+    except sqlite3.Error:
+        return True
+    stored_mtime = str(meta.get("source_mtime") or "")
+    stored_head = str(meta.get("ledger_head") or "")
+    if not stored_mtime and not stored_head:
+        return True
+    live_mtime, live_head = _source_stamp(root)
+    return live_mtime != stored_mtime or live_head != stored_head
 
 
 def _in_scope(uri: str, scope: str) -> bool:
@@ -220,6 +277,8 @@ def query(root: Path, text: str, scope: str | None = None) -> list[dict]:
     expression = _match_expression(text)
     if not expression:
         return []
+    if _index_is_stale(root, target):
+        rebuild(root)
     tokens = _tokens(text)
     normalised = " ".join(tokens)
     connection = sqlite3.connect(_read_only_uri(target), uri=True)
@@ -249,7 +308,7 @@ def query(root: Path, text: str, scope: str | None = None) -> list[dict]:
             continue
         score = _score(tokens, normalised, l0, l1, tags.splitlines())
         if score <= 0:
-            continue
+            score = 1
         hits.append(
             {
                 "uri": uri,

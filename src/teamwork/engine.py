@@ -35,14 +35,12 @@ Usage
 from __future__ import annotations  # noqa: F401
 
 import argparse
-import contextlib
 import datetime
 import io
 import json
 import os
 import re
-import shlex
-import shutil
+import shutil  # noqa: F401
 import subprocess
 import sys
 import tempfile
@@ -53,13 +51,12 @@ from pathlib import Path  # noqa: F401
 
 try:
     from . import board as boardlib
-    from . import resources as _resources
+    from . import resources as _resources  # noqa: F401
     from .portable import pid_alive  # noqa: F401
     from .version import __version__ as VERSION
 except ImportError:  # pragma: no cover
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import board as boardlib  # type: ignore
-    import resources as _resources  # type: ignore
     from portable import pid_alive as pid_alive_fallback
 
     globals()["pid_alive"] = pid_alive_fallback
@@ -200,6 +197,89 @@ from .audit_checks import (  # noqa: F401
     _worktree_branches,
     redlines_path,
 )
+from .capacity import (  # noqa: F401
+    _RE_LEDGER_DETECTS,
+    _RE_PREFLIGHT_EVIDENCE,
+    _VAGUE_DETECT_RE,
+    CREDIT_REV_RE,
+    DEEP_REVIEW_MARKERS,
+    DEEP_REVIEW_PREFIXES,
+    DEEP_REVIEW_TAGS,
+    LANE_WIP,
+    PROFILE_LEASE_MULTIPLIER,
+    PROSE_REVIEW_FILES,
+    PROSE_REVIEW_PREFIXES,
+    PULSE_MODE_DEFAULT,
+    PULSE_MODE_KEY,
+    PULSE_MODES,
+    REVIEW_LEASE_MAX_MINUTES,
+    REVIEW_MECHANICAL_NA,
+    REVIEW_MECHANICAL_NO,
+    REVIEW_MECHANICAL_UNKNOWN,
+    REVIEW_REACHABILITY_RULE,
+    REVIEWER_SCALE_CAP,
+    SCALE_MAX_ADDS,
+    SCALE_PER_ROLE_CAP,
+    _apply_scale,
+    _artifact_paths,
+    _claim_note,
+    _credit_label,
+    _is_deep_review_path,
+    _is_prose_review_path,
+    _load_settings,
+    _print_mode_refusals,
+    _pulse_review_claim,
+    _review_tree_lines,
+    _same_revision,
+    _scale_plan,
+    _slot_release,
+    _slot_renew,
+    _slot_rows,
+    actor_role,
+    awaiting_review,
+    busy_instances,
+    claim_age_minutes,
+    claim_stamp,
+    credit_artifact_note,
+    credit_refusal,
+    creditable_tests,
+    detects_problem,
+    ensure_team_identity,
+    expired_review_claims,
+    find_slot_provider,
+    held_review_items,
+    idle_instances,
+    ledger_detects,
+    load_providers,
+    load_pulse_minutes,
+    load_pulse_mode,
+    memory_dream_line,
+    open_review_items,
+    providers_path,
+    reap_slots,
+    record_revision,
+    review_claim_state,
+    review_gate_hint,
+    review_is_held,
+    review_lane_notes,
+    review_lease_for_profile,
+    review_lease_minutes,
+    review_mechanical,
+    review_packet,
+    review_profile_for,
+    review_revision,
+    set_pulse_minutes,
+    settings_lock_path,
+    slot_file,
+    slot_renewed,
+    slots_dir,
+    stale_claims,
+    stored_claim_lease,
+    task_is_inferred,
+    team_identity,
+    uncovered_layers,
+    used_slots,
+)
 from .commit_identity import (  # noqa: F401
     _RE_ACTING_ROLE,
     _RE_BOT_EMAIL,
@@ -314,9 +394,9 @@ from .config import (
     PROMOTE_MIN_IMPORTANCE,
     PROMOTE_USES,
     REVIEW_FAIL_LIMIT,
-    REVIEW_LEASE_MINUTES,
+    REVIEW_LEASE_MINUTES,  # noqa: F401
     REVIEW_STATUSES,
-    ROLE_PARENT,
+    ROLE_PARENT,  # noqa: F401
     ROLE_REPORT_ORDER,  # noqa: F401
     ROLES_DIR,
     ROSTER_INSTANCE_COUNT,
@@ -418,7 +498,7 @@ from .gitutil import (
     is_git_repo,
     lfs_text_mismatch,
     lfs_tracked,
-    patch_id,
+    patch_id,  # noqa: F401
     run_git,
 )
 from .harness import parse_frontmatter  # noqa: F401
@@ -465,7 +545,7 @@ from .layout import (
     project_root,
     prompt_path,
     questions_path,
-    retired_dir,
+    retired_dir,  # noqa: F401
     reviews_path,
     role_dir,
     roles_dir,
@@ -564,6 +644,52 @@ from .names import (
     slugify,
     task_commit_identity,
     team_slug,
+)
+from .preflight import (  # noqa: F401
+    _UNDO_RANK,
+    GATE_SHELL_METACHARACTERS,
+    GATE_SURFACES,
+    _board_problems,
+    _closed_paths_for_task,
+    _conflict_note,
+    _gate_argv,
+    _gate_tree,
+    _gate_tree_label,
+    _ledger_gate,
+    _merge_tree_conflicts,
+    _names_rev,
+    _owned_by,
+    _preflight_board,
+    _preflight_branch,
+    _preflight_commitstyle,
+    _preflight_evidence,
+    _preflight_features,
+    _preflight_files,
+    _preflight_gate,
+    _preflight_gateid,
+    _preflight_identity,
+    _preflight_mergeable,
+    _preflight_slice,
+    _preflight_tree,
+    _preflight_undo,
+    _print_preflight,
+    _queues_initialised,
+    _replace_check,
+    _rev_commit_exists,
+    _rev_count,
+    _rev_reachable,
+    _same_patch_revs,
+    _settings_problem,
+    _settings_string,
+    _soften_behind_branch,
+    _split_command_tokens,
+    _superseded_revs,
+    _task_undo_class,
+    _undo_entries,
+    authorized_reason,
+    gate_identity,
+    merge_tree_probe,
+    run_preflight,
 )
 from .privacy import (  # noqa: F401
     CREDENTIAL_RULES,
@@ -698,6 +824,36 @@ from .records import (
     write_tasks,
     write_testplan,
     write_tests,
+)
+from .roster import (  # noqa: F401
+    _check_under,
+    _foldable_instances,
+    _idle_reasons,
+    _instance_add,
+    _instance_apply,
+    _instance_busy_reasons,
+    _instance_list,
+    _instance_prune,
+    _instance_retire,
+    _move_to_retired,
+    _repoint_lane_records,
+    _retire_destination,
+    _RosterArgs,
+    charter_reports_line,
+    expand_roster,
+    fold_charter_reports,
+    fold_finished_seats,
+    known_roles,
+    loadable_role,
+    memory_injected_layer,
+    migrate_instance_memory,
+    next_instance_name,
+    resolve_manager,
+    roster_for,
+    scaffold_instance,
+    scaffold_role,
+    start_here,
+    unknown_role_message,
 )
 
 _UNLOADED = _privacy_mod._UNLOADED
@@ -1418,14 +1574,12 @@ def run_lesson_check(command: str, tree: Path) -> subprocess.CompletedProcess:
         argv = _gate_argv(command)
     except ValueError as exc:
         die(f"--check is not quotable: {exc}", 2)
+    from .io import killable_run
+
     try:
-        return subprocess.run(
+        return killable_run(
             argv,
-            cwd=str(tree),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+            cwd=tree,
             timeout=LESSON_CHECK_TIMEOUT_SECONDS,
             shell=isinstance(argv, str),
         )
@@ -1673,6 +1827,8 @@ def set_task_status(
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
         idx = find_task(tasks, handle)
+        if idx is None:
+            return None
         tasks[idx]["status"] = status
         if status == "paused":
             tasks[idx]["paused_by"] = paused_by
@@ -2433,6 +2589,9 @@ def _tests_mutate(args, root: Path, path: Path, plan_path: Path) -> int:
         artifacts = artifact_digests(root, getattr(args, "artifact", None))
         with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
             tasks = parse_tasks(tpath)
+            tidx = find_task(tasks, args.task)
+            if tidx is None:
+                die(f"task '{args.task}' disappeared from {role} queue")
             t = tasks[tidx]
             t["repro"] = f"pre @{pre_rev} -> {pre} | post @{post_rev} -> {post}"
             if artifacts:
@@ -2721,7 +2880,11 @@ def skill_body(
     context: str = "",
 ) -> str:
     """A skill file that is safe to share: it cannot replace the team rules."""
-    frontmatter = [f"name: {name}", f'description: "{description.strip()}"', f"kind: {kind}"]
+    frontmatter = [
+        f"name: {name}",
+        f"description: {json.dumps(one_line(description), ensure_ascii=False)}",
+        f"kind: {kind}",
+    ]
     if kind == "mistake" and lesson:
         frontmatter.append(f"prevents: {lesson}")
     prevents = ""
@@ -2811,7 +2974,7 @@ def next_lesson_id(root: Path) -> str:
     """``L-`` plus four digits, allocated from every role's Lessons.md."""
     highest = 0
     for _role, item, _path in role_lessons(root):
-        match = re.fullmatch(r"L-(\d{4})", item["id"])
+        match = re.fullmatch(r"L-(\d{4,})", item["id"])
         if match:
             highest = max(highest, int(match.group(1)))
     return f"L-{highest + 1:04d}"
@@ -2857,1019 +3020,6 @@ def _knowledge_chain_end(items: list, start: str) -> str:
     if index is None:
         return start
     return items[index]["id"]
-
-
-def expand_roster(tier: str) -> dict:
-    """Instances, roles and the gates a tier leaves uncovered.
-
-    A tier is the supported way to staff a project: listing fifteen roles by hand
-    was the default, and each one costs a charter copy, a shared queue, two memory
-    files and the startup read. The expansion states what the tier gives up so the
-    CEO records the omission instead of discovering it in `tests plan`.
-    """
-    roles = list(ROSTER_TIERS.get(tier, ROSTER_TIERS[DEFAULT_ROSTER_TIER]))
-    instances = []
-    for role in roles:
-        count = ROSTER_INSTANCE_COUNT.get(role, 1)
-        for n in range(1, count + 1):
-            instances.append(role if count == 1 else f"{role}-{n}")
-    missing = [r for r in ROSTER_REQUIRED if r not in roles]
-    folded = {
-        "product-manager": "requirements ride with the CEO",
-        "project-manager": "plan and board ride with the CEO",
-        "release-engineer": "release and CI ride with the CEO",
-        "designer": "ui layer unstaffed",
-        "technical-writer": "docs layer unstaffed",
-        "data-engineer": "data layer unstaffed",
-        "security-auditor": "security layer unstaffed",
-        "cto": "tech layer unstaffed",
-        "coo": "process layer unstaffed",
-        "cfo": "cost layer unstaffed",
-    }
-    return {
-        "tier": tier,
-        "roles": roles,
-        "instances": instances,
-        "missing_required": missing,
-        "unstaffed": [r for r in folded if r not in roles],
-    }
-
-
-def roster_for(names: list) -> dict:
-    """Describe an explicit roster the same way a tier is described."""
-    roles = []
-    for name in names:
-        role = resolve_role(name)
-        if role not in roles:
-            roles.append(role)
-    missing = [r for r in ROSTER_REQUIRED if r not in roles]
-    return {"tier": "explicit", "roles": roles, "instances": names, "missing_required": missing}
-
-
-def scaffold_role(root: Path, role: str, staffed: set | None = None, force: bool = False) -> Path:
-    """Role scope: one shared memory set, queue and charter for every instance.
-
-    Idempotent and non-destructive: existing files are never rewritten unless
-    ``force`` names the charter. Called by `init` and by `instance add`, so a role
-    that gains a fifth instance does not gain a second memory file.
-    """
-    role = resolve_role(role)
-    rd = role_dir(root, role)
-    rd.mkdir(parents=True, exist_ok=True)
-    for filename in (F_SHORT, F_LONG, F_MEM_ARCHIVE):
-        p = rd / filename
-        if not p.exists():
-            write_memory(p, [], filename, role)
-    tp = rd / F_TASKS
-    if not tp.exists():
-        write_tasks(tp, [], role)
-    role_file = ROLES_DIR / f"{role}.md"
-    shared_charter = rd / F_ROLE
-    if role_file.exists() and (force or not shared_charter.exists()):
-        body = role_file.read_text(encoding="utf-8").replace("{references}", "references")
-        folded = charter_reports_line(role, staffed)
-        if folded:
-            body = fold_charter_reports(body, folded)
-        write_lf(shared_charter, body)
-    elif not shared_charter.exists():
-        write_lf(
-            shared_charter,
-            f"# Role: {role}\n\n"
-            f"No bundled charter found for '{role}'. Derive your duties from the\n"
-            f"task packet, report blockers to the CEO, and keep to your lane.\n",
-        )
-    return rd
-
-
-def scaffold_instance(
-    root: Path, name: str, role: str, staffed: set | None = None, force: bool = False
-) -> Path:
-    """Instance scope: private brief, worklog, inbox, artifacts, scratch, reports."""
-    d = agent_dir(root, name)
-    for sub in (DIR_ARTIFACTS, DIR_SCRATCH, DIR_REPORTS):
-        (d / sub).mkdir(parents=True, exist_ok=True)
-    brief = d / F_START
-    if force or not brief.exists():
-        write_lf(brief, start_here(name, role, root, docs_dir(root), staffed=staffed))
-    for extra in (F_WORKLOG, F_INBOX):
-        p = d / extra
-        if p.exists():
-            continue
-        write_lf(
-            p,
-            f"# {extra[:-3]} - {name} ({role})\n\n"
-            f"> Private to this instance. The {role} memory and task queue\n"
-            f"> are shared with every other {role} instance, and only one instance\n"
-            f"> of the role revises that memory at a time (`memory claim {role}`).\n\n"
-            + AGENT_LINKS.format(**link_fields(d / extra, name))
-            + "\n",
-        )
-    migrate_instance_memory(root, name, role)
-    return d
-
-
-def next_instance_name(root: Path, role: str) -> str:
-    """The next free instance name for a role: `role-N`, or `role` when it is alone.
-
-    A bare role name is the role's first instance, so a role that already has one
-    gains `-2` rather than reusing a name or renaming a lane that records already
-    name (`claimed_by`, branches, ledger entries).
-    """
-    role_p = pascal(role)
-    taken = {pascal(i) for i in instances_of(root, role)}
-    if not taken:
-        return role_p
-    n = 2 if role_p in taken else 1
-    while f"{role_p}-{n}" in taken:
-        n += 1
-    return f"{role_p}-{n}"
-
-
-def _check_under(root: Path, role: str, under: str) -> None:
-    """Refuse an `--under` attachment that would give a specialist two managers.
-
-    Frozen by `Architecture.md` 13.2 and `D-20261029-Architect-2`: the shared
-    services and the independent lanes are never attached, the Security Auditor
-    permanently (it audits the lane above and the team it would join), a team
-    leader's only manager is the CTO, and everything else is a squad specialist.
-    """
-    role = resolve_role(role)
-    if role == FEATURE_TEAM_LEADER:
-        die(
-            f"a {FEATURE_TEAM_LEADER}'s only manager is the CTO: `instance add "
-            f"{FEATURE_TEAM_LEADER}` with no --under puts a new leader on the CTO's "
-            "line where it belongs",
-            2,
-        )
-    if role == "security-auditor":
-        die(
-            "the Security Auditor audits the lane above and the team it would be "
-            "attached to: attaching it is review under the reviewed, so it is never "
-            "attached and serves every feature without reporting to a team leader "
-            "(D-20261021-SecurityAuditor's independence)",
-            2,
-        )
-    if role in FEATURE_SHARED_ROLES:
-        die(
-            f"the {pascal(role)} holds a standard that spans teams: it is a shared "
-            "service or an independent lane, never a squad member, and an `under:` "
-            "edge would be a second manager (D-20261029-Architect-2)",
-            2,
-        )
-    if role not in FEATURE_SQUAD_ROLES:
-        die(
-            f"{pascal(role)} is not a squad specialist: --under attaches a "
-            + ", ".join(pascal(r) for r in FEATURE_SQUAD_ROLES)
-            + " to the team leader it works for",
-            2,
-        )
-    target = (under or "").strip()
-    if resolve_role(target) != FEATURE_TEAM_LEADER:
-        die(
-            f"--under must name a {FEATURE_TEAM_LEADER} instance: '{target}' is a "
-            f"{resolve_role(target)}",
-            2,
-        )
-    known = {pascal(i) for i in instances_of(root, FEATURE_TEAM_LEADER)}
-    if pascal(target) not in known:
-        die(
-            f"--under must name an existing {FEATURE_TEAM_LEADER} instance: '{target}' "
-            "has no instance in this team"
-            + (f" (leaders here: {', '.join(sorted(known))})" if known else ""),
-            2,
-        )
-
-
-def _instance_add(root: Path, args) -> int:
-    import json
-
-    role = resolve_role(args.role)
-    count = max(int(args.count or 1), 1)
-    names = list_roles(root)
-    if role not in names and names and not args.new_role:
-        die(
-            f"the {role} role has no seat in this team. Staffed roles: {', '.join(names)}.\n"
-            f"  Add it anyway with `--new-role` (it gets the shared memory set and a "
-            f"charter copy like any other role), or fix the spelling."
-        )
-    by = (args.by or "ceo").strip()
-    under = (getattr(args, "under", "") or "").strip()
-    if under:
-        _check_under(root, role, under)
-    staffed = set(names) | {role}
-    if args.name and count > 1:
-        die("--name names ONE instance; drop --count or add them one at a time", 2)
-    created = []
-    for _ in range(count):
-        if args.name:
-            if resolve_role(args.name) != role:
-                die(
-                    f"'{args.name}' resolves to the {resolve_role(args.name)} role, "
-                    f"not {role}. An instance name must belong to the role it serves.",
-                    2,
-                )
-            name = safe_component(pascal(args.name))
-            if name != pascal(args.name):
-                die(
-                    f"'{args.name}' is not a legal instance name: it would become the "
-                    f"directory '{name}' and leave {DIR_AGENTS}/. Use letters, digits, "
-                    "'-', '_' and '.' - Developer-1, ProductManager.",
-                    2,
-                )
-            if agent_dir(root, name).is_dir():
-                die(f"instance '{name}' already exists", 2)
-        else:
-            name = next_instance_name(root, role)
-        scaffold_role(root, role, staffed=staffed)
-        scaffold_instance(root, name, role, staffed=staffed)
-        if under:
-            write_instance_team(root, name, under)
-        created.append(name)
-        ledger_append(
-            root,
-            "instance.add",
-            by,
-            name,
-            f"{role} instance {name}; shared memory Roles/{pascal(role)}"
-            + (f"; under {pascal(under)} ({FEATURE_TEAM_LEADER})" if under else ""),
-            "",
-            role,
-        )
-    if args.json:
-        payload = {"role": role, "created": created}
-        if under:
-            payload["under"] = pascal(under)
-        print(json.dumps(payload, indent=2))
-        return 0
-    inst = instances_of(root, role)
-    print(f"teamwork: added {len(created)} {role} instance(s): {', '.join(created)}")
-    if under:
-        print(
-            f"#   attached under {pascal(under)} ({FEATURE_TEAM_LEADER}): "
-            f"Agents/{safe_component(pascal(created[0]))}/{F_TEAM}"
-        )
-    print(f"#   shared memory (ONE reviser at a time): {role_dir(root, role)}")
-    print(f"#   {role} instances now: {', '.join(inst)}")
-    print(
-        f"#   start one with: teamwork.py load {created[0]} && teamwork.py task next {created[0]}"
-    )
-    print(f"#   the role's memory pen: teamwork.py memory claim {role} --by {created[0]}")
-    if len(inst) > 1:
-        print(
-            f"#   WARNING {len(inst)} {role} instances share one queue and one memory. "
-            "Two of them editing the memory at once is impossible (`memory claim` "
-            "leases it), but each lane still needs its own branch: "
-            f"`branch start --agent {created[0]} --task <T-id>`."
-        )
-    return 0
-
-
-def _instance_list(root: Path, as_json: bool) -> int:
-    import json
-
-    rows = []
-    for role in list_roles(root):
-        claim = read_memory_claim(root, role)
-        inst = instances_of(root, role)
-        rows.append(
-            {
-                "role": role,
-                "instances": inst,
-                "under": {
-                    name: pascal(instance_under(root, name))
-                    for name in inst
-                    if instance_under(root, name)
-                },
-                "manager": {
-                    name: (
-                        f"under:{pascal(instance_under(root, name))}"
-                        if instance_under(root, name)
-                        else f"reports:{pascal(ROLE_PARENT.get(role) or 'user')}"
-                    )
-                    for name in inst
-                },
-                "memory_writer": pascal(claim["instance"]) if claim else "",
-                "minutes_left": memory_claim_remaining(claim) if claim else 0,
-                "tasks": len(parse_tasks(task_file(root, role))),
-            }
-        )
-    if as_json:
-        print(json.dumps({"roles": rows}, indent=2))
-        return 0
-    if not rows:
-        print("teamwork: no role in this workspace yet")
-        return 0
-    for row in rows:
-        holder = (
-            f"memory-writer: {row['memory_writer']} ({row['minutes_left']}m)"
-            if row["memory_writer"]
-            else "memory free"
-        )
-        shown = [f"{name} ({row['manager'][name]})" for name in row["instances"]]
-        print(
-            f"{row['role']:20s} instances={len(row['instances']):2d} "
-            f"[{', '.join(shown) or '-'}]  tasks={row['tasks']:3d}  {holder}"
-        )
-    return 0
-
-
-def _retire_destination(root: Path, name: str) -> Path:
-    """A path under ``Runtime/Retired`` that does not exist yet.
-
-    Retirement is move-only: the lane's Artifacts/, Reports/ and WorkLog.md are
-    evidence a ledger record or Archive entry may still cite, so a second
-    retirement of the same name gets a timestamped sibling instead of replacing
-    the first directory.
-    """
-    base = retired_dir(root) / safe_component(pascal(name))
-    if not base.exists():
-        return base
-    stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-    candidate = base.with_name(f"{base.name}-{stamp}")
-    suffix = 1
-    while candidate.exists():
-        candidate = base.with_name(f"{base.name}-{stamp}-{suffix}")
-        suffix += 1
-    return candidate
-
-
-def _instance_retire(root: Path, args) -> int:
-    """Retire an idle lane by MOVING its directory, never by deleting it.
-
-    The instance directory holds Artifacts/, Reports/ and WorkLog.md, which the
-    ledger and docs/Team/Archive.md may cite as evidence. A failed move is a hard
-    error; there is deliberately no fallback to `rmtree`.
-    """
-    name, role = validate_actor(root, args.name, "instance")
-    d = agent_dir(root, name)
-    if not d.is_dir():
-        hint = (
-            " The bare role name is only an instance when `Agents/<Role>/` exists - "
-            f"this team's {role} lanes are: {', '.join(instances_of(root, role)) or 'none'}."
-        )
-        die(f"no instance directory for '{name}'.{hint}")
-    by = (args.by or "ceo").strip()
-    blockers = _instance_busy_reasons(root, role, name)
-    if blockers and not args.reason:
-        die("--reason is required to retire an instance", 2)
-    if blockers and not args.force:
-        die(
-            f"{name} is not idle: {'; '.join(blockers)}.\n"
-            f"  Reclaim or finish that work, then retire it, or pass "
-            f'`--force "<why>"` so the record says what was abandoned.',
-            2,
-        )
-    shown = _move_to_retired(root, name, d, role, by, args.reason or "no reason given", blockers)
-    print(f"teamwork: retired {name} -> {shown}; the {role} memory and queue stay in place")
-    if not instances_of(root, role):
-        print(
-            f"#   WARNING no {role} instance left: that lane owns work nobody can take. "
-            f"Add one with `instance add {role}`."
-        )
-    return 0
-
-
-def _move_to_retired(
-    root: Path,
-    name: str,
-    source: Path,
-    role: str,
-    by: str,
-    reason: str,
-    blockers: list,
-    record: bool = True,
-) -> str:
-    """Move one instance directory to ``Runtime/Retired`` and record why.
-
-    Retirement is move-only: Artifacts/, Reports/ and WorkLog.md are evidence the
-    ledger or docs/Team/Archive.md may cite, so nothing is deleted and a failed
-    move is a hard error with no fallback.
-    """
-    destination = _retire_destination(root, name)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        shutil.move(str(source), str(destination))
-    except OSError as exc:
-        die(
-            f"could not move {name} to {destination}: {exc}. The command did not fall "
-            "back to deleting it; inspect both paths, fix the cause and retry.",
-            1,
-        )
-    try:
-        shown = destination.relative_to(project_of(root)).as_posix()
-    except ValueError:
-        shown = str(destination)
-    _repoint_lane_records(root, source, destination)
-    if not record:
-        return shown
-    ledger_append(
-        root,
-        "instance.retire",
-        by,
-        name,
-        reason
-        + (f" | forced past: {'; '.join(blockers)}" if blockers else "")
-        + f" | moved to {shown}; {role} memory kept at Roles/{pascal(role)}",
-        "",
-        role,
-    )
-    return shown
-
-
-def _repoint_lane_records(root: Path, source: Path, destination: Path) -> int:
-    """Rewrite the lane records whose packet/log moved with the instance.
-
-    A lane record under ``Runtime/Lanes/`` names the packet and the log under
-    ``Agents/<Instance>/Runs/``. Retirement moves that directory, so without this
-    the record points at a path that no longer exists and ``lane logs`` fails for
-    a lane that is still the evidence for a verdict. Only the two path fields
-    change; the record is otherwise untouched.
-    """
-    from . import lanes as lane_runtime
-
-    moved = 0
-    base = lane_runtime.lanes_dir(root)
-    if not base.is_dir():
-        return 0
-    old = str(source)
-    new = str(destination)
-    for path in sorted(base.glob("L-*.json")):
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        changed = False
-        for field in ("packet", "log"):
-            value = str(record.get(field) or "")
-            if value.startswith(old + os.sep):
-                record[field] = new + value[len(old) :]
-                changed = True
-        if changed:
-            atomic_write(path, json.dumps(record, indent=2, sort_keys=True) + "\n")
-            moved += 1
-    return moved
-
-
-def _idle_reasons(root: Path, role: str, name: str) -> list:
-    """Why this instance is NOT idle; an empty list means it holds nothing.
-
-    A lane is idle only when it has no claimed task, no memory pen, no provider
-    slot, no live lane record and no review claim. Anything else is work in
-    flight, and work in flight is never folded.
-    """
-    reasons = list(_instance_busy_reasons(root, role, name))
-    from . import lanes as lane_runtime
-
-    mine = pascal(name)
-    for run in lane_runtime.live_runs(root):
-        if pascal(str(run.get("agent") or "")) == mine:
-            reasons.append(f"live lane {run.get('id')} ({run.get('state')})")
-    for _owner_role, task in iter_tasks(root):
-        if review_is_held(task) and pascal(task.get("review_claim") or "") == mine:
-            reasons.append(f"it holds the review claim on {task['id']}")
-    return reasons
-
-
-def _foldable_instances(root: Path, keep_required: bool, mutate: bool = True) -> tuple:
-    """``(fold, keep)`` for every instance: ``fold`` is idle with nothing to take.
-
-    The CEO is never folded - it is the only voice to the user. ``keep_required``
-    keeps one instance of each gate-critical role so an automatic fold can never
-    strand the gate; an operator running `instance prune` without it drains every
-    idle lane. ``mutate=False`` is the report path: it reads the same board and
-    releases no claim, so a report-only wake changes nothing (T-0089).
-    """
-    from . import lanes as lane_runtime
-
-    lane_runtime.settle(root)
-    if mutate:
-        lane_runtime.reconcile_stalled(root)
-        lane_runtime.release_dead_review_claims(root)
-    reap_slots(root)
-    ready_by_role = {role: _ready_for_role(root, role) for role in list_roles(root)}
-    open_reviews = open_review_items(root)
-    fold, keep = [], []
-    for role in list_roles(root):
-        for name in instances_of(root, role):
-            reasons = _idle_reasons(root, role, name)
-            if reasons:
-                keep.append((name, role, "; ".join(reasons)))
-                continue
-            if role == "ceo":
-                keep.append((name, role, "the CEO is the only voice to the user"))
-                continue
-            if ready_by_role.get(role):
-                keep.append((name, role, f"{len(ready_by_role[role])} ready task(s) for {role}"))
-                continue
-            if role == "reviewer" and open_reviews:
-                keep.append((name, role, f"{len(open_reviews)} unclaimed review(s)"))
-                continue
-            protected = _feature_protection(root, name)
-            if protected:
-                keep.append((name, role, protected))
-                continue
-            if keep_required and role in ROSTER_REQUIRED and not any(k[1] == role for k in keep):
-                keep.append((name, role, f"one {role} stays for the gate"))
-                continue
-            fold.append((name, role))
-    leaders = {pascal(instance_under(root, name)) for name, _role in fold}
-    fold.sort(key=lambda seat: 0 if pascal(seat[0]) in leaders else 1)
-    return fold, keep
-
-
-def fold_finished_seats(root: Path, by: str = "reconcile") -> list:
-    """Fold every finished seat at a reconcile: the roster follows the work.
-
-    Reuses `instance prune`'s move-only path - the directory moves under
-    Runtime/Retired, the role's memory and queue stay - and appends ONE ledger
-    event naming every seat this batch folded. A second reconcile with nothing
-    foldable moves nothing and appends nothing; the CEO is never folded.
-    """
-    fold, _keep = _foldable_instances(root, keep_required=False)
-    folded: list = []
-    for name, role in fold:
-        source = agent_dir(root, name)
-        if not source.is_dir():
-            continue
-        shown = _move_to_retired(
-            root,
-            name,
-            source,
-            role,
-            by,
-            "finished: its lane ended and it holds no task, pen, slot, lane or review claim",
-            [],
-            record=False,
-        )
-        folded.append(f"{name} ({role}) -> {shown}")
-    if folded:
-        ledger_append(
-            root,
-            "instance.retire",
-            by,
-            f"{len(folded)} finished seat(s)",
-            "; ".join(folded),
-            "",
-            "",
-        )
-        names = ", ".join(folded)
-        print(f"# reconcile: folded {len(folded)} finished seat(s): {names}")
-    return folded
-
-
-class _RosterArgs:
-    """The attributes `_instance_add` and `_instance_retire` read, for `roster apply`.
-
-    Both verbs take an argparse namespace; reusing them from a plan needs the same
-    shape and nothing else, so one small holder beats duplicating either body.
-    """
-
-    def __init__(self, **kwargs) -> None:
-        self.reason = ""
-        self.force = False
-        self.__dict__.update(kwargs)
-
-
-def _instance_apply(root: Path, args) -> int:
-    """Make the live roster match a tier: add what it needs, fold what it drops.
-
-    A tier is read only by `init`, so an existing tree keeps the roster it was born
-    with: changing `ROSTER_TIERS` changed the recipe and nothing about the running
-    team, and a role the recipe drops kept its queue and its test layer forever. This
-    is the missing half of the recipe - the same expansion `init` uses, applied to a
-    tree that already exists.
-
-    Retirement is move-only (`Runtime/Retired/<Instance>/`), a role is only added
-    when it has no instance, and a fold is refused while the seat holds work. The
-    CEO is never folded: it is the user interface, not a lane.
-    """
-    tier = args.tier
-    plan = expand_roster(tier)
-    wanted = {resolve_role(name) for name in plan["instances"]}
-    dry = bool(getattr(args, "dry_run", False))
-    by = (getattr(args, "by", "") or "ceo").strip()
-    live = set(list_roles(root))
-    print(f"# Roster apply ({root})")
-    print(f"# tier: {tier} -> {', '.join(sorted(wanted))}")
-    added = retired = refused = 0
-    for role in sorted(wanted):
-        if role in live:
-            continue
-        print(f"+ add  {role}")
-        added += 1
-        if not dry:
-            _instance_add(
-                root,
-                _RosterArgs(
-                    role=role, count=1, name="", new_role=True, under="", by=by, json=False
-                ),
-            )
-    for role in sorted(live - wanted):
-        if role == "ceo":
-            print(f"- keep {role}: the user interface, never folded")
-            continue
-        holders = instances_of(root, role)
-        busy = [n for n in holders if _instance_busy_reasons(root, role, n)]
-        if busy:
-            print(f"- keep {role}: {', '.join(busy)} holds work")
-            refused += 1
-            continue
-        print(f"- fold {role}: {', '.join(holders) or 'no instance'}")
-        retired += 1
-        if dry:
-            continue
-        for name in holders:
-            _instance_retire(
-                root,
-                _RosterArgs(
-                    role=role, count=1, name=name, new_role=False, under="", by=by, json=False
-                ),
-            )
-    print(f"# {added} added, {retired} folded, {refused} kept while holding work")
-    if not dry:
-        ledger_append(
-            root,
-            "instance.apply",
-            by,
-            f"roster:{tier}",
-            f"roster apply --tier {tier}: {added} added, {retired} folded, {refused} kept busy",
-            "",
-            "",
-        )
-    return 0
-
-
-def _instance_prune(root: Path, args) -> int:
-    fold, keep = _foldable_instances(root, bool(getattr(args, "keep_required", False)))
-    dry = bool(getattr(args, "dry_run", False))
-    print(f"# Prune ({root})")
-    print(f"# idle and foldable: {len(fold)}  kept: {len(keep)}")
-    for name, role in fold:
-        print(f"- fold {name:16s} ({role})")
-    for name, role, why in keep:
-        print(f"- keep {name:16s} ({role}): {why}")
-    if not fold:
-        print("# nothing to fold: no idle instance holds zero work")
-        return 0
-    if dry:
-        print("# dry run: nothing was moved")
-        return 0
-    by = (args.by or "ceo").strip()
-    reason = (args.reason or "idle: no task, pen, slot, lane or review claim").strip()
-    folded = []
-    for name, role in fold:
-        source = agent_dir(root, name)
-        if not source.is_dir():
-            continue
-        shown = _move_to_retired(root, name, source, role, by, reason, [])
-        folded.append(f"{name} -> {shown}")
-    print(f"# folded {len(folded)} instance(s): {', '.join(folded) if folded else 'none'}")
-    print("# resources released: no task claim, no memory pen, no provider slot, no live lane")
-    print("# add one back on demand with `instance add <role>`; role memory and queue stay")
-    return 0
-
-
-def _instance_busy_reasons(root: Path, role: str, name: str) -> list:
-    reasons = []
-    mine = pascal(name)
-    for t in parse_tasks(task_file(root, role)):
-        if pascal(t.get("claimed_by") or "") == mine and t.get("status") in (
-            "doing",
-            "selfcheck",
-            "review",
-        ):
-            reasons.append(f"{t['id']} is {t.get('status')} by {t.get('claimed_by')}")
-    claim = read_memory_claim(root, role)
-    if claim and pascal(claim["instance"]) == mine:
-        reasons.append(f"it holds the {role} memory pen ({memory_claim_remaining(claim)} min left)")
-    slots = root / DIR_RUNTIME / DIR_SLOTS
-    if slots.is_dir():
-        for slot in slots.glob(f"*/{safe_component(mine)}.slot"):
-            reasons.append(f"a provider slot is leased ({slot.parent.name})")
-    return reasons
-
-
-def resolve_manager(role: str, staffed: set[str] | None = None) -> tuple:
-    """Resolve who a role reports to on THIS roster.
-
-    ``ROLE_PARENT`` is the designed tree; a slim roster does not staff every
-    lane in it, so the brief and the charter must name the manager that is
-    actually there. Returns ``(reachable_parent, vacancy)`` where ``vacancy``
-    lists the unstaffed ancestors that were skipped. An unbundled role gets
-    ``(None, [])`` so no caller can mistake it for the CEO.
-    """
-    if role not in ROLE_PARENT:
-        return None, []
-    parent = ROLE_PARENT[role]
-    if parent is None or staffed is None:
-        return parent, []
-    reachable = parent
-    vacancy: list = []
-    while reachable != "ceo" and reachable not in staffed:
-        vacancy.append(reachable)
-        reachable = ROLE_PARENT.get(reachable) or "ceo"
-    return reachable, vacancy
-
-
-def fold_charter_reports(body: str, folded: str) -> str:
-    """Replace the manager paragraph under ``## Reports to`` with ``folded``."""
-    lines = body.splitlines()
-    try:
-        start = next(i for i, ln in enumerate(lines) if ln.strip() == "## Reports to")
-    except StopIteration:
-        return body
-    end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
-        len(lines),
-    )
-    keeps = [ln for ln in lines[start + 1 : end] if ln.startswith("Manages:")]
-    mid = ["", *folded.splitlines()]
-    if keeps:
-        mid += ["", *keeps]
-    return "\n".join(lines[: start + 1] + mid + [""] + lines[end:]) + (
-        "" if body.endswith("\n") else "\n"
-    )
-
-
-def charter_reports_line(role: str, staffed: set[str] | None) -> str | None:
-    """The one-line manager statement to substitute into a charter, or None.
-
-    The bundled charters are a designed tree too; on a roster that does not
-    staff the parent they would tell a lane to escalate to a seat nobody holds.
-    Returns None when the charter's own text is already true.
-    """
-    if role not in ROLE_PARENT:
-        return None
-    reachable, vacancy = resolve_manager(role, staffed)
-    if not vacancy:
-        return None
-    vac = ", ".join(ROLE_DISPLAY.get(r, r) for r in vacancy)
-    name = ROLE_DISPLAY.get(reachable, reachable)
-    return (
-        f"**{name}** - your line runs through the {vac}, which this team does not\n"
-        f"staff, so it folds to the {name} until a {vac} instance exists. Escalate\n"
-        f"up that line; the user talks only to the CEO."
-    )
-
-
-def migrate_instance_memory(root: Path, name: str, role: str) -> int:
-    """Fold legacy per-instance memory/tasks into the shared role directory."""
-    moved = 0
-    inst = agent_dir(root, name)
-    rd = role_dir(root, role)
-    legacy_charter = inst / F_ROLE
-    if legacy_charter.exists():
-        if not (rd / F_ROLE).exists():
-            shutil.move(str(legacy_charter), str(rd / F_ROLE))
-        else:
-            legacy_charter.unlink()
-    for filename in (F_SHORT, F_LONG, F_MEM_ARCHIVE):
-        src = inst / filename
-        if not src.exists():
-            continue
-        entries = parse_memory(src)
-        dst = rd / filename
-        if entries:
-            merged, _, _ = merge_entries(parse_memory(dst), entries)
-            write_memory(dst, merged, filename, role)
-            moved += len(entries)
-        src.unlink()
-    src_tasks = inst / F_TASKS
-    if src_tasks.exists():
-        tasks = parse_tasks(src_tasks)
-        if tasks:
-            dst = rd / F_TASKS
-            merged, added = merge_tasks(parse_tasks(dst), tasks)
-            write_tasks(dst, merged, role)
-            moved += added
-        src_tasks.unlink()
-    return moved
-
-
-def start_here(name: str, role: str, root: Path, docs: Path, staffed: set | None = None) -> str:
-    global_mem = global_dir(root) / F_GLOBAL
-    agents_md = project_of(root) / "AGENTS.md"
-    script = _resources.self_invocation()
-    disputes = disputes_path(root)
-    charter = role_dir(root, role) / F_ROLE
-    parent = ROLE_PARENT.get(role)
-    if role == "ceo":
-        line = (
-            f"You are the **{role}** of an autonomous team. You are the only lane that "
-            f"reaches the user. Talk to your direct reports, and to any peer when a "
-            f"fact or interface needs them."
-        )
-        report_line = "Report to the user"
-    elif parent is None:
-        line = (
-            f"You are the **{role}** of an autonomous team. You have no line in the "
-            f"reporting tree (this team bundles no charter for '{role}'), so you report "
-            f"to the **CEO** and keep to the lane your task packet defines. The user "
-            f"talks only to the CEO."
-        )
-        report_line = "Report to the CEO"
-    else:
-        reachable, vacancy = resolve_manager(role, staffed)
-        parent_name = ROLE_DISPLAY.get(reachable, reachable)
-        if vacancy:
-            vacant = ", ".join(ROLE_DISPLAY.get(r, r) for r in vacancy)
-            line = (
-                f"You are the **{role}** of an autonomous team. Your line runs through "
-                f"the {vacant}, which this team does not staff, so it folds to the "
-                f"**{parent_name}** - report there until a {vacant} instance exists. "
-                f"Escalate to the CEO only for a red line, a goal or scope change, or a "
-                f"decision that binds the whole team. The user talks only to the CEO."
-            )
-            report_line = f"Report to the {parent_name} ({vacant} not staffed here)"
-        elif reachable == "ceo":
-            line = (
-                f"You are the **{role}** of an autonomous team. You report to the "
-                f"**CEO**. Escalate to the CEO only for a red line, a goal or scope "
-                f"change, or a decision that binds the whole team - never for work you "
-                f"can resolve inside your own lane. The user talks only to the CEO."
-            )
-            report_line = "Report to the CEO"
-        else:
-            line = (
-                f"You are the **{role}** of an autonomous team. You report to the "
-                f"**{parent_name}**; escalate up that line, not to the CEO (the user talks "
-                f"only to the CEO). Talk to your manager, to the roles below you, and to "
-                f"peers when a fact or interface needs them."
-            )
-            report_line = f"Report to the {parent_name}"
-    return f"""# START HERE - {name} ({role})
-
-{line}
-
-## Startup routine (every time you are activated)
-
-1. Read the project constitution: `{agents_md}` (team rules, red lines,
-   evidence gate) and your shared role charter (one copy for every {role}
-   instance): `{charter}`.
-2. Your memory is already in your lane packet: the task-ranked pack and your
-   open lessons are injected there, so do not re-read them. Run
-   `{script} load {name}` only when you need the full shared {role} memory
-   (every entry, not the task-ranked pack).
-3. `{script} task next {name}` - atomically claims the highest-priority
-   unblocked task from the shared {role} queue for you, and marks it as yours.
-   Do not wait for peers; do not take a task another instance has claimed.
-4. Before asking anyone, check shared memory:
-   `{script} recall "<topic>" --global` (file: `{global_mem}`).
-5. Skim `{docs}/Plan.md` and `{docs}/Board.md` for your lane; open disputes are
-   recorded in `{disputes}`.
-
-## While working
-
-- **Take a concurrency slot before starting a model-heavy task**, and release it
-  when the task ends. Never exceed the provider cap.
-  `{script} slot acquire --agent {name} --provider ollama-cloud --task <T-id>`
-  `{script} slot renew --agent {name}` (every ~60 min on a long task)
-  `{script} slot release --agent {name}`
-  At the cap, do work needing no slot or fan out on another provider - never block.
-  Check availability with `{script} parallel`.
-- **Reuse before you recompute**: read global/long-term memory, the shared docs
-  and existing artifacts first. Cite a verified result on the same revision
-  instead of re-running it. Hand the next task to an already-running lane rather
-  than spawning a new one.
-- One writer per file. Stay inside your component/interface boundary.
-- **Evidence or UNVERIFIED.** Cite command + revision + observed result for
-  every claim. Never invent test results, paths, flags, approvals or facts.
-- Red lines (destructive commands, secrets, external/irreversible actions,
-  test weakening, scope violations): STOP and escalate to the CEO. See
-  `{agents_md}`.
-- Your **memory and task queue are shared by every {role} instance** - write
-  facts once, for the whole role: `{script} remember {name} "<fact>" --key <slug>`.
-  Only `Artifacts/`, `Reports/`, `WorkLog.md` and `Scratch/` are private to you.
-- Keep the shared queue current: `{script} task add/set/next {name}`; check what
-  peers hold with `{script} task list {role}` before starting something new.
-- **Decide independently on evidence**, never on deference or imagination. If a
-  design or decision looks unreasonable, challenge its owner with counter-data
-  instead of silently complying or working around it:
-  `{script} dispute open --by {name} --against <owner> --topic "..." --evidence "..."`.
-  At most {{max_rounds}} rounds, then the dispute goes to the CEO + CTO + CFO
-  tribunal, whose ruling is final and binding.
-- Never ask the user anything. Put it in `Inbox.md` or the team mailbox and keep
-  working elsewhere.
-
-## Finishing a task: commit, self-check, then review
-
-Three steps, in order. You cannot skip any of them.
-
-1. Work on your OWN branch and commit there. Never commit on `main` (the tool
-   refuses it), and never leave the deliverable uncommitted - a reviewer cannot
-   pass work that is not on a revision.
-   `{script} branch start --agent {name} --task <T-id>`
-   `{script} commit --role {role} --type <feat|fix|test|docs|design|research|refactor|chore> \\
-       --task <T-id> --area <area> --goal "<what was asked>" \\
-       --deliverable "<what you produced>" --why "<why this change>" \\
-       --status "<actual state>" --result "<command @rev -> observed result>" --all`
-   Then clean your `scratch/` (`{script} clean --all` from your lane worktree, or
-   `{script} clean --agent {name} --all`).
-2. **Your own review and test.** Re-read your diff, check edge cases, error
-   paths, regressions and docs, and actually *run* something.
-   You also own a test layer: make sure there is a `tests` record for the `{role}`
-   layer and that it passes (`{script} tests list --layer <your layer>`), because
-   `loop` will not let the team finish without it. If the layer is missing, add your
-   own record and run it:
-   `{script} tests add --layer <your layer> --area <area> --owner {name}`
-   `{script} tests run <TS-id> --by {name} --result pass --evidence "<cmd @rev -> result>"`
-   `{script} task set {name} <T-id> --status selfcheck`
-   then
-   `{script} selfcheck {name} <T-id> --by {name} \\
-       --note "<what you re-read and why it is sound>" \\
-       --test "<self-test command @rev -> observed result>"`
-   If your own check finds a problem, use `--result fail` - the task returns to
-   `doing`. A pass records the self-check and submits the task for review.
-3. **Independent review by a Reviewer instance** (ask the CEO which one is
-   assigned to you), who verifies what no independent lane verified at your
-   revision, cites the passing records you recorded instead of re-running them
-   (`--packet` lists them, `--credit TS-nnnn` cites one), and re-reviews a fix as
-   a delta against the failed revision:
-   `{script} review {role} <T-id> --by <Reviewer instance> --result pass|fail ...`
-   A fail comes back to you with findings; fix, self-check and re-submit. Failures
-   are counted: at 3 the Reviewer must open a dispute and the tribunal rules, so do
-   not loop silently - escalate when you and the Reviewer genuinely disagree.
-   On a pass the result is archived to `{docs}/Archive.md`, and a *different*
-   Reviewer merges it into `main`.
-4. `{script} consolidate --agent {name}`
-5. {report_line}: task id, status, artifact path, evidence, blockers, next.
-   The report goes to your manager; the CEO reads the board, not your inbox.
-6. Immediately run `task next {name}` and start the next executable task. Stop
-   only when no executable task exists for your role.
-""".replace("{max_rounds}", str(MAX_ROUNDS))
-
-
-def known_roles(root: Path) -> list:
-    """The role slugs a refusal may name: canonical ones this team actually has.
-
-    `list_roles` is a directory listing, and a directory under `Roles/` is not
-    proof of a role: `remember` created one for any spelling (T-0027), so the raw
-    listing can hold the very typo the refusal is about - that is how `load nope`
-    came to advertise `nope` as known in its own refusal (T-0003). Only a
-    canonical slug counts, from a role directory or from a registered instance.
-    """
-    return sorted(
-        {
-            role
-            for role in [*list_roles(root), *(resolve_role(inst) for inst in list_agents(root))]
-            if role in ROLE_DISPLAY
-        }
-    )
-
-
-def unknown_role_message(root: Path, name: str, role: str) -> str:
-    """The refusal for a name that is neither a registered role nor an instance.
-
-    `load` reads a role's shared memory, so a name it cannot resolve is a typo or a
-    role this team never staffed: writing `Roles/<Name>/` there would invent a role
-    and make the typo look staffed, which is what `cmd_load` used to do (T-0003).
-    The message names what the team knows so the name can be corrected without a
-    second command.
-    """
-    known = known_roles(root)
-    return (
-        f"unknown role '{name}': no {role} instance is registered in this team, so"
-        " nothing was created. Known roles: "
-        + (", ".join(known) if known else "(none initialised - run `teamwork.py init`)")
-    )
-
-
-def loadable_role(root: Path, role: str) -> bool:
-    """True when `load` may print memory for `role` in this team.
-
-    A registered instance always qualifies. So does a known role that still owns a
-    memory set with no instance left (every instance retired). A directory on its
-    own does not: the old guard trusted `Agents/` existing (always true after
-    `init`), and `Roles/Nope/` is exactly what that wrote, so a stray directory may
-    not keep itself alive (T-0003).
-    """
-    if instances_of(root, role):
-        return True
-    return role in ROLE_DISPLAY and role_dir(root, role).is_dir()
-
-
-def memory_injected_layer(
-    root: Path, role: str, task: str, budget: int = 0, touch_by: str = ""
-) -> tuple[str, str]:
-    """The short block and the pack as one injected layer: ``(short, pack)``.
-
-    The index, the short block and the pack are one layer, so the pack only gets
-    what the other two left of ``PACK_BUDGET_BYTES``: ``index + short + pack``
-    stays at or under the budget however full the store is (AC-M22-4).
-
-    One ``touch_used`` call covers both blocks, because Memory.md 15.2 counts an
-    injected record once per call and appends one ``memory.pack`` event: a note the
-    short block and the pack both inject is a single use, not two.
-    """
-    limit = budget or memorypack.PACK_BUDGET_BYTES
-    query = memorypack.task_query(root, role, task)
-    short_items = memorypack.short_entries(root, role, task, memorypack.SHORT_INJECT_BYTES)
-    items = memorypack.pack(_collected(root, role), query, limit, datetime.datetime.now())
-    if touch_by:
-        memorypack.touch_used(root, [*short_items, *items], touch_by)
-    short = memorypack.short_block(root, role, task, memorypack.SHORT_INJECT_BYTES)
-    pack = memorypack.render_pack(items, memorypack.rendered_bytes(items), limit).rstrip("\n")
-    return short, pack
 
 
 def ensure_gitignore(project: Path) -> list:
@@ -4297,1111 +3447,6 @@ def _feature_set(root: Path, args) -> int:
     return _features_mod._feature_set(
         root, args, validate_actor_fn=validate_actor, ledger_append_fn=ledger_append
     )
-
-
-def providers_path(root: Path) -> Path:
-    return root / F_SETTINGS
-
-
-def load_providers(root: Path) -> dict:
-    limits = dict(DEFAULT_PROVIDER_LIMITS)
-    path = providers_path(root)
-    if path.exists():
-        try:
-            import json
-
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                for k, v in data.items():
-                    if str(k) in SETTINGS_NON_PROVIDER:
-                        continue
-                    try:
-                        limits[str(k)] = int(v)
-                    except (TypeError, ValueError):
-                        pass
-        except (ValueError, OSError):
-            pass
-    env = os.environ.get("TEAMWORK_PROVIDER_LIMITS", "")
-    for pair in env.split(","):
-        if "=" in pair:
-            k, v = pair.split("=", 1)
-            try:
-                limits[k.strip()] = int(v.strip())
-            except ValueError:
-                pass
-    return limits
-
-
-def slots_dir(root: Path, provider: str) -> Path:
-    return root / DIR_RUNTIME / DIR_SLOTS / safe_component(provider)
-
-
-def slot_file(root: Path, provider: str, agent: str) -> Path:
-    return slots_dir(root, provider) / f"{safe_component(agent)}.slot"
-
-
-def slot_renewed(root: Path, provider: str, agent: str) -> float:
-    f = slot_file(root, provider, agent)
-    if not f.exists():
-        return 0.0
-    try:
-        parts = f.read_text(encoding="utf-8").strip().split("|")
-        return float(parts[2]) if len(parts) > 2 else 0.0
-    except (OSError, ValueError):
-        return 0.0
-
-
-def reap_slots(root: Path, provider: str = "", *, _locked: bool = False) -> list:
-    """Expire leases: the holder stopped renewing (died, crashed or finished
-    without releasing). A slot is a lease with a TTL, not a process lock, so the
-    budget stays honest across many short-lived CLI calls."""
-    reaped: list = []
-    base = root / DIR_RUNTIME / DIR_SLOTS
-    if not base.is_dir():
-        return reaped
-    providers = [provider] if provider else sorted(p.name for p in base.iterdir() if p.is_dir())
-    for prov in providers:
-        ctx = (
-            contextlib.nullcontext()
-            if _locked
-            else lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{prov}.lock")
-        )
-        with ctx:
-            for f in slots_dir(root, prov).glob("*.slot"):
-                try:
-                    parts = f.read_text(encoding="utf-8").strip().split("|")
-                    renewed = float(parts[2]) if len(parts) > 2 else 0.0
-                except (OSError, ValueError):
-                    renewed = 0.0
-                age_min = (time.time() - renewed) / 60 if renewed else 1e9
-                if age_min > SLOT_TTL_MINUTES:
-                    try:
-                        f.unlink()
-                        reaped.append(f"{prov}/{f.stem}")
-                    except OSError:
-                        pass
-    return reaped
-
-
-def used_slots(root: Path, provider: str) -> list:
-    d = slots_dir(root, provider)
-    return sorted(f.stem for f in d.glob("*.slot")) if d.is_dir() else []
-
-
-def _slot_rows(root: Path, provider: str, limit: int = 6) -> str:
-    agents = used_slots(root, provider)
-    rows = []
-    for agent in agents[:limit]:
-        age = (time.time() - slot_renewed(root, provider, agent)) / 60
-        rows.append(f"{agent}({age:.0f}m)")
-    if len(agents) > limit:
-        rows.append(f"+{len(agents) - limit} more")
-    return ", ".join(rows)
-
-
-def find_slot_provider(root: Path, agent: str) -> str:
-    """Which provider currently leases a slot to this agent (if any)."""
-    base = root / DIR_RUNTIME / DIR_SLOTS
-    if not base.is_dir():
-        return ""
-    wanted = {safe_component(agent).lower(), safe_component(pascal(agent)).lower()}
-    for prov in sorted(p.name for p in base.iterdir() if p.is_dir()):
-        if any(name.lower() in wanted for name in used_slots(root, prov)):
-            return prov
-    return ""
-
-
-def _slot_release(args, root: Path, provider: str, cap: int) -> int:
-    f = slot_file(root, provider, args.agent)
-    if not f.exists() and not args.force:
-        print(f"# {args.agent} holds no {provider} slot")
-        return 0
-    try:
-        f.unlink()
-    except OSError as exc:
-        die(f"could not release {f}: {exc}")
-    print(
-        f"# released {provider} slot for {args.agent}"
-        f" ({len(used_slots(root, provider))}/{cap} used)"
-    )
-    return 0
-
-
-def _slot_renew(args, root: Path, provider: str) -> int:
-    f = slot_file(root, provider, args.agent)
-    if not f.exists():
-        die(f"{args.agent} holds no {provider} slot (acquire first)")
-    parts = f.read_text(encoding="utf-8").strip().split("|")
-    while len(parts) < 4:
-        parts.append("-")
-    parts[2] = f"{time.time():.3f}"
-    atomic_write(f, "|".join(parts) + "\n")
-    print(f"# renewed {provider} slot for {args.agent} (TTL {SLOT_TTL_MINUTES}m)")
-    return 0
-
-
-def claim_stamp() -> str:
-    """Timestamp a review claim at minute granularity, like the slot leases."""
-    return datetime.datetime.now().isoformat(timespec="minutes")
-
-
-def claim_age_minutes(value: str) -> int | None:
-    """Whole minutes since a claim was taken; None when the stamp is unusable.
-
-    Both sides are normalised to UTC first: an aware stamp is converted and a
-    naive one is read as local time, which is how ``claim_stamp`` writes it, so a
-    mixed pair never raises a naive/aware subtraction error.
-    """
-    raw = (value or "").strip()
-    if not raw:
-        return None
-    try:
-        taken = datetime.datetime.fromisoformat(raw)
-    except ValueError:
-        return None
-    now = datetime.datetime.now().astimezone(datetime.UTC)
-    return max(int((now - taken.astimezone(datetime.UTC)).total_seconds() // 60), 0)
-
-
-def review_lease_minutes(root: Path) -> int:
-    """The base review lease; a claim is scaled by its review profile below."""
-    try:
-        return max(int(_load_settings(root).get("ReviewLeaseMinutes", REVIEW_LEASE_MINUTES)), 1)
-    except (TypeError, ValueError):
-        return REVIEW_LEASE_MINUTES
-
-
-PROFILE_LEASE_MULTIPLIER = {"fast": 1, "standard": 2, "deep": 4}
-REVIEW_LEASE_MAX_MINUTES = 240
-
-
-def review_lease_for_profile(root: Path, profile: str) -> int:
-    """The lease a claim of this profile is granted, stored on the claim itself."""
-    factor = PROFILE_LEASE_MULTIPLIER.get(profile, PROFILE_LEASE_MULTIPLIER["standard"])
-    try:
-        cap = max(
-            int(_load_settings(root).get("ReviewLeaseMaxMinutes", REVIEW_LEASE_MAX_MINUTES)), 1
-        )
-    except (TypeError, ValueError):
-        cap = REVIEW_LEASE_MAX_MINUTES
-    return min(review_lease_minutes(root) * factor, cap)
-
-
-def stored_claim_lease(t: dict) -> int | None:
-    """The lease written on a claim, when one was; old claims carry no profile."""
-    raw = str(t.get("review_claim_lease") or "").strip()
-    if raw.isdigit() and int(raw) > 0:
-        return int(raw)
-    return None
-
-
-PROSE_REVIEW_PREFIXES = ("docs/", "assets/", "references/")
-PROSE_REVIEW_FILES = (
-    "README.md",
-    "CHANGELOG.md",
-    "CONTRIBUTING.md",
-    "SECURITY.md",
-    "CODE_OF_CONDUCT.md",
-    "CITATION.cff",
-    "LICENSE",
-    "AGENTS.md",
-    "mkdocs.yml",
-)
-DEEP_REVIEW_TAGS = {"security", "migration", "auth", "crypto", "release", "ci", "infra", "data"}
-DEEP_REVIEW_PREFIXES = (".github/workflows/", ".github/actions/", "migrations/")
-DEEP_REVIEW_MARKERS = ("security", "auth", "crypto", "migration", "release")
-
-
-def _is_prose_review_path(path: str) -> bool:
-    return path in PROSE_REVIEW_FILES or path.startswith(PROSE_REVIEW_PREFIXES)
-
-
-def _is_deep_review_path(path: str) -> bool:
-    low = path.lower()
-    return path.startswith(DEEP_REVIEW_PREFIXES) or any(
-        marker in low for marker in DEEP_REVIEW_MARKERS
-    )
-
-
-def review_profile_for(root: Path, role: str, task: dict) -> tuple:
-    """(profile, reason): fast for prose-only, deep for security/runtime, else standard."""
-    explicit = (task.get("review_profile") or "").strip().lower()
-    if explicit in ("fast", "standard", "deep"):
-        return explicit, "explicitly set"
-    preset = _selected_preset(root)
-    if preset:
-        from . import presets
-
-        path = (task.get("path") or task.get("area") or role).strip()
-        return presets.review_profile_for(preset, path), "preset"
-    tags = {t.strip().lower() for t in (task.get("tags") or "").split(",") if t.strip()}
-    deep_tags = sorted(tags & DEEP_REVIEW_TAGS)
-    if deep_tags:
-        return "deep", "tag(s): " + ", ".join(deep_tags)
-    area = (task.get("area") or "").lower()
-    if any(marker in area for marker in ("security", "migration", "auth", "release", "ci")):
-        return "deep", f"area: {area}"
-    branch = (task.get("branch") or "").strip()
-    project = project_of(root)
-    if branch and is_git_repo(project) and branch_exists(project, branch):
-        base = task.get("base") or DEFAULT_BASE
-        diff = run_git(project, "diff", "--no-renames", "--name-only", f"{base}...{branch}")
-        files = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
-        if files:
-            from . import policy
-
-            policy_path = policy.repo_policy_path(project)
-            if policy.has_active_policy(project):
-                try:
-                    loaded = policy.load_for(project)
-                except (OSError, UnicodeError, ValueError):
-                    return "deep", "repository policy is unreadable"
-                label = policy_path.name if policy_path is not None else "organization policy"
-                return (
-                    policy.review_profile_for_paths(loaded, files),
-                    f"repository policy ({label})",
-                )
-            if all(_is_prose_review_path(path) for path in files):
-                return "fast", f"{len(files)} prose file(s)"
-            deep = [p for p in files if _is_deep_review_path(p)]
-            if deep:
-                return "deep", f"{len(deep)} security/release/workflow file(s)"
-            return "standard", f"{len(files)} file(s)"
-    return "standard", "no diff profile available"
-
-
-def review_gate_hint(profile: str) -> str:
-    if profile == "fast":
-        return (
-            "link check, docs/contract tests and the tree privacy scan; the full code "
-            "matrix is not needed for a prose-only diff"
-        )
-    if profile == "deep":
-        return (
-            "the full suite, lint/typecheck, privacy over tree and history, and the "
-            "security scan; this is a security/release/data/workflow change"
-        )
-    return "the full test suite, lint and type-check; a green CI run on the branch SHA may be cited"
-
-
-CREDIT_REV_RE = re.compile(r"@([0-9a-f]{7,40})\b")
-
-
-def review_revision(root: Path, task: dict) -> str:
-    """The short SHA under review: the head of the task's branch, '' if unknown."""
-    project = project_of(root)
-    branch = (task.get("branch") or "").strip()
-    if not (branch and is_git_repo(project) and branch_exists(project, branch)):
-        return ""
-    return run_git(project, "rev-parse", "--short", branch).stdout.strip()
-
-
-def _same_revision(left: str, right: str) -> bool:
-    """Two short/full SHAs name the same commit when one is a prefix of the other."""
-    a, b = (left or "").strip().lower(), (right or "").strip().lower()
-    if not a or not b:
-        return False
-    return a.startswith(b) or b.startswith(a)
-
-
-_RE_PREFLIGHT_EVIDENCE = re.compile(
-    r"preflight:?\s+PF-[0-9a-f]+\s+@([0-9a-f]{7,40})\s*\(\s*\d+\s+checks?,\s*(\d+)\s+failed"
-)
-
-REVIEW_MECHANICAL_NO = "no"
-REVIEW_MECHANICAL_UNKNOWN = "unknown"
-REVIEW_MECHANICAL_NA = "n/a"
-
-
-def review_mechanical(task: dict, revision: str) -> tuple:
-    """Was the AUTHOR's preflight green at ``revision``? ``(value, why)``.
-
-    Reads the same evidence the reviewer reads (`self_note`), not a second channel,
-    and matches on the revision prefix because the preflight line stores the
-    12-character form while `rev-parse --short` may be shorter or longer.
-    """
-    if not (revision or "").strip():
-        return (
-            REVIEW_MECHANICAL_NA,
-            "no revision under review, so there is nothing to preflight",
-        )
-    for match in _RE_PREFLIGHT_EVIDENCE.finditer(task.get("self_note") or ""):
-        sha, failed = match.group(1), int(match.group(2))
-        if failed == 0 and _same_revision(sha, revision):
-            return (
-                REVIEW_MECHANICAL_NO,
-                f"the self-check holds a green preflight for @{sha}, so this is a"
-                " judgement finding",
-            )
-    return (
-        REVIEW_MECHANICAL_UNKNOWN,
-        f"no green preflight is recorded for @{revision[:12]}: the author did not run"
-        " the mechanical gate",
-    )
-
-
-REVIEW_REACHABILITY_RULE = (
-    "a finding must be reachable in this project's supported use - its documented "
-    "inputs, published interface or real data - and constructible in principle is "
-    "not enough"
-)
-
-_VAGUE_DETECT_RE = re.compile(
-    r"^(?:"
-    r"(?:(?:an?|the|this|that|some) )?"
-    r"(?:(?:typical|classic|strange|weird|unusual|common|rare|obscure|nasty|tricky|possible"
-    r"|potential) )?"
-    r"(?:rare|obscure|possible|potential|edge|corner|similar) cases?"
-    r"|(?:it )?(?:could|might|may|can)(?: also)?(?: still)? "
-    r"(?:break|fail|go wrong|be wrong|regress)"
-    r"|there (?:could|might|may) be (?:a )?(?:bugs?|problems?|issues?|failures?)"
-    r"|(?:not|never|isn'?t) (?:tested|covered|verified|checked)"
-    r"|(?:no|lacks?|lack of|missing) tests?"
-    r"|(?:some |a )?(?:bugs?|errors?|issues?|regressions?|problems?)"
-    r"|(?:general|overall|potential|possible) (?:risks?|issues?|problems?|failures?)"
-    r"|(?:unknown|unclear|none|n/?a|maybe|probably|various|misc)"
-    r")[.!]*$"
-)
-
-
-def detects_problem(detects: str, findings: str = "") -> str:
-    """Why a ``--detects`` fails the reachability test; ``''`` when it passes.
-
-    Two shapes are refused: an empty answer, and a canned phrase that names no
-    failure at all ("edge case", "it could break", "not tested"). A detector that
-    merely repeats the defect is refused too - it says the work is wrong, not what
-    would have caught it.
-    """
-    text = one_line(detects)
-    if not text:
-        return "missing"
-    if _VAGUE_DETECT_RE.match(text.lower()):
-        return f"a restatement: {text!r} names a worry, not a failure"
-    if findings and one_line(findings).lower().rstrip(".") == text.lower().rstrip("."):
-        return (
-            f"a restatement of the defect: {text!r} repeats the finding instead of "
-            "naming the failure it would catch"
-        )
-    return ""
-
-
-_RE_LEDGER_DETECTS = re.compile(
-    r"^mechanical: [^|]*? \| (?:round: \d+ \| )?detects: (.*?)(?: \| |$)"
-)
-
-
-def ledger_detects(detail: str) -> str | None:
-    """The detector on a ``review.fail`` ledger line; ``None`` when none is recorded.
-
-    None is the legacy shape - every fail recorded before the field existed - and
-    the audit counts those rather than treating them as a defect in the record.
-    """
-    if not detail or "detects:" not in detail:
-        return None
-    match = _RE_LEDGER_DETECTS.search(detail)
-    return match.group(1).strip() if match else None
-
-
-def record_revision(record: dict) -> str:
-    """A test record's revision: its `rev`, else the ``@sha`` its evidence quotes."""
-    rev = (record.get("rev") or "").strip()
-    if rev:
-        return rev
-    match = CREDIT_REV_RE.search(record.get("evidence") or "")
-    return match.group(1) if match else ""
-
-
-def actor_role(root: Path, name: str) -> str:
-    """The role an instance name belongs to; a role name resolves to itself."""
-    want = pascal(name)
-    if not want:
-        return ""
-    for role in list_roles(root):
-        if pascal(role) == want:
-            return role
-        for inst in instances_of(root, role):
-            if pascal(inst) == want:
-                return role
-    return resolve_role(name) if want else ""
-
-
-def creditable_tests(root: Path, role: str, task: dict) -> tuple:
-    """(credits, stale, context_stale): passing records another role ran at the
-    revision under review.
-
-    A credit is a *result on a revision*, never an opinion: the record must be
-    passing, its evidence must grade above noise, its revision must be the one
-    under review, and the role that ran it must not be the author's role. A
-    record at another revision is stale and is counted as such - the tree moved
-    and the run has to follow it. A record at this revision written in an earlier
-    compaction of the *citing session* is counted as context_stale: the tree did
-    not move, but the model no longer holds the output it saw, so the citation is
-    a summary echo until it is re-run.
-    """
-    rev = review_revision(root, task)
-    if not rev:
-        return [], 0, 0
-    project = project_of(root)
-    base = (task.get("base") or DEFAULT_BASE).strip() or DEFAULT_BASE
-    branch = (task.get("branch") or "").strip()
-    head_full = (
-        run_git(project, "rev-parse", branch).stdout.strip()
-        if branch and is_git_repo(project) and branch_exists(project, branch)
-        else rev
-    )
-    author_role = actor_role(root, task.get("claimed_by") or "") or resolve_role(role)
-    live = ctxepoch.epoch()
-    records = parse_tests(tests_path(root))
-    candidate_revs = [
-        record_revision(record)
-        for record in records
-        if record.get("status") == "passing"
-        and record_revision(record)
-        and not _same_revision(record_revision(record), rev)
-    ]
-    same_patch = (
-        _same_patch_revs(project, base, candidate_revs, head_full)
-        if candidate_revs and is_git_repo(project)
-        else set()
-    )
-    credits, stale, context_stale = [], 0, 0
-    for record in records:
-        if record.get("status") != "passing":
-            continue
-        if grades.evidence_grade(record.get("evidence") or "") in ("noise", "none"):
-            continue
-        by_role = actor_role(root, record.get("by") or record.get("owner") or "")
-        if not by_role or by_role == author_role:
-            continue
-        rec_rev = record_revision(record)
-        if not _same_revision(rec_rev, rev) and rec_rev not in same_patch:
-            stale += 1
-            continue
-        if ctxepoch.stale(record.get("epoch", ""), live):
-            context_stale += 1
-            continue
-        credits.append(record)
-    return credits, stale, context_stale
-
-
-def uncovered_layers(root: Path, task: dict, credits: list) -> list:
-    """Required layers for the task's area that no creditable record covers."""
-    area = (task.get("area") or "").strip().lower()
-    if not area:
-        return []
-    covered = {record["layer"] for record in credits}
-    return [layer for layer in required_layers_for(root, area) if layer not in covered]
-
-
-def credit_artifact_note(root: Path, record: dict) -> str:
-    """', artifact gone' when a cited record's evidence file is no longer on disk."""
-    project = project_of(root)
-    for rel in _artifact_paths(record.get("artifacts") or ""):
-        if not (project / rel).exists():
-            return ", artifact gone - sample this one"
-    return ""
-
-
-def _artifact_paths(raw: str) -> list:
-    return [item.split(":")[0].strip() for item in (raw or "").split(",") if item.strip()]
-
-
-def _credit_label(record: dict) -> str:
-    """One packet line: id, layer/area, who ran it, and the recorded command."""
-    by = record.get("by") or record.get("owner") or "?"
-    return (
-        f"{record['id']} {record['layer']}/{record['area']} by {by}: "
-        f"{record.get('command') or record.get('evidence') or '-'}"
-    )
-
-
-def credit_refusal(root: Path, role: str, task: dict, handle: str) -> str:
-    """Why `--credit <handle>` is not allowed here, in the reviewer's own words."""
-    rev = review_revision(root, task)
-    author_role = actor_role(root, task.get("claimed_by") or "") or resolve_role(role)
-    want = (handle or "").strip().upper()
-    record = next((r for r in parse_tests(tests_path(root)) if r["id"].upper() == want), None)
-    if record is None:
-        return f"no test record {handle} (see `teamwork.py tests list`)"
-    if record.get("status") != "passing":
-        return f"{record['id']} is {record.get('status') or 'pending'}, not passing"
-    grade = grades.evidence_grade(record.get("evidence") or "")
-    if grade in ("noise", "none"):
-        return (
-            f"{record['id']} carries {grade} evidence: {record.get('evidence') or '-'} - "
-            "an opinion is not a result; re-run the command and record what it produced"
-        )
-    by_role = actor_role(root, record.get("by") or record.get("owner") or "")
-    if by_role and by_role == author_role:
-        return (
-            f"{record['id']} was run by {by_role}, the author's own role - the author's "
-            "run is never a credit (that is the check the review exists to make)"
-        )
-    rec_rev = record_revision(record)
-    if ctxepoch.stale(record.get("epoch", ""), ctxepoch.epoch()):
-        return (
-            f"{record['id']} ran at {rec_rev or 'an unrecorded revision'} in context "
-            f"{record.get('epoch') or 'no recorded context'} and this lane is at "
-            f"{ctxepoch.epoch() or 'unknown'} - a credit dies when the session compacts: "
-            "the output you remember is a summary, not a run you hold; re-run the command "
-            "and record it with `teamwork.py tests run --rev`"
-        )
-    if not (rev and _same_revision(rec_rev, rev)):
-        return (
-            f"{record['id']} ran at {rec_rev or 'an unrecorded revision'} and the review is at "
-            f"{rev or 'no known revision'} - a credit dies when the tree moves; re-run it or "
-            "record a fresh result with `tests run --rev`"
-        )
-    return f"{record['id']} is not creditable"
-
-
-def _review_tree_lines(root: Path, project: Path, task: dict, branch: str, base: str) -> list:
-    """Where the gates must run: the tree that holds the branch, never the base.
-
-    A review lane executes the base checkout, but the deliverable lives on a branch,
-    so a gate run "here" measures a tree without the change. Three findings in one
-    session came from exactly that: a `grades.py` fix judged by main's unfixed copy, a
-    companion skill's links checked in the checkout instead of the install, and a test
-    count that read 2 on main and 3 on the branch. The packet names the tree, and says
-    what the wrong tree looks like, so the Reviewer cannot measure the wrong one by
-    accident.
-    """
-    tree = task_worktree(root, task)
-    if tree is not None and Path(tree).is_dir():
-        where = str(tree)
-        how = f"cd {where}"
-    else:
-        where = f"a worktree of {branch}"
-        how = f"git -C {project} worktree add <path> {branch}   # then cd <path>"
-    return [
-        "- **run every gate in the tree under review, not in the base checkout**:",
-        f"  - tree: {where}",
-        f"  - {how}",
-        "  - the base checkout does not contain this change: a test count, a link or a",
-        f"    module read there measures {base} without it, and the mismatch reads as a",
-        "    finding against the author when it is a measurement of the wrong tree",
-        f"  - if that tree is gone, `git -C {project} worktree add <path> {branch}`",
-    ]
-
-
-def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
-    """Everything a Reviewer needs to start, in one screen."""
-    profile, reason = review_profile_for(root, role, task)
-    lease = review_lease_for_profile(root, profile)
-    lines = [
-        f"# Review packet: {role}/{task['id']} - {task['title']}",
-        f"- priority: {task['priority']} | status: {task['status']} | "
-        f"self_check: {task.get('self_check')} | review: {task.get('review_status')}",
-        f"- profile: {profile} ({reason})",
-        f"- author: {task.get('claimed_by') or '-'} | branch: {task.get('branch') or '-'} "
-        f"| base: {task.get('base') or DEFAULT_BASE} | pr: {task.get('pr') or '-'}",
-        f"- gates: {review_gate_hint(profile)}",
-    ]
-    project = project_of(root)
-    branch = task.get("branch") or ""
-    if branch and is_git_repo(project) and branch_exists(project, branch):
-        base = task.get("base") or DEFAULT_BASE
-        names = run_git(project, "diff", "--no-renames", "--name-only", f"{base}...{branch}")
-        files = [line.strip() for line in names.stdout.splitlines() if line.strip()]
-        if files:
-            lines.append("- changed files:")
-            lines += [f"  - {path}" for path in files[:20]]
-        stat = run_git(
-            project, "diff", "--no-renames", "--stat", f"{base}...{branch}"
-        ).stdout.strip()
-        if stat:
-            lines.append(f"- diffstat: {one_line(stat.splitlines()[-1])}")
-        lines += _review_tree_lines(root, project, task, branch, base)
-    for label, field in (
-        ("self-check note", "self_note"),
-        ("author evidence", "evidence"),
-        ("self-check artifacts", "self_artifacts"),
-    ):
-        value = (task.get(field) or "").strip()
-        if value:
-            lines.append(f"- {label}: {view_text(value, full)}")
-    rev = review_revision(root, task)
-    credits, stale, context_stale = creditable_tests(root, role, task) if rev else ([], 0, 0)
-    fails = int(task.get("review_fails") or 0)
-    if fails:
-        lines.append(f"- review round: {fails + 1} ({fails} previous fail)")
-        findings = (task.get("findings") or "").strip()
-        if findings:
-            lines.append(f"- previous findings: {view_text(findings, full)}")
-        fail_rev = (task.get("review_fail_rev") or "").strip()
-        if fail_rev and rev and _same_revision(fail_rev, rev):
-            lines.append(
-                f"- delta since {fail_rev}: none - this is the revision that failed; "
-                "re-reviewing it unchanged buys nothing, send it back with the same finding"
-            )
-        elif fail_rev and rev and is_git_repo(project):
-            delta = run_git(project, "diff", "--no-renames", "--name-only", f"{fail_rev}..{rev}")
-            files = [path.strip() for path in delta.stdout.splitlines() if path.strip()]
-            if delta.returncode != 0:
-                lines.append(
-                    f"- delta since {fail_rev}: not diffable - that revision is not in this "
-                    "repository, so re-review the deliverable against the findings above"
-                )
-            elif files:
-                shown = ", ".join(files[:12]) + (" ..." if len(files) > 12 else "")
-                lines.append(f"- delta since {fail_rev} ({len(files)} file(s)): {shown}")
-                lines.append(
-                    "- re-review the delta and the findings above, not the whole "
-                    "deliverable; a full re-review is for a changed contract"
-                )
-            else:
-                lines.append(f"- delta since {fail_rev}: nothing changed - no fix to verify")
-    if rev:
-        lines.append(f"- credits at {rev}: another role's passing record, cite with --credit")
-        if credits:
-            for record in credits[:12]:
-                lines.append(f"  - {_credit_label(record)}{credit_artifact_note(root, record)}")
-            if len(credits) > 12:
-                lines.append(f"  - ... {len(credits) - 12} more (`teamwork.py tests list`)")
-        else:
-            lines.append(
-                "  - none: no other role recorded a passing result at this revision, "
-                "so these gates are yours to run"
-            )
-        missing = uncovered_layers(root, task, credits)
-        if missing:
-            lines.append("- uncovered layers for this area: " + ", ".join(missing))
-        if stale:
-            lines.append(
-                f"- stale: {stale} passing record(s) at another revision - a credit "
-                "dies when the tree moves, so do not cite them"
-            )
-        if context_stale:
-            lines.append(
-                f"- stale context: {context_stale} passing record(s) at this revision "
-                "written before this session compacted - re-run them, do not cite them "
-                "(`teamwork.py tests list` shows each record's `epoch:`)"
-            )
-    lines += [
-        "- rule: one run per fact per revision - cite a credit instead of repeating its",
-        "  command; record your own run for the acceptance layer, the uncovered criteria",
-        "  and one sampled credit; a deterministic gate already green here is read, not",
-        "  re-executed",
-        "- checklist: delivery/conformance; fidelity; internal consistency; "
-        "operational fitness; finish; evidence reproduces",
-        f"- claim: review {role} {task['id']} --claim --by <lane>  "
-        f"({profile} profile, lease {lease}m; --renew to extend)",
-        f"- verdict: review {role} {task['id']} --by <lane> --result pass "
-        "--evidence '<cmd @rev -> result>' [--credit TS-nnnn]",
-    ]
-    return "\n".join(lines)
-
-
-def review_claim_state(t: dict, minutes: int | None = None) -> tuple:
-    """Return (lane, age_minutes, held) for a deliverable's review claim.
-
-    A claim is a lease, not a lock: an undated or unreadable stamp counts as
-    expired, so a lane that died holding a deliverable cannot freeze it forever.
-    The lease length is the one the claim was granted for its profile; ``minutes``
-    overrides it for a caller that asks about a specific limit (the tests do).
-    """
-    lane = (t.get("review_claim") or "").strip()
-    if not lane:
-        return "", None, False
-    age = claim_age_minutes(t.get("review_claim_ts") or "")
-    if age is None:
-        return lane, None, False
-    limit = minutes if minutes is not None else (stored_claim_lease(t) or REVIEW_LEASE_MINUTES)
-    return lane, age, age <= limit
-
-
-def review_is_held(t: dict, minutes: int | None = None) -> bool:
-    """True while a live claim pins a deliverable to one Reviewer lane."""
-    return review_claim_state(t, minutes)[2]
-
-
-def _claim_note(t: dict, minutes: int | None = None) -> str:
-    """One line of claim state for the pulse and queue listings."""
-    limit = minutes if minutes is not None else (stored_claim_lease(t) or REVIEW_LEASE_MINUTES)
-    lane, age, held = review_claim_state(t, limit)
-    if not lane:
-        return "unclaimed"
-    if held:
-        return f"held by {lane} ({age}m into the {limit}m lease, {limit - age}m left)"
-    return f"claim by {lane} expired ({'undated' if age is None else f'{age}m'}) - take it over"
-
-
-def busy_instances(root: Path) -> set:
-    """Instances that are working: they hold a slot or an active task."""
-    busy = set()
-    for role in list_roles(root):
-        for t in parse_tasks(task_file(root, role)):
-            if t["status"] in ("doing", "selfcheck") and t.get("claimed_by"):
-                busy.add(pascal(t["claimed_by"]))
-    providers = set(load_providers(root))
-    slots_root = root / DIR_RUNTIME / DIR_SLOTS
-    if slots_root.is_dir():
-        providers |= {p.name for p in slots_root.iterdir() if p.is_dir()}
-    for prov in providers:
-        if prov == "default":
-            continue
-        for agent in used_slots(root, prov):
-            busy.add(pascal(agent))
-    for _role, t in iter_tasks(root):
-        if review_is_held(t):
-            busy.add(pascal(t["review_claim"]))
-    return busy
-
-
-def idle_instances(root: Path) -> list:
-    busy = busy_instances(root)
-    return [a for a in list_agents(root) if pascal(a) not in busy]
-
-
-def awaiting_review(root: Path) -> list:
-    out = []
-    for name in list_roles(root):
-        for t in parse_tasks(task_file(root, name)):
-            if (
-                t.get("review", "required") != "na"
-                and t.get("review_status") != "passed"
-                and t["status"] in ("review", "done")
-            ):
-                out.append((name, t))
-    return out
-
-
-def open_review_items(root: Path) -> list:
-    """Deliverables awaiting review that no Reviewer lane currently holds.
-
-    Highest priority first, then oldest: a P0 prose fix must not wait behind a
-    P2 code review just because its role sorts later.
-    """
-    items = [(name, t) for name, t in awaiting_review(root) if not review_is_held(t)]
-    items.sort(
-        key=lambda item: (
-            PRIORITY_ORDER.get(item[1]["priority"], 9),
-            item[1]["created"],
-            item[0],
-            item[1]["id"],
-        )
-    )
-    return items
-
-
-def review_lane_notes(root: Path) -> list:
-    """Each staffed Reviewer lane with what it is holding, for the queue header."""
-    claims: dict = {}
-    for _name, t, lane, _age in held_review_items(root):
-        claims.setdefault(pascal(lane), []).append(t["id"])
-    busy = busy_instances(root)
-    notes = []
-    for inst in instances_of(root, "reviewer"):
-        held = claims.get(pascal(inst))
-        if held:
-            state = f"holds {', '.join(held)}"
-        elif pascal(inst) in busy:
-            state = "busy"
-        else:
-            state = "idle"
-        notes.append(f"{inst} ({state})")
-    return notes
-
-
-def _pulse_review_claim(root: Path, owner: str, handle: str, lane: str) -> bool:
-    """Record a pulse-dispatched review claim in the owner's queue.
-
-    Re-reads the task under the owner's role lock: between the plan and the
-    commit the lane may have claimed the deliverable itself, or another lane may
-    have taken it, and a claim must not be written onto a verdict that landed.
-    """
-    path = task_file(root, owner)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{owner}.lock"):
-        tasks = parse_tasks(path)
-        idx = find_task(tasks, handle)
-        if idx is None:
-            return False
-        t = tasks[idx]
-        if (
-            t.get("review", "required") == "na"
-            or t.get("review_status") == "passed"
-            or t["status"] not in ("review", "done")
-            or review_is_held(t)
-            or pascal(t.get("claimed_by") or "") == pascal(lane)
-        ):
-            return False
-        profile, _reason = review_profile_for(root, owner, t)
-        lease = review_lease_for_profile(root, profile)
-        t["review_claim"] = lane
-        t["review_claim_ts"] = claim_stamp()
-        t["review_claim_profile"] = profile
-        t["review_claim_lease"] = str(lease)
-        write_tasks(path, tasks, owner)
-    ledger_append(
-        root,
-        "review.claim",
-        lane,
-        handle,
-        f"pulse dispatch: {owner}/{handle} ({profile} profile, lease {lease}m)",
-        "",
-        owner,
-    )
-    return True
-
-
-def held_review_items(root: Path) -> list:
-    """Every claim on the board, live or expired: (owner_role, task, lane, age)."""
-    out = []
-    for name, t in awaiting_review(root):
-        lane, age, _held = review_claim_state(t)
-        if lane:
-            out.append((name, t, lane, age))
-    return out
-
-
-def expired_review_claims(root: Path) -> list:
-    """Claims whose lease ran out: a lane died, or the lease is still too short."""
-    return [
-        (name, t, lane, age)
-        for name, t, lane, age in held_review_items(root)
-        if not review_is_held(t)
-    ]
-
-
-def team_identity(root: Path) -> str:
-    """The random id of this workspace instance, if it has one."""
-    return str(_load_settings(root).get("TeamId") or "")
-
-
-def settings_lock_path(root: Path) -> Path:
-    return root / DIR_RUNTIME / DIR_LOCKS / "settings.lock"
-
-
-def ensure_team_identity(root: Path) -> str:
-    """Create the workspace id once. A re-created workspace gets a new id so an
-    old committed audit manifest cannot be mistaken for this ledger's history."""
-    import json
-    import uuid
-
-    with lock(settings_lock_path(root)):
-        data = dict(_load_settings(root))
-        if not data.get("TeamId"):
-            data["TeamId"] = uuid.uuid4().hex
-            atomic_write(providers_path(root), json.dumps(data, indent=2, sort_keys=True) + "\n")
-        return str(data["TeamId"])
-
-
-def _load_settings(root: Path) -> dict:
-    path = providers_path(root)
-    if not path.exists():
-        return {}
-    try:
-        import json
-
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (ValueError, OSError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
-def load_pulse_minutes(root: Path) -> int:
-    try:
-        return int(_load_settings(root).get("PulseMinutes", 5))
-    except (TypeError, ValueError):
-        return 5
-
-
-def set_pulse_minutes(root: Path, minutes: int) -> None:
-    import json
-
-    with lock(settings_lock_path(root)):
-        data = dict(_load_settings(root))
-        data["PulseMinutes"] = minutes
-        atomic_write(providers_path(root), json.dumps(data, indent=2) + "\n")
-
-
-PULSE_MODE_KEY = "PulseMode"
-PULSE_MODES = ("off", "observe", "auto")
-PULSE_MODE_DEFAULT = "auto"
-
-
-def load_pulse_mode(root: Path, override: str = "") -> tuple[str, str]:
-    """The effective accept mode, and where it came from.
-
-    ``override`` is a one-run ``pulse --mode``; otherwise the team
-    ``Settings.json`` decides. An unrecognised value reads as ``observe``: a typo
-    must neither authorise proactive work nor silence the report, so it lands in
-    the middle mode and names itself as the source.
-    """
-    if override:
-        return override.strip().lower(), "--mode"
-    settings = _load_settings(root)
-    if PULSE_MODE_KEY not in settings:
-        return PULSE_MODE_DEFAULT, f"default: no {PULSE_MODE_KEY} in Settings.json"
-    raw = settings[PULSE_MODE_KEY]
-    mode = raw.strip().lower() if isinstance(raw, str) else ""
-    if mode in PULSE_MODES:
-        return mode, f"Settings.json {PULSE_MODE_KEY}"
-    return (
-        "observe",
-        f"Settings.json {PULSE_MODE_KEY} {raw!r} is not one of "
-        f"{'/'.join(PULSE_MODES)} - read as observe",
-    )
-
-
-def task_is_inferred(t: dict) -> bool:
-    """A task the team inferred rather than one a person asked for.
-
-    The field arrives with the intake change (T-0013); a queue written before it
-    has no ``mandate`` and reads as explicit, which is the backward-compatible
-    default.
-    """
-    return t.get("mandate") == "inferred"
-
-
-def _print_mode_refusals(refused: list, mode: str, source: str) -> None:
-    for t in refused:
-        basis = t.get("mandate_basis") or "(no basis recorded)"
-        print(
-            f"- refused {t['id']} [inferred]: accept mode is {mode} ({source}) - "
-            f"taking inferred work needs auto; basis: {basis}"
-        )
-
-
-def stale_claims(root: Path, minutes: int | None = None) -> list:
-    """Claims whose owner has no live lease and has not updated for the TTL.
-
-    A task's ``updated`` field has day granularity, so it cannot express a
-    90-minute lease. Comparing a midnight-based age against the slot TTL made
-    every task updated earlier today look abandoned after 01:30; this compares
-    whole days instead and stays conservative.
-    """
-    limit = minutes if minutes is not None else SLOT_TTL_MINUTES
-    limit_days = max(1, (max(limit, 0) + 1439) // 1440)
-    out = []
-    for role, t in iter_tasks(root, statuses=("doing", "selfcheck")):
-        if not t.get("claimed_by"):
-            continue
-        age_days = days_since(t["updated"]) if t.get("updated") else 0
-        if find_slot_provider(root, t["claimed_by"]):
-            continue
-        if age_days >= limit_days:
-            out.append((role, t, age_days * 1440))
-    return out
-
-
-LANE_WIP = 2
-
-
-def memory_dream_line(root: Path) -> str:
-    """One line a pulse or a swarm prints: what the maintenance pass would do.
-
-    The article's "dreaming" is maintenance off the hot path, and a pass nobody
-    schedules never runs. This makes the trigger structural - every pulse and every
-    swarm wave reports the findings - while the mutation stays explicit
-    (`memory dream --apply --by <you>`), so no background process writes the stores.
-    """
-    role = ""
-    items = _collected(root, role)
-    tree = project_of(root)
-    fallback = root if tree.resolve() != root.resolve() else None
-    proposals = memorypack.dream(
-        items,
-        datetime.datetime.now(),
-        tree,
-        budget_seconds=DREAM_BUDGET_SECONDS,
-        fallback_root=fallback,
-    )
-    duplicates = len(proposals.get("duplicate") or [])
-    stale = len(proposals.get("stale") or [])
-    contradictions = len(proposals.get("contradiction") or [])
-    no_evidence = len(proposals.get("no_evidence") or [])
-    deferred = int(proposals.get("deferred") or 0)
-    if not (duplicates or stale or contradictions or no_evidence or deferred):
-        return (
-            f"# memory: {len(items)} record(s), nothing to consolidate (dream --dry-run is clean)"
-        )
-    line = (
-        f"# memory: {len(items)} record(s) -> {duplicates} duplicate(s), {stale} stale, "
-        f"{contradictions} contradiction(s), {no_evidence} without evidence"
-    )
-    if deferred:
-        line += f", deferred {deferred} by DREAM_BUDGET_SECONDS={DREAM_BUDGET_SECONDS}"
-    return line + "; `memory dream --apply --by <you>` acts, nothing was written"
-
-
-REVIEWER_SCALE_CAP = 8
-SCALE_MAX_ADDS = 6
-SCALE_PER_ROLE_CAP = 4
-
-
-def _scale_plan(root: Path) -> list:
-    """``(role, count)`` additions that make the WORK bound the wave, not the roster.
-
-    One lane carries ``LANE_WIP`` units, so a role needs ``ceil(ready / LANE_WIP)``
-    instances; the review queue is the exception, because one Reviewer lane takes
-    one deliverable at a time and cannot be split. The plan is bounded three ways:
-    ``SCALE_PER_ROLE_CAP`` per role, ``SCALE_MAX_ADDS`` per wake, and the free
-    provider slots (a new lane with no slot would only wait).
-    """
-    ready = {role: len(_ready_for_role(root, role)) for role in list_roles(root)}
-    open_reviews = len(open_review_items(root))
-    plan = []
-    for role, count in sorted(ready.items()):
-        if not count or role == "reviewer":
-            continue
-        desired = min(max(1, -(-count // LANE_WIP)), SCALE_PER_ROLE_CAP)
-        want = desired - len(instances_of(root, role))
-        if want > 0:
-            plan.append((role, want))
-    if open_reviews:
-        desired = min(open_reviews, REVIEWER_SCALE_CAP)
-        want = desired - len(instances_of(root, "reviewer"))
-        if want > 0:
-            plan.append(("reviewer", want))
-    limits = load_providers(root)
-    providers = [prov for prov in limits if prov != "default"]
-    if providers:
-        free = sum(
-            max(cap - len(used_slots(root, prov)), 0)
-            for prov, cap in limits.items()
-            if prov != "default"
-        )
-        budget = min(SCALE_MAX_ADDS, free)
-    else:
-        budget = SCALE_MAX_ADDS
-    capped = []
-    for role, want in plan:
-        take = min(want, budget)
-        if take > 0:
-            capped.append((role, take))
-            budget -= take
-        if budget <= 0:
-            break
-    return capped
-
-
-def _apply_scale(root: Path, plan: list, by: str) -> list:
-    """Add the planned instances through the same path `instance add` uses.
-
-    The added names are the set difference, not the tail of a sorted list: with
-    ten or more instances the lexical order puts `Developer-10` before
-    `Developer-2`, so a slice would report the wrong lanes.
-    """
-    added: list[str] = []
-    for role, count in plan:
-        before = set(instances_of(root, role))
-        args = argparse.Namespace(
-            role=role,
-            count=count,
-            name="",
-            new_role=False,
-            under="",
-            by=by,
-            json=False,
-        )
-        try:
-            _instance_add(root, args)
-        except SystemExit:
-            print(f"# scale: could not add {count} {role} instance(s); the roster is unchanged")
-            continue
-        added.extend(name for name in instances_of(root, role) if name not in before)
-    return added
 
 
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
@@ -6083,25 +4128,20 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
         },
     )
     run_git(repo, "add", "--", *dirty)
-    from types import SimpleNamespace
-
-    committed: subprocess.CompletedProcess[str] | SimpleNamespace
-    try:
-        committed = subprocess.run(
-            ["git", "-C", str(repo)]
-            + git_identity_args(producer, repo)
-            + _sign_args(repo, root)
-            + ["commit", "-q", "-F", "-", "--", *dirty],
-            input=message,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=git_timeout(),
-            env=_merge_commit_env(repo, producer),
-        )
-    except subprocess.TimeoutExpired:
-        committed = SimpleNamespace(returncode=124, stdout="", stderr="git commit timed out")
+    committed = run_git(
+        repo,
+        *git_identity_args(producer, repo),
+        *_sign_args(repo, root),
+        "commit",
+        "-q",
+        "-F",
+        "-",
+        "--",
+        *dirty,
+        timeout=git_timeout(),
+        env=_merge_commit_env(repo, producer),
+        stdin_text=message,
+    )
     if committed.returncode != 0:
         run_git(repo, "reset", "-q", "--", *dirty)
         die(
@@ -6338,1316 +4378,6 @@ def commit_archive_merge_sha(
     return f"{message}\n# committed the archive rewrite on {base} at {close_sha}"
 
 
-def _settings_string(root: Path, key: str) -> str:
-    """A string policy value from the team ``Settings.json``, or "" when unset."""
-    import json
-
-    path = providers_path(root)
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return ""
-    if not isinstance(data, dict):
-        return ""
-    value = data.get(key)
-    return value.strip() if isinstance(value, str) else ""
-
-
-def _settings_problem(root: Path) -> str:
-    """Why the team Settings.json cannot be trusted, or "" when it is fine.
-
-    A missing file is a new workspace; an existing file that does not parse is a
-    merge marker, a partial write or a crash, and treating it as "no gate" turns
-    the evaluator off for every lane silently.
-    """
-    import json
-
-    path = providers_path(root)
-    if not path.exists():
-        return ""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return f"the settings file {path} is unreadable: {exc}"
-    if not isinstance(data, dict):
-        return f"the settings file {path} is not a JSON object"
-    return ""
-
-
-GATE_SURFACES = (
-    "Makefile",
-    "pyproject.toml",
-    "scripts/check_comments.py",
-    "src/teamwork/grades.py",
-    "src/teamwork/commands/review.py",
-)
-
-
-def gate_identity(root: Path, tree: Path) -> tuple[str, str]:
-    """The evaluator's fingerprint: the gate command and the files that define it.
-
-    The task file lives in the same writable tree as ``Settings.json``, so the value
-    a task froze is not enough on its own - an agent could rewrite both. The ledger
-    records the fingerprint at branch start, and this function re-derives it from
-    the tree under test so a moved evaluator is visible to the gate.
-    """
-    import hashlib
-
-    command = _settings_string(root, PREFLIGHT_SETTINGS_KEY)
-    if not command:
-        return "", ""
-    normalized = " ".join(command.split())
-    digest = hashlib.sha256()
-    digest.update(normalized.encode("utf-8"))
-    for surface in GATE_SURFACES:
-        digest.update(surface.encode("utf-8"))
-        try:
-            digest.update((tree / surface).read_bytes())
-        except OSError:
-            digest.update(b"")
-    return "PFG-" + digest.hexdigest()[:12], normalized
-
-
-def _rev_commit_exists(project: Path, rev: str) -> bool:
-    """Whether ``rev`` names a COMMIT here - the evidence gate's one question.
-
-    ``cat-file -e`` on the bare name accepts a blob or a tree, so the ``^{commit}``
-    peel is what makes a reachable *blob* stop looking like a reachable revision.
-    """
-    if not rev or rev.startswith("-"):
-        return False
-    return run_git(project, "cat-file", "-e", f"{rev}^{{commit}}").returncode == 0
-
-
-def _rev_count(project: Path, rev_range: str) -> int:
-    """Commits in ``rev_range``, or 0 when git cannot count them."""
-    proc = run_git(project, "rev-list", "--count", rev_range)
-    try:
-        return int(proc.stdout.strip())
-    except ValueError:
-        return 0
-
-
-def _merge_tree_conflicts(stdout: str) -> list:
-    """The conflicted paths from ``git merge-tree --write-tree --name-only``.
-
-    Line 1 is the merged tree's oid and the paths follow until a blank line, after
-    which git reports informational messages ("Auto-merging ..."). Reading the
-    whole output would report a message as a path.
-    """
-    paths = []
-    for line in stdout.splitlines()[1:]:
-        line = line.strip()
-        if not line or line.startswith(("CONFLICT", "Auto-merging", "Merge ")):
-            break
-        paths.append(line)
-    return paths
-
-
-def merge_tree_probe(project: Path, base: str, branch: str) -> tuple:
-    """``git merge-tree --write-tree <base> <branch>``: (exit, command, paths, detail).
-
-    One probe for the author's preflight, the Reviewer's verdict and the merge
-    itself. A pass must never precede a merge that cannot happen, and three
-    implementations of that probe would be three answers to one question.
-
-    ``paths`` is filled only for exit 1, which is git saying "this conflicts"; any
-    other non-zero exit means the probe could not answer (git < 2.38, an unknown
-    revision), and ``detail`` carries git's first line so the caller can say why.
-    """
-    proc = run_git(project, "merge-tree", "--write-tree", "--name-only", base, branch)
-    measured = f"git merge-tree --write-tree {base} {branch}"
-    paths = _merge_tree_conflicts(proc.stdout) if proc.returncode == 1 else []
-    detail = ""
-    if proc.returncode not in (0, 1):
-        lines = (proc.stderr or proc.stdout).strip().splitlines()
-        detail = lines[0] if lines else ""
-    return proc.returncode, measured, paths, detail
-
-
-def _conflict_note(code: int, measured: str, paths: list, detail: str) -> str:
-    """The one-line measurement of a failed probe, naming the paths when git knew them."""
-    if paths:
-        return f"{measured} -> CONFLICT in " + ", ".join(paths)
-    return f"{measured} -> exit {code} ({detail or 'no output'})"
-
-
-def _preflight_branch(project: Path, base: str, branch: str, role: str) -> PreflightCheck:
-    """Branch and base exist, and the branch carries exactly one commit over the base.
-
-    One commit is the target because a review reads one change-set; a second commit
-    is a warning (reviewable once squashed), while a branch that is *behind* the
-    base is a failure - that is the eleven-in-43 "branch not mergeable" class, and
-    the author can always fix it before the review.
-
-    A task with NO branch is a warning, not a failure: a task may legitimately carry
-    no code (a verdict, a records pass, a research note - `pr open` is optional and
-    a review can pass a task with no diff), so failing here would refuse the shipped
-    flow and teach every lane to `--force` on its first day, which is the opposite of
-    what this gate is for. A branch that is NAMED but missing locally is still a
-    failure: the task points at work nobody can read.
-    """
-    name = "branch"
-    rebase = "git " + " ".join(git_identity_args(role)) + f" rebase {base}"
-    if not branch:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_WARN,
-            "the task names no branch, so there is no revision to compare",
-            f"teamwork.py branch start --agent {role} --task <T-id>   # if this task carries code",
-        )
-    if not branch_exists(project, branch):
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"no branch {branch!r} in this repository",
-            f"teamwork.py branch start --agent {role} --task <T-id>",
-        )
-    if not _rev_commit_exists(project, base):
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"the base {base!r} is not a commit here, so the branch cannot be compared",
-            f"fetch it, or create it at the revision you branched from: git branch {base} <rev>",
-        )
-    behind = _rev_count(project, f"{branch}..{base}")
-    if behind:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{branch} is {behind} commit(s) behind {base}: main has moved since"
-            " the branch started",
-            f"{rebase}   # then re-run preflight",
-        )
-    ahead = _rev_count(project, f"{base}..{branch}")
-    if ahead == 0:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{branch} carries no commit over {base}: there is nothing to review",
-            f"teamwork.py commit --role {role} --task <T-id> ...",
-        )
-    if ahead > 1:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_WARN,
-            f"{ahead} commits over {base} (the target is one)",
-            f"{rebase} --interactive   # squash to one coherent change-set",
-        )
-    return PreflightCheck(name, PREFLIGHT_OK, f"1 commit over {base} on {branch}")
-
-
-def _preflight_identity(project: Path, base: str, branch: str, role: str) -> PreflightCheck:
-    """Every commit over the base is authored AND committed by an accepted identity.
-
-    This is `teamwork.py identity --audit --range <base>..<branch>` - the same
-    function CI runs - so the author sees the failure the Reviewer's own gate would
-    raise instead of a second implementation of the same rule.
-    """
-    name = "identity"
-    captured = io.StringIO()
-    with contextlib.redirect_stdout(captured):
-        code = audit_commit_identities(project, f"{base}..{branch}")
-    output = captured.getvalue()
-    measured = ""
-    for line in reversed(output.splitlines()):
-        counts = re.match(r"# commits: (\d+) \| problems: (\d+)", line)
-        if counts:
-            measured = f"{counts.group(1)} commit(s), {counts.group(2)} problem(s)"
-            break
-    if code == 0:
-        return PreflightCheck(name, PREFLIGHT_OK, measured or "0 problems")
-    problems = [line.lstrip("- ") for line in output.splitlines() if " FAIL " in line]
-    return PreflightCheck(
-        name,
-        PREFLIGHT_FAIL,
-        "identity --audit "
-        + f"{base}..{branch} -> exit {code}: "
-        + "; ".join(problems[:3] or ["see teamwork.py identity --audit"]),
-        f"commit with `teamwork.py commit --role {role} ...` so the author and the "
-        "committer are one accepted identity",
-    )
-
-
-def _rev_reachable(project: Path, sha: str) -> bool:
-    """True when some ref contains ``sha``, so a reader can check it out."""
-    result = run_git(project, "for-each-ref", "--contains", sha)
-    return result.returncode == 0 and bool(result.stdout.strip())
-
-
-def _preflight_evidence(
-    project: Path, task: dict, extra_text: str = "", head_rev: str = ""
-) -> PreflightCheck:
-    """Every ``@<sha>`` in the task's evidence and self-check note is a real commit.
-
-    A claim bound to a revision nobody can check out is not evidence, and it is one
-    of the four classes a Reviewer has already failed a deliverable for. Existing is
-    not enough: a rebase can leave the commit in the object store while no ref
-    contains it, so the reader cannot check it out.
-
-    ``extra_text`` is the note `selfcheck` is ABOUT TO store, including its
-    ``--test`` line: the stored ``self_note`` is only written after this runs, so
-    without it a self-check whose ``--test`` names a missing revision is the one
-    text this gate never reads - and the digest it records then certifies a
-    measurement nobody can reproduce.
-
-    The newest note and the task evidence must name the branch head: a self-check
-    that measured an older revision is refused, because the tree moved after the run
-    and its counts no longer reproduce. A record naming both an old and the head (a
-    repro's before/after) passes; one naming no revision is left to the Reviewer.
-    A named revision that carries the **same patch** as the head against the task's
-    base is the head for this purpose: a rebase, a restack or a `--amend` that only
-    moves the commit leaves the diff byte-identical, so the run reproduces and
-    re-running it would only re-measure the same change at a new SHA.
-
-    The note is append-only, so the LAST segment is the only authoritative one: an
-    earlier round's ``--test`` line names the revision that round measured, and a
-    rewrite legitimately removes it. Reading the whole history would make every
-    amendment after a self-check permanently red, so only the newest segment is
-    checked. A revision the newest text itself marks ``superseded`` is accepted too:
-    a record may say "@<old> superseded by @<new>" and the old commit is then
-    allowed to be gone from every ref, because the marker is the record's own
-    statement that nobody should check it out.
-    """
-    name = "evidence"
-    latest = (task.get("self_note", "") or "").split(" || ")[-1]
-    digest = _RE_PREFLIGHT_DIGEST.sub("", task.get("evidence", ""))
-    note = _RE_PREFLIGHT_DIGEST.sub("", extra_text or latest)
-    superseded = _superseded_revs(digest) | _superseded_revs(note)
-    evidence_revs = sorted({m.lower() for m in _RE_EVIDENCE_REV.findall(digest)} - superseded)
-    note_revs = sorted(
-        {m.lower() for m in _RE_EVIDENCE_REV.findall(note)} - superseded - set(evidence_revs)
-    )
-    named = sorted(set(evidence_revs) | set(note_revs))
-    if not named:
-        return PreflightCheck(name, PREFLIGHT_OK, "the task names no @<rev> revision yet")
-
-    base = (task.get("base") or "").strip() or DEFAULT_BASE
-    equivalent = _same_patch_revs(project, base, named, head_rev)
-
-    evidence_missing = [
-        sha
-        for sha in evidence_revs
-        if sha not in equivalent and not _rev_commit_exists(project, sha)
-    ]
-    evidence_dangling = [
-        sha
-        for sha in evidence_revs
-        if sha not in equivalent
-        and sha not in evidence_missing
-        and not _rev_reachable(project, sha)
-    ]
-    note_missing = [
-        sha for sha in note_revs if sha not in equivalent and not _rev_commit_exists(project, sha)
-    ]
-    note_dangling = [
-        sha
-        for sha in note_revs
-        if sha not in equivalent and sha not in note_missing and not _rev_reachable(project, sha)
-    ]
-
-    problems = []
-    if evidence_dangling:
-        problems.append(
-            "the task evidence names "
-            + ", ".join(f"@{sha}" for sha in evidence_dangling[:5])
-            + ", which no ref contains (a rebase, amend or reset removed it)"
-        )
-    if evidence_missing:
-        problems.append(
-            "the task evidence names "
-            + ", ".join(f"@{sha}" for sha in evidence_missing[:5])
-            + ", which is not a commit in this repository"
-        )
-    if note_missing:
-        problems.append(
-            "the stored self-check names "
-            + ", ".join(f"@{sha}" for sha in note_missing[:5])
-            + ", which is not a commit in this repository"
-        )
-    if note_dangling:
-        problems.append(
-            "the stored self-check names "
-            + ", ".join(f"@{sha}" for sha in note_dangling[:5])
-            + ", which no ref contains after a rewrite"
-        )
-    if evidence_dangling or evidence_missing:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            "; ".join(problems),
-            "re-point the evidence at the revision you measured now: git log --oneline -5,"
-            " then task set <role> <T-id> --evidence '<cmd> @<sha> -> <result>'",
-        )
-    if note_dangling or note_missing:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            "; ".join(problems),
-            "refresh the note: selfcheck <agent> <T-id> --by <you> --note '<what you"
-            " re-read>' --test '<cmd> @<current-rev> -> <result>'; if the revision was"
-            " rewritten away on purpose, name it in the new note as"
-            " '@<old> superseded by @<current-rev>' and the gate stops checking it",
-        )
-    if head_rev and named and not any(_names_rev(head_rev, sha) for sha in named):
-        if not equivalent:
-            return PreflightCheck(
-                name,
-                PREFLIGHT_FAIL,
-                "the record names "
-                + ", ".join(f"@{sha}" for sha in named[:5])
-                + f", but the branch head is @{head_rev[:7]}: the tree moved after the run",
-                "re-run the command at the head and record it: selfcheck <agent> <T-id> --by "
-                f"<you> --note '<what you re-read>' --test '<cmd> @{head_rev[:7]} -> <result>'",
-            )
-    shown = ", ".join(f"@{sha}" for sha in named[:5])
-    detail = f"{len(named)} evidence revision(s) reachable: {shown}"
-    if superseded:
-        accepted = ", ".join(f"@{sha}" for sha in sorted(superseded)[:5])
-        detail += f"; {len(superseded)} marked superseded and not checked: {accepted}"
-    if equivalent:
-        moved = ", ".join(f"@{sha}" for sha in sorted(equivalent)[:3])
-        detail += (
-            f"; {moved} carries the same patch as the head @{head_rev[:7]}"
-            " (a rebase moves the commit, not the change)"
-        )
-    return PreflightCheck(name, PREFLIGHT_OK, detail)
-
-
-def _same_patch_revs(project: Path, base: str, named: list, head: str) -> set:
-    """The named revisions whose diff against ``base`` is the head's own patch.
-
-    This is the one way a record may name a revision other than the head and still
-    pass the evidence gate: a rebase, a restack or a reword leaves the branch's own
-    diff byte-identical, so the run reproduces and re-running it would only measure
-    the same change at a new SHA. Equivalence is also what lets such a revision be
-    unreachable - a rebase removes it from every ref, which is otherwise a fail.
-
-    Anything git cannot answer - no head, an unknown base, an empty diff, a missing
-    ``patch-id`` - answers the empty set, so the gate stays fail-closed.
-    """
-    if not head or not base or not _rev_commit_exists(project, base):
-        return set()
-    target = patch_id(project, base, head)
-    if not target:
-        return set()
-    return {
-        sha
-        for sha in named
-        if not _names_rev(head, sha)
-        and _rev_commit_exists(project, sha)
-        and patch_id(project, base, sha) == target
-    }
-
-
-def _names_rev(head: str, sha: str) -> bool:
-    """True when ``sha`` (short or full) is the commit ``head`` (full)."""
-    head = (head or "").strip().lower()
-    sha = (sha or "").strip().lower()
-    if not head or not sha:
-        return False
-    return head == sha or (len(sha) >= 4 and head.startswith(sha))
-
-
-def _superseded_revs(text: str) -> set:
-    """Revisions a record deliberately marks ``superseded``, so a rewrite may drop them."""
-    found = set()
-    for match in _RE_SUPERSEDED_REV.finditer(text or ""):
-        sha = match.group(1) or match.group(2)
-        if sha:
-            found.add(sha.lower())
-    return found
-
-
-def _preflight_mergeable(project: Path, base: str, branch: str, role: str) -> PreflightCheck:
-    """``git merge-tree --write-tree <base> <branch>`` is clean, or names the conflict.
-
-    This is the probe a Reviewer's pass runs before it records a verdict: a pass
-    that precedes an impossible merge leaves the work unlanded behind a green
-    verdict. It is fail-closed - a git too old to answer is a failure, never a pass.
-    """
-    name = "mergeable"
-    code, measured, paths, detail = merge_tree_probe(project, base, branch)
-    if code == 0:
-        return PreflightCheck(name, PREFLIGHT_OK, f"{measured} -> clean")
-    if code != 1:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{measured} -> exit {code} ({detail or 'no output'})"
-            ": mergeability cannot be proved here; git >= 2.38 is required",
-            "upgrade git: a probe that cannot answer is a failure, never a pass",
-        )
-    return PreflightCheck(
-        name,
-        PREFLIGHT_FAIL,
-        _conflict_note(code, measured, paths, detail),
-        "git " + " ".join(git_identity_args(role)) + f" rebase {base}   # resolve, commit,"
-        " re-run preflight",
-    )
-
-
-def _queues_initialised(root: Path) -> bool:
-    """Whether `init` has left a queue behind: an empty queue is not a missing one.
-
-    A fresh `init` creates one empty `TaskQueue.md` per role, so a new project has
-    nothing to render yet and the projection of no work is an empty table. Treating
-    that as "no task records: run init first" refused the board of a project that
-    had just run `init` (T-0007). Only a team tree with no queue at all means the
-    command is looking at a project whose queues were never created.
-    """
-    return any(roles_dir(root).glob("*/TaskQueue.md"))
-
-
-def _board_problems(root: Path, text: str, baseline: str | None = None) -> list:
-    """What is wrong with this Board.md TEXT against the live queues (read-only).
-
-    Shared by `board --check` and `preflight` so the two can never disagree about
-    what "the board matches" means; the caller decides whether a missing anchor is
-    a usage error (the file on disk) or a finding (a revision under review).
-    """
-    missing = [anchor for anchor in BOARD_ANCHORS if anchor not in text]
-    if missing:
-        return ["not a rendered board: missing " + ", ".join(repr(a) for a in missing)]
-    try:
-        tasks = boardlib.queues(root)
-    except ValueError as exc:
-        return [f"cannot read the role queues under {roles_dir(root)}: {exc}"]
-    if not tasks and not _queues_initialised(root):
-        return [f"no task records under {roles_dir(root)}: run `teamwork.py init` first"]
-    try:
-        return boardlib.problems(tasks, text, root, baseline)
-    except (ValueError, StopIteration) as exc:
-        return [f"cannot compare this board with the queues: {exc}"]
-
-
-def _preflight_board(root: Path, project: Path, base: str, branch: str) -> PreflightCheck:
-    """The generated board is only red here when THIS branch changed it.
-
-    `docs/Team/Board.md` is a projection of the role queues, and the queues move
-    under every lane, so charging an author for drift a sibling caused is the false
-    alarm that teaches a team to ignore a gate. When the branch does carry the
-    board, the comparison is the renderer's own, against the file at that revision.
-    """
-    name = "board"
-    changed = run_git(
-        project, "diff", "--name-only", f"{base}...{branch}", "--", PREFLIGHT_BOARD_PATH
-    )
-    if changed.returncode != 0:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"cannot diff {base}...{branch}: {changed.stderr.strip()}",
-            "commit both revisions so the branch can be compared",
-        )
-    if PREFLIGHT_BOARD_PATH not in changed.stdout.split():
-        return PreflightCheck(
-            name,
-            PREFLIGHT_OK,
-            f"{branch} does not carry {PREFLIGHT_BOARD_PATH}: the merging Reviewer"
-            " renders it, so drift here is not this author's",
-        )
-    blob = run_git(project, "show", f"{branch}:{PREFLIGHT_BOARD_PATH}")
-    if blob.returncode != 0:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{branch} removes {PREFLIGHT_BOARD_PATH}",
-            "the board is generated output: teamwork.py board --write, then commit it",
-        )
-    base_blob = run_git(project, "show", f"{base}:{PREFLIGHT_BOARD_PATH}")
-    baseline = base_blob.stdout if base_blob.returncode == 0 else None
-    found = _board_problems(root, blob.stdout, baseline)
-    if found:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{PREFLIGHT_BOARD_PATH} on {branch} disagrees with the queues: "
-            + " | ".join(found[:4]),
-            "teamwork.py board --write   # in this lane's work tree, then commit the render",
-        )
-    return PreflightCheck(
-        name, PREFLIGHT_OK, f"{PREFLIGHT_BOARD_PATH} on {branch} matches the queues"
-    )
-
-
-def _preflight_features(root: Path, project: Path, base: str, branch: str) -> PreflightCheck:
-    """The independence rule at the tree this branch would land (13.1, 13.3).
-
-    A lane's own `feature check` reads its own revision and can be green while the
-    merged tree is red - the record it collides with may live on another branch -
-    so the author's gate measures base's records with this branch's rows folded in.
-    No records anywhere is green: a team that has filed no feature has nothing to
-    judge.
-    """
-    name = "features"
-    problems = _feature_gate(project, base, branch)
-    if not problems:
-        records, seen = merged_feature_records(project, base, branch)
-        detail = (
-            f"no overlaps in {len(open_records(records))} open feature(s) at {base}+{branch}"
-            if seen
-            else "no feature records at this tree (nothing to judge)"
-        )
-        return PreflightCheck(name, PREFLIGHT_OK, detail)
-    return PreflightCheck(
-        name,
-        PREFLIGHT_FAIL,
-        f"{len(problems)} feature-independence problem(s) at the tree this branch lands: "
-        + " | ".join(problem.message for problem in problems[:4]),
-        "teamwork.py feature check   # rebase onto the base first: the answer is "
-        "dated at your revision",
-    )
-
-
-def _undo_entries(project: Path, base: str, branch: str) -> list:
-    """``(path, added, deleted, is_delete)`` rows for one branch, empty when unreadable.
-
-    ``is_delete`` comes from git's own ``--diff-filter=D``, not from ``added == 0``:
-    a row that only removes lines still has its file, and treating the two alike
-    closed a lane for a one-line config edit.
-    """
-    if not (branch and is_git_repo(project) and branch_exists(project, branch)):
-        return []
-    diff = run_git(project, "diff", "--numstat", f"{base}...{branch}")
-    if diff.returncode != 0:
-        return []
-    gone_files = set()
-    names = run_git(project, "diff", "--diff-filter=D", "--name-only", f"{base}...{branch}")
-    if names.returncode == 0:
-        gone_files = {line.strip() for line in names.stdout.splitlines() if line.strip()}
-    entries = []
-    for line in diff.stdout.splitlines():
-        parts = line.split("\t")
-        if len(parts) < 3:
-            continue
-        added = int(parts[0]) if parts[0].isdigit() else 0
-        gone = int(parts[1]) if parts[1].isdigit() else 0
-        entries.append((parts[2], added, gone, parts[2] in gone_files))
-    return entries
-
-
-def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
-    """``(class, reason)`` for a task's own branch; ``("", "")`` when it has none."""
-    base = (task.get("base") or "").strip() or DEFAULT_BASE
-    entries = _undo_entries(project, base, (task.get("branch") or "").strip())
-    if not entries:
-        return "", ""
-    cls, reason = grades.undo_class(entries)
-    from . import policy
-
-    if policy.has_active_policy(project):
-        try:
-            loaded = policy.load_for(project)
-        except (OSError, UnicodeError, ValueError):
-            return cls, reason
-        protected = sorted(
-            path
-            for path, _added, _gone, _deleted in entries
-            if policy.is_protected_path(loaded, path)
-        )
-        if protected:
-            return "closed", "policy protected path(s): " + ", ".join(protected[:3])
-    return cls, reason
-
-
-_UNDO_RANK = {"revert": 0, "evidence": 1, "closed": 2}
-
-
-def _closed_paths_for_task(root: Path, project: Path, task: dict) -> list[str]:
-    """Sorted paths on ``task``'s branch that classify as ``closed``."""
-    base = (task.get("base") or "").strip() or DEFAULT_BASE
-    branch = (task.get("branch") or "").strip()
-    entries = _undo_entries(project, base, branch)
-    if not entries:
-        return []
-    from . import policy
-
-    loaded = None
-    if policy.has_active_policy(project):
-        try:
-            loaded = policy.load_for(project)
-        except (OSError, UnicodeError, ValueError):
-            loaded = None
-    closed: set[str] = set()
-    for entry in entries:
-        if len(entry) == 3 and isinstance(entry[2], str):
-            path = str(entry[1])
-            if entry[2] == "closed":
-                closed.add(path)
-            elif loaded is not None and policy.is_protected_path(loaded, path):
-                closed.add(path)
-            continue
-        path = str(entry[0])
-        if grades.undo_class([entry])[0] == "closed":
-            closed.add(path)
-        elif loaded is not None and policy.is_protected_path(loaded, path):
-            closed.add(path)
-    return sorted(closed)
-
-
-def authorized_reason(root: Path, task: dict) -> str:
-    """The latest *signed* CEO authorization for ``task``, else ``""``.
-
-    The task file is writable next to the queue, so a value that exists only in
-    ``undo_authorized`` is not an authorization: the ledger is the authority. The
-    chain alone is tamper-evident, not authenticating - a role can append a record
-    with a recomputed ``prev``/``hash`` - so the selected ``task.authorize`` line
-    must also carry a sidecar signature that verifies against the key read from the
-    environment (T-0048). A missing key, a missing or stale sidecar entry, a bad
-    signature and a reason edited after signing all return ``""``: the gate fails
-    closed and never falls back to an unsigned record.
-    """
-    task_id = str(task.get("id") or "")
-    if not task_id:
-        return ""
-    key = _ledger_key()
-    if key is None:
-        return ""
-    from . import ledgersign
-
-    path = ledger_path(root)
-    sig_path = ledger_signatures_path(root)
-    if not path.is_file() or not sig_path.is_file():
-        return ""
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    entries: dict = {}
-    for entry_line in sig_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not entry_line.strip():
-            continue
-        try:
-            entry = json.loads(entry_line)
-        except ValueError:
-            return ""
-        if isinstance(entry, dict) and isinstance(entry.get("payload"), str):
-            entries[entry["payload"]] = entry
-    prefix = "closed lane authorized: "
-    for index in range(len(lines) - 1, -1, -1):
-        raw = lines[index]
-        if not raw.strip():
-            continue
-        try:
-            record = json.loads(raw)
-        except ValueError:
-            continue
-        if not isinstance(record, dict):
-            continue
-        if record.get("action") != "task.authorize" or record.get("target") != task_id:
-            continue
-        entry = entries.get(raw)
-        if entry is None or not ledgersign.verify_line(entry, key):
-            return ""
-        detail = str(record.get("detail") or "")
-        reason = detail[len(prefix) :] if detail.startswith(prefix) else detail
-        if " | paths=" in reason:
-            reason_text, paths_part = reason.rsplit(" | paths=", 1)
-            authorized_paths = {p.strip() for p in paths_part.split(",") if p.strip()}
-            current_closed = set(_closed_paths_for_task(root, project_of(root), task))
-            if not current_closed.issubset(authorized_paths):
-                return ""
-            return reason_text
-        return reason
-    return ""
-
-
-def _preflight_undo(
-    root: Path, project: Path, base: str, branch: str, task: dict
-) -> PreflightCheck | None:
-    """The lane a score cannot open: sort the diff by how hard it is to undo.
-
-    A confidence score is a number the model produces about itself, and a threshold
-    is a number someone can lower on a busy Friday. So the gate asks a different
-    question - what does a mistake cost here - and a ``closed`` lane needs a person:
-    the CEO's recorded authorization, because the CEO is the only role that may take
-    an irreversible action. Only a ``task.authorize`` ledger record counts (T-0046):
-    ``undo_authorized`` written into the task file by hand is not an authorization.
-
-    Omitted while the class is ``revert``, so the ordinary report keeps its length;
-    ``evidence`` warns, ``closed`` fails until the ledger records the authorization.
-    """
-    entries = _undo_entries(project, base, branch)
-    if not entries:
-        return None
-    cls, reason = grades.undo_class(entries)
-    from . import policy
-
-    if policy.has_active_policy(project):
-        try:
-            loaded = policy.load_for(project)
-        except (OSError, UnicodeError, ValueError) as exc:
-            return PreflightCheck(
-                "undo",
-                PREFLIGHT_FAIL,
-                f"the repository policy is unreadable: {exc}",
-                "fix policy.toml or remove it; a policy that cannot be parsed fail-closes",
-            )
-        protected = sorted(
-            path
-            for path, _added, _gone, _deleted in entries
-            if policy.is_protected_path(loaded, path)
-        )
-        if protected:
-            cls = "closed"
-            reason = "policy protected path(s): " + ", ".join(protected[:3])
-    override = task.get("undo") or ""
-    if override in grades.UNDO_CLASSES and _UNDO_RANK.get(override, 0) > _UNDO_RANK.get(cls, 0):
-        cls, reason = override, task.get("undo_reason") or reason
-    if cls == "revert":
-        return None
-    authorized = authorized_reason(root, task)
-    if cls == "evidence":
-        return PreflightCheck(
-            "undo",
-            PREFLIGHT_WARN,
-            f"{cls}: {reason}; a shared surface needs hard evidence, not a summary",
-            "cite the strong evidence (a command and its result) in the self-check note",
-        )
-    if authorized:
-        return PreflightCheck("undo", PREFLIGHT_OK, f"{cls}: {reason} - authorized: {authorized}")
-    return PreflightCheck(
-        "undo",
-        PREFLIGHT_FAIL,
-        f"{cls}: {reason}; no authorization is recorded in the ledger, "
-        "so no verdict can open this lane",
-        "the CEO records it: teamwork.py authorize <role> <T-id> --reason "
-        "'<why this irreversible change must happen>' --by <CEO instance>",
-    )
-
-
-def _preflight_files(project: Path, base: str, branch: str, task: dict) -> PreflightCheck | None:
-    """The swarm file-ownership rule: a lane touches only the files it declared.
-
-    Two lanes editing one file is the collision that costs a merge, and the cheapest
-    place to stop it is the author's own gate. Omitted when the task declares no
-    ownership, so an undeclared task is not silently forced into a budget it never
-    set. A path outside the declared list warns (never fails): a genuine cross-file
-    fix names the extra path in the self-check note and the Reviewer judges it.
-    """
-    declared = [item.strip() for item in str(task.get("files") or "").split(",") if item.strip()]
-    if not declared:
-        return None
-    diff = run_git(project, "diff", "--name-only", f"{base}...{branch}")
-    if diff.returncode != 0:
-        return None
-    touched = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
-    outside = [path for path in touched if not _owned_by(path, declared)]
-    if not outside:
-        return PreflightCheck(
-            "files",
-            PREFLIGHT_OK,
-            f"{len(touched)} path(s), all within the {len(declared)} declared",
-        )
-    shown = ", ".join(outside[:4]) + (" +more" if len(outside) > 4 else "")
-    return PreflightCheck(
-        "files",
-        PREFLIGHT_WARN,
-        f"{len(outside)} path(s) outside the declared ownership: {shown}",
-        "touch only the files this task owns, or declare the extra path with "
-        "`task set --files '<a,b>'` and say in the self-check note why it belongs here",
-    )
-
-
-def _owned_by(path: str, declared: list) -> bool:
-    """True when a repo-relative path matches a declared file or directory prefix."""
-    for item in declared:
-        item = item.strip().rstrip("/")
-        if not item:
-            continue
-        if path == item or path.startswith(item + "/"):
-            return True
-        if any(char in item for char in "*?["):
-            import fnmatch
-
-            if fnmatch.fnmatch(path, item):
-                return True
-    return False
-
-
-def _preflight_slice(
-    project: Path, base: str, branch: str, root: Path, role: str, task: dict
-) -> PreflightCheck | None:
-    """Warn when this diff is larger than its review profile's slice.
-
-    A warning, never a failure: splitting a task is a scheduling decision, not a
-    correctness one. The check is omitted while the diff is inside the budget so
-    the ordinary seven-check report stays byte-identical.
-    """
-    diff = run_git(project, "diff", "--numstat", f"{base}...{branch}")
-    if diff.returncode != 0:
-        return None
-    files = 0
-    changed = 0
-    for line in diff.stdout.splitlines():
-        parts = line.split("\t")
-        if len(parts) < 3:
-            continue
-        files += 1
-        for value in parts[:2]:
-            if value.isdigit():
-                changed += int(value)
-    profile_task = dict(task)
-    profile_task["base"] = base
-    profile, _reason = review_profile_for(root, role, profile_task)
-    _file_budget, line_budget = SLICE_BUDGETS.get(profile, SLICE_BUDGETS["standard"])
-    if changed <= line_budget:
-        return None
-    return PreflightCheck(
-        "slice",
-        PREFLIGHT_WARN,
-        f"{changed} changed lines over {files} file(s) vs the {profile} budget "
-        f"of {line_budget}; split the task or record why it cannot be split",
-        "split the task into review-sized slices, or say in the self-check note "
-        "why it is one coherent change",
-    )
-
-
-GATE_SHELL_METACHARACTERS = "&|;<>\n"
-
-
-def _split_command_tokens(command: str) -> list[str]:
-    if os.name == "nt":
-        lexer = shlex.shlex(command, posix=True)
-        lexer.whitespace_split = True
-        lexer.commenters = ""
-        lexer.escape = ""
-        return list(lexer)
-    return shlex.split(command)
-
-
-def _gate_argv(command: str) -> list[str] | str:
-    """The argv `_preflight_gate` starts, raising `ValueError` for an unquotable one.
-
-    A `PreflightCommand` is a shell line as the docs spell it (`make check`,
-    `ruff check . && mypy src`), so a compound command is handed to the host shell:
-    `shlex` alone passes `&&` to the first program as an argument, and
-    `ruff check . && ...` then exits 2 on a spelling the docs invite (T-0005). A
-    single command keeps the no-shell path, so a missing program still reports
-    "could not start" instead of a shell's exit 127.
-
-    On Windows the line is returned as one string to be run with `shell=True`,
-    never as `["cmd", "/c", command]`: `subprocess` re-quotes a list argument, so
-    the quotes in `"C:\\...\\python.exe" -c "print(1)"` reach `cmd.exe` backslash-
-    escaped and it looks for a program whose name begins with a quote (T-0094).
-    """
-    if any(char in command for char in GATE_SHELL_METACHARACTERS):
-        if os.name == "nt":
-            return command
-        return ["/bin/sh", "-c", command]
-    return _split_command_tokens(command)
-
-
-def _gate_tree(root: Path, project: Path, task: dict) -> Path:
-    """The tree the gate must run in: the lane's worktree when the task records one.
-
-    The tree a command acts on is its cwd, and a lane that invokes `preflight --run`
-    from the main checkout while its work lives in `Runtime/Worktrees/<Instance>/<T-id>`
-    measured the wrong tree: a syntax error in the lane passed its own gate (T-0058).
-    A recorded worktree that is gone is not a tree to run in, so the checkout wins.
-    A store records a path relative to the team root (K-0008), and records written
-    before that rule carry the project-relative form, so both are tried; resolving
-    either against the process cwd made a lane invoked from anywhere but the
-    checkout fall back to the checkout silently (T-0058).
-    """
-    recorded = (task.get("worktree") or "").strip()
-    if recorded:
-        stored = Path(recorded)
-        candidates = [stored] if stored.is_absolute() else [root / stored, project / stored]
-        for tree in candidates:
-            if tree.is_dir():
-                return tree
-    return project
-
-
-def _gate_tree_label(project: Path, tree: Path) -> str:
-    """Which tree the gate ran in, in the shortest form a reader can act on."""
-    if tree.resolve() == project.resolve():
-        return "the project checkout"
-    try:
-        return str(tree.resolve().relative_to(project.resolve()))
-    except ValueError:
-        return str(tree)
-
-
-def _preflight_gate(
-    root: Path, project: Path, run: bool, task: dict | None = None
-) -> PreflightCheck:
-    """The project's own gate, if it configured one - the skill names no toolchain.
-
-    `--run` is explicit because the command is the project's, not the skill's: a
-    preflight that ran `make check` by default would be a language assumption, and
-    one that ran it silently would make every self-check pay for a full suite.
-    The working directory is the task's own worktree when it records one, never the
-    main checkout: a gate that reads a tree other than the revision under review is
-    a false green (T-0058), and the detail line names the tree it measured.
-    A command this host cannot start is reported as a FAILED gate carrying the
-    command and the reason, never raised: a gate nobody can read is a gate that
-    taught the lane to skip it (T-0003). The command runs in the tree that holds
-    the branch under test, and every line names that tree (T-0058).
-    """
-    tree = _gate_tree(root, project, task or {})
-    where = _gate_tree_label(project, tree)
-    name = "gate"
-    problem = _settings_problem(root)
-    if problem:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            problem,
-            "fix or remove Settings.json; a settings file that cannot be parsed "
-            "must never turn the gate off",
-        )
-    command = _settings_string(root, PREFLIGHT_SETTINGS_KEY)
-    if not command:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_UNVERIFIED,
-            "UNVERIFIED: no PreflightCommand configured",
-            'add "PreflightCommand": "make check" to Settings.json to have preflight'
-            " run the project gate",
-        )
-    if not run:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_UNVERIFIED,
-            f"UNVERIFIED: PreflightCommand not run (pass --run): {command}",
-        )
-    try:
-        argv = _gate_argv(command)
-    except ValueError as exc:
-        return PreflightCheck(name, PREFLIGHT_FAIL, f"PreflightCommand is not quotable: {exc}")
-    if not argv:
-        return PreflightCheck(name, PREFLIGHT_FAIL, "PreflightCommand is empty")
-    if not tree.is_dir():
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{command} -> the tree to measure is missing: {tree}",
-            "recreate it: teamwork.py branch start --agent <you> --task <T-id>",
-        )
-    try:
-        proc = subprocess.run(
-            argv,
-            cwd=str(tree),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=PREFLIGHT_GATE_TIMEOUT,
-            shell=isinstance(argv, str),
-        )
-    except subprocess.TimeoutExpired:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{command} -> no exit in {where}: still running after {PREFLIGHT_GATE_TIMEOUT}s",
-            f"{command}   # a gate that hangs is not a pass; make it finish, then re-run"
-            " preflight --run",
-        )
-    except OSError as exc:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{command} -> could not start in {where}: {exc}",
-            "install it, or point PreflightCommand at a command this host has"
-            "   # then re-run preflight --run",
-        )
-    if proc.returncode == 0:
-        return PreflightCheck(name, PREFLIGHT_OK, f"{command} -> exit 0 in {where}")
-    tail = (proc.stdout + proc.stderr).strip().splitlines()[-3:]
-    return PreflightCheck(
-        name,
-        PREFLIGHT_FAIL,
-        f"{command} -> exit {proc.returncode} in {where}: " + " / ".join(tail or ["no output"]),
-        f"{command}   # then re-run preflight --run",
-    )
-
-
-def _ledger_gate(root: Path, task_id: str) -> str:
-    """The evaluator fingerprint the ledger recorded at this task's branch start.
-
-    The task file is writable next to ``Settings.json``, so the task's own ``gate``
-    value can be rewritten after the evaluator moves; the hash-chained ledger cannot
-    be edited without breaking ``ledger verify``, so it is the authority.
-    """
-    if not task_id:
-        return ""
-    for record in reversed(ledger_read(root)):
-        if record.get("action") != "branch.start" or record.get("target") != task_id:
-            continue
-        match = re.search(r"gate (PFG-[0-9a-f]{12})\s*$", str(record.get("detail") or ""))
-        if match:
-            return match.group(1)
-    return ""
-
-
-def _preflight_gateid(root: Path, project: Path, task: dict) -> PreflightCheck:
-    """The evaluator a task started under must not move while it is being scored.
-
-    The fingerprint is frozen on the task at branch start and in the ledger. The
-    ledger is the authority because the task file shares a writable tree with
-    ``Settings.json``, so a moved evaluator paired with a rewritten ``gate`` value
-    must still fail. A command or gate-defining file that changes mid-task makes
-    every later verdict incomparable, so it fails until the CEO records why - the
-    same authorization that opens a closed lane.
-    """
-    name = "gateid"
-    tree = _gate_tree(root, project, task)
-    problem = _settings_problem(root)
-    if problem:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            problem,
-            "fix or remove Settings.json; a settings file that cannot be parsed "
-            "must never turn the evaluator off",
-        )
-    frozen = _ledger_gate(root, str(task.get("id") or "")) or (task.get("gate") or "").strip()
-    current, command = gate_identity(root, tree)
-    if not frozen and not current:
-        return PreflightCheck(
-            name, PREFLIGHT_UNVERIFIED, "UNVERIFIED: no PreflightCommand configured"
-        )
-    if frozen == current:
-        return PreflightCheck(name, PREFLIGHT_OK, f"{current} unchanged ({command})")
-    if not frozen:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_UNVERIFIED,
-            f"UNVERIFIED: {current} is not frozen on the task (branch started before the freeze)",
-        )
-    authorized = authorized_reason(root, task)
-    if authorized:
-        return PreflightCheck(
-            name, PREFLIGHT_OK, f"{frozen} -> {current}; authorized: {authorized}"
-        )
-    return PreflightCheck(
-        name,
-        PREFLIGHT_FAIL,
-        f"the evaluator moved mid-task: {frozen} -> {current} ({command or 'no command'})",
-        "the CEO records it: teamwork.py authorize <role> <T-id> --reason "
-        "'<why the evaluator moved>' --by <CEO instance>",
-    )
-
-
-def _preflight_commitstyle(project: Path, base: str, branch: str) -> PreflightCheck:
-    """Every commit in ``base..HEAD`` carries the canonical message shape.
-
-    The canonical shape is enforced where a commit is written, but a merge, a
-    forced message or a hand commit can slip past it, so preflight measures the
-    branch's own commits and fails with the SHA, the problem and the fix. The
-    range starts at the task's base, so a violation already in history is never
-    blamed on this branch.
-    """
-    name = "commitstyle"
-    if not base or not branch:
-        return PreflightCheck(name, PREFLIGHT_WARN, "not measured: no base or branch")
-    proc = run_git(project, "rev-list", "--parents", f"{base}..{branch}")
-    if proc.returncode != 0:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_WARN,
-            f"not measured: git rev-list {base}..{branch} failed",
-        )
-    offenders = []
-    count = 0
-    for line in proc.stdout.splitlines():
-        parts = line.split()
-        if not parts:
-            continue
-        count += 1
-        sha, parents = parts[0], parts[1:]
-        message = run_git(project, "log", "-1", "--format=%B", sha).stdout
-        subject, _, body = message.partition("\n")
-        problem = commit_style_problem(subject, body, len(parents))
-        if problem:
-            offenders.append(f"{sha[:12]} {problem}")
-    if not count:
-        return PreflightCheck(name, PREFLIGHT_WARN, f"not measured: no commits in {base}..{branch}")
-    if offenders:
-        return PreflightCheck(
-            name,
-            PREFLIGHT_FAIL,
-            f"{len(offenders)} of {count} commits off the canonical shape: " + "; ".join(offenders),
-            "rewrite each message to '<type>(<area>): <summary>' (<=72) with Role, "
-            "Producers, Goal, Deliverable, Why, Status, Result; a merge uses "
-            "'chore(merge): ' and the same fields; see AGENTS.md COMMIT MESSAGE STYLE",
-        )
-    return PreflightCheck(name, PREFLIGHT_OK, f"{count} commit(s) match the canonical shape")
-
-
-def _soften_behind_branch(checks: list, base: str, ahead: int) -> None:
-    """A branch behind the base is a WARN when it merges cleanly and the gate is green.
-
-    A concurrent merge moves the base under a lane between its commit and its
-    self-check, so a hard "behind" failure and the evidence binding could not both
-    hold (T-0076, D-0017): the rebase that clears the one rewrites the revision the
-    other records. The staleness is then a rebase reminder, not a blocker - but only
-    when nothing else is wrong with the tree. ``ahead`` is measured, never read out of
-    the branch detail: a branch with no commit over the base is behind it too, so
-    keying on the detail would soften an empty branch and pass a revision with nothing
-    to review. A conflict in the merge probe or a red project gate keeps the failure,
-    so a genuinely stale tree still fails closed. D-0017 item (b) makes the clean
-    merge tree the condition, so an unmeasured gate still softens - the detail says
-    the gate was not measured and names the ``--run`` that would measure it, because
-    a read-only invocation cannot run the project gate and must not deadlock the lane
-    on one.
-    """
-    by_name = {check.name: check for check in checks}
-    branch = by_name.get("branch")
-    mergeable = by_name.get("mergeable")
-    gate = by_name.get("gate")
-    if branch is None or branch.status != PREFLIGHT_FAIL or "behind" not in branch.detail:
-        return
-    if ahead == 0:
-        return
-    if mergeable is None or mergeable.status != PREFLIGHT_OK:
-        return
-    if gate is not None and gate.status == PREFLIGHT_FAIL:
-        return
-    gate_note = (
-        "the gate is green at it"
-        if gate is not None and gate.status == PREFLIGHT_OK
-        else "the project gate is not measured here (pass --run to measure it)"
-    )
-    _replace_check(
-        checks,
-        branch,
-        PreflightCheck(
-            branch.name,
-            PREFLIGHT_WARN,
-            f"{branch.detail}; the merge tree is clean and {gate_note}",
-            f"git rebase {base}   # clears the reminder; not required to pass review",
-        ),
-    )
-
-
-def _replace_check(checks: list, old: PreflightCheck, new: PreflightCheck) -> None:
-    """Swap one check for its replacement in place, so a second pass is a no-op."""
-    for index, check in enumerate(checks):
-        if check is old:
-            checks[index] = new
-
-
-def run_preflight(
-    root: Path,
-    role: str,
-    task: dict,
-    run_gate: bool = False,
-    extra_text: str = "",
-) -> PreflightResult:
-    """Every mechanical check for one task, in a fixed order, without printing.
-
-    `cmd_preflight` prints this and `selfcheck` consumes it silently, so the command
-    an author runs and the gate that blocks the self-check cannot disagree.
-    ``run_gate`` is False from `selfcheck` by construction: the author's own gate
-    command is opt-in and must never run behind their back. ``extra_text`` is the
-    self-check note being recorded, so the evidence check reads the ``--test`` line
-    before it is written rather than one round too late.
-    """
-    project = work_repo(root)
-    base = (task.get("base") or "").strip() or DEFAULT_BASE
-    branch = (task.get("branch") or "").strip()
-    revision = ""
-    if branch:
-        proc = run_git(project, "rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}")
-        if proc.returncode == 0:
-            revision = proc.stdout.strip()
-    checks = [_preflight_branch(project, base, branch, role)]
-    blocked = ""
-    if not branch or not branch_exists(project, branch):
-        blocked = f"no branch {branch!r} to measure" if branch else "no branch started"
-    elif not _rev_commit_exists(project, base):
-        blocked = f"no base {base!r} to compare against"
-    if blocked:
-
-        def unmeasured(name: str) -> PreflightCheck:
-            return PreflightCheck(name, PREFLIGHT_WARN, f"not measured: {blocked}", checks[0].fix)
-
-        checks.append(unmeasured("identity"))
-        checks.append(_preflight_evidence(project, task, extra_text, revision))
-        checks.append(unmeasured("mergeable"))
-        checks.append(unmeasured("board"))
-        checks.append(unmeasured("features"))
-    else:
-        checks.append(_preflight_identity(project, base, branch, role))
-        checks.append(_preflight_evidence(project, task, extra_text, revision))
-        checks.append(_preflight_mergeable(project, base, branch, role))
-        checks.append(_preflight_board(root, project, base, branch))
-        checks.append(_preflight_features(root, project, base, branch))
-        files_check = _preflight_files(project, base, branch, task)
-        if files_check is not None:
-            checks.append(files_check)
-        slice_check = _preflight_slice(project, base, branch, root, role, task)
-        if slice_check is not None:
-            checks.append(slice_check)
-        undo_check = _preflight_undo(root, project, base, branch, task)
-        if undo_check is not None:
-            checks.append(undo_check)
-    checks.append(_preflight_tree(root, project, task))
-    checks.append(_preflight_gateid(root, project, task))
-    checks.append(_preflight_commitstyle(project, base, branch))
-    checks.append(_preflight_gate(root, project, run_gate, task))
-    ahead = 0 if blocked else _rev_count(project, f"{base}..{branch}")
-    _soften_behind_branch(checks, base, ahead)
-    return PreflightResult(role, task.get("id", ""), branch, base, revision, checks)
-
-
-def _preflight_tree(root: Path, project: Path, task: dict) -> PreflightCheck:
-    """The command must run in the tree the task's work lives in.
-
-    Every instance works in its own worktree unless the task deliberately runs
-    shared (`branch start --shared`). A check that ran in the main checkout while
-    the task records a worktree measured a different tree, so its green says nothing
-    about this revision - that is the false green T-0058, and it is a failure here,
-    not a warning, because the reviewer would have to re-derive the whole gate.
-    """
-    name = "tree"
-    recorded = task_worktree(root, task)
-    if recorded is not None:
-        expected = recorded
-        if not expected.is_dir():
-            return PreflightCheck(
-                name,
-                PREFLIGHT_FAIL,
-                f"{task.get('id', 'the task')} records the worktree {recorded}, which is gone",
-                f"recreate it: teamwork.py branch start --agent <you> --task {task.get('id', '')}",
-            )
-        if project.resolve() != expected.resolve():
-            return PreflightCheck(
-                name,
-                PREFLIGHT_FAIL,
-                f"this command ran in {project}, but the task works in {expected}",
-                f"cd {expected}   # then re-run the same command there",
-            )
-        return PreflightCheck(name, PREFLIGHT_OK, f"the task's own worktree: {expected}")
-    if project.resolve() == project_of(root).resolve():
-        return PreflightCheck(
-            name,
-            PREFLIGHT_WARN,
-            "no worktree recorded, so this measured the shared checkout",
-            "teamwork.py branch start --agent <you> --task <T-id>   # gives the task its "
-            "own tree; --shared only when the work genuinely needs the main checkout",
-        )
-    return PreflightCheck(name, PREFLIGHT_OK, f"no worktree recorded; running in {project}")
-
-
-def _print_preflight(result: PreflightResult) -> None:
-    """The author's report: one line per check, the fix under each miss, the digest."""
-    print(
-        f"# preflight {result.role} {result.task_id} @{result.short_revision}"
-        f" ({result.branch or 'no branch'} from {result.base})"
-    )
-    for check in result.checks:
-        print(f"- {check.status:10s} {check.name:10s} {check.detail}")
-        if check.fix and check.status in (PREFLIGHT_FAIL, PREFLIGHT_WARN):
-            print(f"           fix: {check.fix}")
-    print()
-    print(result.summary())
-    print(result.digest_line())
-    if result.failed:
-        print("# the Reviewer will fail this on the same evidence: fix it here, not in review")
-
-
 def _board_tables(args, root: Path) -> int:
     """Render or check ``docs/Team/Board.md``'s task tables against the queues.
 
@@ -7656,7 +4386,6 @@ def _board_tables(args, root: Path) -> int:
     The committed board is the projection of the queues, so an unreadable or empty
     queue set is an error (2), never a clean check.
     """
-    import json
 
     path = work_docs_dir(root) / "Board.md"
     if not path.is_file():
@@ -7973,7 +4702,6 @@ def load_model_config(root: Path) -> dict:
 
 def save_model_config(root: Path, config: dict) -> None:
     """Persist the model map without disturbing the provider caps or the pulse."""
-    import json
 
     path = providers_path(root)
     with lock(settings_lock_path(root)):
@@ -10061,40 +6789,15 @@ from .commands.dispute import (  # noqa: E402, F401
 )
 from .commands.engine_commands import (  # noqa: E402, F401
     cmd_agents_md,
-    cmd_archive,
-    cmd_ask,
-    cmd_attention,
-    cmd_board,
-    cmd_branch,
-    cmd_code_scanning,
-    cmd_commit,
     cmd_consolidate,
-    cmd_coordination,
     cmd_feature,
     cmd_init,
     cmd_instance,
-    cmd_ledger,
-    cmd_ledger_cut,
-    cmd_ledger_repair,
-    cmd_ledger_resign,
-    cmd_links,
     cmd_load,
-    cmd_loop,
     cmd_map,
     cmd_model,
     cmd_model_auto,
-    cmd_parallel,
-    cmd_preflight,
-    cmd_prompt,
-    cmd_pulse,
-    cmd_redline,
-    cmd_selfcheck,
     cmd_selftest,
-    cmd_slot,
-    cmd_stage,
-    cmd_status,
-    cmd_throughput,
-    cmd_trace,
     cmd_ui,
     cmd_version,
 )
@@ -10107,6 +6810,11 @@ from .commands.governancecmd import (  # noqa: E402, F401
     cmd_knowledge,
     cmd_lesson,
     cmd_tests,
+)
+from .commands.integrationcmd import (  # noqa: E402, F401
+    cmd_branch,
+    cmd_code_scanning,
+    cmd_commit,
 )
 from .commands.memory import (  # noqa: E402, F401
     RECALL_LAYERS,
@@ -10154,6 +6862,23 @@ from .commands.merge import (  # noqa: E402, F401
     merge_record_paths,
     merge_tree_blockers,
 )
+from .commands.qualitycmd import (  # noqa: E402, F401
+    cmd_archive,
+    cmd_ask,
+    cmd_attention,
+    cmd_coordination,
+    cmd_ledger,
+    cmd_ledger_cut,
+    cmd_ledger_repair,
+    cmd_ledger_resign,
+    cmd_links,
+    cmd_preflight,
+    cmd_prompt,
+    cmd_redline,
+    cmd_selfcheck,
+    cmd_throughput,
+    cmd_trace,
+)
 from .commands.review import (  # noqa: E402, F401
     _RE_EVIDENCE_REV,
     _RE_PREFLIGHT_DIGEST,
@@ -10177,6 +6902,15 @@ from .commands.review import (  # noqa: E402, F401
     _review_queue,
     cmd_review,
     review_claim_clear,
+)
+from .commands.schedulingcmd import (  # noqa: E402, F401
+    cmd_board,
+    cmd_loop,
+    cmd_parallel,
+    cmd_pulse,
+    cmd_slot,
+    cmd_stage,
+    cmd_status,
 )
 from .commands.skill import cmd_skill  # noqa: E402, F401
 from .commands.task import (  # noqa: E402, F401

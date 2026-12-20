@@ -46,6 +46,7 @@ Teamwork/
 │   ├── backends.py           # optional Postgres/Redis coordination backends (lazy extras)
 │   ├── board.py              # docs/Team/Board.md: render both task tables from the queues, check them
 │   ├── capabilities.py       # scoped HMAC capability tokens
+│   ├── capacity.py           # provider slots, pulse settings, review leases, credits, scaling
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
 │   ├── claimbase.py          # claim-time base check: ledger, identity test and doctor before claiming
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
@@ -100,6 +101,7 @@ Teamwork/
 │   ├── names.py              # names, roles, commit identities
 │   ├── otlp.py               # stdlib OTLP HTTP exporter
 │   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
+│   ├── preflight.py          # preflight evaluator, gate identity, and undo-class checks
 │   ├── presets.py            # declarative role/gate presets from TOML
 │   ├── privacy.py            # credential/secret/identity masking and privacy scan integration
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
@@ -108,6 +110,7 @@ Teamwork/
 │   ├── sarif.py              # SARIF 2.1.0 parse/map/route
 │   ├── searchindex.py        # disposable SQLite FTS5 index over the team records (M34)
 │   ├── resources.py          # locate the skill bundle (checkout or wheel)
+│   ├── roster.py             # roster tiers, role/instance scaffolding, retirement, seat folding
 │   ├── slo.py                # enterprise SLO evaluator and event-driven remediation
 │   ├── sparse.py             # the sparse read gate: bounded, source-anchored evidence packs
 │   ├── store.py              # SQLite-WAL transactional store with versioned schema

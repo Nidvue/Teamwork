@@ -78,7 +78,6 @@ def cmd_decision(args) -> int:
         all_branch_decision_ids,
         atomic_write,
         die,
-        docs_dir,
         kind_is_governance,
         ledger_append,
         lock,
@@ -89,6 +88,7 @@ def cmd_decision(args) -> int:
         required_tribunal,
         today_iso,
         validate_actor,
+        work_docs_dir,
     )
 
     """Record a decision as a first-class, traceable project record."""
@@ -102,7 +102,7 @@ def cmd_decision(args) -> int:
         )
     if not args.decision.strip():
         die("--decision is required: what was decided")
-    path = docs_dir(root) / "Decisions.md"
+    path = work_docs_dir(root) / "Decisions.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     kind = args.kind
     ev = one_line(args.evidence)
@@ -154,10 +154,10 @@ def cmd_decision(args) -> int:
 
 
 def cmd_decision_list(args) -> int:
-    from ..engine import docs_dir, project_root, re
+    from ..engine import project_root, re, work_docs_dir
 
     root = project_root(args)
-    path = docs_dir(root) / "Decisions.md"
+    path = work_docs_dir(root) / "Decisions.md"
     if not path.exists():
         print(f"# no decisions recorded ({path})")
         return 0
