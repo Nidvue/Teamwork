@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -478,3 +479,57 @@ def test_contexttree_l1_retains_headers_and_clips_verbose_fields() -> None:
     ev_line = next(ln for ln in lines if ln.startswith("- evidence: "))
     assert len(ev_line) <= len("- evidence: ") + 160
     assert ev_line.endswith("...")
+
+
+def test_board_parse_queues_preserves_middle_dot_without_injecting_on_plain_dicts(
+    tmp_path: Path,
+) -> None:
+    """board.parse_queues keeps raw heading separators while board.render leaves plain dicts bare."""
+    qdir = tmp_path / "Roles" / "Developer"
+    qdir.mkdir(parents=True)
+    (qdir / "TaskQueue.md").write_text(
+        "# Tasks\n\n## T-0001 · First task\n- status: doing\n- priority: P1\n\n"
+        "```md\n## T-0001 · Fenced title\n```\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    parsed = board.parse_queues(tmp_path)
+    assert parsed[("developer", "T-0001")]["title"] == "· First task"
+    tasks = {
+        **parsed,
+        ("tester", "T-0002"): {"status": "doing", "title": "plain", "priority": "P2"},
+    }
+    skeleton = "\n".join(
+        [
+            "# BOARD",
+            "",
+            board.TABLE_HEAD,
+            "|---|---|---|---|---|---|",
+            "",
+            board.TABLE_ANCHOR,
+            "",
+            board.FLIGHT_HEAD,
+            "|---|---|---|---|---|",
+            "",
+            board.FLIGHT_ANCHOR,
+            "",
+        ]
+    )
+    rendered = board.render(tasks, skeleton)
+    assert "| developer | T-0001 · First task | P1 | doing | - |" in rendered
+    assert "| tester | T-0002 plain | P2 | doing | - |" in rendered
+
+
+def test_hunt_split_round_command_windows_quotes_and_backslashes(monkeypatch) -> None:
+    """On Windows, hunt._split_round_command strips outer quotes while keeping backslashes."""
+    monkeypatch.setattr(hunt.os, "name", "nt")
+    posix_joined = shlex.join([r"C:\Python313\python.exe", r"C:\Temp\round.py"])
+    assert hunt._split_round_command(posix_joined) == [
+        r"C:\Python313\python.exe",
+        r"C:\Temp\round.py",
+    ]
+    win_quoted = r'"C:\Program Files\Python\python.exe" C:\Temp\round.py'
+    assert hunt._split_round_command(win_quoted) == [
+        r"C:\Program Files\Python\python.exe",
+        r"C:\Temp\round.py",
+    ]
