@@ -336,6 +336,11 @@ def masked_text(text: str) -> str:
     is idempotent, so a second write of the same record changes nothing.
     """
     if _MASK is None:
+        import sys as _sys
+
+        if "teamwork.privacy" not in _sys.modules:
+            from . import privacy as _privacy  # noqa: F401
+    if _MASK is None:
         raise RuntimeError(
             "no record mask installed: import teamwork.engine before writing a record "
             "(an unmasked record must never reach the store)"
@@ -1536,16 +1541,27 @@ def next_id(items: list, prefix: str) -> str:
 
 def assign_ids(items: list, prefix: str) -> None:
     """Keep existing ids stable; allocate fresh, collision-free ids for the rest."""
-    seen = set()
+    seen: set[str] = set()
+    highest = 0
     for it in items:
-        i = it.get("id", "")
+        i = str(it.get("id") or "")
         if i and i not in seen:
             seen.add(i)
+            if i.startswith(prefix):
+                tail = i[len(prefix) :]
+                if tail.isdigit():
+                    highest = max(highest, int(tail))
         else:
             it["id"] = ""
     for it in items:
         if not it["id"]:
-            it["id"] = next_id(items, prefix)
+            while True:
+                highest += 1
+                candidate = f"{prefix}{highest:04d}"
+                if candidate not in seen:
+                    seen.add(candidate)
+                    it["id"] = candidate
+                    break
 
 
 def merge_entries(target: list, incoming: list, prefix: str = "M-") -> tuple:
@@ -2151,6 +2167,10 @@ def covers(owner: str, claimed: str) -> bool:
 
 def overlap(left: str, right: str) -> bool:
     """Two normalised claims name at least one common path."""
+    if not left or not right:
+        return False
+    if left == "." or right == ".":
+        return True
     return covers(left, right) or covers(right, left)
 
 
@@ -2177,6 +2197,15 @@ def path_problems(feature: str, raw: str) -> list:
     """Rule 4 for one claimed path, with the path exactly as it was written."""
     written = str(raw or "")
     normalised = norm_path(written)
+    if not written.strip() or not normalised or normalised == ".":
+        return [
+            FeatureProblem(
+                feature,
+                4,
+                f"{feature} claims an empty or repository-root path ({written!r}); "
+                "name the directory or file instead",
+            )
+        ]
     if any(char in written for char in GLOB_CHARS):
         return [
             FeatureProblem(

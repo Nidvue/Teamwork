@@ -232,16 +232,42 @@ def read_pack(project: Path, target: str, hint: Hint, *, root: Path | None = Non
         )
     if hint.lines:
         start, end = _parse_lines(hint.lines, len(lines))
-        body = "\n".join(f"{n}: {lines[n - 1]}" for n in range(start, end + 1)) + "\n"
+        selected = [f"{n}: {lines[n - 1]}\n" for n in range(start, end + 1)]
+        budget = hint.budget if hint.budget > 0 else DEFAULT_BUDGET
+        out_parts: list[str] = []
+        used = 0
+        omitted = 0
+        for item in selected:
+            size = len(item.encode("utf-8"))
+            if used + size > budget:
+                omitted = len(selected) - len(out_parts)
+                break
+            out_parts.append(item)
+            used += size
+        if not out_parts and selected:
+            marker = "# truncated to fit --budget\n"
+            room = max(budget - len(marker.encode("utf-8")), 0)
+            clipped = selected[0].encode("utf-8")[:room].decode("utf-8", errors="ignore")
+            out_parts.append(
+                clipped + ("\n" if clipped and not clipped.endswith("\n") else "") + marker
+            )
+            omitted = len(selected) - 1
+            used = len(out_parts[0].encode("utf-8"))
+        body = "".join(out_parts)
+        shown_end = start + len(out_parts) - 1 if out_parts else start
+        reason = f"lines {start}-{shown_end}"
+        if omitted:
+            reason += f"; {omitted} line(s) omitted to fit --budget (raise --budget or pass --full)"
         return Pack(
             rel,
             total,
             len(lines),
             "verify",
-            f"lines {start}-{end}",
-            snippets=[Snippet(start, end, 0)],
+            reason,
+            snippets=[Snippet(start, shown_end, 0)],
             body=body,
-            returned_bytes=len(body.encode()),
+            returned_bytes=used,
+            omitted=omitted,
         )
     if total <= SPARSE_MIN_BYTES:
         return Pack(
@@ -335,7 +361,7 @@ def cmd_read(args) -> int:
     from . import engine
 
     root = engine.project_root(args)
-    project = engine.project_of(root)
+    project = engine.work_repo(root)
     hint = Hint(
         query=tuple(args.query or ()),
         budget=max(int(args.budget or DEFAULT_BUDGET), 256),

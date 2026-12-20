@@ -1049,7 +1049,9 @@ def cmd_selfcheck(args) -> int:
                     2,
                 )
         artifacts = artifact_digests(root, getattr(args, "artifact", None))
-        undo_cls, undo_why = _task_undo_class(root, project_of(root), t)
+        from ..preflight import _gate_tree
+
+        undo_cls, undo_why = _task_undo_class(root, _gate_tree(root, project_of(root), t), t)
         if undo_cls:
             t["undo"] = undo_cls
             t["undo_reason"] = undo_why
@@ -1093,6 +1095,15 @@ def cmd_selfcheck(args) -> int:
         t["self_note"] = (prev + " || " + note).strip(" |") if prev else note
         if artifacts:
             t["self_artifacts"] = artifacts
+        if args.force:
+            notice = f"self-check by {actor}: {args.force}"
+            if preflight.failed:
+                notice = (
+                    "preflight red ("
+                    + ", ".join(check.name for check in preflight.failed)
+                    + f"): {args.force}"
+                )
+            t["forced"] = (t.get("forced", "") + f" | {notice}").strip(" |")
         t["updated"] = today_iso()
         if args.result == "pass":
             t["self_check"] = "passed"
@@ -1101,21 +1112,6 @@ def cmd_selfcheck(args) -> int:
             t["self_check"] = "failed"
             t["status"] = "doing"
         write_tasks(path, tasks, role)
-    if args.force:
-        notice = f"self-check by {actor}: {args.force}"
-        if preflight.failed:
-            notice = (
-                "preflight red ("
-                + ", ".join(check.name for check in preflight.failed)
-                + f"): {args.force}"
-            )
-        t_forced = (t.get("forced", "") + f" | {notice}").strip(" |")
-        with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-            tasks2 = parse_tasks(path)
-            i2 = find_task(tasks2, args.handle)
-            if i2 is not None:
-                tasks2[i2]["forced"] = t_forced
-                write_tasks(path, tasks2, role)
     ledger_append(
         root,
         "selfcheck",
@@ -1170,6 +1166,7 @@ def cmd_trace(args) -> int:
         parse_tasks,
         parse_tests,
         project_root,
+        resolve_role,
         reviews_path,
         run_git,
         task_file,
@@ -1187,14 +1184,14 @@ def cmd_trace(args) -> int:
     if "/" in handle:
         head, tail = handle.split("/", 1)
         if head.strip() and tail.strip():
-            role_filter = head.strip().lower()
+            role_filter = resolve_role(head.strip())
             match_handle = tail.strip()
     up = match_handle.upper()
     print(f"# Trace {handle} ({root})")
     found = False
 
     for role in list_roles(root):
-        if role_filter and role.lower() != role_filter:
+        if role_filter and resolve_role(role) != role_filter:
             continue
         for t in parse_tasks(task_file(root, role)):
             if up not in (t["id"].upper(), t["pr"].upper()):

@@ -154,12 +154,31 @@ def _resolve_path(project: Path, token: str, fallback_root: Path | None = None) 
 SEVERITY = {VERIFIED: 0, UNVERIFIABLE: 1, DRIFTED: 2}
 
 
+def _batch_commit_check(project: Path, shas: set[str]) -> dict[str, bool] | None:
+    """Resolve commit existence for many SHAs via one ``git cat-file --batch-check``."""
+    ordered = sorted(s for s in shas if s)
+    if not ordered:
+        return {}
+    payload = "".join(f"{sha}^{{commit}}\n" for sha in ordered)
+    res = run_git(project, "cat-file", "--batch-check", stdin_text=payload)
+    if res.returncode != 0:
+        return None
+    lines = res.stdout.splitlines()
+    if len(lines) != len(ordered):
+        return None
+    return {
+        sha: ("missing" not in line and " commit " in line)
+        for sha, line in zip(ordered, lines, strict=True)
+    }
+
+
 def verify_record(
     record: dict,
     project: Path,
     today: datetime.date,
     *,
     fallback_root: Path | None = None,
+    commit_cache: dict[str, bool] | None = None,
 ) -> tuple[str, str]:
     """``(status, reason)`` for one record: verified, drifted, or unverifiable.
 
@@ -174,7 +193,17 @@ def verify_record(
     if not found:
         return UNVERIFIABLE, "evidence names no revision, path or source"
     checked = [
-        (kind, *_check_kind(kind, evidence, project, today, fallback_root=fallback_root))
+        (
+            kind,
+            *_check_kind(
+                kind,
+                evidence,
+                project,
+                today,
+                fallback_root=fallback_root,
+                commit_cache=commit_cache,
+            ),
+        )
         for kind in found
     ]
     worst = max((status for _, status, _ in checked), key=lambda status: SEVERITY[status])
@@ -190,12 +219,16 @@ def _check_kind(
     today: datetime.date,
     *,
     fallback_root: Path | None = None,
+    commit_cache: dict[str, bool] | None = None,
 ) -> tuple[str, str]:
     """``(status, reason)`` for one already-detected kind of the same evidence."""
     if kind == REVISION:
         sha = _revision(evidence)
-        result = run_git(project, "cat-file", "-e", f"{sha}^{{commit}}")
-        if result.returncode == 0:
+        if commit_cache is not None and sha in commit_cache:
+            ok = commit_cache[sha]
+        else:
+            ok = run_git(project, "cat-file", "-e", f"{sha}^{{commit}}").returncode == 0
+        if ok:
             return VERIFIED, f"{sha} is a commit here"
         return DRIFTED, f"{sha} is not a commit here"
     if kind == PATH:
@@ -229,8 +262,11 @@ def _row(
     today: datetime.date,
     *,
     fallback_root: Path | None = None,
+    commit_cache: dict[str, bool] | None = None,
 ) -> dict:
-    status, reason = verify_record(entry, project, today, fallback_root=fallback_root)
+    status, reason = verify_record(
+        entry, project, today, fallback_root=fallback_root, commit_cache=commit_cache
+    )
     return {
         "id": str(entry.get("id") or ""),
         "kind": classify(str(entry.get("evidence") or "")),
@@ -250,7 +286,12 @@ def verify_all(
 ) -> list:
     """One row per record, ordered by pointer then id so two runs are byte-identical."""
     today = now.date() if isinstance(now, datetime.datetime) else now
-    rows = [_row(entry, project, today, fallback_root=fallback_root) for entry in entries]
+    shas = {_revision(str(entry.get("evidence") or "")) for entry in entries}
+    commit_cache = _batch_commit_check(project, shas)
+    rows = [
+        _row(entry, project, today, fallback_root=fallback_root, commit_cache=commit_cache)
+        for entry in entries
+    ]
     return sorted(rows, key=lambda row: (row["pointer"], row["id"]))
 
 

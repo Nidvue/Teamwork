@@ -108,7 +108,10 @@ def _split_round_command(command: str) -> list[str]:
 
 def run_round(command: str, cwd: Path, timeout: int) -> tuple:
     """``(lines, problem)``: what the round printed, or the one reason it did not run."""
-    argv = _split_round_command(command)
+    try:
+        argv = _split_round_command(command)
+    except ValueError as exc:
+        return [], f"invalid command: {exc}"
     if not argv:
         return [], "no command"
     try:
@@ -140,6 +143,10 @@ def page(root: Path, actor: str, topic: str, reason: str, state_file: Path) -> s
     return text
 
 
+def _state_lock_path(root: Path, path: Path) -> Path:
+    return root / DIR_RUNTIME / DIR_LOCKS / f"hunt-{path.stem}.lock"
+
+
 def cmd_hunt(args) -> int:
     root = project_root(args)
     topic = (args.topic or "").strip()
@@ -148,25 +155,29 @@ def cmd_hunt(args) -> int:
     from . import engine
 
     path = state_path(root, topic)
-    state: dict = load_state(path, topic)
     command = str(getattr(args, "run", "") or "").strip()
     actor = ""
     if command:
         actor, _role = engine.validate_actor(root, getattr(args, "by", ""), "hunt author")
     reset = bool(getattr(args, "reset", False))
     rejects = list(getattr(args, "reject", []) or [])
-    if reset:
-        state = {"topic": topic, "seen": [], "rejected": [], "rounds": 0, "dry": 0}
-        save_state(path, state)
-        print(f"# reset {path.name}: the loop forgets every finding and every dead end")
-    for item in rejects:
-        key = key_of(item)
-        if key and key not in state["rejected"]:
-            state["rejected"].append(key)
-        if key and key not in state["seen"]:
-            state["seen"].append(key)
-    if command or rejects:
-        save_state(path, state)
+    if reset or rejects or command:
+        with lock(_state_lock_path(root, path)):
+            state: dict = load_state(path, topic)
+            if reset:
+                state = {"topic": topic, "seen": [], "rejected": [], "rounds": 0, "dry": 0}
+                save_state(path, state)
+                print(f"# reset {path.name}: the loop forgets every finding and every dead end")
+            for item in rejects:
+                key = key_of(item)
+                if key and key not in state["rejected"]:
+                    state["rejected"].append(key)
+                if key and key not in state["seen"]:
+                    state["seen"].append(key)
+            if command or rejects:
+                save_state(path, state)
+    else:
+        state = load_state(path, topic)
 
     if not command:
         count = len(state["seen"])
@@ -191,21 +202,24 @@ def cmd_hunt(args) -> int:
     reason = ""
     for index in range(1, rounds + 1):
         lines, problem = run_round(command, cwd, timeout)
-        fresh = fresh_keys(lines, seen, state["rejected"])
-        state["rounds"] = index
-        if problem:
-            failures += 1
-            report += [f"## round {index}: failed ({failures}/2)", f"- {problem}"]
+        with lock(_state_lock_path(root, path)):
+            state = load_state(path, topic)
+            seen = set(state["seen"])
+            state["rounds"] = index
+            if problem:
+                failures += 1
+                report += [f"## round {index}: failed ({failures}/2)", f"- {problem}"]
+                save_state(path, state)
+                if failures >= 2:
+                    reason = f"the round command failed twice: {problem}"
+                    break
+                continue
+            fresh = fresh_keys(lines, seen, state["rejected"])
+            failures = 0
+            dry = dry + 1 if not fresh else 0
+            state["dry"] = dry
+            state["seen"] = sorted(seen)
             save_state(path, state)
-            if failures >= 2:
-                reason = f"the round command failed twice: {problem}"
-                break
-            continue
-        failures = 0
-        dry = dry + 1 if not fresh else 0
-        state["dry"] = dry
-        state["seen"] = sorted(seen)
-        save_state(path, state)
         total_fresh += len(fresh)
         report.append(f"## round {index}: {len(fresh)} fresh")
         for item in fresh[:40]:
@@ -221,9 +235,12 @@ def cmd_hunt(args) -> int:
             f"({total_fresh} in this run)"
         )
     converged = reason.startswith("converged")
-    state["seen"] = sorted(seen)
-    state["dry"] = dry
-    save_state(path, state)
+    with lock(_state_lock_path(root, path)):
+        state = load_state(path, topic)
+        seen = set(state["seen"]) | seen
+        state["seen"] = sorted(seen)
+        state["dry"] = dry
+        save_state(path, state)
     report += ["", f"> {'STOP' if converged else 'STALLED'} - {reason}"]
     if not converged:
         report.append(f"  ! paged a person: {page(root, actor, topic, reason, path)}")

@@ -390,7 +390,7 @@ def archive_segment_for_task(root: Path, task_id: str) -> str:
     folder = root.joinpath(*DIR_DOCS, ARCHIVE_DIR_NAME)
     if not folder.is_dir():
         return ""
-    heads = (f"## {want} ", f"## {want}\n")
+    head_re = re.compile(rf"^##\s+{re.escape(want)}(?:\s|$)", re.M)
     from ..records_shard import shard_sort_key
 
     candidates = sorted(
@@ -403,7 +403,7 @@ def archive_segment_for_task(root: Path, task_id: str) -> str:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        if any(head in text for head in heads):
+        if head_re.search(text):
             return "/".join(DIR_DOCS) + f"/{ARCHIVE_DIR_NAME}/{path.name}"
     return ""
 

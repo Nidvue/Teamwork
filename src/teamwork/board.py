@@ -70,7 +70,7 @@ BOARD_ROW = re.compile(
     re.M,
 )
 FLIGHT_ROW = re.compile(
-    r"^\| ([a-z-]+) \| (T-\d{4,}) (.*?) \| (P\d) \| ([a-z]+) \| ((?:\\.|[^|])*) \|$", re.M
+    r"^\| ([a-z-]+) \| (T-\d{4,})(?: (.*?))? \| (P\d) \| ([a-z]+) \| ((?:\\.|[^|])*) \|$", re.M
 )
 TABLE_HEAD = "| role | id | area | state | pr | merged revision |"
 IN_FLIGHT_HEAD = "## In flight"
@@ -122,6 +122,10 @@ FLIGHT_ANCHOR = "The task queue (`teamwork.py"
 def _escape_cell(value: str) -> str:
     cleaned = " ".join(str(value or "").splitlines()).strip()
     return re.sub(r"(?<!\\)\|", r"\\|", cleaned)
+
+
+def _unescape_cell(value: str) -> str:
+    return value.strip().replace(r"\|", "|")
 
 
 def norm_role(name: str) -> str:
@@ -213,7 +217,7 @@ def expected_row(fields: dict[str, str]) -> tuple[str, str, str]:
 
 def board_rows(board: str) -> dict[tuple[str, str], tuple[str, str, str]]:
     return {
-        (norm_role(role), tid): (state, pr.strip(), merged.strip())
+        (norm_role(role), tid): (_unescape_cell(state), _unescape_cell(pr), _unescape_cell(merged))
         for role, tid, _area, state, pr, merged in BOARD_ROW.findall(board)
     }
 
@@ -233,7 +237,7 @@ def in_flight(board: str) -> dict[tuple[str, str], str]:
     end = board.find("\n## ", start + 1)
     section = board[start:] if end == -1 else board[start:end]
     return {
-        (norm_role(role), tid): state
+        (norm_role(role), tid): _unescape_cell(state)
         for role, tid, _title, _prio, state, _artifact in FLIGHT_ROW.findall(section)
     }
 
@@ -386,7 +390,10 @@ def _feature_rows(root: Path) -> list[str]:
         owner = record.get("owner") or "-"
         squad = ", ".join(sorted(squads.get(owner.lower(), []))) or "-"
         paths = ", ".join(record.get("paths") or []) or "-"
-        rows.append(f"| {record['id']} | {record['state']} | {owner} | {squad} | {paths} |")
+        rows.append(
+            f"| {_escape_cell(record['id'])} | {_escape_cell(record['state'])} "
+            f"| {_escape_cell(owner)} | {_escape_cell(squad)} | {_escape_cell(paths)} |"
+        )
     return rows
 
 

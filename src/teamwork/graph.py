@@ -176,22 +176,28 @@ def levels(nodes: dict, edges: list, cut: tuple | None = None) -> dict:
     for dep, node in edges:
         if dep in nodes and node in nodes and (dep, node) != cut:
             deps[node].add(dep)
-    placed: dict = {}
+    placed: dict[str, int] = {}
 
-    def walk(key: str, stack: frozenset) -> int:
+    def walk(key: str, stack: frozenset) -> tuple[int, bool]:
         if key in placed:
-            return placed[key]
+            return placed[key], False
         if key in stack:
-            return 0
+            return 0, True
         value = 0
+        cycled = False
         for dep in deps.get(key, ()):
-            value = max(value, walk(dep, stack | {key}))
-        placed[key] = value + 1
-        return placed[key]
+            depth, dep_cycled = walk(dep, stack | {key})
+            value = max(value, depth)
+            cycled = cycled or dep_cycled
+        result = value + 1
+        if not cycled:
+            placed[key] = result
+        return result, cycled
 
+    out: dict[str, int] = {}
     for key in sorted(nodes):
-        walk(key, frozenset())
-    return placed
+        out[key], _ = walk(key, frozenset())
+    return out
 
 
 def cut_cost(graph: Graph, dep: str, node: str) -> tuple:

@@ -235,7 +235,7 @@ def cmd_code_scanning(args) -> int:
     plan: dict[tuple, dict] = {}
     for alert in alerts:
         path = str(alert.get("path") or "")
-        role = scan_owner(path)
+        role = scan_owner(path, project)
         severity = str(alert.get("severity") or "?")
         where = f"{path}:{alert.get('line') or '?'}" if path else "?"
         print(f"- #{alert.get('number')} [{severity}] {alert.get('rule')} {where} -> {role}")
@@ -309,6 +309,8 @@ def cmd_commit(args) -> int:
         _find_task_anywhere,
         _git_author,
         _primary_checkout_dirty,
+        _sign_args,
+        _signing_hint,
         area_plan_note,
         build_commit_message,
         check_area,
@@ -339,6 +341,7 @@ def cmd_commit(args) -> int:
         work_repo,
         write_tasks,
     )
+    from ..gitutil import is_binary_bytes, staged_blob_meta
 
     """Stage, LFS-track and commit a coherent change-set with the fixed style."""
     root = project_root(args)
@@ -388,7 +391,11 @@ def cmd_commit(args) -> int:
                 2,
             )
         recorded_tree = task_worktree(root, task or {})
-        if recorded_tree is not None and recorded_tree.is_dir() and project != recorded_tree:
+        if (
+            recorded_tree is not None
+            and recorded_tree.is_dir()
+            and project.resolve() != recorded_tree.resolve()
+        ):
             die(
                 f"{task['id']} owns the worktree {recorded_tree}, but this commit runs in "
                 f"{project}. Work happens in the task's own tree: two lanes in one checkout "
@@ -483,13 +490,20 @@ def cmd_commit(args) -> int:
     if args.check_lfs:
         big = []
         for line in staged_files:
+            if lfs_tracked(project, line):
+                continue
+            meta_blob = staged_blob_meta(project, line)
+            if meta_blob is not None:
+                size_bytes, head = meta_blob
+                if size_bytes > args.lfs_threshold and is_binary_bytes(head):
+                    big.append(f"{line} ({size_bytes // 1024} KiB)")
+                continue
             fp = project / line
             try:
                 if (
                     fp.is_file()
                     and fp.stat().st_size > args.lfs_threshold
                     and is_binary_content(fp)
-                    and not lfs_tracked(project, line)
                 ):
                     big.append(f"{line} ({fp.stat().st_size // 1024} KiB)")
             except OSError:
@@ -520,6 +534,7 @@ def cmd_commit(args) -> int:
         f"user.name={name}",
         "-c",
         f"user.email={email}",
+        *_sign_args(project, root),
         "commit",
         "-F",
         "-",
@@ -528,7 +543,7 @@ def cmd_commit(args) -> int:
         stdin_text=message,
     )
     if r.returncode != 0:
-        die(f"git commit failed: {r.stderr.strip()}")
+        die(f"git commit failed: {r.stderr.strip()}" + _signing_hint(project, root))
     sha = run_git(project, "rev-parse", "--short", "HEAD").stdout.strip()
     landed = run_git(project, "log", "-1", "--format=%an <%ae>").stdout.strip()
     if landed != f"{name} <{email}>":

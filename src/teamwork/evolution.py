@@ -141,9 +141,9 @@ def split_cells(line: str) -> list:
     text = line.strip()
     if text.startswith("|"):
         text = text[1:]
-    if text.endswith("|"):
+    if text.endswith("|") and not text.endswith(r"\|"):
         text = text[:-1]
-    return [cell.strip() for cell in text.split("|")]
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", text)]
 
 
 def find_section(lines: list, spec: TableSpec):

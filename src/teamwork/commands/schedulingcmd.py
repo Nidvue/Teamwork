@@ -804,7 +804,10 @@ def cmd_slot(args) -> int:
         with lock(lock_path):
             reaped = reap_slots(root, provider, _locked=True)
             used = used_slots(root, provider)
-            if safe_component(args.agent) in used:
+            from ..names import pascal
+
+            norm_agent = safe_component(pascal(args.agent))
+            if norm_agent in used:
                 f = slot_file(root, provider, args.agent)
                 parts = f.read_text(encoding="utf-8").strip().split("|")
                 while len(parts) < 4:
@@ -819,7 +822,7 @@ def cmd_slot(args) -> int:
                 now = f"{time.time():.3f}"
                 atomic_write(
                     slot_file(root, provider, args.agent),
-                    f"{safe_component(args.agent)}|{now}|{now}|{args.task or '-'}\n",
+                    f"{norm_agent}|{now}|{now}|{args.task or '-'}\n",
                 )
                 print(
                     f"# acquired {provider} slot for {args.agent}"
