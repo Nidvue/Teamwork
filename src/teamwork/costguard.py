@@ -17,6 +17,7 @@ class CostDecision:
     allowed: bool
     reasons: tuple[str, ...]
     action: str
+    downgrade_tier: str = ""
 
 
 def _non_negative(value: Any) -> float:
@@ -114,13 +115,68 @@ def effective_spend(
     *,
     env_tokens: int = 0,
     env_usd: float = 0.0,
+    task_id: str = "",
 ) -> tuple[int, float]:
-    """Return effective ``(tokens, usd)``, using env overrides when non-zero else lane totals."""
+    """Return effective ``(tokens, usd)``, scoping tokens per task when ``task_id`` is set."""
     from pathlib import Path
 
     from . import orchestrator
 
     totals = orchestrator.aggregate_lane_spend(Path(root))
-    tokens = int(_non_negative(env_tokens)) if env_tokens else int(totals["total_tokens"])
-    usd = _non_negative(env_usd) if env_usd else _non_negative(totals["cost_usd"])
+    if env_tokens:
+        tokens = int(_non_negative(env_tokens))
+    elif task_id:
+        by_task = totals.get("by_task") or {}
+        entry = by_task.get(task_id.strip().upper()) or {}
+        tokens = int(_non_negative(entry.get("total_tokens")))
+    else:
+        tokens = int(_non_negative(totals.get("total_tokens")))
+    actual_usd = _non_negative(totals.get("cost_usd"))
+    est_usd = _non_negative(totals.get("estimated_cost_usd"))
+    milestone_usd = max(actual_usd, est_usd)
+    usd = _non_negative(env_usd) if env_usd else milestone_usd
     return tokens, usd
+
+
+def evaluate_tier_guard(
+    root: Any,
+    tier: str,
+    model: str,
+    *,
+    max_expensive_runs: int = 0,
+    max_planner_share: float = 0.0,
+) -> CostDecision:
+    """Return a downgrade decision when expensive runs or planner share exceed configured caps."""
+    from pathlib import Path
+
+    from . import orchestrator
+
+    totals = orchestrator.aggregate_lane_spend(Path(root))
+    norm_tier = (tier or "").strip().lower()
+    cost_tier = orchestrator.classify_model_cost(model) if model else ""
+    if not cost_tier:
+        cost_tier = "balanced" if norm_tier == "planner" else "economy"
+
+    exp_cap = max(int(_non_negative(max_expensive_runs)), 0)
+    exp_runs = int(_non_negative(totals.get("expensive_runs")))
+    if exp_cap > 0 and cost_tier == "expensive" and exp_runs >= exp_cap:
+        return CostDecision(
+            allowed=False,
+            reasons=(f"expensive runs {exp_runs} reached cap {exp_cap}",),
+            action="downgrade",
+            downgrade_tier="balanced",
+        )
+
+    share_cap = _non_negative(max_planner_share)
+    total_tokens = int(_non_negative(totals.get("total_tokens")))
+    planner_tokens = int(_non_negative(totals.get("planner_tokens")))
+    if share_cap > 0.0 and norm_tier == "planner" and total_tokens > 0:
+        share = planner_tokens / total_tokens
+        if share >= share_cap:
+            return CostDecision(
+                allowed=False,
+                reasons=(f"planner token share {share:.2f} reached cap {share_cap:.2f}",),
+                action="downgrade",
+                downgrade_tier="economy",
+            )
+    return CostDecision(allowed=True, reasons=(), action="none")

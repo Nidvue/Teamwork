@@ -147,6 +147,10 @@ REVIEW_BACKLOG_RATIO = 2
 
 STARTING_GRACE_SECONDS = 120
 
+MAX_CONCURRENT_PLANNERS = 2
+
+MAX_ESCALATED_RUNS = 2
+
 PLACEHOLDERS = ("prompt", "packet", "log", "agent", "model", "provider", "cwd", "run")
 
 PLACEHOLDER_TOKENS = frozenset("{" + name + "}" for name in PLACEHOLDERS)
@@ -159,6 +163,8 @@ HOST_BINARIES = {
     "gemini": "gemini",
     "cursor": "cursor-agent",
     "antigravity": "agy",
+    "agy": "agy",
+    "aider": "aider",
 }
 
 
@@ -579,6 +585,11 @@ def _builtin_argv(
         return argv + [prompt]
     if host == "cursor":
         return [binary, "-p", prompt]
+    if host == "aider":
+        argv = [binary, "--message", prompt, "--yes-always", "--no-auto-commits"]
+        if model:
+            argv += ["--model", model]
+        return argv
     argv = [binary, "-p"]
     if model:
         argv += ["--model", model]
@@ -1229,6 +1240,37 @@ def _task_review_fails(root: Path, role: str, task_id: str) -> int:
         return 0
 
 
+def _load_task_row(root: Path, role: str, task_id: str) -> dict:
+    if not task_id:
+        return {}
+    try:
+        tasks = parse_tasks(task_file(root, role))
+        index = find_task(tasks, task_id)
+        return dict(tasks[index]) if index is not None else {}
+    except OSError:
+        return {}
+
+
+def _returned_lines_for_row(item: Assignment, task_row: dict) -> list:
+    if item.review_owner or not task_row:
+        return []
+    findings = " ".join(str(task_row.get("findings") or "").split())
+    if not findings:
+        return []
+    scope = scope_of(findings)
+    return [
+        "## Why this came back: the unit, not the batch",
+        "```text",
+        findings[-1200:],
+        "```",
+        f"- fix {scope} and nothing else."
+        if scope
+        else "- fix the check that failed and nothing else.",
+        "- re-run that check and quote its result; leave the parts that passed alone.",
+        "",
+    ]
+
+
 def build_packet(
     root: Path,
     assignments: list,
@@ -1253,12 +1295,20 @@ def build_packet(
 
     first = assignments[0]
     instance, role = first.instance, first.role
+    query_role = first.review_owner or role
     cli, engine_note = _branch_engine_cli(root, first)
     project = project_of(root)
     task = first.task or "<T-id>"
-    owned = _owned_files_union(root, assignments)
-    returned = returned_lines(root, first)
+    task_row = _load_task_row(root, query_role, first.task) if first.task else {}
+    if len(assignments) == 1 and first.task and not first.review_owner:
+        declared = str(task_row.get("files") or "")
+        owned = [item.strip() for item in declared.split(",") if item.strip()]
+    else:
+        owned = _owned_files_union(root, assignments)
+    returned = [] if first.review_owner else _returned_lines_for_row(first, task_row)
     retry_delta = retry_delta_lines(root, first)
+    msg_lines = messages.packet_lines(root, instance)
+    sandbox_lines = _sandbox_packet_lines(root, run_id)
     if phase in ("plan", "replan") and not first.review_owner and first.task:
         text = _orchestrator.build_planner_packet(
             run_id=run_id,
@@ -1274,6 +1324,16 @@ def build_packet(
             provider=provider,
             phase=phase,
             reason=replan_reason,
+            workspace=shown_path(root),
+            project=shown_path(project),
+            engine_note=engine_note,
+            sandbox_lines=sandbox_lines,
+            task_body=str(task_row.get("body") or ""),
+            owned_files=owned,
+            open_lessons=_open_lesson_lines(root, role),
+            message_lines=msg_lines,
+            returned=returned,
+            retry_delta=retry_delta,
         )
         if sandbox_mode(root) == "agent-container":
             text = containerize_packet(text, root)
@@ -1295,18 +1355,26 @@ def build_packet(
             owned_files=owned,
             returned=returned,
             retry_delta=retry_delta,
+            workspace=shown_path(root),
+            project=shown_path(project),
+            engine_note=engine_note,
+            sandbox_lines=sandbox_lines,
+            message_lines=msg_lines,
         )
         if sandbox_mode(root) == "agent-container":
             text = containerize_packet(text, root)
         return text
-    review_fails = 0 if first.review_owner else _task_review_fails(root, role, first.task)
-    is_delta = not first.review_owner and (attempt > 1 or review_fails > 0)
+    try:
+        review_fails = 0 if first.review_owner else int(task_row.get("review_fails") or 0)
+    except ValueError:
+        review_fails = 0
+    is_delta = not first.review_owner and (attempt > 1 or review_fails > 0 or phase == "escalated")
     if is_delta:
         out = [
             f"# Lane packet (delta) · {run_id} · {instance} ({role})",
             f"Workspace: `{shown_path(root)}`. Project: `{shown_path(project)}`.",
             f"Host: `{host}`. Model: `{model or '(host default)'}`. Provider: `{provider}`.",
-            *_sandbox_packet_lines(root, run_id),
+            *sandbox_lines,
             f"CLI: `{cli}`",
             *(["", engine_note] if engine_note else []),
             "",
@@ -1315,13 +1383,20 @@ def build_packet(
             "",
             *returned,
             *retry_delta,
+            *([*msg_lines, ""] if msg_lines else []),
         ]
-        if owned:
+        if owned and "## 2. Owned Files & Symbol Targets" not in (plan_text or ""):
             out += [
                 "## Files you own (do not touch any other)",
                 "```text",
                 *[f"- {path}" for path in owned],
                 "```",
+                "",
+            ]
+        if (plan_text or "").strip():
+            out += [
+                "## Frozen plan",
+                (plan_text or "").strip(),
                 "",
             ]
         out += [
@@ -1353,7 +1428,7 @@ def build_packet(
         f"You are the lane **{instance}**, acting as the **{role}** role of the **{root.name}**",
         f"team. Workspace: `{shown_path(root)}`. Project: `{shown_path(project)}`.",
         f"Host: `{host}`. Model: `{model or '(host default)'}`. Provider: `{provider}`.",
-        *_sandbox_packet_lines(root, run_id),
+        *sandbox_lines,
         "",
         "This is a bounded run: finish the assignments below, record the evidence, and exit.",
         f"The CLI for every command is `{cli}`.",
@@ -1364,11 +1439,7 @@ def build_packet(
         "",
         *returned,
         *retry_delta,
-        *(
-            [*messages.packet_lines(root, instance), ""]
-            if messages.packet_lines(root, instance)
-            else []
-        ),
+        *([*msg_lines, ""] if msg_lines else []),
         "## Read first, in this order",
         "- The memory pack and your open lessons are **injected below** (docs/Team/Memory.md",
         "  4.1/4.5): lessons and knowledge ranked for this task, inside a byte budget, instead",
@@ -1439,7 +1510,11 @@ def build_packet(
         ]
     lesson_ids = _open_lesson_ids(root, role)
     short_items = engine.memorypack.short_entries(
-        root, role, task, engine.memorypack.SHORT_INJECT_BYTES
+        root,
+        role,
+        task,
+        engine.memorypack.SHORT_INJECT_BYTES,
+        query_role=query_role,
     )
     seen_ids = lesson_ids | {
         str(entry.get("id") or "").strip()
@@ -1447,17 +1522,18 @@ def build_packet(
         if str(entry.get("id") or "").strip()
     }
     effective_touch = "" if print_only else (instance if touch_by is None else touch_by)
-    short, pack = engine.memory_injected_layer(
+    short, pack = engine.memorypack.injected_layer(
         root,
         role,
         task,
-        engine.memorypack.injected_budget(root, role, task),
+        engine.memorypack.injected_budget(root, role, task, query_role=query_role),
         effective_touch,
         exclude_ids=seen_ids,
         filter_zero_overlap=True,
+        query_role=query_role,
     )
     injected = [
-        engine.memorypack.index_block(root, role, task),
+        engine.memorypack.index_block(root, role, task, query_role=query_role),
         *([short] if short else []),
         pack,
     ]
@@ -1922,28 +1998,40 @@ def spawn(
     phase = ""
     tier = ""
     plan_text = ""
+    plan_version = 0
     replan_reason = ""
+    downgraded_reason = ""
     orch_cfg = _orchestrator.load_orchestrator_config(root)
+    two_tier_active = _orchestrator.can_route_two_tier(root, orch_cfg, host)
     explicit_model = bool(model)
     explicit_provider = bool(provider)
-    if orch_cfg["enabled"] and not first.review_owner and first.task:
-        task_row: dict = {}
-        try:
-            task_list = parse_tasks(task_file(root, first.role))
-            idx = find_task(task_list, first.task)
-            if idx is not None:
-                task_row = task_list[idx]
-        except OSError:
-            task_row = {}
+    use_orch = (
+        orch_cfg["enabled"]
+        and not first.review_owner
+        and bool(first.task)
+        and (orch_cfg["mode"] == "roles" or two_tier_active)
+    )
+    if use_orch:
+        task_row = _load_task_row(root, first.role, first.task)
         if print_only:
             orch_state = _orchestrator.load_state(root, first.role, first.task)
             if not orch_state:
                 if orch_cfg["mode"] == "two-phase" and not _orchestrator.should_skip_plan(
-                    profile, task_row
+                    profile, task_row, role=first.role
                 ):
-                    orch_state = {"phase": "plan", "tier": "planner", "plan_path": ""}
+                    orch_state = {
+                        "phase": "plan",
+                        "tier": "planner",
+                        "plan_path": "",
+                        "plan_version": 0,
+                    }
                 else:
-                    orch_state = {"phase": "execute", "tier": "executor", "plan_path": ""}
+                    orch_state = {
+                        "phase": "execute",
+                        "tier": "executor",
+                        "plan_path": "",
+                        "plan_version": 0,
+                    }
         else:
             orch_state = _orchestrator.ensure_state(
                 root, first.role, task_row or {"id": first.task}, profile
@@ -1957,15 +2045,40 @@ def spawn(
                         root, first.role, first.task, "replan", reason=trigger_reason
                     )
         phase = str(orch_state.get("phase") or "execute")
+        plan_version = int(orch_state.get("plan_version") or 0)
         tier = str(
             orch_state.get("tier")
             or ("planner" if phase in ("plan", "replan", "escalated") else "executor")
         )
         replan_reason = str(orch_state.get("last_reason") or "")
+        if phase in ("plan", "replan") and not print_only:
+            active_planners = sum(
+                1 for live in live_runs(root) if str(live.get("phase") or "") in ("plan", "replan")
+            )
+            if active_planners >= MAX_CONCURRENT_PLANNERS:
+                print(
+                    f"# {agent}: planner concurrency cap ({MAX_CONCURRENT_PLANNERS}) reached - "
+                    "left queued for the next wave"
+                )
+                return {}
+        if phase == "escalated" and not print_only:
+            prior_escalated = sum(
+                1
+                for rec in load_runs(root)
+                if str(rec.get("role") or "") == first.role
+                and str(rec.get("task") or "") == first.task
+                and str(rec.get("phase") or "") == "escalated"
+            )
+            if prior_escalated >= MAX_ESCALATED_RUNS:
+                print(
+                    f"# {agent}: {first.task} hit escalated run cap ({MAX_ESCALATED_RUNS}) - "
+                    "left for CEO intervention"
+                )
+                return {}
         if phase in ("plan", "replan"):
             minutes = int(orch_cfg["plan_minutes"])
             tool_budget = int(orch_cfg["plan_tool_budget"])
-        elif phase == "execute":
+        elif phase in ("execute", "escalated"):
             plan_text = _orchestrator.read_plan_text(orch_state)
         if not explicit_model:
             t_prov, t_model = _orchestrator.resolve_tier_model(root, tier, host=host)
@@ -1973,6 +2086,32 @@ def spawn(
                 model = t_model
             if not explicit_provider and t_prov:
                 provider = t_prov
+            if model:
+                from . import costguard as _costguard
+
+                tier_decision = _costguard.evaluate_tier_guard(
+                    root,
+                    tier,
+                    model,
+                    max_expensive_runs=int(orch_cfg.get("max_expensive_runs") or 0),
+                    max_planner_share=float(orch_cfg.get("max_planner_share") or 0.0),
+                )
+                if tier_decision.action == "downgrade":
+                    downgraded_reason = "; ".join(tier_decision.reasons)
+                    if tier_decision.downgrade_tier == "economy":
+                        d_prov, d_model = _orchestrator.resolve_tier_model(
+                            root, "executor", host=host
+                        )
+                    else:
+                        disc = _orchestrator.discover_available_models(
+                            root, host=host, allow_expensive=False
+                        )
+                        d_spec = str(disc.get("planner") or disc.get("executor") or "")
+                        d_prov, d_model = _orchestrator.split_model_spec(d_spec, host=host)
+                    if d_model:
+                        model = d_model
+                        if not explicit_provider and d_prov:
+                            provider = d_prov
     resolved = engine.resolved_model(root, agent)
     model = model or str(resolved.get("model") or "")
     provider = (
@@ -1981,13 +2120,14 @@ def spawn(
         or os.environ.get("TEAMWORK_PROVIDER", "")
         or "default"
     )
-    if "/" in model and (orch_cfg["enabled"] or (not explicit_provider and provider == "default")):
+    if "/" in model and (use_orch or (not explicit_provider and provider == "default")):
         split_prov, split_mod = _orchestrator.split_model_spec(
             model, default_provider=provider, host=host
         )
         if split_prov and not explicit_provider and provider == "default":
             provider = split_prov
         model = split_mod
+    cost_tier = _orchestrator.classify_model_cost(model, provider) if model else ""
     session = f"teamwork-{root.name}-{agent}".lower() if resume else ""
     mode = sandbox_mode(root)
     text = prompt or build_packet(
@@ -2010,23 +2150,24 @@ def spawn(
     )
     if prompt and mode == "agent-container":
         text = containerize_packet(prompt, root)
-    if len(text) > MAX_PROMPT_BYTES and not prompt:
-        shown_packet = container_path(root, packet) if mode == "agent-container" else packet
-        text = (
-            f"Read the lane packet at {shown_packet} and execute it exactly as written. "
-            f"End the run with a `{RESULT_MARKER} <ok|replan|blocked|failed> <sentence>` line."
-        )
     packet_payload = text if text.endswith("\n") else text + "\n"
     packet_bytes = len(packet_payload.encode("utf-8"))
     write_lf(packet, packet_payload)
+    cli_prompt = text
+    if packet_bytes > MAX_PROMPT_BYTES and not prompt:
+        shown_packet = container_path(root, packet) if mode == "agent-container" else packet
+        cli_prompt = (
+            f"Read the lane packet at {shown_packet} and execute it exactly as written. "
+            f"End the run with a `{RESULT_MARKER} <ok|replan|blocked|failed> <sentence>` line."
+        )
     lane_cwd = _lane_cwd(root, agent, first.task, first.review_owner)
     if mode == "agent-container":
-        argv = _builtin_argv("opencode", "opencode", text, model, provider, session)
+        argv = _builtin_argv("opencode", "opencode", cli_prompt, model, provider, session)
     else:
         argv = launcher_argv(
             root,
             agent,
-            text,
+            cli_prompt,
             packet,
             log,
             run_id,
@@ -2088,8 +2229,10 @@ def spawn(
         "host": host,
         "model": model,
         "provider": provider,
+        "cost_tier": cost_tier,
         "phase": phase,
         "tier": tier,
+        "plan_version": plan_version,
         "packet_bytes": packet_bytes,
         "argv": argv,
         "packet": str(packet),
@@ -2100,6 +2243,8 @@ def spawn(
         "minutes": minutes,
         "tool_budget": tool_budget,
     }
+    if downgraded_reason:
+        run["downgraded_reason"] = downgraded_reason
     state: Path | None = None
     ro_binds: list[tuple[str, str]] = []
     rw_binds: list[tuple[str, str]] = []
@@ -2387,6 +2532,8 @@ def refresh(root: Path, run: dict) -> dict:
             "output_tokens",
             "total_tokens",
             "cost_usd",
+            "estimated_cost_usd",
+            "cost_tier",
             "tokens_estimated",
         ):
             if outcome and key in outcome:
@@ -2401,18 +2548,14 @@ def refresh(root: Path, run: dict) -> dict:
                     pkt_bytes = pkt_path.stat().st_size
                 except OSError:
                     pkt_bytes = 0
-            log_text = ""
-            log_file = Path(str(run.get("log") or ""))
-            if log_file.is_file():
-                try:
-                    with log_file.open("rb") as handle:
-                        handle.seek(0, os.SEEK_END)
-                        size = handle.tell()
-                        handle.seek(max(size - LOG_TAIL_BYTES, 0))
-                        log_text = handle.read().decode("utf-8", errors="replace")
-                except OSError:
-                    log_text = ""
-            run.update(_orchestrator.estimate_tokens_and_cost(pkt_bytes, log_text))
+            run.update(
+                _orchestrator.estimate_tokens_and_cost_from_file(
+                    pkt_bytes,
+                    Path(str(run.get("log") or "")),
+                    tier=str(run.get("tier") or ""),
+                    model=str(run.get("model") or ""),
+                )
+            )
         res_verdict = str((run.get("result") or {}).get("verdict") or "").lower()
         res_note = str((run.get("result") or {}).get("note") or "")
         if res_verdict == "replan" and run.get("task") and run.get("role"):
@@ -2432,6 +2575,48 @@ def refresh(root: Path, run: dict) -> dict:
                 run["next_phase"] = new_state.get("phase") or "replan"
                 if run.get("state") == FAILED:
                     run["state"] = EXITED
+        elif (
+            str(run.get("phase") or "") in ("plan", "replan")
+            and run.get("task")
+            and run.get("role")
+            and not run.get("plan_stall_escalated")
+        ):
+            from . import orchestrator as _orchestrator
+
+            run_role = str(run["role"])
+            run_task = str(run["task"])
+            run_phase = str(run["phase"])
+            run_pv = int(run.get("plan_version") or 0)
+            orch_state = _orchestrator.load_state(root, run_role, run_task)
+            froze_plan = (
+                str(orch_state.get("phase") or "") == "execute"
+                and int(orch_state.get("plan_version") or 0) > run_pv
+            )
+            if (
+                orch_state
+                and not froze_plan
+                and str(orch_state.get("phase") or "") in ("plan", "replan")
+            ):
+                prior_unfrozen = sum(
+                    1
+                    for rec in load_runs(root)
+                    if str(rec.get("id") or "") != str(run.get("id") or "")
+                    and str(rec.get("role") or "") == run_role
+                    and str(rec.get("task") or "") == run_task
+                    and str(rec.get("phase") or "") == run_phase
+                    and int(rec.get("plan_version") or 0) == run_pv
+                    and str(rec.get("state") or "") in TERMINAL
+                )
+                if prior_unfrozen + 1 >= 2:
+                    esc = _orchestrator.transition_handoff(
+                        root,
+                        run_role,
+                        run_task,
+                        "escalated",
+                        reason=f"{run_phase} exited {prior_unfrozen + 1} times without freezing a plan",
+                    )
+                    run["plan_stall_escalated"] = True
+                    run["next_phase"] = esc.get("phase") or "escalated"
         capture_short_layer(root, run)
         if release_slot(
             root, str(run.get("provider") or ""), str(run.get("agent") or ""), finished
@@ -2706,6 +2891,51 @@ def lane_max(root: Path) -> int:
     return max(_setting_int(root, "LaneMax", DEFAULT_LANE_MAX), 1)
 
 
+def _active_provider_names(root: Path, limits: Mapping[str, int]) -> list[str]:
+    from . import orchestrator as _orchestrator
+
+    raw_settings = _settings(root)
+    active: set[str] = set()
+    for key in raw_settings:
+        name = str(key)
+        if name in config.SETTINGS_NON_PROVIDER or name == "default":
+            continue
+        if name in limits:
+            active.add(name)
+    for live in live_runs(root):
+        prov = str(live.get("provider") or "").strip()
+        if prov and prov in limits:
+            active.add(prov)
+    models = raw_settings.get("Models")
+    if isinstance(models, dict):
+        for scope in ("roles", "agents"):
+            bucket = models.get(scope)
+            if not isinstance(bucket, dict):
+                continue
+            for entry in bucket.values():
+                if not isinstance(entry, dict):
+                    continue
+                prov = str(entry.get("provider") or "").strip()
+                if prov and prov in limits:
+                    active.add(prov)
+    orch_cfg = raw_settings.get("Orchestrator")
+    if isinstance(orch_cfg, dict) and orch_cfg.get("enabled"):
+        for field in ("planner", "executor", "reviewer_alt"):
+            spec = str(orch_cfg.get(field) or "").strip()
+            if spec:
+                prov, _mod = _orchestrator.split_model_spec(spec)
+                if prov and prov in limits:
+                    active.add(prov)
+    env_prov = (os.environ.get("TEAMWORK_PROVIDER") or "").strip()
+    if env_prov and env_prov in limits:
+        active.add(env_prov)
+    if active:
+        return sorted(active)
+    if "default" in limits:
+        return ["default"]
+    return [prov for prov in sorted(limits) if prov != "default"]
+
+
 def measure(root: Path, limit: int = 0) -> Measurement:
     """Read the board and decide how many lanes this wave justifies."""
     open_reviews = list(engine.open_review_items(root))
@@ -2742,10 +2972,9 @@ def measure(root: Path, limit: int = 0) -> Measurement:
         for profile, task in units
     )
     limits = engine.load_providers(root)
+    active_providers = _active_provider_names(root, limits)
     free_slots = sum(
-        max(cap - len(engine.used_slots(root, prov)), 0)
-        for prov, cap in limits.items()
-        if prov != "default"
+        max(limits[prov] - len(engine.used_slots(root, prov)), 0) for prov in active_providers
     )
     ceiling = lane_max(root)
     capped_by = "the complexity score"
@@ -2822,16 +3051,48 @@ def timed_out(runs: list, task: str) -> bool:
     return any(str(run.get("task") or "") == task and run.get("state") == TIMEOUT for run in runs)
 
 
-def _attempts_used(runs: list, agent: str, task: str) -> int:
-    """The highest attempt any run of this lane already spent on this task."""
+def _attempts_used(
+    runs: list,
+    agent: str,
+    task: str,
+    *,
+    phase: str = "",
+    plan_version: int | None = None,
+) -> int:
+    """The highest attempt any run of this lane spent on this task within the phase slice."""
     used = 0
     for run in runs:
         if str(run.get("task") or "") != task:
             continue
         if pascal(str(run.get("agent") or "")) != pascal(agent):
             continue
+        if phase and str(run.get("phase") or "") != phase:
+            continue
+        if plan_version is not None and int(run.get("plan_version") or 0) != plan_version:
+            continue
         used = max(used, int(run.get("attempt") or 1))
     return used
+
+
+def _phase_runs_count(
+    runs: list,
+    role: str,
+    task: str,
+    phase: str,
+    plan_version: int | None = None,
+) -> int:
+    count = 0
+    for run in runs:
+        if str(run.get("task") or "") != task:
+            continue
+        if str(run.get("role") or "") != role:
+            continue
+        if str(run.get("phase") or "") != phase:
+            continue
+        if plan_version is not None and int(run.get("plan_version") or 0) != plan_version:
+            continue
+        count += 1
+    return count
 
 
 def adopted_plan(root: Path, attempts: int = 0) -> list:
@@ -2852,6 +3113,8 @@ def adopted_plan(root: Path, attempts: int = 0) -> list:
     skipped every claim with a spent attempt and left it stalled with nothing to
     reconcile it.
     """
+    from . import orchestrator as _orchestrator
+
     limit = attempts or lane_attempts(root)
     live = {pascal(str(run.get("agent") or "")) for run in live_runs(root)}
     runs = load_runs(root)
@@ -2863,7 +3126,13 @@ def adopted_plan(root: Path, attempts: int = 0) -> list:
             holder = str(task.get("claimed_by") or "").strip()
             if not holder or pascal(holder) in live:
                 continue
-            used = _attempts_used(runs, holder, task["id"])
+            orch_state = _orchestrator.load_state(root, role, task["id"])
+            phase = str(orch_state.get("phase") or "") if orch_state else ""
+            pv = int(orch_state.get("plan_version") or 0) if orch_state else None
+            if phase == "escalated":
+                if _phase_runs_count(runs, role, task["id"], "escalated") >= MAX_ESCALATED_RUNS:
+                    continue
+            used = _attempts_used(runs, holder, task["id"], phase=phase, plan_version=pv)
             if used >= limit:
                 continue
             if timed_out(runs, task["id"]):
@@ -2983,6 +3252,8 @@ def reconcile_stalled(root: Path, attempts: int = 0) -> list:
     ``status`` stays read-only; a second reconcile with nothing exhausted releases
     nothing and appends nothing.
     """
+    from . import orchestrator as _orchestrator
+
     limit = attempts or lane_attempts(root)
     live = {pascal(str(run.get("agent") or "")) for run in live_runs(root)}
     runs = load_runs(root)
@@ -2994,14 +3265,28 @@ def reconcile_stalled(root: Path, attempts: int = 0) -> list:
             holder = str(task.get("claimed_by") or "").strip()
             if not holder or pascal(holder) in live:
                 continue
-            if _attempts_used(runs, holder, task["id"]) < limit:
+            orch_state = _orchestrator.load_state(root, role, task["id"])
+            phase = str(orch_state.get("phase") or "") if orch_state else ""
+            pv = int(orch_state.get("plan_version") or 0) if orch_state else None
+            escalated_capped = (
+                phase == "escalated"
+                and _phase_runs_count(runs, role, task["id"], "escalated") >= MAX_ESCALATED_RUNS
+            )
+            if not escalated_capped and (
+                _attempts_used(runs, holder, task["id"], phase=phase, plan_version=pv) < limit
+            ):
                 continue
+            reason = (
+                f"released by reconcile: {MAX_ESCALATED_RUNS} escalated run(s) spent and no live lane"
+                if escalated_capped
+                else f"released by reconcile: {limit} lane attempt(s) spent and no live lane"
+            )
             assignment = Assignment(holder, role, task["id"], task["title"])
             if release_assignment(
                 root,
                 assignment,
                 status="blocked",
-                note=f"released by reconcile: {limit} lane attempt(s) spent and no live lane",
+                note=reason,
             ):
                 released.append(f"{holder}/{task['id']}")
     if released:
@@ -3117,22 +3402,43 @@ def retry_plan(root: Path, attempts: int = 0) -> list:
     0 having claimed nothing, and a lane that crashes after claiming, both leave the
     same board state and get the same second attempt.
     """
+    from . import orchestrator as _orchestrator
+
     limit = attempts or lane_attempts(root)
+    all_runs = load_runs(root)
     out: list = []
-    for run in load_runs(root):
+    for run in all_runs:
         if run.get("retried") or run.get("state") not in TERMINAL:
             continue
         if run.get("state") == TIMEOUT:
             continue
         if not run.get("task") or run.get("review_owner"):
             continue
-        attempt = int(run.get("attempt") or 1)
-        if attempt >= limit:
-            continue
         agent = str(run.get("agent") or "")
         role = resolve_role(agent)
+        task_id = str(run.get("task"))
+        run_phase = str(run.get("phase") or "")
+        run_pv = int(run.get("plan_version") or 0)
+        orch_state = _orchestrator.load_state(root, role, task_id)
+        if orch_state:
+            cur_phase = str(orch_state.get("phase") or "")
+            cur_pv = int(orch_state.get("plan_version") or 0)
+            if run_phase in ("plan", "replan") and cur_phase == "execute" and cur_pv > run_pv:
+                continue
+            if run_phase and run_phase != cur_phase:
+                continue
+            if run_pv != cur_pv and cur_phase == "execute":
+                continue
+            attempt = _attempts_used(all_runs, agent, task_id, phase=cur_phase, plan_version=cur_pv)
+            if cur_phase == "escalated":
+                if _phase_runs_count(all_runs, role, task_id, "escalated") >= MAX_ESCALATED_RUNS:
+                    continue
+        else:
+            attempt = int(run.get("attempt") or 1)
+        if attempt >= limit:
+            continue
         tasks = parse_tasks(task_file(root, role))
-        index = find_task(tasks, str(run.get("task")))
+        index = find_task(tasks, task_id)
         if index is None:
             continue
         task = tasks[index]
@@ -3574,25 +3880,42 @@ def _swarm_dry_run(root: Path, measurement, cap: int, fixed: bool, attempts: int
     return 0
 
 
-def group_launches(launches: list) -> list:
+def _is_two_phase_assignment(root: Path, item: Assignment) -> bool:
+    if not item.task or item.review_owner:
+        return False
+    from . import orchestrator as _orchestrator
+
+    orch_cfg = _orchestrator.load_orchestrator_config(root)
+    if not orch_cfg.get("enabled") or orch_cfg.get("mode") != "two-phase":
+        return False
+    task_row = _load_task_row(root, item.role, item.task)
+    return not _orchestrator.should_skip_plan(item.profile, task_row, role=item.role)
+
+
+def group_launches(launches: list, root: Path | None = None) -> list:
     """One lane per instance: at most two units, retry-first, no duplicate handle.
 
-    The packet already allows two assignments, so a lane that owns two claimed units
-    takes both in one run instead of being refused a second process. A retry and the
-    adopted copy of the same task are one unit: the retry wins, because it carries
-    the attempt number.
+    Two-phase orchestrator tasks stay single-unit (one task per lane) so plan/execute
+    state never mixes two deliverables on one process.
     """
     groups: dict = {}
     seen: set = set()
+    single_unit: set = set()
     for item in launches:
-        key = (pascal(item.instance), item.handle)
+        agent_key = pascal(item.instance)
+        key = (agent_key, item.handle)
         if key in seen:
             continue
         seen.add(key)
-        bucket = groups.setdefault(pascal(item.instance), [])
+        is_single = root is not None and _is_two_phase_assignment(root, item)
+        bucket = groups.setdefault(agent_key, [])
+        if bucket and (agent_key in single_unit or is_single):
+            continue
         if len(bucket) >= 2:
             continue
         bucket.append(item)
+        if is_single:
+            single_unit.add(agent_key)
     return list(groups.values())
 
 
@@ -3749,7 +4072,7 @@ def cmd_swarm(args) -> int:
                     continue
                 taken.add(pascal(item.instance))
                 launches.append(item)
-        groups = group_launches(launches)[:target] if target else []
+        groups = group_launches(launches, root=root)[:target] if target else []
         launches = [item for group in groups for item in group]
         signature = (
             tuple(sorted(item.handle for item in launches)),
@@ -4102,6 +4425,8 @@ def cleanup_finished(root: Path, by: str = "supervisor") -> list:
     for run in load_runs(root):
         if run.get("state") not in TERMINAL:
             continue
+        if run.get("cleaned"):
+            continue
         agent = str(run.get("agent") or "")
         task_id = str(run.get("task") or "")
         if not agent:
@@ -4138,6 +4463,9 @@ def cleanup_finished(root: Path, by: str = "supervisor") -> list:
             if gone:
                 removed.append(f"{len(gone)} scratch file(s)")
         if not removed:
+            if not kept:
+                run["cleaned"] = True
+                write_run(root, run)
             continue
         engine.ledger_append(
             root,
@@ -4150,6 +4478,8 @@ def cleanup_finished(root: Path, by: str = "supervisor") -> list:
             str(run.get("role") or ""),
         )
         run["cleanup"] = {"removed": removed, "kept": kept}
+        if not kept:
+            run["cleaned"] = True
         write_run(root, run)
         lines.append(f"{run.get('id')} ({agent}): removed {', '.join(removed)}")
         lines.extend(f"  kept {reason}" for reason in kept)

@@ -62,14 +62,23 @@ def _git(project: Path, *args: str) -> str:
     return proc.stdout.strip()
 
 
-def test_orchestrator_defaults_strictly_off(cli, project: Path, monkeypatch) -> None:
-    """Without settings or env override, orchestrator stays completely off."""
+def test_orchestrator_defaults_on_and_honors_explicit_off(cli, project: Path, monkeypatch) -> None:
+    """Without settings or env override, orchestrator defaults to two-phase and honors off."""
     for key in ("TEAMWORK_ORCHESTRATOR", "TEAMWORK_MODEL_PLANNER", "TEAMWORK_MODEL_EXECUTOR"):
         monkeypatch.delenv(key, raising=False)
     root = _init(cli, project)
     cfg = orchestrator.load_orchestrator_config(root)
-    assert cfg["enabled"] is False
-    assert cfg["mode"] == "off"
+    assert cfg["enabled"] is True
+    assert cfg["mode"] == "two-phase"
+    assert cfg["source"] == "default"
+    assert orchestrator.orchestrator_enabled(root) is True
+    assert orchestrator.is_two_phase(root) is True
+
+    monkeypatch.setenv("TEAMWORK_ORCHESTRATOR", "off")
+    off_cfg = orchestrator.load_orchestrator_config(root)
+    assert off_cfg["enabled"] is False
+    assert off_cfg["mode"] == "off"
+    assert off_cfg["source"] == "env"
     assert orchestrator.orchestrator_enabled(root) is False
     assert orchestrator.is_two_phase(root) is False
 
@@ -487,8 +496,8 @@ def test_pulse_skips_claiming_when_launcher_unready_and_lane_row_prefers_run_mod
         now=100.0,
         config={"roles": {"developer": {"model": "other", "provider": "other"}}, "agents": {}},
     )
-    assert row["model"] == "other"
-    assert row["provider"] == "other"
+    assert row["model"] == "deepseek-v4"
+    assert row["provider"] == "deepinfra"
     assert set(row) == {
         "id",
         "instance",

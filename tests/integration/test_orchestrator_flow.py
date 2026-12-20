@@ -184,3 +184,48 @@ def test_two_phase_orchestrator_handoff_plan_execute_replan_escalated(
     assert totals["runs"] == 3
     status_out = json.loads(json.dumps(lanes.lane_status_payload(root)))
     assert any(item["phase"] == "escalated" for item in status_out)
+
+
+def test_default_on_gracefully_degrades_on_model_blind_launcher_and_routes_model_template(
+    cli, project: Path, tmp_path: Path, monkeypatch
+) -> None:
+    """Default-on two-phase falls back to single-phase on model-blind TEAMWORK_LANE_CMD, routes when {model} present."""
+    for key in (
+        "TEAMWORK_ORCHESTRATOR",
+        "TEAMWORK_MODEL_PLANNER",
+        "TEAMWORK_MODEL_EXECUTOR",
+        "TEAMWORK_MODEL_STRONG",
+        "TEAMWORK_MODEL_ECONOMY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    assert (
+        cli("--project", project, "init", "--agents", "ceo,developer-1,reviewer-1", "--no-git") == 0
+    )
+    root = (
+        project / engine.TEAM_ROOT_DIR / engine.TEAMS_SUBDIR / engine.team_slug(project)
+    ).resolve()
+    assert cli("--project", project, "task", "add", "developer", "implement validator") == 0
+
+    blind = tmp_path / "blind.py"
+    blind.write_text("print('LANE-RESULT: ok done')\n", encoding="utf-8", newline="\n")
+    monkeypatch.setenv("TEAMWORK_LANE_CMD", f"{sys.executable} {blind} {{packet}}")
+    cfg = orchestrator.load_orchestrator_config(root)
+    assert cfg["enabled"] is True and cfg["mode"] == "two-phase"
+    assert orchestrator.can_route_two_tier(root, cfg, "unknown") is False
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "developer-1", "--task", "T-0001")
+        == 0
+    )
+    blind_run = _wait_terminal(root, "L-0001")
+    assert blind_run["phase"] == ""
+    assert not orchestrator.load_state(root, "developer", "T-0001")
+
+    monkeypatch.setenv("TEAMWORK_LANE_CMD", f"{sys.executable} {blind} {{packet}} {{model}}")
+    assert orchestrator.can_route_two_tier(root, cfg, "unknown") is True
+    assert (
+        cli("--project", project, "lane", "start", "--agent", "developer-1", "--task", "T-0001")
+        == 0
+    )
+    routed_run = _wait_terminal(root, "L-0002")
+    assert routed_run["phase"] == "plan"
+    assert routed_run["tier"] == "planner"

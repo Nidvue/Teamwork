@@ -376,9 +376,27 @@ def _audit_premium_lane_without_explicit_allow(
     *,
     premium_violations_fn: Callable[[Path], list] | None = None,
 ) -> int:
+    from . import orchestrator as _orchestrator
+
     get_violations = _resolve_engine_attr("premium_lane_violations", premium_violations_fn)
     print("## cost policy (premium model on a lane)")
-    violations = get_violations(root)
+    violations = list(get_violations(root))
+    orch_cfg = _orchestrator.load_orchestrator_config(root)
+    exec_spec = str(orch_cfg.get("executor") or "").strip()
+    if exec_spec and not bool(orch_cfg.get("allow_expensive", False)):
+        exec_prov, exec_model = _orchestrator.split_model_spec(
+            exec_spec, host=str(orch_cfg.get("host") or "")
+        )
+        if _orchestrator.classify_model_cost(exec_model or exec_spec, exec_prov) == "expensive":
+            violations.append(
+                {
+                    "lane": "orchestrator-executor",
+                    "scope": "orchestrator",
+                    "provider": exec_prov,
+                    "model": exec_model or exec_spec,
+                    "reason": "expensive-executor-without-allow",
+                }
+            )
     for v in violations:
         print(
             f"- {v['lane']} ({v['scope']}) runs {v['provider'] or '-'}/"

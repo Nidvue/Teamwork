@@ -486,6 +486,7 @@ def index_block(
     task: str = "",
     budget: int = INDEX_BUDGET_BYTES,
     now: datetime.date | datetime.datetime | None = None,
+    query_role: str = "",
 ) -> str:
     """The memory index: a capped pointer list of the topics a task will need.
 
@@ -503,9 +504,9 @@ def index_block(
     entries = collect(root, role)
     records = sum(1 for entry in entries if _is_index_record(entry))
     lines: list[str] = []
-    for topic, entry in index_topics(entries, task_query(root, role, task), moment)[
-        :INDEX_MAX_LINES
-    ]:
+    for topic, entry in index_topics(
+        entries, task_query(root, role, task, query_role=query_role), moment
+    )[:INDEX_MAX_LINES]:
         line = f"- {topic} -> {entry.get('pointer', '')}"
         trial = _index_text(len(lines) + 1, records, [*lines, line], budget)
         if len(trial.encode("utf-8")) + 1 > budget:
@@ -520,9 +521,12 @@ def index_bytes(
     task: str = "",
     budget: int = INDEX_BUDGET_BYTES,
     now: datetime.date | datetime.datetime | None = None,
+    query_role: str = "",
 ) -> int:
     """The UTF-8 bytes the index costs when injected, its own newline included."""
-    return len(index_block(root, role, task, budget, now).encode("utf-8")) + 1
+    return (
+        len(index_block(root, role, task, budget, now, query_role=query_role).encode("utf-8")) + 1
+    )
 
 
 def injected_budget(
@@ -530,6 +534,7 @@ def injected_budget(
     role: str,
     task: str = "",
     now: datetime.date | datetime.datetime | None = None,
+    query_role: str = "",
 ) -> int:
     """The pack budget left after the index: ``PACK_BUDGET_BYTES - index bytes``.
 
@@ -538,7 +543,9 @@ def injected_budget(
     a store whose pack would otherwise fill the whole 4000 bytes. Never negative -
     an index at or over the budget leaves the pack its one-record minimum.
     """
-    spent = index_bytes(root, role, task, now=now) + short_bytes(root, role, task, now=now)
+    spent = index_bytes(root, role, task, now=now, query_role=query_role) + short_bytes(
+        root, role, task, now=now, query_role=query_role
+    )
     return max(PACK_BUDGET_BYTES - spent, 1)
 
 
@@ -556,6 +563,7 @@ def short_entries(
     task: str = "",
     budget: int = SHORT_INJECT_BYTES,
     now: datetime.date | datetime.datetime | None = None,
+    query_role: str = "",
 ) -> list[dict]:
     """The working notes the short block injects: ranked, at most 5, inside ``budget``.
 
@@ -571,7 +579,8 @@ def short_entries(
     ]
     taken: list[dict] = []
     size = len(SHORT_HEADING.encode("utf-8")) + 1
-    for entry in rank(candidates, task_query(root, role, task), moment)[:SHORT_INJECT_ENTRIES]:
+    query = task_query(root, role, task, query_role=query_role)
+    for entry in rank(candidates, query, moment)[:SHORT_INJECT_ENTRIES]:
         cost = len(_short_line(entry).encode("utf-8")) + 1
         if size + cost > budget:
             continue
@@ -586,6 +595,7 @@ def short_block(
     task: str = "",
     budget: int = SHORT_INJECT_BYTES,
     now: datetime.date | datetime.datetime | None = None,
+    query_role: str = "",
 ) -> str:
     """The short block as injected: one heading and one pointer line per entry.
 
@@ -593,7 +603,7 @@ def short_block(
     heading are omitted entirely and the pack keeps the full remainder of the
     budget.
     """
-    entries = short_entries(root, role, task, budget, now)
+    entries = short_entries(root, role, task, budget, now, query_role=query_role)
     if not entries:
         return ""
     return "\n".join([SHORT_HEADING, *(_short_line(entry) for entry in entries)])
@@ -605,9 +615,10 @@ def short_bytes(
     task: str = "",
     budget: int = SHORT_INJECT_BYTES,
     now: datetime.date | datetime.datetime | None = None,
+    query_role: str = "",
 ) -> int:
     """The UTF-8 bytes the short block costs when injected, its own newline included."""
-    block = short_block(root, role, task, budget, now)
+    block = short_block(root, role, task, budget, now, query_role=query_role)
     return len(block.encode("utf-8")) + 1 if block else 0
 
 
@@ -981,12 +992,47 @@ def apply_dream(root: Path, proposals: dict, by: str, scope: dict | None = None)
     return counts
 
 
-def task_query(root: Path, role: str, value: str) -> str:
+def injected_layer(
+    root: Path,
+    role: str,
+    task: str,
+    budget: int = 0,
+    touch_by: str = "",
+    *,
+    exclude_ids: set[str] | frozenset[str] = frozenset(),
+    filter_zero_overlap: bool = False,
+    query_role: str = "",
+) -> tuple[str, str]:
+    """Return ``(short, pack)`` ranked against ``query_role`` while reading ``role`` stores."""
+    limit = budget or PACK_BUDGET_BYTES
+    query = task_query(root, role, task, query_role=query_role)
+    short_items = short_entries(root, role, task, SHORT_INJECT_BYTES, query_role=query_role)
+    items = pack(
+        collect(root, role),
+        query,
+        limit,
+        datetime.datetime.now(),
+        exclude_ids=exclude_ids,
+        filter_zero_overlap=filter_zero_overlap,
+    )
+    if touch_by:
+        touch_used(root, [*short_items, *items], touch_by)
+    short = (
+        "\n".join([SHORT_HEADING, *(_short_line(entry) for entry in short_items)])
+        if short_items
+        else ""
+    )
+    pack_text = render_pack(items, rendered_bytes(items), limit).rstrip("\n")
+    return short, pack_text
+
+
+def task_query(root: Path, role: str, value: str, query_role: str = "") -> str:
     """A task id becomes the task's title; anything else is used as written."""
     text = (value or "").strip()
     if not TASK_ID_RE.fullmatch(text):
         return text
-    for item in parse_tasks(role_dir(root, role) / F_TASKS):
+    lookup_role = query_role or role
+    for item in parse_tasks(role_dir(root, lookup_role) / F_TASKS):
         if item["id"].upper() == text.upper():
             return one_line(item.get("title") or "") or text
     return text

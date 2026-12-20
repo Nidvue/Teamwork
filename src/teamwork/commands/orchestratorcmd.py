@@ -11,6 +11,8 @@ from .. import orchestrator as orch
 
 
 def _print_status(cfg: dict, root: Path, as_json: bool) -> int:
+    from ..engine import detect_agent_host
+
     states_dir = orch.orchestrator_dir(root)
     tasks: list[dict] = []
     if states_dir.is_dir():
@@ -21,17 +23,68 @@ def _print_status(cfg: dict, root: Path, as_json: bool) -> int:
                 continue
             if isinstance(data, dict):
                 tasks.append(data)
+    host = str(cfg.get("host") or "") or detect_agent_host()
+    discovery = orch.discover_available_models(
+        root, host=host, allow_expensive=bool(cfg.get("allow_expensive", False))
+    )
+    planner_spec = str(cfg.get("planner") or discovery.get("planner") or "")
+    executor_spec = str(cfg.get("executor") or discovery.get("executor") or "")
+    p_prov, p_model = orch.split_model_spec(planner_spec, host=host)
+    e_prov, e_model = orch.split_model_spec(executor_spec, host=host)
+    cost_tier = {
+        "planner": orch.classify_model_cost(p_model or planner_spec, p_prov)
+        if planner_spec
+        else "",
+        "executor": orch.classify_model_cost(e_model or executor_spec, e_prov)
+        if executor_spec
+        else "",
+    }
+    spend = orch.aggregate_lane_spend(root)
     if as_json:
-        print(json.dumps({"config": cfg, "tasks": tasks}, indent=2, sort_keys=True))
+        print(
+            json.dumps(
+                {
+                    "config": cfg,
+                    "cost_tier": cost_tier,
+                    "discovery_source": discovery.get("source", ""),
+                    "discovered": {
+                        "planner": discovery.get("planner", ""),
+                        "executor": discovery.get("executor", ""),
+                    },
+                    "allow_expensive": bool(cfg.get("allow_expensive", False)),
+                    "max_expensive_runs": int(cfg.get("max_expensive_runs", 0)),
+                    "max_planner_share": float(cfg.get("max_planner_share", 0.0)),
+                    "spend": spend,
+                    "tasks": tasks,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
         return 0
     state = "enabled" if cfg["enabled"] else "off"
     print(f"# Orchestrator ({state}, mode={cfg['mode']}, source={cfg['source']})")
-    print(f"- planner: {cfg['planner'] or '(unset)'}")
-    print(f"- executor: {cfg['executor'] or '(unset)'}")
+    print(
+        f"- planner: {planner_spec or '(unset)'}"
+        + (f" [{cost_tier['planner']}]" if cost_tier["planner"] else "")
+    )
+    print(
+        f"- executor: {executor_spec or '(unset)'}"
+        + (f" [{cost_tier['executor']}]" if cost_tier["executor"] else "")
+    )
     print(f"- reviewer_alt: {cfg['reviewer_alt'] or '(unset)'}")
+    print(f"- discovery_source: {discovery.get('source') or 'none'}")
     print(
         f"- budgets: plan_minutes={cfg['plan_minutes']} "
-        f"plan_tool_budget={cfg['plan_tool_budget']} max_replans={cfg['max_replans']}"
+        f"plan_tool_budget={cfg['plan_tool_budget']} max_replans={cfg['max_replans']} "
+        f"allow_expensive={bool(cfg.get('allow_expensive', False))} "
+        f"max_expensive_runs={int(cfg.get('max_expensive_runs', 0))} "
+        f"max_planner_share={float(cfg.get('max_planner_share', 0.0))}"
+    )
+    print(
+        f"- spend: runs={spend['runs']} tokens={spend['total_tokens']} "
+        f"planner_tokens={spend['planner_tokens']} expensive_runs={spend['expensive_runs']} "
+        f"cost_usd={spend['cost_usd']} estimated_cost_usd={spend['estimated_cost_usd']}"
     )
     if cfg.get("allow_reason"):
         print(f"- allow_reason: {cfg['allow_reason']}")
@@ -74,14 +127,19 @@ def _apply_orchestrator_models(
     for role in sorted(roles):
         tier = LANE_TIER.get(role, "economy")
         if tier == "strong":
-            entry = {
+            entry: dict = {
                 "provider": p_prov,
                 "model": p_model,
                 "allow_premium": True,
                 "allow_reason": reason,
+                "orchestrator_managed": True,
             }
         else:
-            entry = {"provider": e_prov, "model": e_model}
+            entry = {
+                "provider": e_prov,
+                "model": e_model,
+                "orchestrator_managed": True,
+            }
         config["roles"][role] = entry
         updated += 1
     reviewer_lanes = sorted(instances_of(root, "reviewer"))
@@ -93,6 +151,7 @@ def _apply_orchestrator_models(
                     "model": a_model,
                     "allow_premium": True,
                     "allow_reason": reason,
+                    "orchestrator_managed": True,
                 }
             else:
                 config["agents"][lane] = {
@@ -100,6 +159,7 @@ def _apply_orchestrator_models(
                     "model": p_model,
                     "allow_premium": True,
                     "allow_reason": reason,
+                    "orchestrator_managed": True,
                 }
             updated += 1
     elif a_model and "Reviewer-2" not in config["agents"]:
@@ -108,10 +168,33 @@ def _apply_orchestrator_models(
             "model": a_model,
             "allow_premium": True,
             "allow_reason": reason,
+            "orchestrator_managed": True,
         }
         updated += 1
     save_model_config(root, config)
     return updated
+
+
+def _revert_orchestrator_models(root: Path) -> int:
+    from ..engine import load_model_config, save_model_config
+
+    config = load_model_config(root)
+    removed = 0
+    for scope in ("roles", "agents"):
+        bucket = config.get(scope)
+        if not isinstance(bucket, dict):
+            continue
+        to_delete = [
+            key
+            for key, entry in bucket.items()
+            if isinstance(entry, dict) and entry.get("orchestrator_managed")
+        ]
+        for key in to_delete:
+            del bucket[key]
+            removed += 1
+    if removed:
+        save_model_config(root, config)
+    return removed
 
 
 def cmd_orchestrator(args: argparse.Namespace) -> int:
@@ -121,6 +204,7 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
         find_task,
         ledger_append,
         parse_tasks,
+        pascal,
         project_root,
         resolve_role,
         task_file,
@@ -142,12 +226,30 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
         mode = (args.mode or "two-phase").strip().lower()
         if mode not in ("roles", "two-phase"):
             die(f"--mode must be roles or two-phase, got {mode!r}", 2)
-        planner = (args.planner or "").strip()
-        executor = (args.executor or "").strip()
+        allow_expensive = bool(getattr(args, "allow_expensive", False))
+        host = detect_agent_host()
+        discovered = orch.discover_available_models(
+            root, host=host, allow_expensive=allow_expensive
+        )
+        planner = (args.planner or "").strip() or str(discovered.get("planner") or "").strip()
+        executor = (args.executor or "").strip() or str(discovered.get("executor") or "").strip()
         reviewer_alt = (args.reviewer_alt or "").strip()
         if not planner or not executor:
-            die("--planner and --executor are required", 2)
-        host = detect_agent_host()
+            die(
+                "could not discover both planner and executor models offline; "
+                "pass --planner and --executor explicitly or configure host model vars",
+                2,
+            )
+        e_prov, e_model = orch.split_model_spec(executor, host=host)
+        if (
+            orch.classify_model_cost(e_model or executor, e_prov) == "expensive"
+            and not allow_expensive
+        ):
+            die(
+                f"refusing expensive-tier model {executor!r} on --executor without "
+                "--allow-expensive",
+                2,
+            )
         cfg = orch.save_orchestrator_config(
             root,
             {
@@ -156,6 +258,7 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
                 "planner": planner,
                 "executor": executor,
                 "reviewer_alt": reviewer_alt,
+                "allow_expensive": allow_expensive,
                 "allow_reason": reason,
                 "disabled_reason": "",
                 "host": host if host != "unknown" else "",
@@ -168,11 +271,12 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
             "ceo",
             mode,
             f"planner={planner} executor={executor} reviewer_alt={reviewer_alt or '-'} "
-            f"lanes={count} reason={reason}",
+            f"lanes={count} allow_expensive={allow_expensive} reason={reason}",
         )
         print(
             f"# orchestrator enabled (mode={cfg['mode']}, lanes={count}, "
-            f"planner={planner}, executor={executor}, reviewer_alt={reviewer_alt or '-'})"
+            f"planner={planner}, executor={executor}, reviewer_alt={reviewer_alt or '-'}, "
+            f"allow_expensive={allow_expensive})"
         )
         return 0
 
@@ -191,8 +295,15 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
                 "disabled_reason": reason,
             },
         )
-        ledger_append(root, "orchestrator.disable", actor, "off", f"reason={reason}")
-        print(f"# orchestrator disabled by {actor}: {reason}")
+        reverted = _revert_orchestrator_models(root)
+        ledger_append(
+            root,
+            "orchestrator.disable",
+            actor,
+            "off",
+            f"reverted={reverted} reason={reason}",
+        )
+        print(f"# orchestrator disabled by {actor} (reverted={reverted}): {reason}")
         return 0
 
     if verb == "plan":
@@ -202,15 +313,30 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
         plan_file = (args.file or "").strip()
         if not plan_file:
             existing = orch.load_state(root, role, task_id)
-            text = orch.read_plan_text(existing)
-            if not text and not sys.stdin.isatty():
-                text = sys.stdin.read()
-            if not text.strip():
-                die(
-                    f"no plan provided for {role}/{task_id}: pass --file <plan.md> or stdin",
-                    2,
+            existing_text = orch.read_plan_text(existing) if existing else ""
+            if existing_text.strip() and (validate or sys.stdin.isatty()):
+                ok, problems, owned = orch.validate_plan_packet(existing_text)
+                if not ok:
+                    for problem in problems:
+                        print(f"- INVALID: {problem}")
+                    return 2
+                print(
+                    f"# plan valid for {role}/{task_id}: {len(owned)} owned file(s) "
+                    f"(v{existing.get('plan_version', 0)})"
                 )
-            if validate and existing and not args.file and sys.stdin.isatty():
+                return 0
+            stdin_text = ""
+            if not sys.stdin.isatty():
+                stdin_text = sys.stdin.read()
+            if stdin_text.strip():
+                text = stdin_text
+            else:
+                text = existing_text
+                if not text.strip():
+                    die(
+                        f"no plan provided for {role}/{task_id}: pass --file <plan.md> or stdin",
+                        2,
+                    )
                 ok, problems, owned = orch.validate_plan_packet(text)
                 if not ok:
                     for problem in problems:
@@ -231,14 +357,14 @@ def cmd_orchestrator(args: argparse.Namespace) -> int:
         idx = find_task(tasks, task_id)
         instance = (
             str(tasks[idx].get("claimed_by") or "").strip() if idx is not None else ""
-        ) or role.title()
+        ) or pascal(role)
         ok, problems, state = orch.record_plan(
             root,
             role,
             task_id,
             instance,
             text,
-            validate=validate or True,
+            validate=True,
         )
         if not ok:
             for problem in problems:
@@ -295,7 +421,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     parser = sub.add_parser(
         "orchestrator",
         parents=[common],
-        help="opt-in two-phase planner/executor routing and handoff state",
+        help="cost-aware two-phase planner/executor routing and handoff state",
     )
     osub = parser.add_subparsers(dest="orchestrator_cmd", required=True)
 
@@ -306,8 +432,8 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     s = osub.add_parser(
         "enable", parents=[common], help="enable planner/executor routing with explicit demand"
     )
-    s.add_argument("--planner", required=True, help="planner model spec (<provider/model>)")
-    s.add_argument("--executor", required=True, help="executor model spec (<provider/model>)")
+    s.add_argument("--planner", default="", help="planner model spec (<provider/model>)")
+    s.add_argument("--executor", default="", help="executor model spec (<provider/model>)")
     s.add_argument("--reviewer-alt", default="", help="alternate reviewer model spec")
     s.add_argument(
         "--mode",
@@ -319,6 +445,11 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
         "--allow-switch",
         action="store_true",
         help="acknowledge explicit user demand to switch models",
+    )
+    s.add_argument(
+        "--allow-expensive",
+        action="store_true",
+        help="permit expensive-tier models on --executor and auto-discovery",
     )
     s.add_argument("--reason", default="", help="who asked to enable orchestrator routing")
     s.set_defaults(func=cmd_orchestrator)

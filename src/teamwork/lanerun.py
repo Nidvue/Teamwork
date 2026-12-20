@@ -145,15 +145,17 @@ def _stop(child: subprocess.Popen) -> int:
 
 def _usage_telemetry(run_path: Path) -> dict[str, object]:
     packet_bytes = 0
-    log_text = ""
+    log_file: Path | None = None
     phase = ""
     tier = ""
+    model = ""
     try:
         if run_path.is_file():
             data = json.loads(run_path.read_text(encoding="utf-8"))
             if isinstance(data, dict):
                 phase = str(data.get("phase") or "")
                 tier = str(data.get("tier") or "")
+                model = str(data.get("model") or "")
                 packet_val = str(data.get("packet") or "")
                 if packet_val and Path(packet_val).is_file():
                     packet_bytes = Path(packet_val).stat().st_size
@@ -161,16 +163,17 @@ def _usage_telemetry(run_path: Path) -> dict[str, object]:
                     packet_bytes = int(data["packet_bytes"])
                 log_val = str(data.get("log") or "")
                 if log_val and Path(log_val).is_file():
-                    with Path(log_val).open("rb") as handle:
-                        handle.seek(0, os.SEEK_END)
-                        size = handle.tell()
-                        handle.seek(max(size - 65536, 0))
-                        log_text = handle.read().decode("utf-8", errors="replace")
+                    log_file = Path(log_val)
     except (OSError, ValueError):
         return {}
-    from .orchestrator import estimate_tokens_and_cost
+    from .orchestrator import estimate_tokens_and_cost_from_file
 
-    usage = estimate_tokens_and_cost(packet_bytes, log_text)
+    usage = estimate_tokens_and_cost_from_file(
+        packet_bytes,
+        log_file if log_file is not None else Path(""),
+        tier=tier,
+        model=model,
+    )
     if phase:
         usage["phase"] = phase
     if tier:
