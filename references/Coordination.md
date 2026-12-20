@@ -47,7 +47,14 @@ independent checks; they are one check sampled twice.
   model is an explicit demand, never a background change: the user asks, then the
   CEO sets `TEAMWORK_MODEL_ALT` and runs
   `model auto --apply --allow-switch --reason '<who asked>'` to alternate Reviewer,
-  Tester and Security Auditor instances. Under opt-in two-tier orchestrator mode,
+  Tester and Security Auditor instances. Under default-on two-tier orchestrator
+  mode (`TEAMWORK_ORCHESTRATOR=two-phase`; opt out with `TEAMWORK_ORCHESTRATOR=off`
+  or `orchestrator disable --reason '<why>'`), offline discovery classifies host
+  models into `economy`, `balanced`, and `expensive`, pairs a `balanced` planner
+  with an `economy` executor, and keeps `expensive` models behind explicit opt-in
+  (`--allow-expensive` / `TEAMWORK_ALLOW_EXPENSIVE=1`) with automatic downgrade
+  past `MaxExpensiveRuns` or `MaxPlannerTokenShare`. Model-blind launchers fall
+  back cleanly to single-phase execution (`can_route_two_tier`).
   `orchestrator enable --reviewer-alt <provider/model>` assigns the alternate
   model to `Reviewer-2` (odd-indexed verification lanes) to clear `C-DIV-MODEL`
   so both Reviewer lanes do not share one set of blind spots. `coordination`
@@ -55,8 +62,8 @@ independent checks; they are one check sampled twice.
   ask the user, not to switch.
 - **`team-leader` is `strong` tier.** In two-tier routing, `team-leader` sits in
   the `strong` tier alongside `reviewer`, `architect`, `security-auditor`, `ceo`
-  and `cto`, so feature decomposition and boundary calls stay on the strong or
-  planner model while squad execution runs on the executor or economy tier.
+  and `cto`, so feature decomposition and boundary calls stay on the `balanced`
+  planner model while squad execution runs on the `economy` executor tier.
 - **`allow_premium` provenance stamping.** Per `D-20261117-CEO-4`, running with
   explicit `--allow-switch --reason '<who asked>'` stamps `allow_premium` on the
   named lane's own entry in `Settings.json` (with the reason in the ledger), not

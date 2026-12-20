@@ -18,4 +18,4 @@ Related: [Roles.md](Roles.md), [Engineering.md](Engineering.md)
 
 ## 3. Your model (all roles)
 
-- `teamwork.py model get <you>` shows your host-API model. `model auto --apply` is off by default; only the CEO switches on user demand (`--allow-switch --reason '<who asked>'`).
+- `teamwork.py model get <you>` shows your host-API model. Static `model auto --apply` stays off by default for pinned models; only the CEO switches on user demand (`--allow-switch --reason '<who asked>'`). Live two-tier orchestrator mode defaults to `two-phase` (`balanced` planner, `economy` executor, `expensive` guarded).

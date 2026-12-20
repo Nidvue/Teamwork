@@ -241,8 +241,11 @@ teamwork.py model list
 
 ### Automatic cost-aware routing
 
-Automatic routing is **off by default**. The model already in `Settings.json` is
-kept; a dry run only shows what an authorized switch would do.
+Static automatic routing (`model auto --apply`) is **off by default**. The model
+already in `Settings.json["Models"]` is kept; a dry run only shows what an
+authorized switch would do. Live two-tier orchestrator scheduling (next section)
+defaults to `two-phase` separately without rewriting pinned `Settings.json["Models"]`
+entries.
 
 ```sh
 teamwork.py model auto            # dry run: the plan, per lane
@@ -252,13 +255,14 @@ teamwork.py model auto --apply --allow-switch --reason '<who asked>'
 ```
 
 `model auto` reads the *runtime environment* - which agent host is running (Pi,
-Claude Code, opencode, Codex, Cursor, Gemini CLI) and which model that host already
-exposes - and *plans* **the strongest available model on the lanes where a mistake
-is expensive** (Reviewer, Architect, Security Auditor, CEO, CTO) and **the economy
-model on the mechanical lanes** (developers, testers, writers, formatting, link
-checks). Quality where it compounds, cheapness where it does not - only when the
-user asks for that split. `--apply` writes nothing unless `--allow-switch` carries
-the user's explicit demand; the `--reason` is recorded in the ledger.
+Claude Code, opencode, Codex, Cursor, Gemini CLI, Antigravity/`agy`, Aider) and
+which model that host already exposes - and *plans* **the strongest available model
+on the lanes where a mistake is expensive** (Reviewer, Architect, Security Auditor,
+CEO, CTO) and **the economy model on the mechanical lanes** (developers, testers,
+writers, formatting, link checks). Quality where it compounds, cheapness where it
+does not - only when the user asks for that split. `--apply` writes nothing unless
+`--allow-switch` carries the user's explicit demand; the `--reason` is recorded in
+the ledger.
 
 - It never invents a model id: `TEAMWORK_MODEL_STRONG` (or the host's own
   `ANTHROPIC_MODEL` / `PI_MODEL` / `OPENCODE_MODEL` / ...) supplies the strong tier,
@@ -270,14 +274,29 @@ the user's explicit demand; the `--reason` is recorded in the ledger.
   plan; without `--allow-switch` it is inert.
 - Re-run it when the host or the budget changes, always after a fresh explicit
   demand; it is idempotent.
-- `TEAMWORK_AGENT_HOST=claude|pi|opencode|codex|cursor|gemini|agy` overrides
+- `TEAMWORK_AGENT_HOST=claude|pi|opencode|codex|cursor|gemini|agy|aider` overrides
   detection when the markers are ambiguous (CI, wrapper scripts).
 
 ### Two-tier orchestrator scheduling and slot pools
 
-When opt-in two-tier orchestrator mode is enabled (`TEAMWORK_ORCHESTRATOR=roles|two-phase`,
-off by default), planning and execution stay separated at the scheduler level:
+Two-tier orchestrator mode is **on by default** (`TEAMWORK_ORCHESTRATOR=two-phase`;
+opt out with `TEAMWORK_ORCHESTRATOR=off` or `orchestrator disable --reason '<why>'`).
+Planning and execution stay separated at the scheduler level:
 
+- **3-tier cost classification (`economy` / `balanced` / `expensive`).** Offline
+  discovery classifies locally exposed host models into `economy` (fast/low-cost
+  execution), `balanced` (planning and complex reasoning), and `expensive`
+  (frontier/high-cost). By default, `two-phase` pairs an available `balanced`
+  planner with an `economy` executor; `expensive` models are **never auto-selected**
+  without explicit opt-in (`--allow-expensive`, `TEAMWORK_ALLOW_EXPENSIVE=1`, or
+  `AllowExpensive: true`).
+- **Auto-downgrade guardrails and rollback.** Even when `expensive` is opted in,
+  runs downgrade automatically once `MaxExpensiveRuns`
+  (`TEAMWORK_MAX_EXPENSIVE_RUNS`) or `MaxPlannerTokenShare`
+  (`TEAMWORK_MAX_PLANNER_SHARE`) is reached. Model-blind launchers (where
+  `can_route_two_tier` is false) degrade cleanly to single-phase execution. Roll
+  back anytime with `orchestrator disable --reason '<why>'` or
+  `TEAMWORK_ORCHESTRATOR=off`.
 - **Independent slot pools.** Planner and executor lanes lease from separate
   provider slot pools under `Runtime/Slots/<provider>/`. A wide wave of executor
   lanes cannot starve planning or replanning, and a slow planner cannot hold up

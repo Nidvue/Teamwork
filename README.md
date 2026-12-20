@@ -114,9 +114,11 @@ walkthrough in [Quickstart](docs/guide/quickstart.md).
 - **Layered tests** - one owner per layer, gaps shown by `tests plan`.
 - **Token-true budget** - `harness budget` measures the startup read; trim it,
   never raise the cap.
-- **Automatic model routing, off by default** - `teamwork model auto` plans the
-  strong model for decision lanes and the economy one for mechanical lanes. Nothing
-  switches without an explicit demand: `model auto --apply --allow-switch --reason '<who asked>'`.
+- **Cost-aware routing** - Two-tier orchestrator (`two-phase`) is on by default
+  (`balanced` planner, `economy` executor; `expensive` opt-in with
+  `MaxExpensiveRuns`/`MaxPlannerTokenShare` caps; `TEAMWORK_ORCHESTRATOR=off`
+  opts out). Static `model auto` stays off by default for pinned models; rewrite
+  only on explicit demand (`--apply --allow-switch --reason '<who asked>'`).
 - **File ownership** - `task add --files 'src/a.py,docs/Team/'` declares paths a lane owns; `preflight` warns on any other path.
 - **Portable** - CPython 3.11-3.13 on Linux, macOS and Windows; stdlib only.
 

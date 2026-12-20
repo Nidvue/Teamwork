@@ -65,7 +65,8 @@ the tarball.
 | Codex | `codex exec [--model M] "<packet>"` | |
 | Gemini CLI | `gemini -p [--model M] "<packet>"` | |
 | Cursor | `cursor-agent -p "<packet>"` | `cursor-agent` omits `--model`; select models via `CURSOR_MODEL`, host settings, or `TEAMWORK_LANE_CMD` |
-| Antigravity (`agy`) | `agy` CLI (via `ANTIGRAVITY_CLI`) | reads `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`; use `TEAMWORK_LANE_CMD` fallback when `agy` is unavailable in a remote sandbox |
+| Antigravity (`agy`) | `agy` CLI (via `ANTIGRAVITY_CLI`) | alias `antigravity` or `agy`; reads `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, and `AGY_EXECUTOR_MODEL`; use `TEAMWORK_LANE_CMD` fallback when `agy` is unavailable in a remote sandbox |
+| Aider | `aider [--model M] "<packet>"` | reads `AIDER_MODEL`; override with `TEAMWORK_LANE_CMD` for custom CLI flags |
 | Generic (no agent runtime) | `TEAMWORK_LANE_CMD` / `LaneCommand` | a template split **without a shell**; the fallback every host has |
 
 The template takes whole-argument placeholders - `{prompt}` `{packet}` `{log}`
@@ -76,20 +77,30 @@ does the same from the environment.
 
 ### Two-tier orchestrator host mapping
 
-These pairings are examples for opt-in two-tier orchestrator mode
-(`orchestrator enable --planner <provider/model> --executor <provider/model>
-[--reviewer-alt <provider/model>] --mode roles|two-phase --allow-switch
---reason '<who asked>'`). The engine ships no model and never invents a model id;
-pass explicit IDs through `TEAMWORK_MODEL_PLANNER`, `TEAMWORK_MODEL_EXECUTOR`,
-`TEAMWORK_MODEL_ALT`, or the flags above.
+Two-tier orchestrator mode is **on by default** (`TEAMWORK_ORCHESTRATOR=two-phase`;
+opt out with `TEAMWORK_ORCHESTRATOR=off` or `orchestrator disable --reason '<why>'`).
+Offline discovery reads local host markers and environment variables only,
+classifies discovered models into `economy`, `balanced`, and `expensive`, and picks
+an available `balanced` planner and `economy` executor. It never invents a model id.
+`expensive` models are never auto-selected without explicit opt-in
+(`--allow-expensive`, `TEAMWORK_ALLOW_EXPENSIVE=1`, or `AllowExpensive: true`) and
+auto-downgrade once `MaxExpensiveRuns` or `MaxPlannerTokenShare` is reached.
 
-| Host | Planner tier (frontier) | Executor tier (fast) | Notes |
+Explicit override uses `orchestrator enable [--planner <provider/model>]
+[--executor <provider/model>] [--reviewer-alt <provider/model>] [--mode roles|two-phase]
+[--allow-expensive] --allow-switch --reason '<who asked>'` (`--planner` and
+`--executor` are optional when offline discovery finds suitable models).
+Model-blind launchers such as `cursor-agent` (when `can_route_two_tier` is false)
+degrade cleanly to single-phase execution instead of failing or guessing a model.
+
+| Host | Planner tier (`balanced`) | Executor tier (`economy`) | Notes |
 |---|---|---|---|
-| Antigravity (`agy`) | Gemini 4 Neon / Carbon | Gemini 4 Hydrogen | `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`; fall back to `TEAMWORK_LANE_CMD` when `agy` is absent in a remote sandbox |
-| Claude Code | Opus / Sonnet | Haiku | `claude -p --model M` |
+| Antigravity (`agy`) | Gemini 4 Neon / Carbon | Gemini 4 Hydrogen | alias `antigravity` or `agy`; `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, `AGY_EXECUTOR_MODEL`; fall back to `TEAMWORK_LANE_CMD` when `agy` is absent in a remote sandbox |
+| Claude Code | Sonnet (Opus only if opted in) | Haiku | `claude -p --model M` |
 | OpenCode / DeepSeek | reasoning planner model | Flash / chat executor model | `opencode run --model M` |
-| Pi | frontier model | fast model | pass both `--provider P` and `--model M` (`--provider` requires `--model`) |
-| Codex | frontier reasoning model | fast coding model | `codex exec --model M` |
+| Pi | balanced reasoning model | fast model | pass both `--provider P` and `--model M` (`--provider` requires `--model`) |
+| Codex | balanced coding model | fast coding model | `codex exec --model M` |
+| Aider | balanced coding model | fast coding model | `aider [--model M] "<packet>"` via `AIDER_MODEL`; degrades to single-phase when unset |
 
 A host that also offers its own teammate, scheduler or messaging tool does not
 change this protocol: such a tool is not part of it, and no surface may require
@@ -166,8 +177,13 @@ commits; the same work finished in 8 calls once the packet named the commands.
 | `LaneHost` / `TEAMWORK_LANE_HOST` | detected | which host's CLI to launch |
 | `LaneCommand` / `TEAMWORK_LANE_CMD` | - | launcher template, overrides the host |
 | `LaneEnvAllowlist` / `TEAMWORK_LANE_ENV_ALLOWLIST` | unset | comma-separated extra environment variable names passed into child lanes |
-| `Orchestrator` / `TEAMWORK_ORCHESTRATOR` | `off` | `off`, `roles`, or `two-phase` dispatch mode |
-| `OrchestratorMode` | `off` | active orchestrator mode stored in `Settings.json` |
+| `Orchestrator` / `TEAMWORK_ORCHESTRATOR` | `two-phase` | `two-phase`, `roles`, or `off` dispatch mode (`off` opts out) |
+| `OrchestratorMode` | `two-phase` | active orchestrator mode stored in `Settings.json` |
+| `AllowExpensive` / `TEAMWORK_ALLOW_EXPENSIVE` | `false` | allow auto-selecting `expensive`-tier models when opted in (`--allow-expensive`) |
+| `MaxExpensiveRuns` / `TEAMWORK_MAX_EXPENSIVE_RUNS` | unset | cap on `expensive`-tier runs before automatic downgrade |
+| `MaxPlannerTokenShare` / `TEAMWORK_MAX_PLANNER_SHARE` | unset | cap on planner-tier token share before automatic downgrade |
+| `AGY_EXECUTOR_MODEL` | unset | executor-tier model override for Antigravity (`agy`) |
+| `AIDER_MODEL` | unset | model override for Aider (`aider`) |
 | `PlanMinutes` / `TEAMWORK_PLAN_MINUTES` | 8 | wall-clock planning budget in minutes |
 | `PlanToolBudget` / `TEAMWORK_PLAN_TOOL_BUDGET` | 10 | tool-call budget per planning pass |
 | `MaxReplans` / `TEAMWORK_MAX_REPLANS` | 2 | replan cap before `escalated` runs on the planner tier |
@@ -206,13 +222,14 @@ any cwd acts on this team without leaking unrelated host variables.
 ## Host detection also drives model routing
 
 The same detection that picks the launcher informs `model auto`: it reads the host
-(pi, claude, opencode, codex, cursor, gemini, antigravity / `agy`) and the model that host exposes, then
+(pi, claude, opencode, codex, cursor, gemini, antigravity / `agy`, aider) and the model that host exposes, then
 *plans* the strongest available model for the decision lanes and the economy model
-for the mechanical lanes. Automatic routing is off by default: the plan writes
-nothing unless the user's explicit demand switches it with
-`model auto --apply --allow-switch --reason '<who asked>'`. `TEAMWORK_AGENT_HOST`
+for the mechanical lanes. Static automatic routing is off by default: the plan writes
+nothing to pinned `Settings.json["Models"]` entries unless the user's explicit demand switches it with
+`model auto --apply --allow-switch --reason '<who asked>'`. Live two-tier orchestrator
+mode defaults to `two-phase` separately without rewriting pinned entries. `TEAMWORK_AGENT_HOST`
 pins detection when the markers are ambiguous; on Antigravity, the markers are
-`ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI` and `AGY_MODEL`. Policy: [Concurrency](Concurrency.md).
+`ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, and `AGY_EXECUTOR_MODEL`; on Aider, `AIDER_MODEL`. Policy: [Concurrency](Concurrency.md).
 
 ## Update the skill copy through npm
 

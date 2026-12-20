@@ -135,6 +135,14 @@ the ledger with the change. That is the whole routing model: quality where outpu
 compounds, the cheapest capable model where it does not, and only when the user
 explicitly demands the switch.
 
+Live dispatch uses **two-tier orchestrator mode** (`two-phase`, **on by
+default**; opt out with `TEAMWORK_ORCHESTRATOR=off` or `orchestrator disable
+--reason '<why>'`). Offline discovery pairs an available `balanced` planner
+with an `economy` executor; `expensive` models require explicit opt-in
+(`--allow-expensive` or `TEAMWORK_ALLOW_EXPENSIVE=1`) and downgrade
+automatically past `MaxExpensiveRuns` or `MaxPlannerTokenShare`. Model-blind
+launchers fall back to single-phase execution.
+
 ## 6. Watch the team: live state and the widget
 
 An instance is idle only while it holds no task, no memory pen, no provider slot,

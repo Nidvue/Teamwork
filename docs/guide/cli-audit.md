@@ -275,7 +275,7 @@ own API, so the model is a property of the **agent**, not of the project.
   (Reviewer, Architect, Security Auditor, CEO, CTO) and the economy model for the
   mechanical lanes (developers, testers, writers, formatting, link checks).
   Automatic routing is off by default: it is a dry run, and `--apply` alone refuses
-  to change the configured model. Only an explicit demand switches lanes:
+  to change pinned `Settings.json["Models"]` entries. Only an explicit demand switches lanes:
   `--apply --allow-switch --reason '<who asked>'` writes the plan and records the
   reason in the ledger as `model.auto`. It never invents a model id: a lane with
   nothing available is reported `unset` together with the variable to set
@@ -293,25 +293,32 @@ Automatic routing policy: [references/Concurrency.md](https://github.com/Nidvue/
 
 ```text
 teamwork orchestrator status [--json]
-teamwork orchestrator enable --planner <provider/model> --executor <provider/model>
+teamwork orchestrator enable [--planner <provider/model>] [--executor <provider/model>]
                              [--reviewer-alt <provider/model>] [--mode roles|two-phase]
-                             --allow-switch --reason <reason>
+                             [--allow-expensive] --allow-switch --reason <reason>
 teamwork orchestrator disable [--by <agent>] --reason <reason>
 teamwork orchestrator plan <role> <T-id> [--file <plan.md>] [--validate]
 teamwork orchestrator handoff <role> <T-id> --to execute|replan|escalated [--reason <reason>]
 ```
 
-Two-tier orchestrator mode is **off by default** (`TEAMWORK_ORCHESTRATOR=off`).
-Enabling it requires explicit `--allow-switch --reason <reason>`, and the
-reason is recorded in the ledger.
+Two-tier orchestrator mode is **on by default** (`TEAMWORK_ORCHESTRATOR=two-phase`).
+Opt out with `TEAMWORK_ORCHESTRATOR=off` or `orchestrator disable --reason <reason>`.
+Offline discovery selects an available `balanced` planner and `economy` executor;
+`expensive` models are never auto-selected without explicit opt-in
+(`--allow-expensive` or `TEAMWORK_ALLOW_EXPENSIVE=1`) and downgrade automatically
+past `MaxExpensiveRuns` or `MaxPlannerTokenShare`. Model-blind launchers degrade
+cleanly to single-phase execution. Static `model auto --apply` stays off by
+default so pinned `Settings.json["Models"]` entries never change without explicit
+demand.
 
-- `orchestrator status` prints the active mode (`off`, `roles`, or `two-phase`),
+- `orchestrator status` prints the active mode (`two-phase`, `roles`, or `off`),
   configured planner/executor/alt models, budgets, and per-task phase counts.
   `--json` emits the same state for scripts.
-- `orchestrator enable` activates `roles` or `two-phase` dispatch with explicit
-  `--planner` and `--executor` values, optional `--reviewer-alt` for Reviewer
-  decorrelation, `--allow-switch`, and `--reason`.
-- `orchestrator disable` turns orchestrator mode back off and records `--reason`
+- `orchestrator enable` activates or overrides `roles` or `two-phase` dispatch.
+  `--planner` and `--executor` are optional when offline discovery finds both
+  tiers; pass `--allow-expensive` to permit `expensive`-tier models, optional
+  `--reviewer-alt` for Reviewer decorrelation, `--allow-switch`, and `--reason`.
+- `orchestrator disable` turns orchestrator mode off and records `--reason`
   and optional `--by <agent>`.
 - `orchestrator plan` writes or validates the Plan Handoff Packet for `<role>`
   and `<T-id>`. Pass `--file <plan.md>` to register an authored plan and
@@ -342,7 +349,10 @@ moves to `escalated` and runs directly on the planner tier.
 
 | Environment variable | `Settings.json` key | Default | Meaning |
 |---|---|---|---|
-| `TEAMWORK_ORCHESTRATOR` | `Orchestrator`, `OrchestratorMode` | `off` | `off`, `roles`, or `two-phase` dispatch mode |
+| `TEAMWORK_ORCHESTRATOR` | `Orchestrator`, `OrchestratorMode` | `two-phase` | `two-phase`, `roles`, or `off` dispatch mode (`off` opts out) |
+| `TEAMWORK_ALLOW_EXPENSIVE` | `AllowExpensive` | `false` | allow auto-selecting `expensive`-tier models (`--allow-expensive`) |
+| `TEAMWORK_MAX_EXPENSIVE_RUNS` | `MaxExpensiveRuns` | unset | cap on `expensive`-tier runs before automatic downgrade |
+| `TEAMWORK_MAX_PLANNER_SHARE` | `MaxPlannerTokenShare` | unset | cap on planner-tier token share before automatic downgrade |
 | `TEAMWORK_MODEL_PLANNER` | - | unset | planner-tier `provider/model` override |
 | `TEAMWORK_MODEL_EXECUTOR` | - | unset | executor-tier `provider/model` override |
 | `TEAMWORK_MODEL_ALT` | - | unset | alternate model for verification lanes under `--allow-switch` |

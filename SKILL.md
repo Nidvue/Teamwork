@@ -47,7 +47,7 @@ pins detection.
 9. **Style is automated.** Canonical formatter, linter and type checker (Python: `ruff format` + `ruff check` + `mypy`) gate commits and merges; never weaken a rule.
 10. **Names are deliberate.** Team directories are PascalCase; files follow the ecosystem; Python modules are `lower_snake_case`.
 11. **History is minimal and modular.** `<type>(<area>): <summary>` with fixed trailers; squash to one commit per task before review; never rebase or force-push shared history.
-12. **Each agent's model is its own.** Ships no model and calls no LLM API. Automatic routing is off by default; switching needs an explicit demand: `model auto --apply --allow-switch --reason '<who asked>'`.
+12. **Each agent's model is its own.** Ships no model and calls no LLM API. Static `model auto` routing stays off by default; rewriting pinned models needs explicit demand: `model auto --apply --allow-switch --reason '<who asked>'`. Live two-tier orchestrator mode defaults to `two-phase` (see 5p).
 13. **Warnings are errors.** Fix the cause; suppress narrowly with a reason. CI annotations count.
 14. **Independence is structural.** Verification lanes keep the user's model unless explicitly switched. One task owns one branch.
 15. **No lane wars.** Never deny a peer a process, worktree, lease or file.
@@ -81,9 +81,9 @@ them.
 
 | Tier | Instances | Startup read |
 |---|---|---|
-| `slim` (default) | 6 | 178 kB |
-| `standard` | 10 | 289 kB |
-| `full` | 17 | 476 kB |
+| `slim` (default) | 6 | 175 kB |
+| `standard` | 10 | 286 kB |
+| `full` | 17 | 471 kB |
 
 Startup read sums every instance's `templates/AGENTS.md` plus its charter; `full`
 costs 2.7x `slim`. Dropped-role mapping: [references/Roles.md](references/Roles.md).
@@ -313,18 +313,24 @@ Use `graph` (waves, critical path, unproved edges), `graph --cut`,
 Send back units via `review --result fail --scope '<paths>'`. Use code
 (`grades.py`), not models, for deterministic checks (`references/Loops.md`).
 
-### 5p. Two-tier orchestrator mode (opt-in)
+### 5p. Two-tier orchestrator mode
 
-Off by default (`TEAMWORK_ORCHESTRATOR=off`); enable only on explicit demand:
-`orchestrator status|enable|disable|plan|handoff` (requires
-`--allow-switch --reason '<who asked>'` plus `--planner`, `--executor`, optional
-`--reviewer-alt`, and `--mode roles|two-phase`). `fast` tasks skip planning.
-`standard` and `deep` tasks run `plan` (`8m`/`10` calls on the planner tier,
-writing `Agents/<Instance>/Plans/<T-id>-plan-v<N>.md`) -> `execute` (compact
+On by default (`TEAMWORK_ORCHESTRATOR=two-phase`); opt out with
+`TEAMWORK_ORCHESTRATOR=off` or `orchestrator disable --reason '<why>'`.
+Commands: `orchestrator status|enable|disable|plan|handoff` (`--planner`,
+`--executor`, `--reviewer-alt`, `--mode roles|two-phase`, `--allow-expensive`).
+Offline discovery selects an available `balanced` planner and `economy`
+executor; `expensive` models are never auto-selected without explicit opt-in
+(`--allow-expensive` or `TEAMWORK_ALLOW_EXPENSIVE=1`) and auto-downgrade past
+`MaxExpensiveRuns` or `MaxPlannerTokenShare`. Model-blind launchers degrade to
+single-phase execution. `fast` tasks skip planning. `standard` and `deep` tasks
+run `plan` (`8m`/`10` calls on the planner tier, writing
+`Agents/<Instance>/Plans/<T-id>-plan-v<N>.md`) -> `execute` (compact
 5-section Plan Handoff Packet on the executor tier) -> `replan` (on
 `LANE-RESULT: replan <trigger + evidence>`, non-mechanical review failure /
 `review_fails >= 2`, or base drift on owned files). Replans cap at
 `MaxReplans=2`, then escalate directly to the planner tier (`escalated`).
+Static `model auto --apply` stays off by default for pinned settings.
 Host-specific model pairings live in [references/Adapters.md](references/Adapters.md).
 
 ### 6. Close
