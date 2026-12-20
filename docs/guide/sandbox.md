@@ -464,8 +464,9 @@ builds `Dockerfile.agent` into the default agent image.
 The agent image is deliberately one layer per tool: Debian slim, the project
 package from a wheel, pytest/ruff/mypy from the index, and the single OpenCode
 Linux binary. The npm package's 412 MB tree is not copied; only the 216 MB
-self-contained binary is. Reproducibility is by the pinned `opencode-ai@1.19.6`
-in `Dockerfile.agent`; pin the base images by digest before an enterprise lane.
+self-contained binary is. Reproducibility comes from the pinned
+`opencode-ai@1.19.6` and base images pinned by `@sha256` digest in
+`Dockerfile.agent` (`node:22-slim@sha256:...` and `python:3.11-slim@sha256:...`).
 
 ## 9. Bootstrap
 

@@ -81,12 +81,12 @@ them.
 
 | Tier | Instances | Startup read |
 |---|---|---|
-| `slim` (default) | 6 | 243 kB |
-| `standard` | 10 | 407 kB |
-| `full` | 17 | 671 kB |
+| `slim` (default) | 6 | 178 kB |
+| `standard` | 10 | 289 kB |
+| `full` | 17 | 476 kB |
 
 Startup read sums every instance's `templates/AGENTS.md` plus its charter; `full`
-costs 2.8x `slim`. Dropped-role mapping: [references/Roles.md](references/Roles.md).
+costs 2.7x `slim`. Dropped-role mapping: [references/Roles.md](references/Roles.md).
 `tests plan` requires only staffed roles' layers. The tribunal stays at least
 `TRIBUNAL_MIN_SIGNERS` (Reviewer takes the neutral seat if CTO/CFO are absent),
 and no dispute party rules itself. **The Reviewer is not optional**; two Reviewer

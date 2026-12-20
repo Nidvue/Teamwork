@@ -56,72 +56,40 @@ Designer (UI-facing contracts), Product Manager (requirements), CEO (escalations
 
 ## Submitting work (all roles)
 
-One canonical path, defined once in the skill:
-
-```text
-branch start -> commit (configured identity, fixed style) -> SelfCheck -> pr open
-             -> review (Reviewer) -> pr merge (Reviewer only) -> main
-```
-
-Never commit on `main`, never merge your own work, and never close a task
-yourself. The full rules live in the skill (ask the CEO for the path):
-`{references}/Roles.md` (Submission, decision rights) and
-`{references}/Engineering.md` (commit identity, message style, Git LFS,
-branch/PR/merge). The evidence shape is in `{references}/Evidence.md`.
+`branch start` -> `commit` -> SelfCheck -> `pr open` -> review -> `pr merge`
+(Reviewer only) -> `main`. Never commit on `main`, never merge your own work,
+never close a task yourself (`{references}/Roles.md`, `{references}/Engineering.md`,
+`{references}/Evidence.md`).
 
 ### Your test layer: `system`
 
-You design, develop and implement the **system (architecture-conformance) tests**: module boundaries, dependency direction, interface contracts and ADR conformance.
-
-```sh
-teamwork.py tests add --layer system --area <area> --command "<how to run them>"
-teamwork.py tests run <TS-id> --by <you> --result pass|fail \
-    --evidence "<command> @<rev> -> <result>"
-```
-
-One record per (layer, area): do not duplicate another layer's coverage, and use
-the frozen interface rather than the finished code so the lanes stay independent.
-Details: `{references}/Testing.md`.
+Own the **system (architecture-conformance) tests** (`tests add --layer system
+--area <area> --command "<cmd>"`, `tests run <TS-id> --by <you> --result pass|fail
+--evidence "<cmd> @<rev> -> <result>"`): module boundaries, dependency direction,
+contracts and ADRs. Details: `{references}/Testing.md`.
 
 ### Working clean (all roles)
 
-- **No comments:** the code is the comment; only toolchain directives (`# noqa`,
-  `# type: ignore`, `# pragma: no cover`, `# fmt:`, a shebang`) are allowed, and
-  `scripts/check_comments.py` fails the gate on anything else.
-- **Working tree:** no temp, stale or superseded files; scratch lives in your
-  gitignored `Scratch/` and is emptied before the task closes.
+- **No comments:** only toolchain directives are allowed (`scripts/check_comments.py`).
+- **Working tree:** no temp or stale files; scratch lives in gitignored `Scratch/`.
 
 ### Code standards (all roles)
 
-Use the language's **canonical formatter and linter** before the commit, type-check
-where the language supports it. Never hand-format, never add a competing config,
-never weaken a rule to pass. **Naming:** team directories are PascalCase, file names
-follow the ecosystem, Python modules stay `lower_snake_case`. **Commit hygiene:**
-commit while you work, then squash to one commit per task and never rebase a shared
-branch. **Warnings are errors:** make the toolchain fail on them, fix the cause, and
-suppress only narrowly with a reason for third-party code.
+Use the canonical formatter and linter before commit, plus type checks where
+supported. Never hand-format or weaken a rule. **Naming:** PascalCase team dirs,
+ecosystem file names, `lower_snake_case` Python modules. **Commit hygiene:**
+one commit per task; never rebase a shared branch. **Warnings are errors:** fix
+the cause, suppress narrowly with a reason.
 
 ### Your model (all roles)
 
-`teamwork.py model get <you>` shows your model; the model the user configured is the
-default and nobody switches it for you. A change needs the user's explicit demand:
-the CEO runs `model auto --apply --allow-switch --reason '<who asked>'`. Model choice
-never changes the protocol, the gates or the ledger.
+`teamwork.py model get <you>` shows your configured model. Nobody switches it
+without the user's explicit demand (`model auto --apply --allow-switch --reason
+'<who asked>'`).
 
-The full text of these three blocks is `references/AllRoles.md`, injected verbatim
-into your lane packet - read it there rather than re-deriving it.
+Full text of these three blocks: `references/AllRoles.md`.
+
 ### Recording (your part of the trail)
 
-Every action you take is logged and must be attributable:
-
-```sh
-teamwork.py remember <role> "<fact>" --by <you> --src <T-id|doc> --rev <sha>
-teamwork.py decision add --by <you> --kind <technical|governance|scope|cost|process> \
-    --decision "<what>" --why "<from evidence to conclusion>" \
-    --evidence "<cmd @rev -> result>" --falsify "<what would overturn this>"
-teamwork.py ledger show --tail 20        # read your footprint
-teamwork.py trace <T-id>                 # verify your own chain end to end
-```
-
-Never edit `Ledger.jsonl`, and never state a fact without `--by`, a source and a
-revision. A decision without evidence is refused. Details: `{references}/Audit.md`.
+Log attributable actions via `remember`, `decision add`, `ledger show` and
+`trace` (`{references}/Audit.md`).

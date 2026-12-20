@@ -771,8 +771,8 @@ jobs:
           docker run --rm teamwork-agent:ci opencode --version
       - name: Lint Dockerfiles
         run: |
-          docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
-          docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile.agent
+          docker run --rm -i hadolint/hadolint:v2.12.0@sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e < Dockerfile
+          docker run --rm -i hadolint/hadolint:v2.12.0@sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e < Dockerfile.agent
       - name: Scan images for HIGH and CRITICAL findings
         run: |
           set -euo pipefail
@@ -782,12 +782,12 @@ jobs:
           docker save -o "${SCAN_DIR}/teamwork-agent.tar" teamwork-agent:ci
           docker run --rm \
             --volume "${SCAN_DIR}:/scan:ro" \
-            aquasec/trivy:0.58.1 image \
+            aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
             --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
             --input /scan/teamwork-agents.tar
           docker run --rm \
             --volume "${SCAN_DIR}:/scan:ro" \
-            aquasec/trivy:0.58.1 image \
+            aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
             --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
             --input /scan/teamwork-agent.tar
       - name: Seed the smoke team ledger

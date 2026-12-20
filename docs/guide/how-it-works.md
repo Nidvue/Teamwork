@@ -104,7 +104,7 @@ Teamwork/
 ├── tests/{unit,integration,acceptance}/
 ├── docs/                     # mkdocs site + docs/Team/ project documents
 ├── assets/                   # banner, logo, terminal demo, social preview
-└── .github/workflows/        # ci.yml, release.yml, docs.yml
+└── .github/workflows/        # ci.yml, release.yml, docs.yml, ghcr.yml, ci-audit.yml
 ```
 
 The engine resolves its bundle from `$TEAMWORK_SKILL_DIR`, then the installed
