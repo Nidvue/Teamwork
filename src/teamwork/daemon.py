@@ -120,7 +120,12 @@ def _spawn(
 
 
 def _probe_tcp(host: str, port: int) -> bool:
-    target_host = "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
+    if ":" in host:
+        target_host = "::1"
+    elif host in ("", "0.0.0.0"):
+        target_host = "127.0.0.1"
+    else:
+        target_host = host
     try:
         with socket.create_connection((target_host, port), timeout=0.2):
             return True
@@ -186,11 +191,28 @@ class Daemon:
             "token": token,
             "team": self.team,
         }
-        io_util.atomic_write(
-            self.meta_path,
-            json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n",
+        data = (json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+        self.meta_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(self.meta_path.parent),
+            prefix=f".{self.meta_path.name}.",
+            suffix=".tmp",
         )
-        os.chmod(self.meta_path, PID_MODE)
+        try:
+            try:
+                written = 0
+                while written < len(data):
+                    written += os.write(fd, data[written:])
+            finally:
+                os.close(fd)
+            os.chmod(tmp_name, PID_MODE)
+            os.replace(tmp_name, str(self.meta_path))
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
 
     def _read_meta(self) -> dict[str, Any] | None:
         try:
@@ -278,7 +300,8 @@ class Daemon:
             return {"ok": False, "reason": "missing_signing_key", "pid": None}
         signing_key = raw_secret.encode("utf-8") if raw_secret.strip() else None
         db_path = Path(db) if db is not None else None
-        instance_token = token or secrets.token_hex(16)
+        env_token = os.environ.get("TEAMWORK_CONTROLPLANE_TOKEN", "").strip()
+        instance_token = (token or "").strip() or env_token or secrets.token_hex(16)
         state = controlplane.ControlPlaneState(
             repo=self.root,
             team_root=self.team_root,
@@ -401,7 +424,10 @@ class Daemon:
                 return {"ok": True, "pid": proc.pid, "host": host, "port": bound_port}
             pid = int(getattr(proc, "pid", proc))
             self._write_pid(pid)
-            self._write_meta(pid=pid, host=host, port=port, token=secrets.token_hex(16))
+            env_token = os.environ.get("TEAMWORK_CONTROLPLANE_TOKEN", "").strip()
+            self._write_meta(
+                pid=pid, host=host, port=port, token=env_token or secrets.token_hex(16)
+            )
             return {"ok": True, "pid": pid, "host": host, "port": port}
 
     def stop(self) -> dict:

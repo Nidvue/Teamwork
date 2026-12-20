@@ -1,11 +1,15 @@
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   readdirSync,
   realpathSync,
   renameSync,
+  unlinkSync,
   writeFileSync,
+  writeSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -184,6 +188,41 @@ function readJson(path: string): Record<string, unknown> | null {
   }
 }
 
+function sleepMs(ms: number): void {
+  const buf = new Int32Array(new SharedArrayBuffer(4));
+  Atomics.wait(buf, 0, 0, ms);
+}
+
+function withBusLock<T>(bus: string, fn: () => T): T {
+  mkdirSync(bus, { recursive: true });
+  const lockPath = join(bus, ".lock");
+  let acquired = false;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    try {
+      const fd = openSync(lockPath, "wx", 0o600);
+      try {
+        writeSync(fd, `${process.pid}.${Date.now() / 1000}\n`, undefined, "utf-8");
+      } finally {
+        closeSync(fd);
+      }
+      acquired = true;
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
+      sleepMs(20);
+    }
+  }
+  if (!acquired) throw new Error(`timed out waiting for bus lock: ${lockPath}`);
+  try {
+    return fn();
+  } finally {
+    try {
+      unlinkSync(lockPath);
+    } catch {
+    }
+  }
+}
+
 function atomicWriteJson(path: string, data: unknown): void {
   const dir = dirname(path);
   const name = basename(path);
@@ -251,15 +290,16 @@ export function pendingMail(
   );
 }
 
-export function mailText(rows: Mail[]): string {
-  const lines = [`teamwork bus: ${rows.length} pending message(s)`];
-  for (const row of rows.slice(0, SHOW)) {
+export function mailText(rows: Mail[], totalCount = rows.length): string {
+  const shown = rows.slice(0, SHOW);
+  const lines = [`teamwork bus: ${totalCount} pending message(s)`];
+  for (const row of shown) {
     const priority = (row.priority || "normal").trim().toLowerCase();
     lines.push(`- ${row.id} from ${row.from || "?"} [${priority}] ${row.subject || "(no subject)"}`);
     const body = (row.body || "").replace(/\s+/g, " ").trim();
     if (body) lines.push(`  ${body.slice(0, 200)}`);
   }
-  if (rows.length > SHOW) lines.push(`  +${rows.length - SHOW} more`);
+  if (totalCount > shown.length) lines.push(`  +${totalCount - shown.length} more`);
   return lines.join("\n");
 }
 
@@ -334,10 +374,18 @@ function saveDelivered(bus: string, session: string, seen: Set<string>): void {
   const path = watermarkFile(bus, session);
   if (!path) return;
   try {
-    mkdirSync(join(bus, WATERMARKS), { recursive: true });
-    atomicWriteJson(path, { session, seen: [...seen].sort() });
+    withBusLock(bus, () => {
+      mkdirSync(join(bus, WATERMARKS), { recursive: true });
+      const merged = new Set<string>(seen);
+      const saved = existsSync(path) ? readJson(path) : null;
+      if (Array.isArray(saved?.seen)) {
+        for (const item of saved.seen) {
+          if (typeof item === "string" && item) merged.add(item);
+        }
+      }
+      atomicWriteJson(path, { session, seen: [...merged].sort() });
+    });
   } catch {
-    // Best-effort persistence; in-memory DELIVERED still guards the active process.
   }
 }
 
@@ -346,6 +394,7 @@ function ref(row: Mail & { key?: string }): string {
 }
 
 export function take(bus: string, rows: (Mail & { key?: string })[], session: string): void {
+  const targets: string[] = [];
   for (const row of rows) {
     const key = row.key || "";
     if (!key.startsWith("session:")) continue;
@@ -353,10 +402,17 @@ export function take(bus: string, rows: (Mail & { key?: string })[], session: st
     const safeId = safeComponent(rawId);
     if (!rawId || safeId !== rawId) continue;
     const path = join(bus, busKey(key), `${safeId}.json`);
-    const row_ = readJson(path);
-    if (!row_) continue;
-    atomicWriteJson(path, { ...row_, state: "taken", taken_by: session });
+    if (existsSync(path)) targets.push(path);
   }
+  if (!targets.length) return;
+  withBusLock(bus, () => {
+    for (const path of targets) {
+      const row_ = readJson(path);
+      if (!row_) continue;
+      if (DEAD.has(String(row_.state || "").trim().toLowerCase())) continue;
+      atomicWriteJson(path, { ...row_, state: "taken", taken_by: session });
+    }
+  });
 }
 
 function isPiHost(): boolean {
@@ -381,10 +437,14 @@ export default function teamworkBus(pi: ExtensionAPI): void {
     const seen = delivered(session, bus);
     const rows = pendingMail(root, addresses()).filter((row) => !seen.has(ref(row)));
     if (!rows.length) return;
-    pi.sendMessage({ customType: KEY, content: mailText(rows) }, { deliverAs: "nextTurn" });
-    for (const row of rows) seen.add(ref(row));
+    const batch = rows.slice(0, SHOW);
+    pi.sendMessage(
+      { customType: KEY, content: mailText(batch, rows.length) },
+      { deliverAs: "nextTurn" },
+    );
+    for (const row of batch) seen.add(ref(row));
     saveDelivered(bus, session, seen);
-    take(bus, rows, session);
+    take(bus, batch, session);
   });
 
   pi.on("tool_call", async (event, ctx) => {

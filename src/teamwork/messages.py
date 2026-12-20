@@ -528,8 +528,9 @@ def packet_lines(
         name = record.get("priority", "normal")
         tally[name] = tally.get(name, 0) + 1
     tally["pending"] = sum(tally[name] for name in PRIORITIES)
+    shown = pending[:INBOX_LINES]
     if mark and session:
-        bus_refs = [str(m["id"]) for m in pending if ":" in str(m.get("id", ""))]
+        bus_refs = [str(m["id"]) for m in shown if ":" in str(m.get("id", ""))]
         if bus_refs:
             mark_seen(root, session, bus_refs)
     head = (
@@ -538,7 +539,7 @@ def packet_lines(
         f"{tally['normal']} normal, {tally['low']} low)"
     )
     lines = [head]
-    for message in pending[:INBOX_LINES]:
+    for message in shown:
         tag = message.get("priority", "normal")
         sender = message.get("from", "?")
         subject = message.get("subject", "")

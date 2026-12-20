@@ -324,6 +324,15 @@ class OTLPExporter:
                 "attempts": 0,
             }
         pinned_ip, pinned_port, host_header, server_hostname = target
+        sanitized_headers: dict[str, str] = {}
+        for key, value in self.headers.items():
+            key_text = str(key)
+            value_text = str(value)
+            if "\r" in key_text or "\n" in key_text or "\r" in value_text or "\n" in value_text:
+                return {"ok": False, "status": 0, "reason": "invalid_header", "attempts": 0}
+            if key_text.lower() == "host":
+                continue
+            sanitized_headers[key_text] = value_text
         payload = json.dumps(document).encode("utf-8")
         opener = urllib.request.build_opener(
             urllib.request.ProxyHandler({}),
@@ -331,7 +340,7 @@ class OTLPExporter:
             _PinnedHTTPHandler(pinned_ip, pinned_port),
             _PinnedHTTPSHandler(pinned_ip, pinned_port, server_hostname),
         )
-        req_headers = {"Content-Type": "application/json", "Host": host_header, **self.headers}
+        req_headers = {"Content-Type": "application/json", **sanitized_headers, "Host": host_header}
         last: dict = {"ok": False, "status": 0, "reason": "not attempted"}
         for attempt in range(self.retries + 1):
             request = urllib.request.Request(

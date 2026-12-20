@@ -26,6 +26,7 @@ from .contribute_consent import (
     load_policy,
     sha256_file,
     verify_file,
+    verify_manifest_signature,
 )
 from .names import ROLE_DISPLAY, role_identity
 
@@ -43,6 +44,7 @@ REQUIRED_BUNDLE_FILES = (
 _KEY_RE = re.compile(r"^[0-9a-f]{64}$")
 _DELETE_MODE_RE = re.compile(r"^(?:deleted file mode|delete mode) \d+ (.+)$")
 _DIFF_RE = re.compile(r"^diff --git a/(.+) b/(.+)$")
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 _FROM_RE = re.compile(r"^(?:From|Author): (?P<name>.+) <(?P<email>[^<>]+)>\s*$")
 _MBOX_RE = re.compile(r"^From [0-9a-f]{40} .*$", re.MULTILINE)
 _CHANGE_RE = re.compile(
@@ -117,6 +119,8 @@ def _parse_mechanism_yaml(text: str) -> tuple[dict, bool]:
         except ValueError as exc:
             raise Refused(f"mechanism.yaml has invalid value for '{key}'") from exc
         if key == "exportable":
+            if exportable is not None:
+                raise Refused("mechanism.yaml duplicates field 'exportable'")
             if not isinstance(parsed, bool):
                 raise Refused("mechanism.yaml exportable must be a boolean")
             exportable = parsed
@@ -129,6 +133,163 @@ def _parse_mechanism_yaml(text: str) -> tuple[dict, bool]:
     return record, exportable
 
 
+def _reconstruct_mechanism_yaml(patch_text: str) -> str | None:
+    """Reconstruct ``mechanism.yaml`` from unified diff sections in ``patch_text`` if touched."""
+    file_lines: list[str] | None = None
+    has_trailing_nl = True
+    touched = False
+    in_section = False
+    section_is_new = False
+    section_has_hunk = False
+    section_from_other = False
+    hunks: list[tuple[int, int, int, int, list[tuple[str, str]]]] = []
+    current_hunk: tuple[int, int, int, int, list[tuple[str, str]]] | None = None
+
+    def _finish_section() -> None:
+        nonlocal file_lines, has_trailing_nl, in_section, section_is_new
+        nonlocal section_has_hunk, section_from_other, hunks, current_hunk
+        if not in_section:
+            return
+        if current_hunk is not None:
+            hunks.append(current_hunk)
+            current_hunk = None
+        if section_from_other and not section_has_hunk:
+            raise Refused("contribution.patch renames or copies another file to mechanism.yaml")
+        if section_is_new:
+            file_lines = []
+            has_trailing_nl = True
+        if hunks:
+            if file_lines is None:
+                if hunks[0][0] == 0 and hunks[0][1] == 0:
+                    file_lines = []
+                    has_trailing_nl = True
+                else:
+                    raise Refused(
+                        "contribution.patch modifies mechanism.yaml without a verifiable base"
+                    )
+            for old_start, old_count, _new_start, new_count, entries in hunks:
+                if old_start == 0 and old_count == 0:
+                    new_block: list[str] = []
+                    block_trailing_nl = True
+                    for tag, text in entries:
+                        if tag == "+":
+                            new_block.append(text)
+                            block_trailing_nl = True
+                        elif tag == "\\":
+                            if new_block:
+                                block_trailing_nl = False
+                        else:
+                            raise Refused("contribution.patch has an invalid mechanism.yaml hunk")
+                    if len(new_block) != new_count:
+                        raise Refused("contribution.patch has a truncated mechanism.yaml hunk")
+                    file_lines = new_block
+                    has_trailing_nl = block_trailing_nl
+                    continue
+                idx = old_start - 1
+                if idx < 0:
+                    raise Refused("contribution.patch has an invalid mechanism.yaml hunk header")
+                replacement: list[str] = []
+                last_tag = ""
+                block_trailing_nl = has_trailing_nl
+                consumed_old = 0
+                produced_new = 0
+                for tag, text in entries:
+                    if tag == "\\":
+                        if last_tag in ("+", " "):
+                            block_trailing_nl = False
+                        continue
+                    if tag == " ":
+                        if idx >= len(file_lines) or file_lines[idx] != text:
+                            raise Refused("contribution.patch mechanism.yaml hunk mismatch")
+                        replacement.append(text)
+                        idx += 1
+                        consumed_old += 1
+                        produced_new += 1
+                        last_tag = tag
+                    elif tag == "-":
+                        if idx >= len(file_lines) or file_lines[idx] != text:
+                            raise Refused("contribution.patch mechanism.yaml hunk mismatch")
+                        idx += 1
+                        consumed_old += 1
+                        last_tag = tag
+                    elif tag == "+":
+                        replacement.append(text)
+                        produced_new += 1
+                        last_tag = tag
+                    else:
+                        raise Refused("contribution.patch has an invalid mechanism.yaml hunk")
+                if consumed_old != old_count or produced_new != new_count:
+                    raise Refused("contribution.patch has a truncated mechanism.yaml hunk")
+                at_eof = idx == len(file_lines)
+                file_lines = file_lines[: old_start - 1] + replacement + file_lines[idx:]
+                if at_eof:
+                    has_trailing_nl = block_trailing_nl
+        in_section = False
+        section_is_new = False
+        section_has_hunk = False
+        section_from_other = False
+        hunks = []
+
+    for line in _lf(patch_text).splitlines():
+        diff_match = _DIFF_RE.match(line)
+        if diff_match is not None:
+            _finish_section()
+            src_path, dst_path = diff_match.group(1), diff_match.group(2)
+            if dst_path == "mechanism.yaml":
+                touched = True
+                in_section = True
+                section_from_other = src_path != "mechanism.yaml"
+            continue
+        if not in_section:
+            continue
+        if line == "-- ":
+            _finish_section()
+            continue
+        if line.startswith("new file mode "):
+            section_is_new = True
+            section_from_other = False
+            continue
+        if line.startswith("--- /dev/null"):
+            section_is_new = True
+            section_from_other = False
+            continue
+        if line.startswith(("Binary files ", "GIT binary patch")):
+            raise Refused("contribution.patch modifies mechanism.yaml in binary form")
+        if line.startswith("@@ "):
+            hunk_match = _HUNK_RE.match(line)
+            if hunk_match is None:
+                raise Refused("contribution.patch has an invalid mechanism.yaml hunk header")
+            if current_hunk is not None:
+                hunks.append(current_hunk)
+            old_start = int(hunk_match.group(1))
+            old_count = int(hunk_match.group(2)) if hunk_match.group(2) is not None else 1
+            new_start = int(hunk_match.group(3))
+            new_count = int(hunk_match.group(4)) if hunk_match.group(4) is not None else 1
+            current_hunk = (old_start, old_count, new_start, new_count, [])
+            section_has_hunk = True
+            continue
+        if current_hunk is None:
+            continue
+        if line.startswith("\\"):
+            current_hunk[4].append(("\\", line[1:]))
+        elif line.startswith("+"):
+            current_hunk[4].append(("+", line[1:]))
+        elif line.startswith("-"):
+            current_hunk[4].append(("-", line[1:]))
+        elif line.startswith(" "):
+            current_hunk[4].append((" ", line[1:]))
+
+    _finish_section()
+    if not touched:
+        return None
+    if file_lines is None:
+        return ""
+    body = "\n".join(file_lines)
+    if file_lines and has_trailing_nl:
+        return body + "\n"
+    return body
+
+
 def verify_manifest(bundle: Path) -> tuple:
     manifest_path = bundle / "manifest.json"
     if not manifest_path.is_file():
@@ -139,6 +300,14 @@ def verify_manifest(bundle: Path) -> tuple:
         raise Refused(f"manifest.json is not valid JSON: {exc}") from exc
     if not isinstance(manifest, dict):
         raise Refused("manifest.json must be a JSON object")
+    raw_version = manifest.get("manifest_version", 1)
+    if isinstance(raw_version, bool) or not isinstance(raw_version, int) or raw_version < 1:
+        raise Refused("manifest.json has an invalid manifest_version")
+    manifest_sig = manifest.get("manifest_sig")
+    if raw_version >= 2 and (not isinstance(manifest_sig, str) or not manifest_sig.strip()):
+        raise Refused("manifest.json is missing required manifest_sig")
+    if manifest_sig is not None and (not isinstance(manifest_sig, str) or not manifest_sig.strip()):
+        raise Refused("manifest.json has an invalid manifest_sig")
     mechanism = str(manifest.get("mechanism_id", ""))
     if MECHANISM_ID_RE.fullmatch(mechanism) is None:
         raise Refused("manifest.json names no valid mechanism id")
@@ -174,14 +343,24 @@ def verify_manifest(bundle: Path) -> tuple:
     consent_key = consent.get("deployment_public_key")
     if not isinstance(consent_key, str) or _KEY_RE.fullmatch(consent_key) is None:
         raise Refused("consent.json names no valid deployment_public_key")
-    if "mechanism_id" in consent and consent.get("mechanism_id") != mechanism:
+    if consent.get("mechanism_id") != mechanism:
         raise Refused("consent.json names another mechanism")
     actual_key_hash = sha256_file(bundle / "public_key.pub")
     if actual_key_hash != consent_key:
         raise Refused("public_key.pub does not match consent deployment_public_key")
-    mechanism_record, exportable = _parse_mechanism_yaml(
-        (bundle / "mechanism.yaml").read_text(encoding="utf-8")
-    )
+    if manifest_sig is not None:
+        if (
+            verify_manifest_signature(
+                bundle / "public_key.pub",
+                manifest,
+                manifest_sig,
+                consent_key,
+            )
+            is not True
+        ):
+            raise Refused("manifest.json signature verification failed")
+    mechanism_text = (bundle / "mechanism.yaml").read_text(encoding="utf-8")
+    mechanism_record, exportable = _parse_mechanism_yaml(mechanism_text)
     try:
         validated = contribute.validate(mechanism_record)
     except contribute.SchemaError as exc:
@@ -200,6 +379,10 @@ def verify_manifest(bundle: Path) -> tuple:
         is not True
     ):
         raise Refused("contribution.patch signature verification failed")
+    patch_text = (bundle / "contribution.patch").read_text(encoding="utf-8")
+    reconstructed = _reconstruct_mechanism_yaml(patch_text)
+    if reconstructed is not None and _lf(reconstructed) != _lf(mechanism_text):
+        raise Refused("mechanism.yaml does not match contribution.patch")
     return manifest, files
 
 

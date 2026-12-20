@@ -36,6 +36,8 @@ KEY_NAME = "contribution"
 CONSENT_DIR = "consent"
 REVOKED_SUFFIX = ".revoked.json"
 SIGN_NAMESPACE = "tw-contribution"
+MANIFEST_SIGN_NAMESPACE = "teamwork-manifest"
+MANIFEST_VERSION = 2
 POLICY_VERSION = 1
 DEFAULT_POLICY = {
     "mode": "off",
@@ -306,7 +308,13 @@ def sign_file(key: Path, path: Path) -> Path:
     return signature
 
 
-def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bool:
+def _verify_ssh_bytes(
+    public: Path,
+    payload: bytes,
+    sig_bytes: bytes,
+    principal: str,
+    namespace: str,
+) -> bool:
     if (
         not isinstance(principal, str)
         or not principal
@@ -314,14 +322,14 @@ def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bo
         or _PRINCIPAL_RE.fullmatch(principal) is None
     ):
         return False
+    if not isinstance(namespace, str) or not namespace or namespace.startswith("-"):
+        return False
     if shutil.which("ssh-keygen") is None:
         return False
     try:
         pub_text = public.read_text(encoding="utf-8").strip()
         if not pub_text or "\n" in pub_text or "\r" in pub_text:
             return False
-        payload = re.sub(rb"\r+\n", b"\n", path.read_bytes())
-        sig_bytes = re.sub(rb"\r+\n", b"\n", signature.read_bytes())
     except (OSError, UnicodeError):
         return False
     line = f"{principal} {pub_text}\n"
@@ -344,7 +352,7 @@ def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bo
                 "-I",
                 principal,
                 "-n",
-                SIGN_NAMESPACE,
+                namespace,
                 "-s",
                 str(sig_tmp),
             ],
@@ -359,6 +367,62 @@ def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bo
         if sig_tmp is not None:
             sig_tmp.unlink(missing_ok=True)
     return done.returncode == 0
+
+
+def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bool:
+    try:
+        payload = re.sub(rb"\r+\n", b"\n", path.read_bytes())
+        sig_bytes = re.sub(rb"\r+\n", b"\n", signature.read_bytes())
+    except OSError:
+        return False
+    return _verify_ssh_bytes(public, payload, sig_bytes, principal, SIGN_NAMESPACE)
+
+
+def canonical_manifest_bytes(manifest: dict) -> bytes:
+    """Return canonical LF-free UTF-8 JSON bytes of ``manifest`` excluding ``manifest_sig``."""
+    body = {k: v for k, v in manifest.items() if k != "manifest_sig"}
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+
+
+def sign_manifest(key: Path, manifest: dict) -> str:
+    """Sign canonical manifest bytes with ``ssh-keygen -Y sign -n teamwork-manifest``."""
+    payload = canonical_manifest_bytes(manifest)
+    with tempfile.TemporaryDirectory(prefix="tw-manifest-sign-") as tmp:
+        data_path = Path(tmp) / "manifest.json"
+        data_path.write_bytes(payload)
+        done = subprocess.run(
+            [
+                "ssh-keygen",
+                "-Y",
+                "sign",
+                "-f",
+                str(key),
+                "-n",
+                MANIFEST_SIGN_NAMESPACE,
+                str(data_path),
+            ],
+            capture_output=True,
+        )
+        sig_path = Path(str(data_path) + ".sig")
+        if done.returncode != 0 or not sig_path.is_file():
+            reason = done.stderr.decode("utf-8", "replace").strip() or f"exit {done.returncode}"
+            raise Refused("ssh-keygen manifest signing failed: " + reason)
+        sig_bytes = re.sub(rb"\r+\n", b"\n", sig_path.read_bytes())
+        return sig_bytes.decode("utf-8")
+
+
+def verify_manifest_signature(
+    public: Path,
+    manifest: dict,
+    signature: str,
+    principal: str,
+) -> bool:
+    """Verify ``manifest_sig`` against canonical manifest bytes using ``teamwork-manifest``."""
+    payload = canonical_manifest_bytes(manifest)
+    sig_bytes = re.sub(rb"\r+\n", b"\n", signature.encode("utf-8"))
+    return _verify_ssh_bytes(public, payload, sig_bytes, principal, MANIFEST_SIGN_NAMESPACE)
 
 
 def _git_env() -> dict:
@@ -517,14 +581,18 @@ def export_bundle(root: Path, mechanism: str, identity: tuple | None = None) -> 
             "public_key.pub",
         )
         manifest = {
+            "manifest_version": MANIFEST_VERSION,
             "mechanism_id": mechanism,
             "network": "none",
             "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "role": policy["role"],
             "files": {name: sha256_file(staging / name) for name in files},
         }
+        manifest["manifest_sig"] = sign_manifest(key, manifest)
         (staging / "manifest.json").write_text(
-            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
         if final.exists():
             shutil.rmtree(final)

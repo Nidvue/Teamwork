@@ -35,6 +35,8 @@ DEFAULT_K8S_IMAGE = f"ghcr.io/nidvue/teamwork:v{__version__}"
 DEFAULT_K8S_PORT = 8765
 DEFAULT_K8S_REPLICAS = 1
 DEFAULT_STORAGE_SIZE = "1Gi"
+DEFAULT_STORAGE_ACCESS_MODE = "ReadWriteOnce"
+_ALLOWED_ACCESS_MODES = ("ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany", "ReadWriteOncePod")
 
 _DNS_LABEL_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 _HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
@@ -127,6 +129,15 @@ def _validate_storage_size(storage_size: str) -> str:
     cleaned = str(storage_size or "").strip()
     if not _STORAGE_RE.fullmatch(cleaned):
         raise ValueError(f"invalid storage size: {storage_size!r}")
+    return cleaned
+
+
+def _validate_access_mode(access_mode: str) -> str:
+    cleaned = str(access_mode or "").strip()
+    if cleaned not in _ALLOWED_ACCESS_MODES:
+        raise ValueError(
+            f"access_mode must be one of {', '.join(_ALLOWED_ACCESS_MODES)}, got {access_mode!r}"
+        )
     return cleaned
 
 
@@ -396,6 +407,7 @@ def render_k8s(
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
     extra_egress_ports: Sequence[int] = (),
+    access_mode: str = DEFAULT_STORAGE_ACCESS_MODE,
 ) -> dict[str, str]:
     """Render hardened Kubernetes YAML manifests as ``{filename: content}``."""
     ns = _validate_dns_label(namespace, "namespace")
@@ -405,6 +417,7 @@ def render_k8s(
     svc_port = _validate_port(port)
     host = _validate_ingress_host(ingress_host)
     size = _validate_storage_size(storage_size)
+    mode = _validate_access_mode(access_mode)
     egress_ports = _validate_extra_egress_ports(extra_egress_ports)
     secret_name = f"{app}-secrets"
     pvc_name = f"{app}-pi"
@@ -456,7 +469,7 @@ def render_k8s(
             f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
             "spec:",
             "  accessModes:",
-            "    - ReadWriteOnce",
+            f"    - {mode}",
             "  resources:",
             "    requests:",
             f"      storage: {_yaml_scalar(size)}",
@@ -516,6 +529,8 @@ def render_k8s(
             "              protocol: TCP",
             "          env:",
             "            - name: TEAMWORK_SKIP_GIT_CHECK",
+            '              value: "1"',
+            "            - name: TEAMWORK_READYZ_UNAUTHENTICATED",
             '              value: "1"',
             "            - name: TEAMWORK_WEBHOOK_KEY",
             "              valueFrom:",
@@ -722,6 +737,7 @@ def render_helm(
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
     extra_egress_ports: Sequence[int] = (),
+    access_mode: str = DEFAULT_STORAGE_ACCESS_MODE,
 ) -> dict[str, str]:
     """Render a Helm v2 chart as ``{relative_path: content}``."""
     ns = _validate_dns_label(namespace, "namespace")
@@ -731,6 +747,7 @@ def render_helm(
     svc_port = _validate_port(port)
     host = _validate_ingress_host(ingress_host)
     size = _validate_storage_size(storage_size)
+    mode = _validate_access_mode(access_mode)
     egress_ports = _validate_extra_egress_ports(extra_egress_ports)
     image_repo, image_tag = _split_image(img)
 
@@ -775,6 +792,8 @@ def render_helm(
             "persistence:",
             "  enabled: true",
             f"  size: {_yaml_scalar(size)}",
+            "  accessModes:",
+            f"    - {mode}",
             '  storageClassName: ""',
             "  mountPath: /srv/teamwork/.pi",
             "terminationGracePeriodSeconds: 30",
@@ -926,6 +945,8 @@ def render_helm(
             "          env:",
             "            - name: TEAMWORK_SKIP_GIT_CHECK",
             '              value: "1"',
+            "            - name: TEAMWORK_READYZ_UNAUTHENTICATED",
+            '              value: "1"',
             "            - name: TEAMWORK_WEBHOOK_KEY",
             "              valueFrom:",
             "                secretKeyRef:",
@@ -1023,7 +1044,9 @@ def render_helm(
             '    {{- include "teamwork.labels" . | nindent 4 }}',
             "spec:",
             "  accessModes:",
-            "    - ReadWriteOnce",
+            "    {{- range .Values.persistence.accessModes }}",
+            "    - {{ . | quote }}",
+            "    {{- end }}",
             "  {{- if .Values.persistence.storageClassName }}",
             "  storageClassName: {{ .Values.persistence.storageClassName | quote }}",
             "  {{- end }}",
@@ -1115,6 +1138,12 @@ def render_helm(
             "    - port: http",
             "      path: {{ .Values.serviceMonitor.path | quote }}",
             "      interval: {{ .Values.serviceMonitor.interval | quote }}",
+            "      authorization:",
+            "        type: Bearer",
+            "        credentials:",
+            "          name: {{ .Values.secret.existingSecret | quote }}",
+            "          key: TEAMWORK_CONTROLPLANE_TOKEN",
+            "          optional: true",
             "{{- end }}",
             "",
         ]
@@ -1180,6 +1209,7 @@ def write_k8s(
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
     extra_egress_ports: Sequence[int] = (),
+    access_mode: str = DEFAULT_STORAGE_ACCESS_MODE,
 ) -> dict[str, Any]:
     """Write hardened Kubernetes manifests under ``output_dir``."""
     manifests = render_k8s(
@@ -1191,6 +1221,7 @@ def write_k8s(
         name=name,
         storage_size=storage_size,
         extra_egress_ports=extra_egress_ports,
+        access_mode=access_mode,
     )
     written = _write_tree(output_dir, manifests)
     return {
@@ -1213,6 +1244,7 @@ def write_helm(
     name: str = DEFAULT_K8S_NAME,
     storage_size: str = DEFAULT_STORAGE_SIZE,
     extra_egress_ports: Sequence[int] = (),
+    access_mode: str = DEFAULT_STORAGE_ACCESS_MODE,
 ) -> dict[str, Any]:
     """Write a complete Helm v2 chart under ``output_dir``."""
     chart = render_helm(
@@ -1224,6 +1256,7 @@ def write_helm(
         name=name,
         storage_size=storage_size,
         extra_egress_ports=extra_egress_ports,
+        access_mode=access_mode,
     )
     written = _write_tree(output_dir, chart)
     return {
