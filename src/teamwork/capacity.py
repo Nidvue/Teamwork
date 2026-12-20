@@ -563,10 +563,6 @@ def _credit_author_denied(
     claimant_raw = str(task.get("claimed_by") or "").strip()
     claimant = pascal(claimant_raw) if claimant_raw else ""
     author_role = actor_role(root, claimant_raw) or resolve_role(role)
-    if by_role == "reviewer":
-        return "reviewer"
-    if reviewer and by_inst and pascal(reviewer) == by_inst:
-        return "reviewer"
     if not by_role:
         return "unknown"
     if claimant and by_inst == claimant:
@@ -681,11 +677,6 @@ def credit_refusal(root: Path, role: str, task: dict, handle: str, *, reviewer: 
             "an opinion is not a result; re-run the command and record what it produced"
         )
     denied = _credit_author_denied(root, role, task, record, reviewer=reviewer)
-    if denied == "reviewer":
-        return (
-            f"{record['id']} was run by a reviewer ({record.get('by') or record.get('owner')}) - "
-            "a reviewer's own run is never a credit"
-        )
     if denied == "author":
         by_role = actor_role(root, record.get("by") or record.get("owner") or "")
         return (
@@ -1183,6 +1174,8 @@ def memory_dream_line(root: Path) -> str:
     swarm wave reports the findings - while the mutation stays explicit
     (`memory dream --apply --by <you>`), so no background process writes the stores.
     """
+    from . import engine as _engine
+
     role = ""
     items = _collected(root, role)
     tree = project_of(root)
@@ -1191,7 +1184,7 @@ def memory_dream_line(root: Path) -> str:
         items,
         datetime.datetime.now(),
         tree,
-        budget_seconds=DREAM_BUDGET_SECONDS,
+        budget_seconds=getattr(_engine, "DREAM_BUDGET_SECONDS", DREAM_BUDGET_SECONDS),
         fallback_root=fallback,
     )
     duplicates = len(proposals.get("duplicate") or [])

@@ -487,10 +487,43 @@ def test_pulse_skips_claiming_when_launcher_unready_and_lane_row_prefers_run_mod
         now=100.0,
         config={"roles": {"developer": {"model": "other", "provider": "other"}}, "agents": {}},
     )
-    assert row["model"] == "deepseek-v4"
-    assert row["provider"] == "deepinfra"
-    assert row["phase"] == "execute"
-    assert row["tier"] == "executor"
+    assert row["model"] == "other"
+    assert row["provider"] == "other"
+    assert set(row) == {
+        "id",
+        "instance",
+        "role",
+        "task",
+        "state",
+        "elapsed_text",
+        "model",
+        "provider",
+        "attempt",
+    }
+    lanes.write_run(
+        root,
+        {
+            "id": "L-0009",
+            "agent": "Developer-1",
+            "role": "developer",
+            "task": "T-0001",
+            "state": "running",
+            "model": "deepseek-v4",
+            "provider": "deepinfra",
+            "phase": "execute",
+            "tier": "executor",
+            "attempt": 1,
+            "attempts": 2,
+            "created": 100.0,
+            "deadline": 200.0,
+        },
+    )
+    payload = lanes.lane_status_payload(root, live_only=False)
+    hit = next(item for item in payload if item["id"] == "L-0009")
+    assert hit["model"] == "deepseek-v4"
+    assert hit["provider"] == "deepinfra"
+    assert hit["phase"] == "execute"
+    assert hit["tier"] == "executor"
 
 
 def test_model_auto_stamps_allow_premium_on_strong_entries(cli, project: Path, monkeypatch) -> None:

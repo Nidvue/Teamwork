@@ -2594,9 +2594,9 @@ def _tests_mutate(args, root: Path, path: Path, plan_path: Path) -> int:
         artifacts = artifact_digests(root, getattr(args, "artifact", None))
         with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
             tasks = parse_tasks(tpath)
-            tidx = find_task(tasks, args.task)
+            tidx = find_task(tasks, args.id)
             if tidx is None:
-                die(f"task '{args.task}' disappeared from {role} queue")
+                die(f"task '{args.id}' disappeared from {role} queue")
             t = tasks[tidx]
             t["repro"] = f"pre @{pre_rev} -> {pre} | post @{post_rev} -> {post}"
             if artifacts:

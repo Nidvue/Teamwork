@@ -315,12 +315,8 @@ def _context_task_fields(record: dict) -> list:
         value = record.get(field, "")
         if field == "review_fails":
             value = str(int(value or 0))
-            if value == "0":
-                continue
         else:
             text = one_line(value)
-            if not text and field != "tags":
-                continue
             if field in _CONTEXT_CLIP_FIELDS and len(text) > _CONTEXT_L1_CLIP:
                 text = text[: _CONTEXT_L1_CLIP - 3] + "..."
             value = text

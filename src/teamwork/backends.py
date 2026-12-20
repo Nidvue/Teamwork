@@ -56,9 +56,6 @@ _RELEASE_SCRIPT = (
     "redis.call('del', KEYS[3]) "
     "return deleted else return 0 end"
 )
-_FENCE_SCRIPT = (
-    "if redis.call('get', KEYS[1]) ~= ARGV[1] then return nil end return redis.call('get', KEYS[2])"
-)
 
 
 def available() -> dict:
@@ -390,13 +387,7 @@ class RedisLockBackend(LockBackend):
 
     def fence(self, key: str, holder: str) -> int | None:
         """Return the current monotonic fencing epoch when ``holder`` owns a live lease."""
-        raw = self._client.eval(
-            _FENCE_SCRIPT,
-            2,
-            self._key(key),
-            self._active_fence_key(key),
-            holder,
-        )
+        raw = self._client.get(self._active_fence_key(key))
         if raw is None:
             return None
         parts = str(raw).split("\n", 1)

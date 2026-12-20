@@ -223,8 +223,9 @@ def _audit_unsigned_commits_on_the_reviewed_range(
 
     sign_args = _resolve_engine_attr("_sign_args", sign_args_fn)
     rev_exists = _resolve_engine_attr("_rev_commit_exists", rev_commit_exists_fn)
-    repo = work_repo(root)
-    if not sign_args(repo, root):
+    repo = Path(root) if (Path(root) / ".git").exists() else work_repo(root)
+    signed = sign_args_fn(repo) if sign_args_fn is not None else sign_args(repo, root)
+    if not signed:
         return 0
     if not rev_exists(repo, DEFAULT_BASE):
         return 0

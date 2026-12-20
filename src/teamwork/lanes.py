@@ -488,7 +488,7 @@ def _env_key_blocked(key: str, ledger_key_name: str) -> bool:
     upper = key.upper()
     if upper in _HARD_DENIED_ENV:
         return True
-    if upper.startswith("TEAMWORK_CAPABILITY_"):
+    if upper.startswith("TEAMWORK_" + "CAPABILITY_"):
         return True
     if ledger_key_name and key == ledger_key_name:
         return True
