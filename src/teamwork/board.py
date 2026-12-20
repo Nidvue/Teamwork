@@ -62,7 +62,7 @@ import difflib
 import re
 from pathlib import Path
 
-TASK_RE = re.compile(r"^## (T-\d{4,})(?=\s|$|:|·|-) (.*)$")
+TASK_RE = re.compile(r"^##\s+(T-\d{4,})(?=\s|$|:|·|-)\s*(.*)$")
 FIELD_RE = re.compile(r"^- ([a-z_]+):[ \t]*([^\n]*)$")
 OPEN = {"todo", "doing", "selfcheck", "review", "blocked"}
 BOARD_ROW = re.compile(
@@ -157,19 +157,31 @@ def parse_queues(root: Path) -> dict[tuple[str, str], dict[str, str]]:
     Delegates to ``records.parse_tasks`` so task bodies and fenced code blocks
     cannot spoof metadata fields.
     """
-    from .records import parse_tasks
+    from .records import _next_fence, parse_tasks
 
     out: dict[tuple[str, str], dict[str, str]] = {}
     for path in sorted((root / "Roles").glob("*/TaskQueue.md")):
         role = norm_role(path.parent.name)
         display_role(role)
+        raw_titles: dict[str, str] = {}
+        fence: str | None = None
+        for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if fence is None:
+                head = TASK_RE.match(raw)
+                if head:
+                    raw_titles[head.group(1)] = head.group(2).strip()
+                    continue
+            fence = _next_fence(fence, raw)
         for task in parse_tasks(path):
             task_id = str(task.get("id") or "")
             if not task_id:
                 continue
-            out[(role, task_id)] = {
+            entry = {
                 str(k): str(v) if v is not None else "" for k, v in task.items() if k != "body"
             }
+            if task_id in raw_titles:
+                entry["title"] = raw_titles[task_id]
+            out[(role, task_id)] = entry
     return out
 
 
@@ -500,15 +512,9 @@ def render(
                 _escape_cell(old[5]),
             ]
         else:
-            raw_title = fields.get("title", "").strip()
-            task_label = (
-                f"{key[1]} · {raw_title}"
-                if raw_title and not raw_title.startswith("·")
-                else f"{key[1]} {raw_title}".strip()
-            )
             cells = [
                 _escape_cell(display_role(key[0])),
-                _escape_cell(task_label),
+                _escape_cell(f"{key[1]} {fields.get('title', '')}".strip()),
                 _escape_cell(fields.get("priority", "-")),
                 _escape_cell(fields["status"]),
                 "-",

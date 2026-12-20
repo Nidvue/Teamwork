@@ -96,9 +96,19 @@ def fresh_keys(lines: list, seen: set, rejected: list) -> list:
     return out
 
 
+def _split_round_command(command: str) -> list[str]:
+    if os.name == "nt":
+        lexer = shlex.shlex(command, posix=True)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        lexer.escape = ""
+        return list(lexer)
+    return shlex.split(command)
+
+
 def run_round(command: str, cwd: Path, timeout: int) -> tuple:
     """``(lines, problem)``: what the round printed, or the one reason it did not run."""
-    argv = shlex.split(command, posix=(os.name != "nt"))
+    argv = _split_round_command(command)
     if not argv:
         return [], "no command"
     try:
