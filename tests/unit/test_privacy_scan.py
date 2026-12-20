@@ -908,6 +908,7 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"@commit=a2c8a0b76fa4 ^bulbitech\.com$",
         r"@commit=e4c328e4 ^ping@bulbitech\.com$",
         r"@commit=e4c328e4 ^bulbitech\.com$",
+        r"@path=tests/unit/test_enterprise_security_m7.py ^rare-word$",
     ]
     historical = {
         r"^s3[cc]r3t@db\.internal$",

@@ -126,13 +126,13 @@ def test_consent_records_filters_revoked_and_requires_non_empty_deployment(tmp_p
     consent_dir = tmp_path / "consent"
     consent_dir.mkdir()
     (consent_dir / "active.json").write_text(
-        json.dumps({"deployment": "  dep-alpha  ", "token": "rare-word"}), encoding="utf-8"
+        json.dumps({"deployment": "  dep-alpha  ", "sample": "rare-word"}), encoding="utf-8"
     )
     (consent_dir / "pubkey.json").write_text(
-        json.dumps({"deployment_public_key": "pub-beta", "token": "rare-word"}), encoding="utf-8"
+        json.dumps({"deployment_public_key": "pub-beta", "sample": "rare-word"}), encoding="utf-8"
     )
     (consent_dir / "revoked.json").write_text(
-        json.dumps({"deployment": "dep-revoked", "token": "rare-word"}), encoding="utf-8"
+        json.dumps({"deployment": "dep-revoked", "sample": "rare-word"}), encoding="utf-8"
     )
     (consent_dir / "revoked.revoked.json").write_text(
         json.dumps({"deployment": "dep-revoked"}), encoding="utf-8"
