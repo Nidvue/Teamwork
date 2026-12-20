@@ -96,6 +96,7 @@ def cmd_init(args) -> int:
         project_of,
         project_root,
         providers_path,
+        refresh_unmodified_scaffolds,
         render_features,
         resolve_role,
         reviews_path,
@@ -210,6 +211,7 @@ def cmd_init(args) -> int:
             roles_seen.append(role)
         scaffold_instance(root, name, role, staffed=staffed, force=args.force)
         created.append(name)
+    refresh_unmodified_scaffolds(root)
 
     if not getattr(args, "no_ui", False):
         from .. import lanedisplay
@@ -323,6 +325,7 @@ def cmd_load(args) -> int:
         project_root,
         rank_knowledge,
         read_memory_claim,
+        refresh_unmodified_scaffolds,
         resolve_role,
         role_dir,
         unknown_role_message,
@@ -334,6 +337,7 @@ def cmd_load(args) -> int:
     if not loadable_role(root, role):
         die(unknown_role_message(root, args.agent, role))
     _ledger_ready_before_render(root)
+    refresh_unmodified_scaffolds(root, args.agent)
     consolidate_agent(root, role, dry_run=False, quiet=True, actor=args.agent, strict=False)
     limit = args.limit or SHORT_CAP
     entries = parse_memory(d / F_SHORT)
@@ -425,13 +429,21 @@ def cmd_load(args) -> int:
                     )
             return 0
     short, pack = "", ""
+    short_ids: set[str] = set()
     if task:
+        short_items = memorypack.short_entries(root, role, task, memorypack.SHORT_INJECT_BYTES)
+        short_ids = {
+            str(entry.get("id") or "").strip()
+            for entry in short_items
+            if str(entry.get("id") or "").strip()
+        }
         short, pack = memory_injected_layer(
             root,
             role,
             task,
             memorypack.injected_budget(root, role, task),
             getattr(args, "agent", "") or role,
+            exclude_ids=short_ids,
         )
     print(memorypack.index_block(root, role, task))
     print(
@@ -456,7 +468,8 @@ def cmd_load(args) -> int:
         f' "<query>" --agent {role}; global -> teamwork.py recall "<query>" --global'
     )
     print()
-    for e in keep:
+    display_keep = [e for e in keep if not (task and str(e.get("id") or "").strip() in short_ids)]
+    for e in display_keep:
         print(
             f"- [{e['key'] or 'note'}] importance={e['importance']} uses={e['uses']}"
             f" last_used={e['last_used']}: {e['body']}"
@@ -867,6 +880,8 @@ def cmd_selftest(args) -> int:
                 agents="ceo,developer-1,reviewer-1",
                 force=False,
                 no_git=True,
+                no_ui=True,
+                no_star=True,
             )
             if cmd_init(ns) != 0:
                 raise AssertionError("init returned a non-zero exit code")

@@ -881,6 +881,88 @@ def cmd_lint(args) -> int:
     return 1 if findings else 0
 
 
+def stale_unmodified_scaffolds(root: Path) -> list[str]:
+    """Return workspace-relative Role.md/StartHere.md paths that are unmodified and stale."""
+    from . import roster
+    from .layout import docs_dir, list_agents
+
+    roles = list_roles(root)
+    staffed = set(roles)
+    docs = docs_dir(root)
+    stale: list[str] = []
+    for role in sorted(roles):
+        role_file = roster.ROLES_DIR / f"{role}.md"
+        shared_charter = role_dir(root, role) / F_ROLE
+        if not role_file.is_file() or not shared_charter.is_file():
+            continue
+        body = role_file.read_text(encoding="utf-8").replace("{references}", "references")
+        folded = roster.charter_reports_line(role, staffed)
+        if folded:
+            body = roster.fold_charter_reports(body, folded)
+        fresh = roster._stamp_charter(body)
+        try:
+            existing = shared_charter.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if (
+            roster._charter_is_unmodified(existing, role=role, staffed=staffed)
+            and existing != fresh
+        ):
+            stale.append(shared_charter.relative_to(root).as_posix())
+    for agent in sorted(list_agents(root)):
+        brief = root / DIR_AGENTS / agent / roster.F_START
+        if not brief.is_file():
+            continue
+        role = resolve_role(agent)
+        fresh = roster.start_here(agent, role, root, docs, staffed=staffed)
+        try:
+            existing = brief.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if (
+            roster._starthere_is_unmodified(existing, agent, role, root, docs, staffed=staffed)
+            and existing != fresh
+        ):
+            stale.append(brief.relative_to(root).as_posix())
+    return stale
+
+
+def budget_report(repo: Path, root: Path, limit_kb: int | None = None) -> dict:
+    """Structured always-on budget summary including StartHere bytes and stale scaffold paths."""
+    rows, cap, source = budget_rows(repo, root, limit_kb)
+    agents_dir = root / DIR_AGENTS
+    starthere_by_instance: dict[str, int] = {}
+    if agents_dir.is_dir():
+        for child in sorted(agents_dir.iterdir()):
+            brief = child / "StartHere.md"
+            if child.is_dir() and brief.is_file():
+                starthere_by_instance[child.name] = file_size(brief)
+    stale = stale_unmodified_scaffolds(root)
+    return {
+        "root": str(root),
+        "cap": cap,
+        "source": source,
+        "rows": [
+            {
+                "instance": row.instance,
+                "always_on": row.always_on,
+                "budget": row.budget,
+                "over": row.over,
+                "starthere_bytes": starthere_by_instance.get(row.instance, 0),
+            }
+            for row in rows
+        ],
+        "total_always_on": (
+            -1 if any(row.always_on < 0 for row in rows) else sum(row.always_on for row in rows)
+        ),
+        "total_budget": sum(row.budget for row in rows),
+        "over": any(row.over for row in rows),
+        "starthere_bytes": sum(val for val in starthere_by_instance.values() if val > 0),
+        "starthere_by_instance": starthere_by_instance,
+        "stale_scaffolds": stale,
+    }
+
+
 def cmd_budget(args) -> int:
     repo = repo_root(args)
     root = project_root(args)
@@ -918,6 +1000,12 @@ def cmd_budget(args) -> int:
                 f"# reference overhead: StartHere.md avg {avg_brief} B "
                 f"({len(brief_sizes)} instance(s), not re-read in packets)"
             )
+    stale = stale_unmodified_scaffolds(root)
+    if stale:
+        print(
+            f"# hint: stale unmodified teamwork scaffolds detected ({len(stale)} file(s): "
+            f"{', '.join(stale[:4])}); run `teamwork load <agent>` or `teamwork init` to refresh"
+        )
     if not rows:
         print("# no agent instances in this team yet")
     print(render_budget(rows))

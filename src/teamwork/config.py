@@ -530,7 +530,7 @@ def _env_enum(
     *,
     _defer: bool = False,
 ) -> str:
-    raw = os.environ.get(name, "").strip()
+    raw = os.environ.get(name, "").strip().lower()
     if not raw:
         return default
     parsed = _validate_range_impl(name, raw, 0, allowed=allowed, defer=_defer)

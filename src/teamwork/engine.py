@@ -2044,7 +2044,7 @@ def resolved_model(root: Path, agent: str) -> dict:
     return {"provider": "", "model": "", "source": "unset"}
 
 
-ECONOMY_PROVIDERS = {"deepinfra", "ollama", "ollama-cloud", "local", "self-hosted"}
+ECONOMY_PROVIDERS = {"deepinfra", "deepseek", "ollama", "ollama-cloud", "local", "self-hosted"}
 PREMIUM_MODEL_PREFIXES = ("anthropic/", "openai/", "google/", "xai/")
 
 
@@ -2057,6 +2057,8 @@ def premium_lane_violations(root: Path) -> list:
     cover another lane's drift. An entry that names no model is counted too: it
     inherits a host default whose cost nobody recorded.
     """
+    from . import orchestrator as _orchestrator
+
     config = load_model_config(root)
     violations = []
     for scope in ("roles", "agents"):
@@ -2067,6 +2069,8 @@ def premium_lane_violations(root: Path) -> list:
             model = str(entry.get("model") or "").strip()
             if not provider or not model:
                 reason = "unset"
+            elif _orchestrator.classify_model_cost(model, provider) == "economy":
+                continue
             elif provider not in ECONOMY_PROVIDERS:
                 reason = "premium-provider"
             elif model.lower().startswith(PREMIUM_MODEL_PREFIXES):
@@ -2093,6 +2097,7 @@ AGENT_HOSTS = {
     "cursor": ("CURSOR_TRACE_ID", "CURSOR_MODEL"),
     "gemini": ("GEMINI_CLI", "GEMINI_MODEL"),
     "antigravity": ("ANTIGRAVITY_APP_DATA_DIR", "ANTIGRAVITY_CLI", "AGY_MODEL"),
+    "aider": ("AIDER_MODEL", "AIDER_CONF"),
     "unknown": (),
 }
 
@@ -2126,7 +2131,7 @@ def detect_agent_host(env=None) -> str:
     env = os.environ if env is None else env
     override = (env.get("TEAMWORK_AGENT_HOST") or "").strip().lower()
     if override:
-        return override
+        return "antigravity" if override == "agy" else override
     for host, markers in AGENT_HOSTS.items():
         if any(env.get(marker) for marker in markers):
             return host
@@ -2135,6 +2140,8 @@ def detect_agent_host(env=None) -> str:
 
 HOST_MODEL_VARS = (
     "TEAMWORK_MODEL_STRONG",
+    "AGY_MODEL",
+    "AIDER_MODEL",
     "ANTHROPIC_MODEL",
     "PI_MODEL",
     "OPENCODE_MODEL",
@@ -2143,6 +2150,17 @@ HOST_MODEL_VARS = (
     "GEMINI_MODEL",
     "OPENAI_MODEL",
 )
+
+HOST_SCOPED_MODEL_VARS = {
+    "pi": ("PI_MODEL",),
+    "claude": ("ANTHROPIC_MODEL",),
+    "opencode": ("OPENCODE_MODEL",),
+    "codex": ("CODEX_MODEL", "OPENAI_MODEL"),
+    "cursor": ("CURSOR_MODEL",),
+    "gemini": ("GEMINI_MODEL",),
+    "antigravity": ("AGY_MODEL",),
+    "aider": ("AIDER_MODEL",),
+}
 
 NAMED_MODEL_VARS = (
     "TEAMWORK_MODEL_STRONG",
@@ -2154,6 +2172,14 @@ NAMED_MODEL_VARS = (
 def host_default(env=None) -> tuple:
     """``(variable, model)`` the host is already configured with, if any."""
     env = os.environ if env is None else env
+    strong = (env.get("TEAMWORK_MODEL_STRONG") or "").strip()
+    if strong:
+        return "TEAMWORK_MODEL_STRONG", strong
+    active = detect_agent_host(env)
+    for var in HOST_SCOPED_MODEL_VARS.get(active, ()):
+        value = (env.get(var) or "").strip()
+        if value:
+            return var, value
     for var in HOST_MODEL_VARS:
         value = (env.get(var) or "").strip()
         if value:
@@ -2174,6 +2200,8 @@ def resolve_model_plan(root: Path, env=None, allow_switch: bool = False) -> dict
     With ``allow_switch`` false the plan never alternates models across lanes:
     the model the user configured is the one every lane keeps.
     """
+    from . import orchestrator as _orchestrator
+
     env = os.environ if env is None else env
     host = detect_agent_host(env)
     host_var, host_value = host_default(env)
@@ -2193,16 +2221,12 @@ def resolve_model_plan(root: Path, env=None, allow_switch: bool = False) -> dict
     assignments, missing = {}, []
     alternate = (env.get("TEAMWORK_MODEL_ALT") or "").strip() if allow_switch else ""
     if allow_switch and not alternate:
-        from . import orchestrator as _orchestrator
-
         orch_cfg = _orchestrator.load_orchestrator_config(root, env)
         if orch_cfg["enabled"] and orch_cfg["reviewer_alt"]:
             alternate = str(orch_cfg["reviewer_alt"]).strip()
-    alternate_provider = provider
-    if alternate and "/" in alternate:
-        head, tail = alternate.split("/", 1)
-        if head and tail:
-            alternate_provider, alternate = head, tail
+    alternate_provider, alternate = _orchestrator.split_model_spec(
+        alternate, default_provider=provider, host=host
+    )
     for role in sorted(list_roles(root)):
         tier = LANE_TIER.get(role, "economy")
         model = strong if tier == "strong" else (economy or strong)
