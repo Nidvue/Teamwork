@@ -7,8 +7,9 @@ or command modules.
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
-import os
+import re
 import shutil
 from pathlib import Path
 
@@ -19,10 +20,12 @@ from .config import (
     DEFAULT_ROSTER_TIER,
     DIR_AGENTS,
     DIR_ARTIFACTS,
+    DIR_LOCKS,
     DIR_REPORTS,
     DIR_RUNTIME,
     DIR_SCRATCH,
     DIR_SLOTS,
+    F_GLOBAL,
     F_INBOX,
     F_LONG,
     F_MEM_ARCHIVE,
@@ -43,10 +46,12 @@ from .config import (
     ROSTER_TIERS,
 )
 from .features import _feature_protection, instance_under, write_instance_team
-from .io import atomic_write, die, write_lf
+from .io import atomic_write, die, lock, write_lf
 from .layout import (
     agent_dir,
+    disputes_path,
     docs_dir,
+    global_dir,
     instances_of,
     link_fields,
     list_agents,
@@ -91,6 +96,7 @@ __all__ = [
     "memory_injected_layer",
     "migrate_instance_memory",
     "next_instance_name",
+    "refresh_unmodified_scaffolds",
     "resolve_manager",
     "roster_for",
     "scaffold_instance",
@@ -147,6 +153,99 @@ def roster_for(names: list) -> dict:
     return {"tier": "explicit", "roles": roles, "instances": names, "missing_required": missing}
 
 
+LEGACY_CHARTER_SHA256: dict[str, tuple[str, ...]] = {
+    "architect": (
+        "5bf5cae92f105ef92fd9a002f29b80907ca1609565e39df0d5ec90cddc1d722c",
+        "abdc7d91bdcf323f0eef875f81d6367f5c1a463b193c9f45924c9eb076844bc7",
+    ),
+    "ceo": (
+        "a6b273307ba84a116f2f5a22913a84c732f7e773be555fd60c016b96eee71930",
+        "039980c685b28b5dc4852370389bfd0008a60350f9bb48d907bd8cfe17ce48b8",
+    ),
+    "cfo": (
+        "b2e78f45f6b2bdc489c368ece349dca46ff5007550e19a32a00af47f6c523fb0",
+        "624e1f035d629c395634b8f5a03a5532dc1173f5a2e862aaf7bce4ad02066483",
+    ),
+    "coo": (
+        "fe742f2167ebd65294038a36725aace750e886c0926c5ae2643606d070b0c4ab",
+        "2b799f8094b8bff9d7ccd538683b2e01617abe7e6d632337c84f1affa03545e1",
+    ),
+    "cto": (
+        "bf7ce247f48d2b96e8809af5bbb9703081e6753d0e6e114678fada68580ddc75",
+        "a6da8d634f32adf9e6cf2bd300b8523f3dbaecbf90718abfaaf1b0f8d7fd03ee",
+    ),
+    "data-engineer": ("fa623f5a8edac86553f51637ff5d94e105243e0502a7f03a4b895e0853a7779b",),
+    "designer": (
+        "9962d6ab74267f4b732d930914a35b9673531e207fac52669275a5a46a5abf0c",
+        "dee3d93de347f803cdd78afb35e997db0cd87167c138cf6435eb36e65936f1d3",
+    ),
+    "developer": (
+        "d9b5051ed2079e2a4254c936f113b9c4b1b2cb9740f294eb26fb1d046c7aa858",
+        "2e85b2bc4cda0ae1a7b31d1d0ffb9afc01b1ac239fceced8bd902267a7409fc1",
+    ),
+    "product-manager": (
+        "aeeadb4f3e5a35cdd7cb0064dad22cc3d8e79820b54d4d94c9fbfa9c5e855af2",
+        "5e4d73667baa974e49e8d75d5b6b1aa3c93c9287e0d773692e4a1132881a9a39",
+    ),
+    "project-manager": (
+        "c60d8914689a71cdd2a01bd69d7852bb20c624e91a22e3a6c607e45e9e4fc13f",
+        "dc7e848875ada1371eb88449e0f4601b8847763f71f6d43d7ea241be54e028ae",
+    ),
+    "release-engineer": (
+        "33ed41ef3b056c18ebf2a130b8ab2271a95ad43d0e4e3d9a8b73347e232fe9d7",
+        "99bbb205ed08e1571b39dc91d1a5c974d481ec4408ffb58018db8493ad423222",
+    ),
+    "reviewer": (
+        "bc4dcdbed61001ab46e1b355e746a9b3098690cab837012fe5397737adc0a7d2",
+        "ec289176b0ef1bbaf492b3ef6c443eb786c2c6dc06af6ed4390debeef6c6f75e",
+    ),
+    "security-auditor": (
+        "9fd2219ff32d221ed22b73d3a5241c7066cfc1493ed21d728053bf319b831fb3",
+        "d651aa7d1bcbb1783ab8e5171aeeabd66959be27ad578c1157e98b4374e11152",
+    ),
+    "team-leader": (
+        "c5c082af76183658728e2d3b5d2ca6315c73a854a6cddc3374622c4c9968119f",
+        "8d76147d89508788996722d3d7ac9f316c2178066c691f64f8ed4f695e0a9218",
+    ),
+    "technical-writer": ("8b203fa74a1e341fd994c7346fc849722acc0f7935cfaedb1586354484975393",),
+    "tester": (
+        "7873c7015f4243699f1cb556c893a0b0dfe123361ae17c0042ee33972e4295d3",
+        "1408c1c88d44b6edc43154680bc9f355b7836d0e7afbd2e8eb92a9ba9ccc551b",
+    ),
+}
+
+
+def _refresh_role_charter(
+    root: Path, role: str, staffed: set | None = None, force: bool = False
+) -> Path | None:
+    role = resolve_role(role)
+    rd = role_dir(root, role)
+    role_file = ROLES_DIR / f"{role}.md"
+    shared_charter = rd / F_ROLE
+    if role_file.exists():
+        body = role_file.read_text(encoding="utf-8").replace("{references}", "references")
+        folded = charter_reports_line(role, staffed)
+        if folded:
+            body = fold_charter_reports(body, folded)
+        stamped = _stamp_charter(body)
+        if force or not shared_charter.exists():
+            write_lf(shared_charter, stamped)
+            return shared_charter
+        existing = shared_charter.read_text(encoding="utf-8")
+        if _charter_is_unmodified(existing, role=role, staffed=staffed) and existing != stamped:
+            write_lf(shared_charter, stamped)
+            return shared_charter
+    elif not shared_charter.exists():
+        write_lf(
+            shared_charter,
+            f"# Role: {role}\n\n"
+            f"No bundled charter found for '{role}'. Derive your duties from the\n"
+            f"task packet, report blockers to the CEO, and keep to your lane.\n",
+        )
+        return shared_charter
+    return None
+
+
 def scaffold_role(root: Path, role: str, staffed: set | None = None, force: bool = False) -> Path:
     """Role scope: one shared memory set, queue and charter for every instance.
 
@@ -164,47 +263,130 @@ def scaffold_role(root: Path, role: str, staffed: set | None = None, force: bool
     tp = rd / F_TASKS
     if not tp.exists():
         write_tasks(tp, [], role)
-    role_file = ROLES_DIR / f"{role}.md"
-    shared_charter = rd / F_ROLE
-    if role_file.exists():
-        body = role_file.read_text(encoding="utf-8").replace("{references}", "references")
-        folded = charter_reports_line(role, staffed)
-        if folded:
-            body = fold_charter_reports(body, folded)
-        stamped = _stamp_charter(body)
-        if force or not shared_charter.exists():
-            write_lf(shared_charter, stamped)
-        else:
-            existing = shared_charter.read_text(encoding="utf-8")
-            if _charter_is_unmodified(existing) and existing != stamped:
-                write_lf(shared_charter, stamped)
-    elif not shared_charter.exists():
-        write_lf(
-            shared_charter,
-            f"# Role: {role}\n\n"
-            f"No bundled charter found for '{role}'. Derive your duties from the\n"
-            f"task packet, report blockers to the CEO, and keep to your lane.\n",
-        )
+    _refresh_role_charter(root, role, staffed=staffed, force=force)
     return rd
 
 
 def _stamp_charter(body: str) -> str:
-    import hashlib
-
     clean = body.rstrip("\n") + "\n"
     digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
     return f"{clean}\n<!-- charter-sha256: {digest} -->\n"
 
 
-def _charter_is_unmodified(text: str) -> bool:
-    import hashlib
-    import re
-
+def _charter_is_unmodified(text: str, role: str = "", staffed: set | None = None) -> bool:
     match = re.search(r"\n?<!-- charter-sha256: ([0-9a-f]{64}) -->\s*$", text)
-    if not match:
+    if match:
+        body = text[: match.start()].rstrip("\n") + "\n"
+        return hashlib.sha256(body.encode("utf-8")).hexdigest() == match.group(1)
+    if not role:
         return False
-    body = text[: match.start()].rstrip("\n") + "\n"
-    return hashlib.sha256(body.encode("utf-8")).hexdigest() == match.group(1)
+    norm_role = resolve_role(role)
+    clean = text.replace("\r\n", "\n").rstrip("\n") + "\n"
+    digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+    if digest in LEGACY_CHARTER_SHA256.get(norm_role, ()):
+        return True
+    role_file = ROLES_DIR / f"{norm_role}.md"
+    if role_file.exists():
+        base = (
+            role_file.read_text(encoding="utf-8")
+            .replace("\r\n", "\n")
+            .replace("{references}", "references")
+        )
+        if clean == base.rstrip("\n") + "\n":
+            return True
+        folded = charter_reports_line(norm_role, staffed)
+        if folded and clean == fold_charter_reports(base, folded).rstrip("\n") + "\n":
+            return True
+    return False
+
+
+def _stamp_starthere(body: str) -> str:
+    clean = body.rstrip("\n") + "\n"
+    digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+    return f"{clean}\n<!-- starthere-sha256: {digest} -->\n"
+
+
+def _starthere_is_unmodified(
+    text: str,
+    name: str = "",
+    role: str = "",
+    root: Path | None = None,
+    docs: Path | None = None,
+    staffed: set | None = None,
+) -> bool:
+    match = re.search(r"\n?<!-- starthere-sha256: ([0-9a-f]{64}) -->\s*$", text)
+    if match:
+        body = text[: match.start()].rstrip("\n") + "\n"
+        return hashlib.sha256(body.encode("utf-8")).hexdigest() == match.group(1)
+    if not (name and role and root is not None and docs is not None):
+        return False
+    clean = text.replace("\r\n", "\n").rstrip("\n") + "\n"
+    actual = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+    for candidate_staffed in (staffed, None):
+        legacy = _legacy_start_here(name, role, root, docs, staffed=candidate_staffed)
+        if (
+            actual
+            == hashlib.sha256(
+                (legacy.replace("\r\n", "\n").rstrip("\n") + "\n").encode("utf-8")
+            ).hexdigest()
+        ):
+            return True
+        current = _start_here_body(name, role, root, docs, staffed=candidate_staffed)
+        if (
+            actual
+            == hashlib.sha256(
+                (current.replace("\r\n", "\n").rstrip("\n") + "\n").encode("utf-8")
+            ).hexdigest()
+        ):
+            return True
+    return False
+
+
+def _refresh_instance_starthere(
+    root: Path, name: str, role: str, staffed: set | None = None, force: bool = False
+) -> Path | None:
+    d = agent_dir(root, name)
+    brief = d / F_START
+    docs = docs_dir(root)
+    fresh = start_here(name, role, root, docs, staffed=staffed)
+    if force or not brief.exists():
+        write_lf(brief, fresh)
+        return brief
+    existing = brief.read_text(encoding="utf-8")
+    if (
+        _starthere_is_unmodified(existing, name, role, root, docs, staffed=staffed)
+        and existing != fresh
+    ):
+        write_lf(brief, fresh)
+        return brief
+    return None
+
+
+def refresh_unmodified_scaffolds(root: Path, instance: str = "") -> list[str]:
+    """Upgrade unmodified Role.md and StartHere.md scaffolds without touching edited files."""
+    roles = list_roles(root)
+    staffed = set(roles)
+    if instance:
+        wanted = pascal(instance)
+        agents = [a for a in list_agents(root) if pascal(a) == wanted]
+        target_roles = (
+            {resolve_role(instance)} if agents or resolve_role(instance) in roles else set()
+        )
+    else:
+        agents = list_agents(root)
+        target_roles = set(roles)
+    updated: list[str] = []
+    for role in sorted(target_roles):
+        changed = _refresh_role_charter(root, role, staffed=staffed, force=False)
+        if changed is not None:
+            updated.append(changed.relative_to(root).as_posix())
+    for agent in sorted(agents):
+        changed = _refresh_instance_starthere(
+            root, agent, resolve_role(agent), staffed=staffed, force=False
+        )
+        if changed is not None:
+            updated.append(changed.relative_to(root).as_posix())
+    return updated
 
 
 def scaffold_instance(
@@ -214,9 +396,7 @@ def scaffold_instance(
     d = agent_dir(root, name)
     for sub in (DIR_ARTIFACTS, DIR_SCRATCH, DIR_REPORTS):
         (d / sub).mkdir(parents=True, exist_ok=True)
-    brief = d / F_START
-    if force or not brief.exists():
-        write_lf(brief, start_here(name, role, root, docs_dir(root), staffed=staffed))
+    _refresh_instance_starthere(root, name, role, staffed=staffed, force=force)
     for extra in (F_WORKLOG, F_INBOX):
         p = d / extra
         if p.exists():
@@ -563,8 +743,8 @@ def _repoint_lane_records(root: Path, source: Path, destination: Path) -> int:
     base = lane_runtime.lanes_dir(root)
     if not base.is_dir():
         return 0
-    old = str(source)
-    new = str(destination)
+    old_norm = str(source).replace("\\", "/").rstrip("/")
+    new_norm = str(destination).replace("\\", "/").rstrip("/")
     for path in sorted(base.glob("L-*.json")):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
@@ -573,8 +753,13 @@ def _repoint_lane_records(root: Path, source: Path, destination: Path) -> int:
         changed = False
         for field in ("packet", "log"):
             value = str(record.get(field) or "")
-            if value.startswith(old + os.sep):
-                record[field] = new + value[len(old) :]
+            val_norm = value.replace("\\", "/")
+            if val_norm.startswith(old_norm + "/"):
+                sep = "\\" if "\\" in value and "/" not in value else "/"
+                suffix = val_norm[len(old_norm) :]
+                record[field] = (
+                    (new_norm + suffix).replace("/", sep) if sep == "\\" else new_norm + suffix
+                )
                 changed = True
         if changed:
             atomic_write(path, json.dumps(record, indent=2, sort_keys=True) + "\n")
@@ -582,26 +767,21 @@ def _repoint_lane_records(root: Path, source: Path, destination: Path) -> int:
     return moved
 
 
-def _idle_reasons(root: Path, role: str, name: str) -> list:
+def _idle_reasons(
+    root: Path,
+    role: str,
+    name: str,
+    *,
+    _live_runs: list | None = None,
+    _all_tasks: list | None = None,
+) -> list:
     """Why this instance is NOT idle; an empty list means it holds nothing.
 
     A lane is idle only when it has no claimed task, no memory pen, no provider
     slot, no live lane record and no review claim. Anything else is work in
     flight, and work in flight is never folded.
     """
-    from . import engine as _engine
-
-    reasons = list(_instance_busy_reasons(root, role, name))
-    from . import lanes as lane_runtime
-
-    mine = pascal(name)
-    for run in lane_runtime.live_runs(root):
-        if pascal(str(run.get("agent") or "")) == mine:
-            reasons.append(f"live lane {run.get('id')} ({run.get('state')})")
-    for _owner_role, task in iter_tasks(root):
-        if _engine.review_is_held(task) and pascal(task.get("review_claim") or "") == mine:
-            reasons.append(f"it holds the review claim on {task['id']}")
-    return reasons
+    return _instance_busy_reasons(root, role, name, _live_runs=_live_runs, _all_tasks=_all_tasks)
 
 
 def _foldable_instances(root: Path, keep_required: bool, mutate: bool = True) -> tuple:
@@ -621,12 +801,14 @@ def _foldable_instances(root: Path, keep_required: bool, mutate: bool = True) ->
         lane_runtime.reconcile_stalled(root)
         lane_runtime.release_dead_review_claims(root)
     _engine.reap_slots(root)
+    live_runs = lane_runtime.live_runs(root)
+    all_tasks = list(iter_tasks(root))
     ready_by_role = {role: _ready_for_role(root, role) for role in list_roles(root)}
     open_reviews = _engine.open_review_items(root)
     fold, keep = [], []
     for role in list_roles(root):
         for name in instances_of(root, role):
-            reasons = _idle_reasons(root, role, name)
+            reasons = _idle_reasons(root, role, name, _live_runs=live_runs, _all_tasks=all_tasks)
             if reasons:
                 keep.append((name, role, "; ".join(reasons)))
                 continue
@@ -808,16 +990,30 @@ def _instance_prune(root: Path, args) -> int:
     return 0
 
 
-def _instance_busy_reasons(root: Path, role: str, name: str) -> list:
+def _instance_busy_reasons(
+    root: Path,
+    role: str,
+    name: str,
+    *,
+    _live_runs: list | None = None,
+    _all_tasks: list | None = None,
+) -> list:
+    from . import engine as _engine
+    from . import lanes as lane_runtime
+
     reasons = []
     mine = pascal(name)
-    for t in parse_tasks(task_file(root, role)):
-        if pascal(t.get("claimed_by") or "") == mine and t.get("status") in (
-            "doing",
-            "selfcheck",
-            "review",
+    norm_role = resolve_role(role)
+    tasks_source = _all_tasks if _all_tasks is not None else list(iter_tasks(root))
+    for owner_role, t in tasks_source:
+        if (
+            resolve_role(owner_role) == norm_role
+            and pascal(t.get("claimed_by") or "") == mine
+            and t.get("status") in ("doing", "selfcheck", "review")
         ):
             reasons.append(f"{t['id']} is {t.get('status')} by {t.get('claimed_by')}")
+        if _engine.review_is_held(t) and pascal(t.get("review_claim") or "") == mine:
+            reasons.append(f"it holds the review claim on {t['id']}")
     claim = read_memory_claim(root, role)
     if claim and pascal(claim["instance"]) == mine:
         reasons.append(f"it holds the {role} memory pen ({memory_claim_remaining(claim)} min left)")
@@ -825,6 +1021,10 @@ def _instance_busy_reasons(root: Path, role: str, name: str) -> list:
     if slots.is_dir():
         for slot in slots.glob(f"*/{safe_component(mine)}.slot"):
             reasons.append(f"a provider slot is leased ({slot.parent.name})")
+    runs = _live_runs if _live_runs is not None else lane_runtime.live_runs(root)
+    for run in runs:
+        if pascal(str(run.get("agent") or "")) == mine:
+            reasons.append(f"live lane {run.get('id')} ({run.get('state')})")
     return reasons
 
 
@@ -896,36 +1096,201 @@ def migrate_instance_memory(root: Path, name: str, role: str) -> int:
     moved = 0
     inst = agent_dir(root, name)
     rd = role_dir(root, role)
-    legacy_charter = inst / F_ROLE
-    if legacy_charter.exists():
-        if not (rd / F_ROLE).exists():
-            shutil.move(str(legacy_charter), str(rd / F_ROLE))
-        else:
-            legacy_charter.unlink()
-    for filename in (F_SHORT, F_LONG, F_MEM_ARCHIVE):
-        src = inst / filename
-        if not src.exists():
-            continue
-        entries = parse_memory(src)
-        dst = rd / filename
-        if entries:
-            merged, _, _ = merge_entries(parse_memory(dst), entries)
-            write_memory(dst, merged, filename, role)
-            moved += len(entries)
-        src.unlink()
-    src_tasks = inst / F_TASKS
-    if src_tasks.exists():
-        tasks = parse_tasks(src_tasks)
-        if tasks:
-            dst = rd / F_TASKS
-            merged, added = merge_tasks(parse_tasks(dst), tasks)
-            write_tasks(dst, merged, role)
-            moved += added
-        src_tasks.unlink()
+    norm_role = resolve_role(role)
+    has_legacy = any(
+        (inst / fn).exists() for fn in (F_ROLE, F_SHORT, F_LONG, F_MEM_ARCHIVE, F_TASKS)
+    )
+    if not has_legacy:
+        return 0
+    lock_path = root / DIR_RUNTIME / DIR_LOCKS / f"role-{safe_component(norm_role)}.lock"
+    with lock(lock_path):
+        legacy_charter = inst / F_ROLE
+        if legacy_charter.exists():
+            if not (rd / F_ROLE).exists():
+                shutil.move(str(legacy_charter), str(rd / F_ROLE))
+            else:
+                legacy_charter.unlink()
+        for filename in (F_SHORT, F_LONG, F_MEM_ARCHIVE):
+            src = inst / filename
+            if not src.exists():
+                continue
+            entries = parse_memory(src)
+            dst = rd / filename
+            if entries:
+                merged, _, _ = merge_entries(parse_memory(dst), entries)
+                write_memory(dst, merged, filename, role)
+                moved += len(entries)
+            src.unlink()
+        src_tasks = inst / F_TASKS
+        if src_tasks.exists():
+            tasks = parse_tasks(src_tasks)
+            if tasks:
+                dst = rd / F_TASKS
+                merged, added = merge_tasks(parse_tasks(dst), tasks)
+                write_tasks(dst, merged, role)
+                moved += added
+            src_tasks.unlink()
     return moved
 
 
-def start_here(name: str, role: str, root: Path, docs: Path, staffed: set | None = None) -> str:
+def _legacy_start_here(
+    name: str, role: str, root: Path, docs: Path, staffed: set | None = None
+) -> str:
+    global_mem = global_dir(root) / F_GLOBAL
+    agents_md = project_of(root) / "AGENTS.md"
+    script = _resources.self_invocation()
+    disputes = disputes_path(root)
+    charter = role_dir(root, role) / F_ROLE
+    parent = ROLE_PARENT.get(role)
+    if role == "ceo":
+        line = (
+            f"You are the **{role}** of an autonomous team. You are the only lane that "
+            f"reaches the user. Talk to your direct reports, and to any peer when a "
+            f"fact or interface needs them."
+        )
+        report_line = "Report to the user"
+    elif parent is None:
+        line = (
+            f"You are the **{role}** of an autonomous team. You have no line in the "
+            f"reporting tree (this team bundles no charter for '{role}'), so you report "
+            f"to the **CEO** and keep to the lane your task packet defines. The user "
+            f"talks only to the CEO."
+        )
+        report_line = "Report to the CEO"
+    else:
+        reachable, vacancy = resolve_manager(role, staffed)
+        parent_name = ROLE_DISPLAY.get(reachable, reachable)
+        if vacancy:
+            vacant = ", ".join(ROLE_DISPLAY.get(r, r) for r in vacancy)
+            line = (
+                f"You are the **{role}** of an autonomous team. Your line runs through "
+                f"the {vacant}, which this team does not staff, so it folds to the "
+                f"**{parent_name}** - report there until a {vacant} instance exists. "
+                f"Escalate to the CEO only for a red line, a goal or scope change, or a "
+                f"decision that binds the whole team. The user talks only to the CEO."
+            )
+            report_line = f"Report to the {parent_name} ({vacant} not staffed here)"
+        elif reachable == "ceo":
+            line = (
+                f"You are the **{role}** of an autonomous team. You report to the "
+                f"**CEO**. Escalate to the CEO only for a red line, a goal or scope "
+                f"change, or a decision that binds the whole team - never for work you "
+                f"can resolve inside your own lane. The user talks only to the CEO."
+            )
+            report_line = "Report to the CEO"
+        else:
+            line = (
+                f"You are the **{role}** of an autonomous team. You report to the "
+                f"**{parent_name}**; escalate up that line, not to the CEO (the user talks "
+                f"only to the CEO). Talk to your manager, to the roles below you, and to "
+                f"peers when a fact or interface needs them."
+            )
+            report_line = f"Report to the {parent_name}"
+    return f"""# START HERE - {name} ({role})
+
+{line}
+
+## Startup routine (every time you are activated)
+
+1. Read the project constitution: `{agents_md}` (team rules, red lines,
+   evidence gate) and your shared role charter (one copy for every {role}
+   instance): `{charter}`.
+2. Your memory is already in your lane packet: the task-ranked pack and your
+   open lessons are injected there, so do not re-read them. Run
+   `{script} load {name}` only when you need the full shared {role} memory
+   (every entry, not the task-ranked pack).
+3. `{script} task next {name}` - atomically claims the highest-priority
+   unblocked task from the shared {role} queue for you, and marks it as yours.
+   Do not wait for peers; do not take a task another instance has claimed.
+4. Before asking anyone, check shared memory:
+   `{script} recall "<topic>" --global` (file: `{global_mem}`).
+5. Skim `{docs}/Plan.md` and `{docs}/Board.md` for your lane; open disputes are
+   recorded in `{disputes}`.
+
+## While working
+
+- **Take a concurrency slot before starting a model-heavy task**, and release it
+  when the task ends. Never exceed the provider cap.
+  `{script} slot acquire --agent {name} --provider ollama-cloud --task <T-id>`
+  `{script} slot renew --agent {name}` (every ~60 min on a long task)
+  `{script} slot release --agent {name}`
+  At the cap, do work needing no slot or fan out on another provider - never block.
+  Check availability with `{script} parallel`.
+- **Reuse before you recompute**: read global/long-term memory, the shared docs
+  and existing artifacts first. Cite a verified result on the same revision
+  instead of re-running it. Hand the next task to an already-running lane rather
+  than spawning a new one.
+- One writer per file. Stay inside your component/interface boundary.
+- **Evidence or UNVERIFIED.** Cite command + revision + observed result for
+  every claim. Never invent test results, paths, flags, approvals or facts.
+- Red lines (destructive commands, secrets, external/irreversible actions,
+  test weakening, scope violations): STOP and escalate to the CEO. See
+  `{agents_md}`.
+- Your **memory and task queue are shared by every {role} instance** - write
+  facts once, for the whole role: `{script} remember {name} "<fact>" --key <slug>`.
+  Only `Artifacts/`, `Reports/`, `WorkLog.md` and `Scratch/` are private to you.
+- Keep the shared queue current: `{script} task add/set/next {name}`; check what
+  peers hold with `{script} task list {role}` before starting something new.
+- **Decide independently on evidence**, never on deference or imagination. If a
+  design or decision looks unreasonable, challenge its owner with counter-data
+  instead of silently complying or working around it:
+  `{script} dispute open --by {name} --against <owner> --topic "..." --evidence "..."`.
+  At most {{max_rounds}} rounds, then the dispute goes to the CEO + CTO + CFO
+  tribunal, whose ruling is final and binding.
+- Never ask the user anything. Put it in `Inbox.md` or the team mailbox and keep
+  working elsewhere.
+
+## Finishing a task: commit, self-check, then review
+
+Three steps, in order. You cannot skip any of them.
+
+1. Work on your OWN branch and commit there. Never commit on `main` (the tool
+   refuses it), and never leave the deliverable uncommitted - a reviewer cannot
+   pass work that is not on a revision.
+   `{script} branch start --agent {name} --task <T-id>`
+   `{script} commit --role {role} --type <feat|fix|test|docs|design|research|refactor|chore> \\
+       --task <T-id> --area <area> --goal "<what was asked>" \\
+       --deliverable "<what you produced>" --why "<why this change>" \\
+       --status "<actual state>" --result "<command @rev -> observed result>" --all`
+   Then clean your `scratch/` (`{script} clean --all` from your lane worktree, or
+   `{script} clean --agent {name} --all`).
+2. **Your own review and test.** Re-read your diff, check edge cases, error
+   paths, regressions and docs, and actually *run* something.
+   You also own a test layer: make sure there is a `tests` record for the `{role}`
+   layer and that it passes (`{script} tests list --layer <your layer>`), because
+   `loop` will not let the team finish without it. If the layer is missing, add your
+   own record and run it:
+   `{script} tests add --layer <your layer> --area <area> --owner {name}`
+   `{script} tests run <TS-id> --by {name} --result pass --evidence "<cmd @rev -> result>"`
+   `{script} task set {name} <T-id> --status selfcheck`
+   then
+   `{script} selfcheck {name} <T-id> --by {name} \\
+       --note "<what you re-read and why it is sound>" \\
+       --test "<self-test command @rev -> observed result>"`
+   If your own check finds a problem, use `--result fail` - the task returns to
+   `doing`. A pass records the self-check and submits the task for review.
+3. **Independent review by a Reviewer instance** (ask the CEO which one is
+   assigned to you), who verifies what no independent lane verified at your
+   revision, cites the passing records you recorded instead of re-running them
+   (`--packet` lists them, `--credit TS-nnnn` cites one), and re-reviews a fix as
+   a delta against the failed revision:
+   `{script} review {role} <T-id> --by <Reviewer instance> --result pass|fail ...`
+   A fail comes back to you with findings; fix, self-check and re-submit. Failures
+   are counted: at 3 the Reviewer must open a dispute and the tribunal rules, so do
+   not loop silently - escalate when you and the Reviewer genuinely disagree.
+   On a pass the result is archived to `{docs}/Archive.md`, and a *different*
+   Reviewer merges it into `main`.
+4. `{script} consolidate --agent {name}`
+5. {report_line}: task id, status, artifact path, evidence, blockers, next.
+   The report goes to your manager; the CEO reads the board, not your inbox.
+6. Immediately run `task next {name}` and start the next executable task. Stop
+   only when no executable task exists for your role.
+""".replace("{max_rounds}", str(MAX_ROUNDS))
+
+
+def _start_here_body(
+    name: str, role: str, root: Path, docs: Path, staffed: set | None = None
+) -> str:
     script = _resources.self_invocation()
     role_cap = pascal(role)
     parent = ROLE_PARENT.get(role)
@@ -941,8 +1306,8 @@ def start_here(name: str, role: str, root: Path, docs: Path, staffed: set | None
         if vacancy:
             vacant = ", ".join(ROLE_DISPLAY.get(r, r) for r in vacancy)
             line = (
-                f"You are the **{role}** of an autonomous team. Your line runs through the "
-                f"{vacant}, which this team does not staff, so it folds to the **{parent_name}**."
+                f"You are the **{role}** of an autonomous team. Line via "
+                f"{vacant}, which this team does not staff, folds to **{parent_name}**."
             )
             report_line = f"Report to the {parent_name} ({vacant} not staffed here)"
         else:
@@ -953,23 +1318,27 @@ def start_here(name: str, role: str, root: Path, docs: Path, staffed: set | None
         f"{line}\n\n"
         "## Startup\n"
         f"1. Read `AGENTS.md` and `Roles/{role_cap}/{F_ROLE}`.\n"
-        f"2. Packet memory and open lessons are injected; do not re-read them. Run "
+        f"2. Packet memory/lessons are injected; do not re-read them. Run "
         f"`{script} load {name}` only when you need the full shared {role} memory.\n"
-        f"3. `{script} task next {name}` claims the next ready task; check "
-        f'`{script} recall "<topic>" --global` before asking.\n'
-        "4. One writer per file; check `docs/Team/Board.md` and `Disputes.md`.\n\n"
+        f"3. `{script} task next {name}` claims work; check "
+        f'`{script} recall "<topic>" --global` first.\n'
+        "4. One writer per file; check `Board.md` and `Disputes.md`.\n\n"
         "## Rules\n"
-        f"- Lease a provider slot before heavy work (`slot acquire/release --agent {name}`).\n"
-        "- Evidence is `<cmd> @<sha> -> <result>`; never invent results or cross red lines.\n"
-        f"- Role memory is shared (`remember {name}`); private dirs live under `Agents/{name}/`.\n"
-        f"- Challenge with evidence (`dispute open --by {name}`, max {MAX_ROUNDS} rounds).\n\n"
+        f"- Lease slot for heavy work (`slot acquire/release --agent {name}`).\n"
+        "- Evidence: `<cmd> @<sha> -> <result>`; no guesses or red lines.\n"
+        f"- Shared memory (`remember {name}`); private `Agents/{name}/`.\n"
+        f"- Disputes: `dispute open --by {name}` (max {MAX_ROUNDS} rounds).\n\n"
         "## Finish\n"
-        f"1. `branch start --agent {name} --task <T-id>`, then `commit --role {role} --task <T-id> ...`.\n"
-        f"2. `tests run`, `selfcheck {name} <T-id> --by {name} --note ... --test ...`, then `pr open --agent {name} --task <T-id> --title ...`.\n"
-        "3. Cite another role's or sibling's passing `TS-` record (`--credit TS-nnnn`); never your own or the author's. On a pass, the Reviewer merges and archives.\n"
-        f"4. {report_line}: task id, status, artifact, evidence, blockers. "
-        "End supervised lanes with `LANE-RESULT: <ok|blocked|failed> <sentence>`.\n"
+        f"1. `branch start --agent {name} --task <T-id>`, `commit --role {role} --task <T-id>`.\n"
+        f"2. `tests run`, `selfcheck {name} <T-id> --by {name} --note .. --test ..`, `pr open --agent {name} --task <T-id> --title ..`.\n"
+        "3. Credit another role/sibling `--credit TS-nnnn`; never your own or the author's. Reviewer merges & archives.\n"
+        f"4. {report_line}: id, status, artifact, evidence, blockers. "
+        "End with `LANE-RESULT: <ok|blocked|failed> <sentence>`.\n"
     )
+
+
+def start_here(name: str, role: str, root: Path, docs: Path, staffed: set | None = None) -> str:
+    return _stamp_starthere(_start_here_body(name, role, root, docs, staffed=staffed))
 
 
 def known_roles(root: Path) -> list:

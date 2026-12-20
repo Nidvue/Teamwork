@@ -282,8 +282,10 @@ def cmd_skill(args) -> int:
             open_lessons = [
                 item for item in parse_lessons(lessons_path(root, role)) if item["status"] == "open"
             ]
+            from ..records import id_sort_key
+
             from_lesson = (
-                sorted(open_lessons, key=lambda item: item["id"])[-1]["id"]
+                sorted(open_lessons, key=lambda item: id_sort_key(item["id"]))[-1]["id"]
                 if open_lessons
                 else "L-nnnn"
             )

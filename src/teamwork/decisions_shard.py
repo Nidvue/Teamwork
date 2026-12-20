@@ -126,14 +126,22 @@ def write_decision_shards(
 
 def resolve_decision(decision_id: str, shard_dir: Path) -> DecisionEntry | None:
     """Resolve a decision by exact ID from monthly shards under ``shard_dir``."""
-    match = re.match(r"^D-(\d{4})(\d{2})\d{2}-", decision_id.strip())
-    if not match:
+    target = decision_id.strip()
+    if not target or not shard_dir.is_dir():
         return None
-    shard_file = shard_dir / f"{match.group(1)}-{match.group(2)}.md"
-    if not shard_file.is_file():
-        return None
-    _, entries = parse_decisions(shard_file.read_text(encoding="utf-8"))
-    for entry in entries:
-        if entry.decision_id == decision_id.strip():
-            return entry
+    match = _DATED_DECISION_RE.match(target)
+    preferred = (
+        shard_dir / f"{match.group(1)}-{match.group(2)}.md" if match else shard_dir / "undated.md"
+    )
+    candidates: list[Path] = []
+    if preferred.is_file():
+        candidates.append(preferred)
+    for path in sorted(shard_dir.glob("*.md")):
+        if path != preferred:
+            candidates.append(path)
+    for shard_file in candidates:
+        _, entries = parse_decisions(shard_file.read_text(encoding="utf-8"))
+        for entry in entries:
+            if entry.decision_id == target:
+                return entry
     return None

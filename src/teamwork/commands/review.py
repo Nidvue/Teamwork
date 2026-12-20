@@ -756,8 +756,9 @@ def cmd_review(args) -> int:
                 write_reviews(reviews_path(root), prs)
         if args.result == "pass":
             archived = archive_append(root, role, t)
-            if not (t.get("branch") or "").strip():
-                print(commit_records_entry(root, t, reviewer))
+    if args.result == "pass" and not (t.get("branch") or "").strip():
+        with lock(root / DIR_RUNTIME / DIR_LOCKS / "merge.lock"):
+            print(commit_records_entry(root, t, reviewer))
 
     ledger_append(
         root,

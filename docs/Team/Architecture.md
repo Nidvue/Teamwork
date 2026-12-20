@@ -5171,3 +5171,23 @@ library only, from the existing inputs. It adds no network call and no new flag.
 change to a stored field here follows the 27 preamble: a recorded decision and a
 `schema_version` bump.
 
+
+## 28. M7 Wave 1A engine modularization and hardening
+
+Milestone M7 Wave 1A extracts three acyclic modules from `src/teamwork/engine.py`
+(`7,064` -> `4,367` lines), keeping all moved symbols re-exported from `engine.py`
+and keeping `_parsers_*` in `engine.py`:
+
+| module | responsibility | engine import |
+|---|---|---|
+| `src/teamwork/worktrees.py` | worktree/branch/toolchain/rebase lifecycle, repo bootstrap, reclaimability, clean helpers | lazy via `_eng()` |
+| `src/teamwork/testing_gates.py` | criteria, layered tests, artifact trees/digests, link health, completion gate | lazy via `_eng()` |
+| `src/teamwork/archive_board.py` | views, governance/learning helpers, archive sharding/locking, board-at-merge, code-scanning, dispute printer | lazy via `_eng()` |
+
+Key hardening in the same wave:
+
+- `store.py`: schema v2 adds `records.epoch` monotonic fencing inside `BEGIN IMMEDIATE`.
+- `preflight.py`: adds `src/teamwork/preflight.py` to `GATE_SURFACES`, bypasses preflight cache on failed tree check, HEAD mismatch, or dirty tracked files, routes primitives through `_eng()`, and evaluates `authorized_reason()` against `_gate_tree()`.
+- `roster.py`: unifies `_instance_busy_reasons()` across task claims, review claims, memory pens, slots, and live lane runs; hoists `live_runs`/`iter_tasks` in `_foldable_instances()`; adds `refresh_unmodified_scaffolds()`, `LEGACY_CHARTER_SHA256`, and `starthere-sha256` footers while keeping `start_here()` under 1,600 bytes.
+- `archive_board.py`, `decisions_shard.py`, `features.py`, `commands/governancecmd.py`: shard-aware `Archive/*.md` and `Decisions/*.md` lookups and lock-scoped archive idempotency.
+- `capacity.py`, `memverify.py`, `health.py`, `claimbase.py`, `contexttree.py`, `sparse.py`, `analytics.py`: `DreamLineCache.json` and fixed `DREAM_BUDGET_SECONDS` interpolation, batched `git cat-file --batch-check`, `HealthCache.json` identity pass cache, lazy single-URI context lookup, byte-budgeted `sparse.read_lines()`, tail-clipped delta `review_packet()` (`<= 4` git calls), and `analytics._lane_row()` run-first model/provider selection (ignoring `"default"` sentinel).

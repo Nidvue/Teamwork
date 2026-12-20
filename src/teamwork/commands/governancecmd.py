@@ -157,43 +157,64 @@ def cmd_decision_list(args) -> int:
     from ..engine import project_root, re, work_docs_dir
 
     root = project_root(args)
-    path = work_docs_dir(root) / "Decisions.md"
-    if not path.exists():
+    docs = work_docs_dir(root)
+    path = docs / "Decisions.md"
+    shard_dir = docs / "Decisions"
+    files: list = []
+    if path.exists():
+        files.append(path)
+    if shard_dir.is_dir():
+        files.extend(sorted(shard_dir.glob("*.md")))
+    if not files:
         print(f"# no decisions recorded ({path})")
         return 0
     print(f"# Decisions ({path})")
-    blocks = re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)[1:]
     shown = 0
-    for b in blocks:
-        head = b.splitlines()[0].strip()
-        if "<" in head or head.lower().startswith("sources"):
-            continue
-        kind = next(
-            (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- kind:")), ""
-        )
-        if args.kind and kind != args.kind:
-            continue
-        dec = next(
-            (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- decision:")),
-            "",
-        )
-        ev = next(
-            (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- evidence:")),
-            "",
-        )
-        who = next(
-            (
-                ln.split(":", 1)[1].strip()
-                for ln in b.splitlines()
-                if ln.startswith("- decided by:")
-            ),
-            "",
-        )
-        print(f"- {head}")
-        print(f"    kind={kind or '-'} by={who or '-'}")
-        print(f"    decision: {dec[:90]}")
-        print(f"    evidence: {ev[:90]}")
-        shown += 1
+    seen_heads: set[str] = set()
+    for source in files:
+        blocks = re.split(r"^## ", source.read_text(encoding="utf-8"), flags=re.M)[1:]
+        for b in blocks:
+            head = b.splitlines()[0].strip()
+            if "<" in head or head.lower().startswith("sources") or head.startswith("Decisions ("):
+                continue
+            if head in seen_heads:
+                continue
+            kind = next(
+                (ln.split(":", 1)[1].strip() for ln in b.splitlines() if ln.startswith("- kind:")),
+                "",
+            )
+            if args.kind and kind != args.kind:
+                continue
+            dec = next(
+                (
+                    ln.split(":", 1)[1].strip()
+                    for ln in b.splitlines()
+                    if ln.startswith("- decision:")
+                ),
+                "",
+            )
+            ev = next(
+                (
+                    ln.split(":", 1)[1].strip()
+                    for ln in b.splitlines()
+                    if ln.startswith("- evidence:")
+                ),
+                "",
+            )
+            who = next(
+                (
+                    ln.split(":", 1)[1].strip()
+                    for ln in b.splitlines()
+                    if ln.startswith("- decided by:")
+                ),
+                "",
+            )
+            seen_heads.add(head)
+            print(f"- {head}")
+            print(f"    kind={kind or '-'} by={who or '-'}")
+            print(f"    decision: {dec[:90]}")
+            print(f"    evidence: {ev[:90]}")
+            shown += 1
     if not shown:
         print("- none")
     return 0
@@ -624,6 +645,7 @@ def cmd_knowledge(args) -> int:
 
 
 def cmd_context(args) -> int:
+    from ..contexttree import resolve_context_node
     from ..engine import (
         CONTEXT_CHILD_CAP,
         CONTEXT_ROOT,
@@ -652,11 +674,23 @@ def cmd_context(args) -> int:
     )
 
     root = project_root(args)
-    _root_node, nodes = context_tree(root)
     verb = args.context_cmd
+    nodes: dict | None = None
+
+    def _require_lazy(uri: str) -> ContextNode:
+        node = resolve_context_node(root, uri)
+        if node is None:
+            die(f"unknown context URI '{uri}'", 2)
+        return node
+
+    def _all_nodes() -> dict:
+        nonlocal nodes
+        if nodes is None:
+            _root_node, nodes = context_tree(root)
+        return nodes
 
     if verb == "ls":
-        node = _context_require(nodes, args.uri or CONTEXT_ROOT)
+        node = _require_lazy(args.uri or CONTEXT_ROOT)
         if args.limit < 0:
             die("--limit must be 0 (all) or a positive count", 2)
         if node.children is None:
@@ -672,7 +706,7 @@ def cmd_context(args) -> int:
         return 0
 
     if verb == "tree":
-        node = _context_require(nodes, args.uri or CONTEXT_ROOT)
+        node = _context_require(_all_nodes(), args.uri or CONTEXT_ROOT)
         if args.depth < 0:
             die("-L must be a non-negative depth", 2)
 
@@ -690,7 +724,7 @@ def cmd_context(args) -> int:
         return 0
 
     if verb == "read":
-        node = _context_require(nodes, args.uri)
+        node = _require_lazy(args.uri)
         if args.level == 0:
             print(_context_l0(node))
         elif args.level == 1:
@@ -729,6 +763,8 @@ def cmd_context(args) -> int:
                 else:
                     raise
             if indexed_hits is not None:
+                if scope_uri != CONTEXT_ROOT:
+                    _require_lazy(scope_uri)
                 if args.limit:
                     indexed_hits = indexed_hits[: args.limit]
                 if not indexed_hits:
@@ -737,6 +773,7 @@ def cmd_context(args) -> int:
                 for hit in indexed_hits:
                     print(f"- {hit['score']} {hit['uri']} [{hit['type']}] {hit['l0']}")
                 return 0
+        nodes = _all_nodes()
         scope = _context_require(nodes, scope_uri)
         tokens = [token.casefold() for token in (args.query or "").split()]
         normalised = " ".join(tokens)
@@ -760,6 +797,7 @@ def cmd_context(args) -> int:
         return 0
 
     if verb == "stats":
+        nodes = _all_nodes()
         role_memory = sum(
             1
             for node in nodes.values()

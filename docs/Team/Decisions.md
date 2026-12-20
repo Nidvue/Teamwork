@@ -4785,3 +4785,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: `tests/unit/test_orchestrator_m6.py`, `tests/unit/test_token_economy_m6.py`, `tests/integration/test_orchestrator_flow.py`.
 - falsified by: Any regression in `test_model_switch_guard.py`, `test_model_auto_origin.py`, `test_m49_cli.py`, or `test_import_direction.py`.
 - consequences: Operators opt in explicitly with recorded demand; `orchestrator` commands stay outside `engine` module-scope imports and default `load` output stays byte-identical.
+
+## D-20261220-Developer-3 - Extract worktrees, testing_gates, and archive_board from engine.py
+
+- date: 2026-12-20
+- kind: technical
+- status: accepted
+- deciders: Developer (developer)
+- decided by: Developer
+- task: M7-Wave-1A
+- context: `src/teamwork/engine.py` remained at 7,064 lines after M6 and mixed worktree lifecycle, criteria/tests/link/completion gates, and archive/board/code-scanning logic alongside Domain 2/3 reliability and token-economy fixes.
+- options considered: keep monolithic `engine.py`; split with module-scope cycles; extract `worktrees.py`, `testing_gates.py`, and `archive_board.py` with lazy `_eng()` back-references and re-export every moved symbol from `engine.py`.
+- decision: Extract `src/teamwork/worktrees.py`, `src/teamwork/testing_gates.py`, and `src/teamwork/archive_board.py` with zero module-scope imports of `engine` or `commands.*`, re-export all 109 moved symbols plus `refresh_unmodified_scaffolds` from `engine.py`, and land Wave 1A Domain 2/3 fixes in the owned modules.
+- why: Keeps `engine.py` under 4,600 lines, adds zero `DOCUMENTED_CYCLES` in `test_import_direction.py`, preserves monkeypatch targets via `_eng()`, and keeps standalone imports working.
+- evidence: `src/teamwork/engine.py` dropped from 7,064 to 4,367 lines; `mypy --platform {linux,darwin,win32} src/teamwork scripts` passed with 0 issues in 120 files; `ruff check --no-cache .`, `check_comments.py`, and `privacy_scan.py --tree` passed.
+- falsified by: Any new import cycle in `tests/unit/test_import_direction.py`, missing re-export in `tests/unit/test_all_exports.py`, or standalone import loading `teamwork.engine`.
+- consequences: Existing callers keep importing moved names from `teamwork.engine` unchanged; `engine.py` retains `_parsers_*` and `__all__`.

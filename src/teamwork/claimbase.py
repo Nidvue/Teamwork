@@ -44,37 +44,46 @@ def _src_dir() -> str:
     return str(Path(engine.__file__).resolve().parent.parent)
 
 
-def check_base(root: Path, project: Path) -> BaseFailure | None:
-    from . import engine
+def _identity_cache_key(project: Path, test: Path) -> str:
+    import hashlib
 
-    problems = engine.ledger_verify(root)
-    if problems:
-        return BaseFailure(
-            "teamwork.py ledger verify",
-            problems[0],
-            "repair the record chain before claiming: `teamwork.py ledger verify`",
-        )
+    from . import gitutil
 
-    report = run_health_check(repo=project, team_root=root)
-    if report.status == STATUS_FAIL:
-        bad = next(
-            (check for check in report.checks if check.status == STATUS_FAIL),
-            report.checks[0] if report.checks else None,
-        )
-        observed = (
-            f"health={report.status} {bad.name}: {bad.detail}"
-            if bad is not None
-            else f"health={report.status}"
-        )
-        return BaseFailure(
-            "teamwork.py doctor",
-            observed,
-            "run `teamwork.py doctor` and fix the failing check before claiming",
-        )
+    try:
+        test_mtime = test.stat().st_mtime_ns
+    except OSError:
+        return ""
+    if not gitutil.is_git_repo(project):
+        return ""
+    head = gitutil.run_git(project, "rev-parse", "HEAD")
+    refs = gitutil.run_git(project, "for-each-ref")
+    status = gitutil.run_git(project, "status", "--porcelain", "-uno")
+    if head.returncode != 0 or refs.returncode != 0 or status.returncode != 0:
+        return ""
+    refs_sha = hashlib.sha256(refs.stdout.encode("utf-8", errors="replace")).hexdigest()
+    status_sha = hashlib.sha256(status.stdout.encode("utf-8", errors="replace")).hexdigest()
+    return f"{head.stdout.strip()}|{refs_sha}|{status_sha}|{test_mtime}"
 
-    test = project / IDENTITY_TEST
-    if not test.is_file():
-        return None
+
+def _run_identity_test(root: Path, project: Path, test: Path) -> BaseFailure | None:
+    import json
+
+    from .io import atomic_write
+
+    cache_path = root / "Runtime" / "HealthCache.json"
+    cache_key = _identity_cache_key(project, test)
+    if cache_key and cache_path.is_file():
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cached = {}
+        if (
+            isinstance(cached, dict)
+            and cached.get("identity_key") == cache_key
+            and cached.get("ok")
+        ):
+            return None
+
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(
         part for part in (_src_dir(), env.get("PYTHONPATH", "")) if part
@@ -102,7 +111,51 @@ def check_base(root: Path, project: Path) -> BaseFailure | None:
             _observed(done.stdout + done.stderr, done.returncode),
             "remove the personal identity from the tracked tree (or fix the test) before claiming",
         )
+    if cache_key:
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(
+                cache_path,
+                json.dumps({"identity_key": cache_key, "ok": True}, indent=2, sort_keys=True)
+                + "\n",
+            )
+        except OSError:
+            pass
     return None
+
+
+def check_base(root: Path, project: Path) -> BaseFailure | None:
+    from . import engine
+
+    problems = engine.ledger_verify(root)
+    if problems:
+        return BaseFailure(
+            "teamwork.py ledger verify",
+            problems[0],
+            "repair the record chain before claiming: `teamwork.py ledger verify`",
+        )
+
+    report = run_health_check(repo=project, team_root=root, skip_ledger=True)
+    if report.status == STATUS_FAIL:
+        bad = next(
+            (check for check in report.checks if check.status == STATUS_FAIL),
+            report.checks[0] if report.checks else None,
+        )
+        observed = (
+            f"health={report.status} {bad.name}: {bad.detail}"
+            if bad is not None
+            else f"health={report.status}"
+        )
+        return BaseFailure(
+            "teamwork.py doctor",
+            observed,
+            "run `teamwork.py doctor` and fix the failing check before claiming",
+        )
+
+    test = project / IDENTITY_TEST
+    if not test.is_file():
+        return None
+    return _run_identity_test(root, project, test)
 
 
 def require_green_base(root: Path, project: Path | None = None) -> None:

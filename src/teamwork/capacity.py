@@ -29,9 +29,8 @@ from .config import (
     SETTINGS_NON_PROVIDER,
     SLOT_TTL_MINUTES,
 )
-from .gitutil import branch_exists, is_git_repo, run_git
 from .io import atomic_write, die, lock
-from .layout import instances_of, list_agents, list_roles, project_of, task_file, tests_path
+from .layout import instances_of, list_agents, list_roles, task_file, tests_path
 from .memory_lease import _collected
 from .names import one_line, pascal, resolve_role, safe_component
 from .records import days_since, find_task, parse_tasks, parse_tests, write_tasks
@@ -159,7 +158,7 @@ def slots_dir(root: Path, provider: str) -> Path:
 
 
 def slot_file(root: Path, provider: str, agent: str) -> Path:
-    return slots_dir(root, provider) / f"{safe_component(agent)}.slot"
+    return slots_dir(root, provider) / f"{safe_component(pascal(agent))}.slot"
 
 
 def slot_renewed(root: Path, provider: str, agent: str) -> float:
@@ -198,7 +197,7 @@ def reap_slots(root: Path, provider: str = "", *, _locked: bool = False) -> list
                 age_min = (time.time() - renewed) / 60 if renewed else 1e9
                 if age_min > SLOT_TTL_MINUTES:
                     try:
-                        f.unlink()
+                        f.unlink(missing_ok=True)
                         reaped.append(f"{prov}/{f.stem}")
                     except OSError:
                         pass
@@ -239,7 +238,7 @@ def _slot_release(args, root: Path, provider: str, cap: int) -> int:
         print(f"# {args.agent} holds no {provider} slot")
         return 0
     try:
-        f.unlink()
+        f.unlink(missing_ok=True)
     except OSError as exc:
         die(f"could not release {f}: {exc}")
     print(
@@ -366,7 +365,7 @@ def review_profile_for(root: Path, role: str, task: dict) -> tuple:
     if any(marker in area for marker in ("security", "migration", "auth", "release", "ci")):
         return "deep", f"area: {area}"
     branch = (task.get("branch") or "").strip()
-    project = project_of(root)
+    project = _engine.project_of(root)
     if branch and _engine.is_git_repo(project) and _engine.branch_exists(project, branch):
         base = task.get("base") or DEFAULT_BASE
         diff = _engine.run_git(project, "diff", "--no-renames", "--name-only", f"{base}...{branch}")
@@ -413,11 +412,13 @@ CREDIT_REV_RE = re.compile(r"@([0-9a-f]{7,40})\b")
 
 def review_revision(root: Path, task: dict) -> str:
     """The short SHA under review: the head of the task's branch, '' if unknown."""
-    project = project_of(root)
+    from . import engine as _engine
+
+    project = _engine.project_of(root)
     branch = (task.get("branch") or "").strip()
-    if not (branch and is_git_repo(project) and branch_exists(project, branch)):
+    if not (branch and _engine.is_git_repo(project) and _engine.branch_exists(project, branch)):
         return ""
-    return run_git(project, "rev-parse", "--short", branch).stdout.strip()
+    return _engine.run_git(project, "rev-parse", "--short", branch).stdout.strip()
 
 
 def _same_revision(left: str, right: str) -> bool:
@@ -572,7 +573,40 @@ def _credit_author_denied(
     return ""
 
 
-def creditable_tests(root: Path, role: str, task: dict, *, reviewer: str = "") -> tuple:
+def _tail_clip(value: str, full: bool, limit: int = 600) -> str:
+    text = str(value or "")
+    if full or len(text) <= limit:
+        return text
+    if " || " not in text:
+        return "..." + text[-(limit - 3) :]
+    parts = text.split(" || ")
+    kept: list[str] = []
+    used = 0
+    for part in reversed(parts):
+        cost = len(part) + (4 if kept else 0)
+        if kept and used + cost + 7 > limit:
+            break
+        kept.append(part)
+        used += cost
+    kept.reverse()
+    joined = " || ".join(kept)
+    if len(kept) < len(parts):
+        joined = "... || " + joined
+    if len(joined) > limit:
+        return "..." + joined[-(limit - 3) :]
+    return joined
+
+
+def creditable_tests(
+    root: Path,
+    role: str,
+    task: dict,
+    *,
+    reviewer: str = "",
+    _rev: str = "",
+    _head_full: str = "",
+    _repo_ok: bool | None = None,
+) -> tuple:
     """(credits, stale, context_stale): passing records another role or sibling ran at the
     revision under review.
 
@@ -581,29 +615,33 @@ def creditable_tests(root: Path, role: str, task: dict, *, reviewer: str = "") -
     """
     from . import engine as _engine
 
-    rev = review_revision(root, task)
+    rev = _rev or review_revision(root, task)
     if not rev:
         return [], 0, 0
-    project = project_of(root)
+    project = _engine.project_of(root)
     base = (task.get("base") or DEFAULT_BASE).strip() or DEFAULT_BASE
     branch = (task.get("branch") or "").strip()
-    head_full = (
-        run_git(project, "rev-parse", branch).stdout.strip()
-        if branch and is_git_repo(project) and branch_exists(project, branch)
-        else rev
-    )
+    repo_ok = _engine.is_git_repo(project) if _repo_ok is None else _repo_ok
+    if _head_full:
+        head_full = _head_full
+    elif branch and repo_ok and _engine.branch_exists(project, branch):
+        head_full = _engine.run_git(project, "rev-parse", branch).stdout.strip()
+    else:
+        head_full = rev
     live = ctxepoch.epoch()
     records = parse_tests(tests_path(root))
-    candidate_revs = [
-        record_revision(record)
-        for record in records
-        if record.get("status") == "passing"
-        and record_revision(record)
-        and not _same_revision(record_revision(record), rev)
-    ]
+    candidate_revs = list(
+        dict.fromkeys(
+            record_revision(record)
+            for record in records
+            if record.get("status") == "passing"
+            and record_revision(record)
+            and not _same_revision(record_revision(record), rev)
+        )
+    )
     same_patch = (
         _engine._same_patch_revs(project, base, candidate_revs, head_full)
-        if candidate_revs and is_git_repo(project)
+        if candidate_revs and repo_ok
         else set()
     )
     credits, stale, context_stale = [], 0, 0
@@ -641,7 +679,9 @@ def uncovered_layers(root: Path, task: dict, credits: list) -> list:
 
 def credit_artifact_note(root: Path, record: dict) -> str:
     """', artifact gone' when a cited record's evidence file is no longer on disk."""
-    project = project_of(root)
+    from . import engine as _engine
+
+    project = _engine.project_of(root)
     for rel in _artifact_paths(record.get("artifacts") or ""):
         if not (project / rel).exists():
             return ", artifact gone - sample this one"
@@ -663,6 +703,8 @@ def _credit_label(record: dict) -> str:
 
 def credit_refusal(root: Path, role: str, task: dict, handle: str, *, reviewer: str = "") -> str:
     """Why `--credit <handle>` is not allowed here, in the reviewer's own words."""
+    from . import engine as _engine
+
     rev = review_revision(root, task)
     want = (handle or "").strip().upper()
     record = next((r for r in parse_tests(tests_path(root)) if r["id"].upper() == want), None)
@@ -692,7 +734,14 @@ def credit_refusal(root: Path, role: str, task: dict, handle: str, *, reviewer: 
             "the output you remember is a summary, not a run you hold; re-run the command "
             "and record it with `teamwork.py tests run --rev`"
         )
-    if not (rev and _same_revision(rec_rev, rev)):
+    project = _engine.project_of(root)
+    base = (task.get("base") or DEFAULT_BASE).strip() or DEFAULT_BASE
+    same_patch = (
+        _engine._same_patch_revs(project, base, [rec_rev], rev)
+        if rev and rec_rev and _engine.is_git_repo(project)
+        else set()
+    )
+    if not (rev and (_same_revision(rec_rev, rev) or rec_rev in same_patch)):
         return (
             f"{record['id']} ran at {rec_rev or 'an unrecorded revision'} and the review is at "
             f"{rev or 'no known revision'} - a credit dies when the tree moves; re-run it or "
@@ -752,43 +801,67 @@ def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
     profile, reason = review_profile_for(root, role, task)
     lease = review_lease_for_profile(root, profile)
     fails = int(task.get("review_fails") or 0)
+    base = (task.get("base") or DEFAULT_BASE).strip() or DEFAULT_BASE
     lines = [
         f"# Review packet: {role}/{task['id']} - {task['title']}",
         f"- priority: {task['priority']} | status: {task['status']} | "
         f"self_check: {task.get('self_check')} | review: {task.get('review_status')}",
         f"- profile: {profile} ({reason})",
         f"- author: {task.get('claimed_by') or '-'} | branch: {task.get('branch') or '-'} "
-        f"| base: {task.get('base') or DEFAULT_BASE} | pr: {task.get('pr') or '-'}",
+        f"| base: {base} | pr: {task.get('pr') or '-'}",
         f"- gates: {review_gate_hint(profile)}",
     ]
     pf_line = _preflight_summary_line(root, role, task)
     if pf_line:
         lines.append(f"- preflight: {pf_line}")
-    project = project_of(root)
-    branch = task.get("branch") or ""
-    if branch and is_git_repo(project) and branch_exists(project, branch):
-        base = task.get("base") or DEFAULT_BASE
-        names = run_git(project, "diff", "--no-renames", "--name-only", f"{base}...{branch}")
-        files = [line.strip() for line in names.stdout.splitlines() if line.strip()]
-        if files:
-            lines.append("- changed files:")
-            lines += [f"  - {path}" for path in files[:20]]
-        stat = run_git(
-            project, "diff", "--no-renames", "--stat", f"{base}...{branch}"
+    project = _engine.project_of(root)
+    branch = (task.get("branch") or "").strip()
+    repo_ok = _engine.is_git_repo(project)
+    head_full = ""
+    if branch and repo_ok:
+        rev_proc = _engine.run_git(
+            project, "rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}"
+        )
+        if rev_proc.returncode == 0:
+            head_full = rev_proc.stdout.strip()
+    changed_paths: list[str] = []
+    if head_full:
+        names = _engine.run_git(
+            project, "diff", "--no-renames", "--name-only", f"{base}...{branch}"
+        )
+        changed_paths = [line.strip() for line in names.stdout.splitlines() if line.strip()]
+        if changed_paths:
+            if fails >= 1 and profile != "deep" and not full:
+                lines.append(
+                    f"- changed files: {len(changed_paths)} file(s) (collapsed for round {fails + 1} delta review)"
+                )
+            else:
+                lines.append("- changed files:")
+                lines += [f"  - {path}" for path in changed_paths[:20]]
+        stat = _engine.run_git(
+            project, "diff", "--no-renames", "--shortstat", f"{base}...{branch}"
         ).stdout.strip()
         if stat:
             lines.append(f"- diffstat: {one_line(stat.splitlines()[-1])}")
         lines += _review_tree_lines(root, project, task, branch, base)
     for label, field in (
         ("self-check note", "self_note"),
+        ("self-check test", "self_test"),
         ("author evidence", "evidence"),
         ("self-check artifacts", "self_artifacts"),
     ):
         value = (task.get(field) or "").strip()
         if value:
-            lines.append(f"- {label}: {_engine.view_text(value, full)}")
-    rev = review_revision(root, task)
-    credits, stale, context_stale = creditable_tests(root, role, task) if rev else ([], 0, 0)
+            if field in ("self_note", "self_test"):
+                lines.append(f"- {label}: {_tail_clip(value, full)}")
+            else:
+                lines.append(f"- {label}: {_engine.view_text(value, full)}")
+    rev = head_full[:7] if head_full else (review_revision(root, task) if not branch else "")
+    credits, stale, context_stale = (
+        creditable_tests(root, role, task, _rev=rev, _head_full=head_full, _repo_ok=repo_ok)
+        if rev
+        else ([], 0, 0)
+    )
     if fails:
         lines.append(f"- review round: {fails + 1} ({fails} previous fail)")
         findings = (task.get("findings") or "").strip()
@@ -800,8 +873,10 @@ def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
                 f"- delta since {fail_rev}: none - this is the revision that failed; "
                 "re-reviewing it unchanged buys nothing, send it back with the same finding"
             )
-        elif fail_rev and rev and is_git_repo(project):
-            delta = run_git(project, "diff", "--no-renames", "--name-only", f"{fail_rev}..{rev}")
+        elif fail_rev and rev and repo_ok:
+            delta = _engine.run_git(
+                project, "diff", "--no-renames", "--name-only", f"{fail_rev}..{rev}"
+            )
             files = [path.strip() for path in delta.stdout.splitlines() if path.strip()]
             if delta.returncode != 0:
                 lines.append(
@@ -1166,6 +1241,30 @@ def stale_claims(root: Path, minutes: int | None = None) -> list:
 LANE_WIP = 2
 
 
+def _dream_stores_fingerprint(root: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    watched = {"ShortTerm.md", "LongTerm.md", "MemoryArchive.md", "Lessons.md"}
+    paths: list[Path] = []
+    knowledge = root / "Knowledge.md"
+    if knowledge.exists():
+        paths.append(knowledge)
+    global_dir = root / "Global"
+    if global_dir.is_dir():
+        paths.extend(sorted(global_dir.glob("*.md")))
+    roles_root = root / "Roles"
+    if roles_root.is_dir():
+        paths.extend(sorted(p for p in roles_root.glob("*/*.md") if p.name in watched))
+    for path in sorted(paths):
+        try:
+            st = path.stat()
+            digest.update(f"{path}:{st.st_ino}:{st.st_mtime_ns}:{st.st_size}\n".encode())
+        except OSError:
+            continue
+    return digest.hexdigest()
+
+
 def memory_dream_line(root: Path) -> str:
     """One line a pulse or a swarm prints: what the maintenance pass would do.
 
@@ -1174,17 +1273,39 @@ def memory_dream_line(root: Path) -> str:
     swarm wave reports the findings - while the mutation stays explicit
     (`memory dream --apply --by <you>`), so no background process writes the stores.
     """
+    import hashlib
+    import json
+
     from . import engine as _engine
 
+    budget_s = getattr(_engine, "DREAM_BUDGET_SECONDS", DREAM_BUDGET_SECONDS)
+    tree = _engine.project_of(root)
+    head_sha = ""
+    if _engine.is_git_repo(tree):
+        proc = _engine.run_git(tree, "rev-parse", "--verify", "--quiet", "HEAD")
+        if proc.returncode == 0:
+            head_sha = proc.stdout.strip()
+    today = datetime.date.today().isoformat()
+    stores_fp = _dream_stores_fingerprint(root)
+    cache_key = hashlib.sha256(f"{head_sha}|{stores_fp}|{today}|{budget_s!r}".encode()).hexdigest()
+    cache_path = root / DIR_RUNTIME / "DreamLineCache.json"
+    if cache_path.is_file():
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cached = None
+        if isinstance(cached, dict) and cached.get("key") == cache_key:
+            line = cached.get("line")
+            if isinstance(line, str) and line:
+                return line
     role = ""
     items = _collected(root, role)
-    tree = project_of(root)
     fallback = root if tree.resolve() != root.resolve() else None
     proposals = memorypack.dream(
         items,
         datetime.datetime.now(),
         tree,
-        budget_seconds=getattr(_engine, "DREAM_BUDGET_SECONDS", DREAM_BUDGET_SECONDS),
+        budget_seconds=budget_s,
         fallback_root=fallback,
     )
     duplicates = len(proposals.get("duplicate") or [])
@@ -1193,16 +1314,21 @@ def memory_dream_line(root: Path) -> str:
     no_evidence = len(proposals.get("no_evidence") or [])
     deferred = int(proposals.get("deferred") or 0)
     if not (duplicates or stale or contradictions or no_evidence or deferred):
-        return (
+        line = (
             f"# memory: {len(items)} record(s), nothing to consolidate (dream --dry-run is clean)"
         )
-    line = (
-        f"# memory: {len(items)} record(s) -> {duplicates} duplicate(s), {stale} stale, "
-        f"{contradictions} contradiction(s), {no_evidence} without evidence"
-    )
-    if deferred:
-        line += f", deferred {deferred} by DREAM_BUDGET_SECONDS={DREAM_BUDGET_SECONDS}"
-    return line + "; `memory dream --apply --by <you>` acts, nothing was written"
+    else:
+        line = (
+            f"# memory: {len(items)} record(s) -> {duplicates} duplicate(s), {stale} stale, "
+            f"{contradictions} contradiction(s), {no_evidence} without evidence"
+        )
+        if deferred:
+            line += f", deferred {deferred} by DREAM_BUDGET_SECONDS={budget_s}"
+        line += "; `memory dream --apply --by <you>` acts, nothing was written"
+    with contextlib.suppress(OSError):
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(cache_path, json.dumps({"key": cache_key, "line": line}, indent=2) + "\n")
+    return line
 
 
 REVIEWER_SCALE_CAP = 8

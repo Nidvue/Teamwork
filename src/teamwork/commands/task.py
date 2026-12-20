@@ -200,14 +200,18 @@ def cmd_task_list(args) -> int:
     root = project_root(args)
     if not args.all and not args.agent:
         die("pass an agent name or --all")
+    full = bool(getattr(args, "full", False))
     targets = list_roles(root) if args.all else [resolve_role(args.agent)]
     for name in targets:
-        tasks = parse_tasks(task_file(root, name))
-        if args.status:
-            tasks = [t for t in tasks if t["status"] == args.status]
+        all_role_tasks = parse_tasks(task_file(root, name))
+        tasks = (
+            [t for t in all_role_tasks if t["status"] == args.status]
+            if args.status
+            else list(all_role_tasks)
+        )
         if not tasks:
             continue
-        lookup = local_dep_map(parse_tasks(task_file(root, name)))
+        lookup = local_dep_map(all_role_tasks)
         cache: dict = {}
         tasks = sorted(
             tasks, key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), t["created"], t["id"])
@@ -216,7 +220,15 @@ def cmd_task_list(args) -> int:
         print(f"## {name} (shared queue; instances: {', '.join(inst) or '-'})")
         for t in tasks:
             ready = "READY" if executable(t, lookup, cache, root) else t["status"]
-            _print_task(t, "-")
+            if full:
+                _print_task(t, "-")
+            else:
+                clipped = dict(t)
+                for field in ("evidence", "body", "self_note", "review_evidence", "findings"):
+                    val = str(clipped.get(field) or "")
+                    if len(val) > 160:
+                        clipped[field] = val[:157] + "..."
+                _print_task(clipped, "-")
             print(f"    -> {ready}")
         print()
     return 0
@@ -509,7 +521,12 @@ def cmd_task_next(args) -> int:
             )
             _print_mode_refusals(refused, mode, mode_source)
             for t in sorted(blocked, key=lambda t: PRIORITY_ORDER.get(t["priority"], 9)):
-                _print_task(t)
+                deps = t.get("deps") or "-"
+                owner = t.get("claimed_by") or "-"
+                print(
+                    f"- {t['id']} [{t['priority']}] {t['status']} "
+                    f"owner={owner} deps={deps} {one_line(t.get('title', ''))[:80]}"
+                )
             return 3
         ready.sort(key=lambda t: (PRIORITY_ORDER.get(t["priority"], 9), t["created"], t["id"]))
         records = (
@@ -857,7 +874,9 @@ def cmd_task_authorize(args) -> int:
         task["undo_authorized"] = f"{actor}: {why}"
         task["updated"] = today_iso()
         write_tasks(path, tasks, role)
-    closed_paths = _closed_paths_for_task(root, project_of(root), task)
+    from ..preflight import _gate_tree
+
+    closed_paths = _closed_paths_for_task(root, _gate_tree(root, project_of(root), task), task)
     detail = f"closed lane authorized: {why}"
     if closed_paths:
         detail += " | paths=" + ",".join(closed_paths)

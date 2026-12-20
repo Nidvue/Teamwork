@@ -63,8 +63,9 @@ def _paths(root: Path) -> list:
 
 def _read(path: Path) -> dict | None:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else None
+    except (OSError, ValueError):
         return None
 
 
@@ -105,6 +106,7 @@ def normalise(root: Path, value: str, kind: str) -> str:
     value = value.strip()
     if kind != "path":
         return value
+    value = value.replace("\\", "/")
     base = project_of(root)
     path = Path(value)
     if not path.is_absolute():
@@ -113,7 +115,7 @@ def normalise(root: Path, value: str, kind: str) -> str:
         path = path.resolve()
         return path.relative_to(base.resolve()).as_posix()
     except (OSError, ValueError):
-        return path.as_posix()
+        return path.as_posix().replace("\\", "/")
 
 
 def list_live(root: Path) -> list:
@@ -127,8 +129,8 @@ def overlaps(record: dict, value: str, kind: str | None = None) -> bool:
     target_kind = rec_kind if kind is None else kind
     if rec_kind != target_kind:
         return False
-    held = str(record.get("value") or "").strip().strip("/")
-    new = value.strip().strip("/")
+    held = str(record.get("value") or "").replace("\\", "/").strip().strip("/")
+    new = value.replace("\\", "/").strip().strip("/")
     if rec_kind == "path" and (held in ("", ".") or new in ("", ".")):
         return True
     if held == new:
@@ -140,7 +142,7 @@ def overlaps(record: dict, value: str, kind: str | None = None) -> bool:
 
 def check(root: Path, value: str) -> dict | None:
     now = _now()
-    raw = value.strip()
+    raw = value.strip().replace("\\", "/")
     wanted = [raw, normalise(root, raw, "path")]
     for _, record in _records(root):
         if not live(record, now):
@@ -151,6 +153,8 @@ def check(root: Path, value: str) -> dict | None:
 
 
 def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None = None) -> dict:
+    from .names import pascal
+
     ttl = TTL_DEFAULT if ttl is None else int(ttl)
     if ttl <= 0:
         raise ValueError("--ttl must be a positive number of minutes")
@@ -160,34 +164,58 @@ def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None 
         raise ValueError(f"a claim needs a value: --{' or --'.join(KINDS)}")
     if kind not in KINDS:
         raise ValueError(f"unknown claim kind '{kind}'; expected one of {', '.join(KINDS)}")
+    holder = pascal(by.strip())
     value = normalise(root, value, kind)
     now = _now()
     with lock(claims_lock(root)):
         new_id = next_id(root)
+        expired: list[Path] = []
+        same_owner: list[tuple[Path, dict]] = []
         for path, record in _records(root):
             if not live(record, now):
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError:
-                    pass
+                expired.append(path)
                 continue
             if not overlaps(record, value, kind=kind):
                 continue
-            if record.get("by") == by:
-                record["ttl"] = ttl
-                record["expires_ts"] = now + ttl * 60
-                record["expires"] = _iso(record["expires_ts"])
-                _write(path, record)
-                return record
+            if pascal(str(record.get("by") or "")) == holder:
+                same_owner.append((path, record))
+                continue
             raise ValueError(
                 f"{value} is claimed by {record.get('by')} ({record.get('id')}, "
                 f"expires {record.get('expires')}); release it or claim another value"
             )
+        for path in expired:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        if same_owner:
+            keep_path, keep_record = same_owner[0]
+            if kind == "path":
+                held_norm = (
+                    str(keep_record.get("value") or "").replace("\\", "/").strip().strip("/")
+                )
+                new_norm = value.replace("\\", "/").strip().strip("/")
+                if held_norm != new_norm and (
+                    new_norm in ("", ".") or held_norm.startswith(new_norm + "/")
+                ):
+                    keep_record["value"] = value
+                for extra_path, _extra in same_owner[1:]:
+                    try:
+                        extra_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+            keep_record["by"] = holder
+            keep_record["ttl"] = ttl
+            keep_record["expires_ts"] = now + ttl * 60
+            keep_record["expires"] = _iso(keep_record["expires_ts"])
+            _write(keep_path, keep_record)
+            return keep_record
         record = {
             "id": new_id,
             "kind": kind,
             "value": value,
-            "by": by,
+            "by": holder,
             "created": _iso(now),
             "created_ts": now,
             "ttl": ttl,

@@ -151,6 +151,26 @@ def cmd_global(args) -> int:
 RECALL_LAYERS = {"short": F_SHORT, "long": F_LONG, "archive": F_MEM_ARCHIVE}
 
 
+def _recall_emit(
+    line: str,
+    *,
+    limit: int,
+    budget: int,
+    state: dict[str, int],
+) -> bool:
+    if limit and state["shown"] >= limit:
+        state["omitted"] += 1
+        return False
+    size = len((line + "\n").encode("utf-8"))
+    if budget and state["bytes"] + size > budget:
+        state["omitted"] += 1
+        return False
+    print(line)
+    state["shown"] += 1
+    state["bytes"] += size
+    return True
+
+
 def cmd_recall(args) -> int:
     root = project_root(args)
     if args.query:
@@ -184,6 +204,12 @@ def cmd_recall(args) -> int:
     if not targets and not getattr(args, "transcripts", False):
         die("nothing to search: pass --agent A, --global, or --all")
 
+    full = bool(getattr(args, "full", False))
+    raw_limit = getattr(args, "limit", 15)
+    limit = 0 if full else max(int(15 if raw_limit is None else raw_limit), 0)
+    raw_budget = getattr(args, "budget", 4000)
+    budget = 0 if full else max(int(4000 if raw_budget is None else raw_budget), 0)
+    state = {"shown": 0, "bytes": 0, "omitted": 0}
     total = 0
     for owner, path, filename in targets:
         entries = parse_memory(path)
@@ -197,16 +223,37 @@ def cmd_recall(args) -> int:
         ]
         if not hits:
             continue
-        print(f"## {owner} / {filename}")
+        header_printed = False
         for e in hits:
-            print(
+            line = (
                 f"- [{e['key'] or 'note'}] importance={e['importance']} "
                 f"uses={e['uses']} last_used={e['last_used']}: {e['body']}"
             )
+            if not header_printed:
+                if limit and state["shown"] >= limit:
+                    state["omitted"] += len(hits)
+                    total += len(hits)
+                    break
+                size = len((line + "\n").encode("utf-8"))
+                if budget and state["bytes"] + size > budget:
+                    state["omitted"] += len(hits)
+                    total += len(hits)
+                    break
+                print(f"## {owner} / {filename}")
+                header_printed = True
+            _recall_emit(line, limit=limit, budget=budget, state=state)
             total += 1
-        print()
-    total += _recall_lessons_and_knowledge(root, args, pattern)
+        if header_printed:
+            print()
+    total += _recall_lessons_and_knowledge(
+        root, args, pattern, limit=limit, budget=budget, state=state
+    )
     total += _recall_transcripts(root, args)
+    if state["omitted"]:
+        print(
+            f"# omitted {state['omitted']} more match(es) by --limit/--budget "
+            "(raise them or pass --full)"
+        )
     if total == 0:
         print(f"teamwork: no memory matched {args.query!r}")
     return 0
@@ -233,7 +280,15 @@ def _tags_text(tags) -> str:
     )
 
 
-def _recall_lessons_and_knowledge(root: Path, args, pattern) -> int:
+def _recall_lessons_and_knowledge(
+    root: Path,
+    args,
+    pattern,
+    *,
+    limit: int = 0,
+    budget: int = 0,
+    state: dict[str, int] | None = None,
+) -> int:
     """The other two stores the same query must reach.
 
     Experience was written and never read: `recall` searched only short and long
@@ -248,6 +303,10 @@ def _recall_lessons_and_knowledge(root: Path, args, pattern) -> int:
         roles = [resolve_role(args.agent)]
     if not (args.all or args.agent):
         return 0
+    emit_state = state if state is not None else {"shown": 0, "bytes": 0, "omitted": 0}
+    include_superseded = bool(
+        getattr(args, "include_superseded", False) or getattr(args, "all", False)
+    )
     total = 0
     for role in roles:
         path = role_dir(root, role) / F_LESSONS
@@ -262,30 +321,62 @@ def _recall_lessons_and_knowledge(root: Path, args, pattern) -> int:
         ]
         if not hits:
             continue
-        print(f"## {role} / {F_LESSONS}")
+        header_printed = False
         for item in hits:
-            print(
-                f"- [{item['id']}] lesson ({item.get('status', 'open')}): {one_line(item.get('rule', ''))}"
+            line = (
+                f"- [{item['id']}] lesson ({item.get('status', 'open')}): "
+                f"{one_line(item.get('rule', ''))}"
             )
+            if not header_printed:
+                if limit and emit_state["shown"] >= limit:
+                    emit_state["omitted"] += len(hits)
+                    total += len(hits)
+                    break
+                size = len((line + "\n").encode("utf-8"))
+                if budget and emit_state["bytes"] + size > budget:
+                    emit_state["omitted"] += len(hits)
+                    total += len(hits)
+                    break
+                print(f"## {role} / {F_LESSONS}")
+                header_printed = True
+            _recall_emit(line, limit=limit, budget=budget, state=emit_state)
             total += 1
-        print()
+        if header_printed:
+            print()
     knowledge = parse_knowledge(knowledge_path(root))
     hits = [
         item
         for item in knowledge
-        if pattern.search(item.get("topic", ""))
-        or pattern.search(item.get("statement", ""))
-        or pattern.search(_tags_text(item.get("tags")))
+        if (include_superseded or item.get("status", "active") != "superseded")
+        and (
+            pattern.search(item.get("topic", ""))
+            or pattern.search(item.get("statement", ""))
+            or pattern.search(_tags_text(item.get("tags")))
+        )
     ]
     if hits:
-        print(f"## project / {F_KNOWLEDGE}")
+        header_printed = False
         for item in hits:
-            print(
+            line = (
                 f"- [{item['id']}] knowledge ({item.get('status', 'active')}, "
                 f"uses={item.get('uses', 0)}): {one_line(item.get('statement', ''))}"
             )
+            if not header_printed:
+                if limit and emit_state["shown"] >= limit:
+                    emit_state["omitted"] += len(hits)
+                    total += len(hits)
+                    break
+                size = len((line + "\n").encode("utf-8"))
+                if budget and emit_state["bytes"] + size > budget:
+                    emit_state["omitted"] += len(hits)
+                    total += len(hits)
+                    break
+                print(f"## project / {F_KNOWLEDGE}")
+                header_printed = True
+            _recall_emit(line, limit=limit, budget=budget, state=emit_state)
             total += 1
-        print()
+        if header_printed:
+            print()
     return total
 
 

@@ -342,12 +342,16 @@ def interface_resolves(root: Path, reference: str) -> bool:
     docs = work_docs_dir(root)
     if ref.startswith("D-"):
         path = docs / "Decisions.md"
-        if not path.exists():
-            return False
-        return any(
-            line.startswith(f"## {ref}") or line.startswith(f"## {ref} -")
-            for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
-        )
+        heading_re = re.compile(rf"^##\s+{re.escape(ref)}(?:\s|$|:|-|·)")
+        if path.exists():
+            if any(
+                heading_re.match(line)
+                for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
+            ):
+                return True
+        from .decisions_shard import resolve_decision
+
+        return resolve_decision(ref, docs / "Decisions") is not None
     if "#" not in ref:
         return False
     name, anchor = ref.split("#", 1)
@@ -596,7 +600,7 @@ def _feature_add(
         problems = candidate_problems(current, candidate)
         if problems:
             return _feature_refusal("add", None, problems[0].message, as_json, rev)
-        disk_current = parse_features(feature_record_path(root))
+        disk_current = parse_features(feature_record_path(root)) or list(current)
         candidate["id"] = next_feature_id(disk_current)
         disk_current.append(candidate)
         write_features(feature_record_path(root), disk_current)
@@ -980,7 +984,12 @@ def leader_feature(root: Path, leader: str) -> dict | None:
     the one the team is building; a leader between features still shows the last
     record it owned, with its state, rather than looking unassigned.
     """
-    owned = [r for r in parse_features(feature_record_path(root)) if r.get("owner") == leader]
+    wanted = pascal(leader)
+    owned = [
+        r
+        for r in parse_features(feature_record_path(root))
+        if pascal(r.get("owner") or "") == wanted
+    ]
     if not owned:
         return None
     open_list = [r for r in owned if r.get("state") in FEATURE_OPEN_STATES]

@@ -235,17 +235,23 @@ def _ensure_team_id(root: Path) -> str:
     if existing:
         return existing
     path = root / F_SETTINGS
-    try:
-        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    except (OSError, ValueError):
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
-    value = uuid.uuid4().hex
-    data["TeamId"] = value
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
-    return value
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "settings.lock"):
+        data: dict = {}
+        if path.exists():
+            try:
+                loaded = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                loaded = {}
+            if isinstance(loaded, dict):
+                data = loaded
+        current = str(data.get("TeamId") or "")
+        if current:
+            return current
+        value = uuid.uuid4().hex
+        data["TeamId"] = value
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
+        return value
 
 
 def _ledger_key() -> bytes | None:

@@ -604,6 +604,292 @@ def _context_require(nodes: dict, uri: str) -> ContextNode:
     return node
 
 
+def resolve_context_node(root: Path, uri: str) -> ContextNode | None:
+    """Resolve one context URI lazily without parsing unrelated namespaces."""
+    if _context_unsafe(uri):
+        return None
+    target = uri.rstrip("/") if uri != CONTEXT_ROOT else CONTEXT_ROOT
+    if target == CONTEXT_ROOT:
+        return _context_dir(
+            CONTEXT_ROOT,
+            CONTEXT_ROOT,
+            [
+                _context_dir(
+                    "ctx://project",
+                    "project",
+                    [
+                        _context_dir("ctx://project/knowledge", "knowledge", [], "records"),
+                        _context_dir("ctx://project/skills", "skills", [], "skills"),
+                        _context_dir("ctx://project/docs", "docs", [], "docs"),
+                    ],
+                ),
+                _context_dir(
+                    "ctx://role",
+                    "role",
+                    [_context_dir(f"ctx://role/{r}", r, [], "children") for r in list_roles(root)],
+                    "roles",
+                ),
+                _context_dir(
+                    "ctx://global",
+                    "global",
+                    [
+                        ContextNode(
+                            "ctx://global/memory",
+                            "memory",
+                            "memory",
+                            path=global_dir(root) / F_GLOBAL,
+                            children=[],
+                            count_label="entries",
+                        )
+                    ],
+                ),
+            ],
+            "namespaces",
+        )
+    rest = target[len(CONTEXT_ROOT) :]
+    parts = rest.split("/")
+    ns = parts[0]
+    if ns == "project":
+        if len(parts) == 1:
+            return _context_dir(
+                "ctx://project",
+                "project",
+                [
+                    _context_dir("ctx://project/knowledge", "knowledge", [], "records"),
+                    _context_dir("ctx://project/skills", "skills", [], "skills"),
+                    _context_dir("ctx://project/docs", "docs", [], "docs"),
+                ],
+            )
+        sub = parts[1]
+        if sub == "knowledge":
+            kpath = knowledge_path(root)
+            items = parse_knowledge(kpath)
+            if len(parts) == 2:
+                children = [
+                    _context_record_node(
+                        f"ctx://project/knowledge/{item['id']}",
+                        "knowledge",
+                        item,
+                        kpath,
+                        tags=item["tags"],
+                    )
+                    for item in items
+                ]
+                return _context_dir("ctx://project/knowledge", "knowledge", children, "records")
+            if len(parts) == 3:
+                want = parts[2]
+                for item in items:
+                    if item["id"] == want:
+                        return _context_record_node(
+                            target, "knowledge", item, kpath, tags=item["tags"]
+                        )
+            return None
+        if sub == "skills":
+            if len(parts) == 2:
+                children = [
+                    ContextNode(
+                        f"ctx://project/skills/{path.parent.name}",
+                        "skill",
+                        path.parent.name,
+                        path=path,
+                    )
+                    for path in context_skill_files(root)
+                ]
+                return _context_dir("ctx://project/skills", "skills", children, "skills")
+            if len(parts) == 3:
+                want = parts[2]
+                for path in context_skill_files(root):
+                    if path.parent.name == want:
+                        return ContextNode(target, "skill", want, path=path)
+            return None
+        if sub == "docs":
+            docs_base = context_docs_dir(root)
+            if len(parts) == 2:
+                children = [
+                    ContextNode(
+                        f"ctx://project/docs/{path.relative_to(docs_base).as_posix()}",
+                        "doc",
+                        path.relative_to(docs_base).as_posix(),
+                        path=path,
+                    )
+                    for path in context_doc_files(root)
+                ]
+                return _context_dir("ctx://project/docs", "docs", children, "docs")
+            rel = "/".join(parts[2:])
+            candidate = (docs_base / rel).resolve()
+            try:
+                candidate.relative_to(docs_base.resolve())
+            except ValueError:
+                return None
+            if candidate.is_file():
+                return ContextNode(target, "doc", rel, path=candidate)
+            return None
+        return None
+    if ns == "global":
+        gpath = global_dir(root) / F_GLOBAL
+        if len(parts) == 1:
+            return _context_dir(
+                "ctx://global",
+                "global",
+                [
+                    ContextNode(
+                        "ctx://global/memory",
+                        "memory",
+                        "memory",
+                        path=gpath,
+                        children=[],
+                        count_label="entries",
+                    )
+                ],
+            )
+        if parts[1] == "memory":
+            entries = parse_memory(gpath)
+            if len(parts) == 2:
+                children = [
+                    _context_record_node(
+                        f"ctx://global/memory/{item['id']}",
+                        "memory",
+                        item,
+                        gpath,
+                        tags=normalise_tags(item.get("tags")),
+                    )
+                    for item in entries
+                ]
+                return ContextNode(
+                    "ctx://global/memory",
+                    "memory",
+                    "memory",
+                    path=gpath,
+                    children=children,
+                    count_label="entries",
+                )
+            if len(parts) == 3:
+                want = parts[2]
+                for item in entries:
+                    if item["id"] == want:
+                        return _context_record_node(
+                            target,
+                            "memory",
+                            item,
+                            gpath,
+                            tags=normalise_tags(item.get("tags")),
+                        )
+        return None
+    if ns == "role":
+        roles = list_roles(root)
+        if len(parts) == 1:
+            children = [_context_dir(f"ctx://role/{role}", role, [], "stores") for role in roles]
+            return _context_dir("ctx://role", "role", children, "roles")
+        role = parts[1]
+        if role not in roles:
+            return None
+        base = f"ctx://role/{role}"
+        if len(parts) == 2:
+            return _context_dir(
+                base,
+                role,
+                [
+                    _context_dir(f"{base}/lessons", "lessons", [], "lessons"),
+                    _context_dir(f"{base}/tasks", "tasks", [], "tasks"),
+                    _context_dir(f"{base}/memory", "memory", [], "stores"),
+                ],
+            )
+        sub = parts[2]
+        if sub == "lessons":
+            lpath = lessons_path(root, role)
+            items = parse_lessons(lpath)
+            if len(parts) == 3:
+                children = [
+                    _context_record_node(f"{base}/lessons/{item['id']}", "lesson", item, lpath)
+                    for item in items
+                ]
+                return _context_dir(f"{base}/lessons", "lessons", children, "lessons")
+            if len(parts) == 4:
+                want = parts[3]
+                for item in items:
+                    if item["id"] == want:
+                        return _context_record_node(target, "lesson", item, lpath)
+            return None
+        if sub == "tasks":
+            tpath = role_dir(root, role) / F_TASKS
+            items = parse_tasks(tpath)
+            if len(parts) == 3:
+                children = [
+                    _context_record_node(
+                        f"{base}/tasks/{item['id']}",
+                        "task",
+                        item,
+                        tpath,
+                        tags=normalise_tags(item.get("tags")),
+                    )
+                    for item in items
+                ]
+                return _context_dir(f"{base}/tasks", "tasks", children, "tasks")
+            if len(parts) == 4:
+                want = parts[3]
+                for item in items:
+                    if item["id"] == want:
+                        return _context_record_node(
+                            target,
+                            "task",
+                            item,
+                            tpath,
+                            tags=normalise_tags(item.get("tags")),
+                        )
+            return None
+        if sub == "memory":
+            if len(parts) == 3:
+                children = [
+                    ContextNode(
+                        f"{base}/memory/{layer}",
+                        "memory",
+                        layer,
+                        path=memory_layer_path(root, role, layer),
+                        children=[],
+                        count_label="entries",
+                    )
+                    for layer in CONTEXT_MEMORY_LAYERS
+                ]
+                return _context_dir(f"{base}/memory", "memory", children, "stores")
+            layer = parts[3]
+            if layer not in CONTEXT_MEMORY_LAYERS:
+                return None
+            mpath = memory_layer_path(root, role, layer)
+            entries = parse_memory(mpath)
+            if len(parts) == 4:
+                children = [
+                    _context_record_node(
+                        f"{base}/memory/{layer}/{item['id']}",
+                        "memory",
+                        item,
+                        mpath,
+                        tags=normalise_tags(item.get("tags")),
+                    )
+                    for item in entries
+                ]
+                return ContextNode(
+                    f"{base}/memory/{layer}",
+                    "memory",
+                    layer,
+                    path=mpath,
+                    children=children,
+                    count_label="entries",
+                )
+            if len(parts) == 5:
+                want = parts[4]
+                for item in entries:
+                    if item["id"] == want:
+                        return _context_record_node(
+                            target,
+                            "memory",
+                            item,
+                            mpath,
+                            tags=normalise_tags(item.get("tags")),
+                        )
+            return None
+    return None
+
+
 def _context_in_scope(uri: str, scope: str) -> bool:
     if scope == CONTEXT_ROOT:
         return True

@@ -508,7 +508,15 @@ def _lane_row(run: dict, now: float, config: dict) -> dict:
     """One lane as the feed and the widget print it."""
     instance = str(run.get("agent") or "")
     role = str(run.get("role") or resolve_role(instance)) if instance else ""
-    model, provider = _model_for(config, instance, role)
+    cfg_model, cfg_provider = _model_for(config, instance, role)
+    run_model = str(run.get("model") or "").strip()
+    run_provider = str(run.get("provider") or "").strip()
+    model = run_model or str(cfg_model or "")
+    provider = (
+        run_provider
+        if run_provider and run_provider != "default"
+        else str(cfg_provider or run_provider or "")
+    )
     elapsed = max(int(now - float(run.get("created") or now)), 0)
     review = bool(str(run.get("review_owner") or ""))
     return {
@@ -554,34 +562,29 @@ def status_snapshot(
     now = time.time()
     runs = lane_runtime.settle(root)
     live: dict = {}
-    for run in runs:
-        if run.get("state") not in lane_runtime.LIVE:
-            continue
-        agent = pascal(str(run.get("agent") or ""))
-        if not agent:
-            continue
-        previous = live.get(agent)
-        if previous is None or float(run.get("created") or 0) > float(previous.get("created") or 0):
-            live[agent] = run
     newest: dict = {}
     for run in runs:
         agent = pascal(str(run.get("agent") or ""))
         if not agent:
             continue
-        previous = newest.get(agent)
-        if previous is None or float(run.get("created") or 0) > float(previous.get("created") or 0):
+        created = float(run.get("created") or 0)
+        previous_new = newest.get(agent)
+        if previous_new is None or created > float(previous_new.get("created") or 0):
             newest[agent] = run
+        if run.get("state") in lane_runtime.LIVE:
+            previous_live = live.get(agent)
+            if previous_live is None or created > float(previous_live.get("created") or 0):
+                live[agent] = run
+    loaded_tasks = list(iter_tasks(root))
     held: dict = {}
-    for role in list_roles(root):
-        for task in parse_tasks(task_file(root, role)):
-            if task["status"] in ("doing", "selfcheck") and task.get("claimed_by"):
-                held[pascal(task["claimed_by"])] = (resolve_role(role), task["id"])
-            elif is_held(task):
-                held[pascal(task["review_claim"])] = (resolve_role(role), task["id"])
-    titles = {
-        (resolve_role(role), str(t["id"])): str(t.get("title") or "")
-        for role, t in iter_tasks(root)
-    }
+    titles: dict = {}
+    for role, task in loaded_tasks:
+        norm_role = resolve_role(role)
+        titles[(norm_role, str(task["id"]))] = str(task.get("title") or "")
+        if task["status"] in ("doing", "selfcheck") and task.get("claimed_by"):
+            held[pascal(task["claimed_by"])] = (norm_role, task["id"])
+        elif is_held(task):
+            held[pascal(task["review_claim"])] = (norm_role, task["id"])
     config = read_models(root)
     pulse_age = _pulse_age(root, now)
     activity = recent_activity(root)

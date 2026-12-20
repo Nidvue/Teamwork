@@ -21,11 +21,18 @@ from . import grades
 from .commit_identity import commit_style_problem
 from .config import DEFAULT_BASE, DIR_DOCS
 from .features import _feature_gate, merged_feature_records
-from .gitutil import branch_exists, is_git_repo, patch_id, run_git
-from .layout import project_of, roles_dir, work_repo
-from .ledger import _ledger_key, ledger_path, ledger_read, ledger_signatures_path
+from .gitutil import patch_id
+from .layout import roles_dir
+from .ledger import _ledger_key, ledger_path, ledger_signatures_path
 from .names import git_identity_args
 from .records import open_records
+
+
+def _eng():
+    from . import engine
+
+    return engine
+
 
 __all__ = [
     "BOARD_ANCHORS",
@@ -275,6 +282,7 @@ GATE_SURFACES = (
     "pyproject.toml",
     "scripts/check_comments.py",
     "src/teamwork/grades.py",
+    "src/teamwork/preflight.py",
     "src/teamwork/commands/review.py",
 )
 
@@ -312,12 +320,12 @@ def _rev_commit_exists(project: Path, rev: str) -> bool:
     """
     if not rev or rev.startswith("-"):
         return False
-    return run_git(project, "cat-file", "-e", f"{rev}^{{commit}}").returncode == 0
+    return _eng().run_git(project, "cat-file", "-e", f"{rev}^{{commit}}").returncode == 0
 
 
 def _rev_count(project: Path, rev_range: str) -> int:
     """Commits in ``rev_range``, or 0 when git cannot count them."""
-    proc = run_git(project, "rev-list", "--count", rev_range)
+    proc = _eng().run_git(project, "rev-list", "--count", rev_range)
     try:
         return int(proc.stdout.strip())
     except ValueError:
@@ -351,7 +359,7 @@ def merge_tree_probe(project: Path, base: str, branch: str) -> tuple:
     other non-zero exit means the probe could not answer (git < 2.38, an unknown
     revision), and ``detail`` carries git's first line so the caller can say why.
     """
-    proc = run_git(project, "merge-tree", "--write-tree", "--name-only", base, branch)
+    proc = _eng().run_git(project, "merge-tree", "--write-tree", "--name-only", base, branch)
     measured = f"git merge-tree --write-tree {base} {branch}"
     paths = _merge_tree_conflicts(proc.stdout) if proc.returncode == 1 else []
     detail = ""
@@ -392,7 +400,7 @@ def _preflight_branch(project: Path, base: str, branch: str, role: str) -> Prefl
             "the task names no branch, so there is no revision to compare",
             f"teamwork.py branch start --agent {role} --task <T-id>   # if this task carries code",
         )
-    if not branch_exists(project, branch):
+    if not _eng().branch_exists(project, branch):
         return PreflightCheck(
             name,
             PREFLIGHT_FAIL,
@@ -469,7 +477,7 @@ def _preflight_identity(project: Path, base: str, branch: str, role: str) -> Pre
 
 def _rev_reachable(project: Path, sha: str) -> bool:
     """True when some ref contains ``sha``, so a reader can check it out."""
-    result = run_git(project, "for-each-ref", "--contains", sha)
+    result = _eng().run_git(project, "for-each-ref", "--contains", sha)
     return result.returncode == 0 and bool(result.stdout.strip())
 
 
@@ -626,16 +634,20 @@ def _same_patch_revs(project: Path, base: str, named: list, head: str) -> set:
     """
     if not head or not base or not _rev_commit_exists(project, base):
         return set()
+    unique = list(dict.fromkeys(sha.strip().lower() for sha in named if sha and sha.strip()))
+    candidates = [
+        sha
+        for sha in unique
+        if not _names_rev(head, sha)
+        and _rev_commit_exists(project, sha)
+        and _eng().run_git(project, "merge-base", "--is-ancestor", sha, base).returncode != 0
+    ]
+    if not candidates:
+        return set()
     target = patch_id(project, base, head)
     if not target:
         return set()
-    return {
-        sha
-        for sha in named
-        if not _names_rev(head, sha)
-        and _rev_commit_exists(project, sha)
-        and patch_id(project, base, sha) == target
-    }
+    return {sha for sha in candidates if patch_id(project, base, sha) == target}
 
 
 def _names_rev(head: str, sha: str) -> bool:
@@ -728,7 +740,7 @@ def _preflight_board(root: Path, project: Path, base: str, branch: str) -> Prefl
     board, the comparison is the renderer's own, against the file at that revision.
     """
     name = "board"
-    changed = run_git(
+    changed = _eng().run_git(
         project, "diff", "--name-only", f"{base}...{branch}", "--", PREFLIGHT_BOARD_PATH
     )
     if changed.returncode != 0:
@@ -745,7 +757,7 @@ def _preflight_board(root: Path, project: Path, base: str, branch: str) -> Prefl
             f"{branch} does not carry {PREFLIGHT_BOARD_PATH}: the merging Reviewer"
             " renders it, so drift here is not this author's",
         )
-    blob = run_git(project, "show", f"{branch}:{PREFLIGHT_BOARD_PATH}")
+    blob = _eng().run_git(project, "show", f"{branch}:{PREFLIGHT_BOARD_PATH}")
     if blob.returncode != 0:
         return PreflightCheck(
             name,
@@ -753,7 +765,7 @@ def _preflight_board(root: Path, project: Path, base: str, branch: str) -> Prefl
             f"{branch} removes {PREFLIGHT_BOARD_PATH}",
             "the board is generated output: teamwork.py board --write, then commit it",
         )
-    base_blob = run_git(project, "show", f"{base}:{PREFLIGHT_BOARD_PATH}")
+    base_blob = _eng().run_git(project, "show", f"{base}:{PREFLIGHT_BOARD_PATH}")
     baseline = base_blob.stdout if base_blob.returncode == 0 else None
     found = _board_problems(root, blob.stdout, baseline)
     if found:
@@ -805,13 +817,13 @@ def _undo_entries(project: Path, base: str, branch: str) -> list:
     a row that only removes lines still has its file, and treating the two alike
     closed a lane for a one-line config edit.
     """
-    if not (branch and is_git_repo(project) and branch_exists(project, branch)):
+    if not (branch and _eng().is_git_repo(project) and _eng().branch_exists(project, branch)):
         return []
-    diff = run_git(project, "diff", "--numstat", f"{base}...{branch}")
+    diff = _eng().run_git(project, "diff", "--numstat", f"{base}...{branch}")
     if diff.returncode != 0:
         return []
     gone_files = set()
-    names = run_git(project, "diff", "--diff-filter=D", "--name-only", f"{base}...{branch}")
+    names = _eng().run_git(project, "diff", "--diff-filter=D", "--name-only", f"{base}...{branch}")
     if names.returncode == 0:
         gone_files = {line.strip() for line in names.stdout.splitlines() if line.strip()}
     entries = []
@@ -944,7 +956,9 @@ def authorized_reason(root: Path, task: dict) -> str:
         if " | paths=" in reason:
             reason_text, paths_part = reason.rsplit(" | paths=", 1)
             authorized_paths = {p.strip() for p in paths_part.split(",") if p.strip()}
-            current_closed = set(_closed_paths_for_task(root, project_of(root), task))
+            current_closed = set(
+                _closed_paths_for_task(root, _gate_tree(root, _eng().project_of(root), task), task)
+            )
             if not current_closed.issubset(authorized_paths):
                 return ""
             return reason_text
@@ -1030,7 +1044,7 @@ def _preflight_files(project: Path, base: str, branch: str, task: dict) -> Prefl
     declared = [item.strip() for item in str(task.get("files") or "").split(",") if item.strip()]
     if not declared:
         return None
-    diff = run_git(project, "diff", "--name-only", f"{base}...{branch}")
+    diff = _eng().run_git(project, "diff", "--name-only", f"{base}...{branch}")
     if diff.returncode != 0:
         return None
     touched = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
@@ -1078,7 +1092,7 @@ def _preflight_slice(
     """
     from . import engine as _engine
 
-    diff = run_git(project, "diff", "--numstat", f"{base}...{branch}")
+    diff = _eng().run_git(project, "diff", "--numstat", f"{base}...{branch}")
     if diff.returncode != 0:
         return None
     files = 0
@@ -1277,7 +1291,7 @@ def _ledger_gate(root: Path, task_id: str) -> str:
     """
     if not task_id:
         return ""
-    for record in reversed(ledger_read(root)):
+    for record in reversed(_eng().ledger_read(root)):
         if record.get("action") != "branch.start" or record.get("target") != task_id:
             continue
         match = re.search(r"gate (PFG-[0-9a-f]{12})\s*$", str(record.get("detail") or ""))
@@ -1351,7 +1365,7 @@ def _preflight_commitstyle(project: Path, base: str, branch: str) -> PreflightCh
     name = "commitstyle"
     if not base or not branch:
         return PreflightCheck(name, PREFLIGHT_WARN, "not measured: no base or branch")
-    proc = run_git(project, "rev-list", "--parents", f"{base}..{branch}")
+    proc = _eng().run_git(project, "rev-list", "--parents", f"{base}..{branch}")
     if proc.returncode != 0:
         return PreflightCheck(
             name,
@@ -1366,7 +1380,7 @@ def _preflight_commitstyle(project: Path, base: str, branch: str) -> PreflightCh
             continue
         count += 1
         sha, parents = parts[0], parts[1:]
-        message = run_git(project, "log", "-1", "--format=%B", sha).stdout
+        message = _eng().run_git(project, "log", "-1", "--format=%B", sha).stdout
         subject, _, body = message.partition("\n")
         problem = commit_style_problem(subject, body, len(parents))
         if problem:
@@ -1521,6 +1535,16 @@ def _write_preflight_cache(
     atomic_write(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
 
+def _tree_is_clean_for_cache(project: Path, revision: str) -> bool:
+    if not revision or not _eng().is_git_repo(project):
+        return False
+    head = _eng().run_git(project, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    if head.returncode != 0 or head.stdout.strip() != revision:
+        return False
+    status = _eng().run_git(project, "status", "--porcelain", "-uno")
+    return status.returncode == 0 and not status.stdout.strip()
+
+
 def run_preflight(
     root: Path,
     role: str,
@@ -1538,17 +1562,17 @@ def run_preflight(
     before it is written rather than one round too late.
     """
 
-    project = work_repo(root)
+    project = _eng().work_repo(root)
     base = (task.get("base") or "").strip() or DEFAULT_BASE
     branch = (task.get("branch") or "").strip()
     revision = ""
     if branch:
-        proc = run_git(project, "rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}")
+        proc = _eng().run_git(project, "rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}")
         if proc.returncode == 0:
             revision = proc.stdout.strip()
     checks = [_preflight_branch(project, base, branch, role)]
     blocked = ""
-    if not branch or not branch_exists(project, branch):
+    if not branch or not _eng().branch_exists(project, branch):
         blocked = f"no branch {branch!r} to measure" if branch else "no branch started"
     elif not _rev_commit_exists(project, base):
         blocked = f"no base {base!r} to compare against"
@@ -1577,12 +1601,22 @@ def run_preflight(
         undo_check = _preflight_undo(root, project, base, branch, task)
         if undo_check is not None:
             checks.append(undo_check)
-    checks.append(_preflight_tree(root, project, task))
+    tree_check = _preflight_tree(root, project, task)
+    checks.append(tree_check)
     gateid_check = _preflight_gateid(root, project, task)
     checks.append(gateid_check)
     checks.append(_preflight_commitstyle(project, base, branch))
     task_id = str(task.get("id") or "")
-    cached = _read_preflight_cache(root, role, task_id, revision, gateid_check.detail)
+    cache_allowed = (
+        run_gate
+        and tree_check.status != PREFLIGHT_FAIL
+        and _tree_is_clean_for_cache(project, revision)
+    )
+    cached = (
+        _read_preflight_cache(root, role, task_id, revision, gateid_check.detail)
+        if cache_allowed
+        else None
+    )
     if run_gate and cached is not None:
         checks.append(PreflightCheck("gate", PREFLIGHT_OK, f"{cached.get('gate_detail')} (cached)"))
     else:
@@ -1590,7 +1624,7 @@ def run_preflight(
     ahead = 0 if blocked else _rev_count(project, f"{base}..{branch}")
     _soften_behind_branch(checks, base, ahead)
     result = PreflightResult(role, task_id, branch, base, revision, checks)
-    if run_gate and cached is None:
+    if cache_allowed and cached is None:
         _write_preflight_cache(root, role, task_id, result, gateid_check.detail)
     return result
 
@@ -1625,7 +1659,7 @@ def _preflight_tree(root: Path, project: Path, task: dict) -> PreflightCheck:
                 f"cd {expected}   # then re-run the same command there",
             )
         return PreflightCheck(name, PREFLIGHT_OK, f"the task's own worktree: {expected}")
-    if project.resolve() == project_of(root).resolve():
+    if project.resolve() == _eng().project_of(root).resolve():
         return PreflightCheck(
             name,
             PREFLIGHT_WARN,

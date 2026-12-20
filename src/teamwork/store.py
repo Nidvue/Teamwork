@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -46,6 +46,12 @@ _MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE INDEX IF NOT EXISTS idx_records_kind ON records(kind);
         CREATE INDEX IF NOT EXISTS idx_events_type ON events(event_type);
+        """,
+    ),
+    (
+        2,
+        """
+        ALTER TABLE records ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
         """,
     ),
 )
@@ -129,14 +135,40 @@ class SQLiteStore:
         self, kind: str, record_id: str, payload: Mapping[str, Any], epoch: int = 0
     ) -> None:
         encoded = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False)
-        with self._connect() as conn:
-            conn.execute(
-                "INSERT INTO records (kind, record_id, payload_json, updated_at) "
-                "VALUES (?, ?, ?, ?) "
-                "ON CONFLICT(kind, record_id) DO UPDATE SET "
-                "payload_json = excluded.payload_json, updated_at = excluded.updated_at",
-                (kind, record_id, encoded, _utc_now()),
-            )
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0, isolation_level=None)
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA busy_timeout=5000")
+            conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT epoch FROM records WHERE kind = ? AND record_id = ?",
+                    (kind, record_id),
+                ).fetchone()
+                current_epoch = int(row[0]) if row and row[0] is not None else 0
+                if epoch and current_epoch and epoch < current_epoch:
+                    raise ValueError(
+                        f"stale fencing epoch {epoch} for {kind}/{record_id} (current {current_epoch})"
+                    )
+                stored_epoch = max(current_epoch, int(epoch or 0))
+                conn.execute(
+                    "INSERT INTO records (kind, record_id, payload_json, updated_at, epoch) "
+                    "VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(kind, record_id) DO UPDATE SET "
+                    "payload_json = excluded.payload_json, "
+                    "updated_at = excluded.updated_at, "
+                    "epoch = MAX(records.epoch, excluded.epoch)",
+                    (kind, record_id, encoded, _utc_now(), stored_epoch),
+                )
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            else:
+                conn.execute("COMMIT")
+        finally:
+            conn.close()
 
     def get_record(self, kind: str, record_id: str) -> dict[str, Any] | None:
         with self._connect() as conn:

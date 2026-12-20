@@ -84,8 +84,13 @@ def backup(db_path: Path, dest: Path) -> dict:
                     source.backup(target)
                     _checkpoint(target)
             _clear_wal_sidecars(temp_path)
-            _clear_wal_sidecars(dest)
+            if dest.is_file():
+                try:
+                    os.chmod(temp_path, dest.stat().st_mode & 0o777)
+                except OSError:
+                    pass
             io_util._replace_with_retry(temp_path, dest)
+            _clear_wal_sidecars(dest)
             return {"ok": True, "bytes": dest.stat().st_size, "checkpoint": checkpoint}
         finally:
             temp_path.unlink(missing_ok=True)
@@ -142,8 +147,7 @@ def restore(db_path: Path, src: Path, *, force: bool = False) -> dict:
                             verified_src.backup(dst_conn)
                             _checkpoint(dst_conn)
                 else:
-                    _clear_wal_sidecars(db_path)
-                    os.replace(temp_path, db_path)
+                    io_util._replace_with_retry(temp_path, db_path)
                     _clear_wal_sidecars(db_path)
                 return {"ok": True, "rows": rows, "reason": ""}
             finally:

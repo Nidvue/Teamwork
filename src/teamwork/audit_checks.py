@@ -23,7 +23,6 @@ from .config import (
     MAX_ROUNDS,
 )
 from .gitutil import (
-    branch_exists,
     current_branch,
     git_timeout,
     ignored_files,
@@ -187,6 +186,10 @@ def _worktree_branches(project: Path) -> list[tuple[Path, str]]:
 
 def _stale_remote_refs(project: Path) -> list[str]:
     """Tracking refs git's own prune would delete: the remote no longer has them."""
+    from .archive_board import _is_offline
+
+    if _is_offline():
+        return []
     stale: list[str] = []
     remotes = [line.strip() for line in run_git(project, "remote").stdout.splitlines()]
     for remote in [name for name in remotes if name]:
@@ -1011,12 +1014,19 @@ def _audit_git_leftovers_merged_worktrees_and_stale_re(root: Path, names: list, 
             for t in parse_tasks(task_file(root, name))
             if t.get("branch") and t["status"] in ("doing", "selfcheck", "review")
         }
-        base = DEFAULT_BASE if branch_exists(project, DEFAULT_BASE) else ""
+        local_branches = set(_local_branches(project))
+        base = DEFAULT_BASE if DEFAULT_BASE in local_branches else ""
+        merged_branches: set[str] = set()
         if base:
-            for branch in _local_branches(project):
+            merged_res = run_git(project, "branch", "--merged", base, "--format=%(refname:short)")
+            if merged_res.returncode == 0:
+                merged_branches = {
+                    line.strip() for line in merged_res.stdout.splitlines() if line.strip()
+                }
+            for branch in sorted(local_branches):
                 if branch == base or branch in live_branches:
                     continue
-                if run_git(project, "merge-base", "--is-ancestor", branch, base).returncode == 0:
+                if branch in merged_branches:
                     print(f"- branch {branch} is merged into {base} and still exists; delete it")
                     hits += 1
         wt_root = (root / DIR_RUNTIME / DIR_WORKTREES).resolve()
@@ -1028,13 +1038,10 @@ def _audit_git_leftovers_merged_worktrees_and_stale_re(root: Path, names: list, 
                 hits += 1
             elif branch in live_branches:
                 continue
-            elif not branch_exists(project, branch):
+            elif branch not in local_branches:
                 print(f"- worktree {path.name} is on {branch}, which no longer exists; remove it")
                 hits += 1
-            elif (
-                base
-                and run_git(project, "merge-base", "--is-ancestor", branch, base).returncode == 0
-            ):
+            elif base and branch in merged_branches:
                 print(f"- worktree {path.name} is on merged branch {branch}; remove it")
                 hits += 1
         for ref in _stale_remote_refs(project):
@@ -1048,11 +1055,13 @@ def _audit_git_leftovers_merged_worktrees_and_stale_re(root: Path, names: list, 
 def _audit_merged_branches_still_open(root: Path, names: list, args) -> int:
     print("## merged branches still open")
     hits = 0
-    if is_git_repo(project_of(root)):
+    project = project_of(root)
+    if is_git_repo(project):
+        local_branches = set(_local_branches(project))
         for name in names:
             for t in parse_tasks(task_file(root, name)):
                 b = t.get("branch")
-                if b and t.get("merge_commit") and branch_exists(project_of(root), b):
+                if b and t.get("merge_commit") and b in local_branches:
                     print(
                         f"- {name} {t['id']} {b} merged at {t['merge_commit']} but the "
                         "branch still exists; delete it"

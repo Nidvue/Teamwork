@@ -621,11 +621,43 @@ def is_binary_bytes(head: bytes) -> bool:
     return True
 
 
+_GITATTR_CACHE: dict[Path, tuple[int, int, tuple[tuple[str, tuple[str, ...]], ...]]] = {}
+
+
+def _gitattributes_rules(path: Path) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    resolved = path.resolve()
+    try:
+        st = resolved.stat()
+    except OSError:
+        _GITATTR_CACHE.pop(resolved, None)
+        return ()
+    cached = _GITATTR_CACHE.get(resolved)
+    if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        return cached[2]
+    parsed: list[tuple[str, tuple[str, ...]]] = []
+    try:
+        raw_lines = resolved.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ()
+    for line in raw_lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        if len(parts) < 2:
+            continue
+        parsed.append((parts[0], tuple(parts[1:])))
+    rules = tuple(parsed)
+    _GITATTR_CACHE[resolved] = (st.st_mtime_ns, st.st_size, rules)
+    return rules
+
+
 def _attr_matches(pattern: str, rel: str, name: str) -> bool:
     """Whether a .gitattributes pattern covers this path."""
+    norm_rel = rel.replace("\\", "/")
     if pattern.startswith("*."):
         return name.endswith(pattern[1:])
-    return bool(Path(rel).match(pattern))
+    return bool(Path(norm_rel).match(pattern))
 
 
 def lfs_tracked(project: Path, rel: str) -> bool:
@@ -639,20 +671,15 @@ def lfs_tracked(project: Path, rel: str) -> bool:
     exist.
     """
     path = project / ".gitattributes"
-    if not path.exists():
+    rules = _gitattributes_rules(path)
+    if not rules:
         return False
-    name = Path(rel).name
+    norm_rel = rel.replace("\\", "/")
+    name = Path(norm_rel).name
     tracked = False
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
+    for pattern, attrs in rules:
+        if not _attr_matches(pattern, norm_rel, name):
             continue
-        parts = stripped.split()
-        if len(parts) < 2:
-            continue
-        if not _attr_matches(parts[0], rel, name):
-            continue
-        attrs = parts[1:]
         if "filter=lfs" in attrs:
             tracked = True
         elif "-filter" in attrs or "-filter=lfs" in attrs or "!filter" in attrs:
