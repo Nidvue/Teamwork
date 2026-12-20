@@ -10,10 +10,12 @@ It is a **skill for your coding agent** - not a standalone app and not a hosted
 service. The stdlib-only engine and the workspace format ship inside the skill;
 installing the engine as a Python package is optional.
 
-- **Automatic model routing, off by default** - `teamwork model auto` detects the
-  agent host and plans the strongest available model for the decision lanes and the
-  economy one for the mechanical lanes. The model the user configured stays until
-  an explicit demand switches it; the plan writes nothing on its own.
+- **Cost-aware model routing** - Two-tier orchestrator mode (`two-phase`) is on
+  by default (`TEAMWORK_ORCHESTRATOR=off` opts out), pairing an available
+  `balanced` planner with an `economy` executor while guarding `expensive` models
+  behind explicit opt-in (`AllowExpensive`, `MaxExpensiveRuns`,
+  `MaxPlannerTokenShare`). Static `teamwork model auto` routing stays
+  off by default so pinned models never change without explicit demand.
 
 ## What it is
 

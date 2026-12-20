@@ -151,11 +151,11 @@ Respect provider caps (`teamwork parallel`). Hold leases for heavy work (`slot a
 
 ## CEO pulse (hard)
 
-**Swarm is the default.** CEO wakes on an interval and `pulse --commit` dispatches lanes asynchronously (`--no-spawn` reports only; `swarm run` starts one wave, `--wait` drains for CI). Busy = active slot lease, claimed `doing`/`selfcheck` task, or live review claim. Roster scales for every `LANE_WIP` ready units plus one Reviewer per unclaimed deliverable, spread round-robin, pruning idle seats (`--no-scale` opts out; `observe`/`off` changes nothing). Instances may also run `task next <you>` directly.
+**Swarm is the default.** CEO wakes periodically; `pulse --commit` dispatches lanes asynchronously (`--no-spawn` reports only; `swarm run` starts one wave, `--wait` drains for CI). Busy = active slot lease, claimed `doing`/`selfcheck` task, or live review claim. Scales for every `LANE_WIP` ready units plus one Reviewer per unclaimed deliverable, spread round-robin, pruning idle seats (`--no-scale` opts out; `observe`/`off` skip changes). Or run `task next <you>`.
 
 ## Coordination safety (hard)
 
-- **Independence is structural.** Keep the user's configured model on verification lanes; switching is opt-in (`model auto --apply --allow-switch --reason '<who asked>'`). One task, one branch. Reviewer records its own run, never the author's line.
+- **Independence is structural.** Keep pinned verification models (`model auto` dry-run; `--allow-switch --reason` to rewrite). Two-tier orchestrator defaults on (`balanced` planner, `economy` executor; `expensive` guarded). One task, one branch; Reviewer runs its own check.
 - **No lane wars.** Never kill peer processes, delete worktrees, starve leases or overwrite files. `reclaim` refuses live lanes; `--force <reason>` is for confirmed dead ones only.
 - **Consensus is not evidence.** Single sources are provisional; sample zero-finding runs; lowering a gate to agree is collusion.
 - **Measure it.** `coordination --strict` at milestones (`--commit` records). Review claim leases are 20/40/80 min (`--renew`). Start from `review --next --by <lane>`; resubmits return to the raising lane.

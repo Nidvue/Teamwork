@@ -59,7 +59,10 @@ enterprise runtime is listed here with its default.
 | `TEAMWORK_TRUSTED_PROXIES` | unset | comma-separated trusted proxy IPs or CIDRs for `X-Forwarded-For` |
 | `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP` | unset (`0`) | set to `1` to require fresh `X-Teamwork-Timestamp` headers on `POST /webhook` |
 | `TEAMWORK_READYZ_UNAUTHENTICATED` | unset (`0`) | set to `1` to allow unauthenticated `GET /readyz` probes when `TEAMWORK_CONTROLPLANE_TOKEN` is set |
-| `TEAMWORK_ORCHESTRATOR` | unset | optional orchestrator mode override for planned lane dispatch |
+| `TEAMWORK_ORCHESTRATOR` | `two-phase` | orchestrator mode override (`two-phase`, `roles`, or `off` to opt out) |
+| `TEAMWORK_ALLOW_EXPENSIVE` | unset (`false`) | allow auto-selecting `expensive`-tier models (`AllowExpensive`) |
+| `TEAMWORK_MAX_EXPENSIVE_RUNS` | unset | cap on `expensive`-tier runs before auto-downgrade (`MaxExpensiveRuns`) |
+| `TEAMWORK_MAX_PLANNER_SHARE` | unset | cap on planner-tier token share before auto-downgrade (`MaxPlannerTokenShare`) |
 | `TEAMWORK_MODEL_PLANNER` | unset | model override for planner lanes |
 | `TEAMWORK_MODEL_EXECUTOR` | unset | model override for executor lanes |
 | `TEAMWORK_PLAN_MINUTES` | unset | wall-clock planning budget in minutes |

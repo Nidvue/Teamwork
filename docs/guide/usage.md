@@ -158,4 +158,7 @@ strongest model the host exposes and mechanical lanes the economy one only when 
 user explicitly demands it with `--apply --allow-switch --reason '<who asked>'`.
 `model set <agent>` overrides a single lane. `auto` never invents a model the host
 has not exposed - see [Operations](operations.md) for the detection order and the
-override precedence.
+override precedence. For live waves, two-tier orchestrator mode (`two-phase`)
+is on by default (`TEAMWORK_ORCHESTRATOR=off` opts out), pairing an available
+`balanced` planner with an `economy` executor and guarding `expensive` models
+behind `--allow-expensive`, `MaxExpensiveRuns`, and `MaxPlannerTokenShare`.
