@@ -25,7 +25,7 @@ EXTENDED_FORGE_CHOICES: tuple[str, ...] = (
 _REMOTE_TIMEOUT_SECONDS = 5.0
 
 
-def _has_origin_remote(repo: Path) -> bool:
+def _origin_remote_url(repo: Path) -> str:
     try:
         res = subprocess.run(
             ["git", "remote", "get-url", "origin"],
@@ -38,17 +38,30 @@ def _has_origin_remote(repo: Path) -> bool:
             timeout=_REMOTE_TIMEOUT_SECONDS,
         )
     except (OSError, subprocess.SubprocessError):
-        return False
-    return res.returncode == 0 and bool((res.stdout or "").strip())
+        return ""
+    if res.returncode != 0:
+        return ""
+    return (res.stdout or "").strip()
+
+
+def _has_origin_remote(repo: Path) -> bool:
+    return bool(_origin_remote_url(repo))
+
+
+def _origin_remote_host(repo: Path) -> str:
+    return forge._extract_remote_host(_origin_remote_url(repo))
 
 
 def select_forge(
     repo: Path, override: str | None = None, detect=forge.detect_forge
 ) -> ForgeAdapter | None:
+    """Select a forge adapter; default detection preserves the origin host on overrides."""
     if override == "github":
-        return forge.GitHubForgeAdapter()
+        host = _origin_remote_host(repo) if detect is forge.detect_forge else ""
+        return forge.GitHubForgeAdapter(host=host)
     if override == "gitlab":
-        return forge.GitLabForgeAdapter()
+        host = _origin_remote_host(repo) if detect is forge.detect_forge else ""
+        return forge.GitLabForgeAdapter(host=host)
     if override is None or override == "auto":
         if not _has_origin_remote(repo):
             return None
@@ -61,12 +74,13 @@ def select_forge_extended(
 ) -> ForgeAdapter | None:
     if override in (None, "github", "gitlab", "auto"):
         return select_forge(repo, override, detect)
+    host = _origin_remote_host(repo) if detect is forge.detect_forge else ""
     if override == "gitea":
-        return forge.GiteaForgeAdapter()
+        return forge.GiteaForgeAdapter(host=host)
     if override == "bitbucket":
-        return forge.BitbucketForgeAdapter()
+        return forge.BitbucketForgeAdapter(host=host)
     if override == "azure":
-        return forge.AzureDevOpsForgeAdapter()
+        return forge.AzureDevOpsForgeAdapter(host=host)
     raise ValueError(f"unknown forge {override!r}; expected one of {EXTENDED_FORGE_CHOICES}")
 
 

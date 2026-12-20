@@ -48,9 +48,13 @@ def package_parent() -> Path:
 
 
 def child_env() -> dict:
+    from .sandbox import scrub_env
+
     parent = str(package_parent())
     current = os.environ.get("PYTHONPATH", "")
-    return dict(os.environ, PYTHONPATH=parent + (os.pathsep + current if current else ""))
+    env = scrub_env(os.environ)
+    env["PYTHONPATH"] = parent + (os.pathsep + current if current else "")
+    return env
 
 
 def probe_namespace() -> dict:

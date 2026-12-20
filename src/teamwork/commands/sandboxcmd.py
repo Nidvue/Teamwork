@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .. import sandbox
-from ..engine import project_root
+from ..engine import project_of, project_root
 from ..names import safe_component
 
 
@@ -131,9 +131,8 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
         offline=str(getattr(args, "offline", "") or ""),
         vm_image=str(getattr(args, "vm_image", "") or ""),
     )
-    if getattr(args, "as_json", False):
-        print(json.dumps(plan.to_dict(), sort_keys=True))
-    else:
+    as_json = bool(getattr(args, "as_json", False))
+    if not as_json:
         print(
             f"system={plan.system} backend={plan.backend} requires_admin={str(plan.requires_admin).lower()}"
         )
@@ -144,14 +143,17 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
         if plan.manual_url:
             print(f"# manual installer: {plan.manual_url}")
     if not getattr(args, "yes", False):
+        if as_json:
+            print(json.dumps(plan.to_dict(), sort_keys=True))
         print(
             "# dry run: nothing was installed. Re-run with --yes to execute these commands.",
             file=sys.stderr,
         )
         return 0
     verdict = sandbox.run_bootstrap(plan)
-    if getattr(args, "as_json", False):
-        print(json.dumps(verdict, sort_keys=True))
+    if as_json:
+        combined = {**plan.to_dict(), "ok": verdict["ok"], "results": verdict["results"]}
+        print(json.dumps(combined, sort_keys=True))
     else:
         for row in verdict["results"]:
             print(f"# {row['code']}: {' '.join(shlex.quote(part) for part in row['argv'])}")
@@ -163,7 +165,7 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
 def cmd_agent_auth(args: argparse.Namespace) -> int:
     """Log one hosted agent container into its provider, once, into the team volume."""
     root = project_root(args)
-    project = root.parents[3]
+    project = project_of(root)
     image = str(getattr(args, "image", "") or sandbox.AGENT_IMAGE)
     requested = str(getattr(args, "backend", "") or "auto")
     try:
@@ -484,14 +486,18 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     )
     sub_s = s.add_subparsers(dest="sandbox_command", required=True)
 
-    probe = sub_s.add_parser("probe", help="report the best backend and every alternative")
+    probe = sub_s.add_parser(
+        "probe", parents=[common], help="report the best backend and every alternative"
+    )
     probe.add_argument(
         "--backend", default="auto", help="auto, podman, docker, bwrap or apple-container"
     )
     probe.add_argument("--json", dest="as_json", action="store_true")
     probe.set_defaults(func=cmd_sandbox)
 
-    run = sub_s.add_parser("run", help="run one command inside the selected sandbox")
+    run = sub_s.add_parser(
+        "run", parents=[common], help="run one command inside the selected sandbox"
+    )
     run.add_argument(
         "--backend", default="auto", help="auto, podman, docker, bwrap or apple-container"
     )
@@ -518,6 +524,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
 
     auth = sub_s.add_parser(
         "auth",
+        parents=[common],
         help="log the agent-container image into its provider once, into Runtime/AgentAuth",
     )
     auth.add_argument("--backend", default="auto", help="auto, podman or docker")
@@ -528,6 +535,7 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
 
     bootstrap = sub_s.add_parser(
         "bootstrap",
+        parents=[common],
         help="print or execute the official Podman/Apple container install path",
     )
     bootstrap.add_argument(
@@ -545,17 +553,19 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
     bootstrap.add_argument("--json", dest="as_json", action="store_true")
     bootstrap.set_defaults(func=cmd_sandbox)
 
-    status = sub_s.add_parser("status", help="report the lane's sandbox session")
+    status = sub_s.add_parser("status", parents=[common], help="report the lane's sandbox session")
     status.add_argument("--lane", required=True, metavar="RUN_ID")
     status.add_argument("--json", dest="as_json", action="store_true")
     status.set_defaults(func=cmd_sandbox)
 
-    stop = sub_s.add_parser("stop", help="remove the lane's sandbox session")
+    stop = sub_s.add_parser("stop", parents=[common], help="remove the lane's sandbox session")
     stop.add_argument("--lane", required=True, metavar="RUN_ID")
     stop.add_argument("--json", dest="as_json", action="store_true")
     stop.set_defaults(func=cmd_sandbox)
 
-    run_exec = sub_s.add_parser("exec", help="run one command inside the lane's sandbox session")
+    run_exec = sub_s.add_parser(
+        "exec", parents=[common], help="run one command inside the lane's sandbox session"
+    )
     run_exec.add_argument("--lane", required=True, metavar="RUN_ID")
     run_exec.add_argument(
         "--env",

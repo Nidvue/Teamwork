@@ -117,14 +117,14 @@ def evidence_supports_pass(text: str) -> tuple[bool, str]:
     if not value:
         return True, ""
     for segment in reversed(_PASS_SEGMENT_SPLIT.split(value)):
-        if any(pattern.search(segment) for pattern in _PASS_SUCCESS):
-            return True, ""
         failure = next(
-            (pattern.search(segment) for pattern in _PASS_FAILURE if pattern.search(segment)),
+            (match for pattern in _PASS_FAILURE if (match := pattern.search(segment)) is not None),
             None,
         )
         if failure is not None:
             return False, f"it reports a failing result ({failure.group(0).strip()})"
+        if any(pattern.search(segment) for pattern in _PASS_SUCCESS):
+            return True, ""
     return True, ""
 
 
@@ -169,8 +169,15 @@ _CLOSED_MARKERS = (
     ".github/actions/",
     "release-exceptions.json",
     "makefile",
+    "policy.toml",
     "scripts/check_comments.py",
+    "scripts/privacy_scan.py",
     "src/teamwork/grades.py",
+    "src/teamwork/policy.py",
+    "src/teamwork/ledgersign.py",
+    "src/teamwork/capabilities.py",
+    "src/teamwork/sandbox.py",
+    "src/teamwork/hooks.py",
     "src/teamwork/commands/review.py",
 )
 
@@ -241,7 +248,7 @@ def undo_class(entries) -> tuple:
         if marker:
             return "closed", f"{path} matches {marker!r}"
     for path, _added, _gone, _is_delete in rows:
-        low = path.lower()
+        low = path.replace("\\", "/").lower()
         marker = next((m for m in _EVIDENCE_MARKERS if m in low), "")
         if marker:
             return "evidence", f"{path} is a shared or frozen surface ({marker})"

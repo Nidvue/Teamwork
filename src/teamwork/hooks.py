@@ -553,16 +553,18 @@ def staged_privacy_findings(project: Path) -> list:
     """The privacy gate's findings on the index, the exact set ``--staged`` reports.
 
     The scanner is the shipped one, loaded by path through ``engine._privacy_scan`` so
-    a checkout and a bundle scan with the same rules; a bundle that dropped
-    ``scripts/`` yields no findings rather than a guessed verdict. The project's own
-    allowlist is honoured when it exists, so a value CI already accepts does not
-    block the same commit locally.
+    a checkout and a bundle scan with the same rules; a missing scanner raises
+    ``RuntimeError`` so the commit gate fails closed. The project's own allowlist is
+    honoured when it exists, so a value CI already accepts does not block the same
+    commit locally.
     """
     from .engine import _privacy_scan
 
     scanner = _privacy_scan()
     if scanner is None:
-        return []
+        raise RuntimeError(
+            "the shipped privacy_scan.py is missing; refusing to skip the privacy gate"
+        )
     allowlist = project / PRIVACY_ALLOWLIST
     allow = scanner.load_allow(allowlist if allowlist.is_file() else None)
     return scanner.dedupe(scanner.scan_staged(project, allow))
@@ -656,8 +658,8 @@ def pushed_refspecs() -> list:
             if total > MAX_REFSPEC_BYTES:
                 raise RefspecTooLarge(f"refspec list larger than {MAX_REFSPEC_BYTES} bytes")
             lines.append(line)
-    except (OSError, ValueError):  # pragma: no cover
-        return []
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(f"cannot read pre-push refspecs from stdin: {exc}") from exc
     return [line.split() for line in lines if line.strip()]
 
 
@@ -710,7 +712,7 @@ def cmd_hook(args) -> int:
         return check_commit(project)
     try:
         refspecs = pushed_refspecs()
-    except RefspecTooLarge as exc:
+    except (RefspecTooLarge, RuntimeError) as exc:
         print(f"teamwork: pre-push hook: {exc}; refusing the push", file=sys.stderr)
         return 1
     return check_push(project, refspecs)

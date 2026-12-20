@@ -139,7 +139,8 @@ function teamDir(start: string): string {
 }
 
 export function discoverEngine(env: Record<string, string | undefined>): Engine | null {
-  const python = (env.TEAMWORK_PYTHON || "python3").trim() || "python3";
+  const defaultPython = process.platform === "win32" ? "python" : "python3";
+  const python = (env.TEAMWORK_PYTHON || defaultPython).trim() || defaultPython;
   const roots: string[] = [];
   if (env.TEAMWORK_ROOT) roots.push(resolve(env.TEAMWORK_ROOT));
   let dir = resolve(process.cwd());
@@ -152,22 +153,29 @@ export function discoverEngine(env: Record<string, string | undefined>): Engine 
   roots.push(resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."));
   for (const root of roots) {
     const engine = join(root, ...ENGINE);
-    if (existsSync(engine)) return { python, engine, project: teamDir(root) };
+    if (existsSync(engine)) return { python, engine, project: teamDir(process.cwd()) };
   }
   return null;
 }
 
 export function readStatus(exec: Exec, cmd: { python: string; args: string[] }): Promise<Status | null> {
   return new Promise((settle) => {
-    exec(cmd.python, cmd.args, { timeout: 4_000, maxBuffer: 4 << 20 }, (error, stdout) => {
-      if (error) return settle(null);
-      try {
-        const parsed = JSON.parse(stdout) as Status;
-        settle(parsed && parsed.schema === SCHEMA && Array.isArray(parsed.instances) ? parsed : null);
-      } catch {
-        settle(null);
-      }
-    });
+    exec(
+      cmd.python,
+      cmd.args,
+      { timeout: 4_000, maxBuffer: 4 << 20, windowsHide: true },
+      (error, stdout) => {
+        if (error) return settle(null);
+        try {
+          const parsed = JSON.parse(stdout) as Status;
+          settle(
+            parsed && parsed.schema === SCHEMA && Array.isArray(parsed.instances) ? parsed : null,
+          );
+        } catch {
+          settle(null);
+        }
+      },
+    );
   });
 }
 
@@ -195,21 +203,31 @@ export function defineStatusPlugin(
       if (!context.ui) return;
       const view = createView(context);
       let payload: Status | null = null;
+      let inFlight = false;
+      let disposed = false;
       const unclaim = context.ui.slot({ append: SLOT, render: () => view.element() });
       const tick = async (): Promise<void> => {
+        if (disposed || inFlight) return;
         const engine = deps.engine !== undefined ? deps.engine : discoverEngine(env);
         if (!engine) {
           view.update([]);
           return;
         }
-        payload = await readStatus(exec, statusCommand(engine));
-        view.update(render(payload, width()));
+        inFlight = true;
+        try {
+          payload = await readStatus(exec, statusCommand(engine));
+          if (disposed) return;
+          view.update(render(payload, width()));
+        } finally {
+          inFlight = false;
+        }
       };
       const timer = schedule(() => {
         void tick();
       }, REFRESH_MS);
       void tick();
       return () => {
+        disposed = true;
         cancel(timer);
         unclaim();
         view.update([]);
