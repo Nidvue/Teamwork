@@ -684,13 +684,16 @@ def cmd_review(args) -> int:
         mechanical_why = ""
         detects = ""
         if args.result == "pass":
-            available, _stale, _context_stale = creditable_tests(root, role, t)
+            available, _stale, _context_stale = creditable_tests(root, role, t, reviewer=reviewer)
             for raw in [x.strip() for x in (getattr(args, "credit", "") or "").split(",")]:
                 if not raw:
                     continue
                 record = next((r for r in available if r["id"].upper() == raw.upper()), None)
                 if record is None:
-                    die(f"refusing --credit {raw}: {credit_refusal(root, role, t, raw)}")
+                    die(
+                        f"refusing --credit {raw}: "
+                        f"{credit_refusal(root, role, t, raw, reviewer=reviewer)}"
+                    )
                 credited.append(
                     f"{record['id']} {record['layer']}/{record['area']} by "
                     f"{record.get('by') or record.get('owner') or '?'} "
@@ -783,7 +786,7 @@ def cmd_review(args) -> int:
     if t.get("pr") and args.result == "fail":
         print(f"          PR {t['pr']}: changes requested - fix and re-submit")
     if args.result == "pass" and not credited:
-        available, _stale, _context_stale = creditable_tests(root, role, t)
+        available, _stale, _context_stale = creditable_tests(root, role, t, reviewer=reviewer)
         if available:
             print(
                 f"# note: {len(available)} creditable record(s) at "

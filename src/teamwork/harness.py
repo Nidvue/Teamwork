@@ -905,6 +905,19 @@ def cmd_budget(args) -> int:
     rows, cap, source = budget_rows(repo, root, args.limit)
     print(f"# always-on budget for {root}")
     print(f"# cap: {cap} bytes per instance ({source})")
+    agents_dir = root / DIR_AGENTS
+    if agents_dir.is_dir():
+        brief_sizes = [
+            (child / "StartHere.md").stat().st_size
+            for child in sorted(agents_dir.iterdir())
+            if child.is_dir() and (child / "StartHere.md").is_file()
+        ]
+        if brief_sizes:
+            avg_brief = sum(brief_sizes) // len(brief_sizes)
+            print(
+                f"# reference overhead: StartHere.md avg {avg_brief} B "
+                f"({len(brief_sizes)} instance(s), not re-read in packets)"
+            )
     if not rows:
         print("# no agent instances in this team yet")
     print(render_budget(rows))

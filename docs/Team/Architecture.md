@@ -99,6 +99,7 @@ Teamwork/
 │   ├── memverify.py          # memory verify: the focused, score-ranked check pass
 │   ├── messages.py           # the agent mailbox: priority queue, take/done, preemption
 │   ├── names.py              # names, roles, commit identities
+│   ├── orchestrator.py       # opt-in two-phase planner/executor state, plan validation, telemetry
 │   ├── otlp.py               # stdlib OTLP HTTP exporter
 │   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
 │   ├── preflight.py          # preflight evaluator, gate identity, and undo-class checks

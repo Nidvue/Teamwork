@@ -1438,6 +1438,89 @@ def _replace_check(checks: list, old: PreflightCheck, new: PreflightCheck) -> No
             checks[index] = new
 
 
+def _preflight_cache_path(root: Path, role: str, task_id: str) -> Path:
+    from .names import resolve_role, safe_component
+
+    return (
+        root
+        / "Runtime"
+        / "Preflight"
+        / f"{safe_component(resolve_role(role))}-{safe_component(task_id.strip().upper())}.json"
+    )
+
+
+def cached_preflight_line(root: Path, role: str, task_id: str) -> str:
+    """Return the cached green preflight summary line, or ``""`` when absent/failed."""
+    import json
+
+    path = _preflight_cache_path(root, role, task_id)
+    if not path.is_file():
+        return ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(data, dict) or data.get("failed"):
+        return ""
+    digest = str(data.get("digest") or "").strip()
+    rev = str(data.get("short_revision") or "").strip()
+    if not digest or not rev:
+        return ""
+    return f"PF-{digest} @{rev}"
+
+
+def _read_preflight_cache(
+    root: Path, role: str, task_id: str, revision: str, gateid_detail: str
+) -> dict | None:
+    import json
+
+    if not revision:
+        return None
+    path = _preflight_cache_path(root, role, task_id)
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    if data.get("failed"):
+        return None
+    if str(data.get("revision") or "") != revision:
+        return None
+    if str(data.get("gateid") or "") != gateid_detail:
+        return None
+    return data
+
+
+def _write_preflight_cache(
+    root: Path, role: str, task_id: str, result: PreflightResult, gateid_detail: str
+) -> None:
+    import json
+
+    from .io import atomic_write
+
+    if result.failed or not result.revision:
+        return
+    gate_check = next((check for check in result.checks if check.name == "gate"), None)
+    if gate_check is None or gate_check.status != PREFLIGHT_OK:
+        return
+    path = _preflight_cache_path(root, role, task_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "role": role,
+        "task_id": task_id,
+        "revision": result.revision,
+        "short_revision": result.short_revision,
+        "digest": result.digest,
+        "gateid": gateid_detail,
+        "gate_detail": gate_check.detail,
+        "failed": len(result.failed),
+    }
+    atomic_write(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
+
+
 def run_preflight(
     root: Path,
     role: str,
@@ -1495,12 +1578,21 @@ def run_preflight(
         if undo_check is not None:
             checks.append(undo_check)
     checks.append(_preflight_tree(root, project, task))
-    checks.append(_preflight_gateid(root, project, task))
+    gateid_check = _preflight_gateid(root, project, task)
+    checks.append(gateid_check)
     checks.append(_preflight_commitstyle(project, base, branch))
-    checks.append(_preflight_gate(root, project, run_gate, task))
+    task_id = str(task.get("id") or "")
+    cached = _read_preflight_cache(root, role, task_id, revision, gateid_check.detail)
+    if run_gate and cached is not None:
+        checks.append(PreflightCheck("gate", PREFLIGHT_OK, f"{cached.get('gate_detail')} (cached)"))
+    else:
+        checks.append(_preflight_gate(root, project, run_gate, task))
     ahead = 0 if blocked else _rev_count(project, f"{base}..{branch}")
     _soften_behind_branch(checks, base, ahead)
-    return PreflightResult(role, task.get("id", ""), branch, base, revision, checks)
+    result = PreflightResult(role, task_id, branch, base, revision, checks)
+    if run_gate and cached is None:
+        _write_preflight_cache(root, role, task_id, result, gateid_check.detail)
+    return result
 
 
 def _preflight_tree(root: Path, project: Path, task: dict) -> PreflightCheck:

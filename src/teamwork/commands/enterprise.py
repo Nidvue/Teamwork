@@ -204,6 +204,12 @@ def cmd_metrics(args: argparse.Namespace) -> int:
             ledger_count = sum(1 for line in handle if line.strip())
     sink.record_counter("teamwork_ledger_records_total", float(ledger_count), labels)
 
+    from .. import orchestrator as _orchestrator
+
+    spend = _orchestrator.aggregate_lane_spend(root)
+    sink.record_gauge("teamwork_lane_packet_bytes", float(spend["packet_bytes"]), labels)
+    sink.record_counter("teamwork_lane_tokens_total", float(spend["total_tokens"]), labels)
+
     if getattr(args, "export", False):
         from .. import otlp
 

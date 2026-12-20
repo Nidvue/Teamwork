@@ -12,7 +12,7 @@ from teamwork import dispatch, locks, records_shard
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
-HELP_SHA256 = "2741e909ac1f08a43e880e8496f069c2ba466c5d06f6a0d75d50cfc4f7c34220"
+HELP_SHA256 = "a678497b52741cbe4a7e1a1d1c12d03028110f7f57f1033576cc8358f07985bd"
 
 
 def _help() -> str:

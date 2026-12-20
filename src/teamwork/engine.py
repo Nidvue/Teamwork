@@ -1535,10 +1535,15 @@ def _cost_gate(root: Path) -> bool:
             file=sys.stderr,
         )
         return False
+    tokens, usd = costguard.effective_spend(
+        root,
+        env_tokens=_env_int("TEAMWORK_COST_TOKENS"),
+        env_usd=_env_float("TEAMWORK_COST_USD"),
+    )
     decision = costguard.evaluate_spend(
         loaded,
-        tokens=_env_int("TEAMWORK_COST_TOKENS"),
-        usd=_env_float("TEAMWORK_COST_USD"),
+        tokens=tokens,
+        usd=usd,
         bus=_cost_bus(root),
     )
     return decision.allowed
@@ -2768,22 +2773,36 @@ def _tests_list(args, root: Path, records: list) -> int:
         return 0
     if args.layer:
         records = [r for r in records if r["layer"] == args.layer]
+    rev_filter = str(getattr(args, "rev", "") or "").strip().lower()
+    if rev_filter:
+        records = [r for r in records if record_revision(r).lower().startswith(rev_filter)]
+    area_filter = str(getattr(args, "area", "") or "").strip().lower()
+    if area_filter:
+        records = [r for r in records if str(r.get("area") or "").strip().lower() == area_filter]
+    full = bool(getattr(args, "full", False))
     print(f"# Tests ({root})")
     for r in records:
-        print(
-            f"- {r['id']} [{r['layer']}/{r['area']}] {r['status']:8s} "
-            f"owner={r['owner'] or '-'} by={r['by'] or '-'}"
-        )
-        if r["command"]:
-            print(f"    cmd: {r['command']}")
-        if r["evidence"]:
-            print(f"    evidence: {r['evidence']}")
-        if r.get("repro"):
-            print(f"    repro: {r['repro']}")
-        if r.get("epoch"):
-            print(f"    epoch: {r['epoch']}")
-        if r.get("artifacts"):
-            print(f"    artifacts: {r['artifacts']}")
+        rec_rev = record_revision(r) or "-"
+        if full:
+            print(
+                f"- {r['id']} [{r['layer']}/{r['area']}] {r['status']:8s} "
+                f"owner={r['owner'] or '-'} by={r['by'] or '-'}"
+            )
+            if r["command"]:
+                print(f"    cmd: {r['command']}")
+            if r["evidence"]:
+                print(f"    evidence: {r['evidence']}")
+            if r.get("repro"):
+                print(f"    repro: {r['repro']}")
+            if r.get("epoch"):
+                print(f"    epoch: {r['epoch']}")
+            if r.get("artifacts"):
+                print(f"    artifacts: {r['artifacts']}")
+        else:
+            print(
+                f"- {r['id']} [{r['layer']}/{r['area']}] {r['status']:8s} "
+                f"rev={rec_rev} by={r['by'] or r['owner'] or '-'}"
+            )
     gaps = test_gaps(root)
     if gaps:
         print(f"# {len(gaps)} coverage gap(s): see `tests plan`")
@@ -4779,6 +4798,7 @@ AGENT_HOSTS = {
     "codex": ("CODEX_HOME", "CODEX_MODEL", "OPENAI_MODEL"),
     "cursor": ("CURSOR_TRACE_ID", "CURSOR_MODEL"),
     "gemini": ("GEMINI_CLI", "GEMINI_MODEL"),
+    "antigravity": ("ANTIGRAVITY_APP_DATA_DIR", "ANTIGRAVITY_CLI", "AGY_MODEL"),
     "unknown": (),
 }
 
@@ -4786,6 +4806,7 @@ LANE_TIER = {
     "reviewer": "strong",
     "architect": "strong",
     "security-auditor": "strong",
+    "team-leader": "strong",
     "ceo": "strong",
     "cto": "strong",
     "developer": "economy",
@@ -4877,6 +4898,12 @@ def resolve_model_plan(root: Path, env=None, allow_switch: bool = False) -> dict
     ).strip()
     assignments, missing = {}, []
     alternate = (env.get("TEAMWORK_MODEL_ALT") or "").strip() if allow_switch else ""
+    if allow_switch and not alternate:
+        from . import orchestrator as _orchestrator
+
+        orch_cfg = _orchestrator.load_orchestrator_config(root, env)
+        if orch_cfg["enabled"] and orch_cfg["reviewer_alt"]:
+            alternate = str(orch_cfg["reviewer_alt"]).strip()
     alternate_provider = provider
     if alternate and "/" in alternate:
         head, tail = alternate.split("/", 1)
@@ -4980,6 +5007,7 @@ def build_parser() -> argparse.ArgumentParser:
     from .commands import deploycmd as _deploycmd
     from .commands import enterprise as _enterprise_cmd
     from .commands import mcpcmd as _mcpcmd
+    from .commands import orchestratorcmd as _orchestratorcmd
     from .commands import sandboxcmd as _sandboxcmd
 
     _enterprise_cmd.add_parsers(sub, common)
@@ -4988,6 +5016,7 @@ def build_parser() -> argparse.ArgumentParser:
     _deploycmd.add_parsers(sub, common)
     _contributecmd.add_parsers(sub, common)
     _sandboxcmd.add_parsers(sub, common)
+    _orchestratorcmd.add_parsers(sub, common)
     return p
 
 
@@ -5561,6 +5590,16 @@ def _parsers_memory(sub, common) -> None:
         metavar="T-ID|TEXT",
         help="print the task-aware memory pack instead of the static top-10 knowledge block",
     )
+    s.add_argument(
+        "--compact",
+        action="store_true",
+        help="print a compact summary instead of the full role memory dump",
+    )
+    s.add_argument(
+        "--since-epoch",
+        action="store_true",
+        help="print an unchanged delta line when memory has not changed in this epoch",
+    )
     s.set_defaults(func=cmd_load)
     s = sub.add_parser(
         "remember", parents=[common], help="add/update an entry in the ROLE's shared memory"
@@ -6023,6 +6062,9 @@ def _parsers_quality(sub, common) -> None:
     s.set_defaults(func=cmd_tests)
     s = tsub2.add_parser("list", parents=[common], help="list test records")
     s.add_argument("--layer", default="")
+    s.add_argument("--rev", default="", help="filter records by revision prefix")
+    s.add_argument("--area", default="", help="filter records by area")
+    s.add_argument("--full", action="store_true", help="print full multi-line test records")
     s.set_defaults(func=cmd_tests)
 
 

@@ -679,7 +679,7 @@ class _ChildResult:
 
 def run_publish_block(
     code: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, version_published: bool
-) -> tuple[list[list[str]], list[dict[str, str]]]:
+) -> tuple[list[list[str]], list[dict[str, str]], list[str]]:
     """Execute the shipped block with a fake npm; return the argv and env of each child.
 
     ``subprocess`` is replaced in ``sys.modules`` *before* the block imports it, so the
@@ -691,10 +691,14 @@ def run_publish_block(
 
     argv_seen: list[list[str]] = []
     env_seen: list[dict[str, str]] = []
+    userconfigs_seen: list[str] = []
 
     def fake_run(argv, **kwargs):
         argv_seen.append([str(part) for part in argv])
         env_seen.append(dict(kwargs.get("env") or {}))
+        npmrc = tmp_path / "npm-publish.npmrc"
+        if npmrc.is_file():
+            userconfigs_seen.append(npmrc.read_text(encoding="utf-8"))
         if "view" in argv:
             if version_published:
                 return _ChildResult(0, json.dumps("9.9.9"))
@@ -714,14 +718,14 @@ def run_publish_block(
         exec(compile(code, "<publish-step>", "exec"), {"__name__": "__main__"})
     except SystemExit as exc:
         assert exc.code in (0, None), exc.code
-    return argv_seen, env_seen
+    return argv_seen, env_seen, userconfigs_seen
 
 
 def test_the_publish_child_environment_carries_no_token(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The secret is in the userconfig file, never in a child's environment."""
-    argv_seen, env_seen = run_publish_block(
+    argv_seen, env_seen, userconfigs_seen = run_publish_block(
         publish_step_block(), tmp_path, monkeypatch, version_published=True
     )
 
@@ -736,16 +740,17 @@ def test_the_publish_child_environment_carries_no_token(
         assert MARKER not in json.dumps(env), (
             "the token marker appears somewhere in the child environment"
         )
-    userconfig = (tmp_path / "npm-publish.npmrc").read_text(encoding="utf-8")
-    assert f"_authToken={MARKER}" in userconfig, userconfig
-    assert "registry=https://registry.npmjs.org/" in userconfig, userconfig
+    assert userconfigs_seen, "npm-publish.npmrc was not present while npm ran"
+    assert f"_authToken={MARKER}" in userconfigs_seen[0], userconfigs_seen[0]
+    assert "registry=https://registry.npmjs.org/" in userconfigs_seen[0], userconfigs_seen[0]
+    assert not (tmp_path / "npm-publish.npmrc").exists()
 
 
 def test_the_publish_child_environment_is_clean_on_the_publish_call_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A first publish goes through `npm publish`: that child must be clean as well."""
-    argv_seen, env_seen = run_publish_block(
+    argv_seen, env_seen, _userconfigs_seen = run_publish_block(
         publish_step_block(), tmp_path, monkeypatch, version_published=False
     )
 
@@ -763,7 +768,9 @@ def test_the_token_guard_bites_when_the_pop_is_removed(
     mutated = code.replace('env.pop("NPM_TOKEN", None)', "pass  # mutant: the pop is gone", 1)
     assert mutated != code, "the shipped block no longer pops NPM_TOKEN"
 
-    _, env_seen = run_publish_block(mutated, tmp_path, monkeypatch, version_published=True)
+    _, env_seen, _userconfigs_seen = run_publish_block(
+        mutated, tmp_path, monkeypatch, version_published=True
+    )
 
     assert any(MARKER in json.dumps(env) for env in env_seen), (
         "without the pop the token must still reach the child, or the guard is not what "

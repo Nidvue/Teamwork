@@ -373,6 +373,9 @@ def pack(
     query: str,
     budget_bytes: int,
     now: datetime.date | datetime.datetime,
+    *,
+    exclude_ids: set[str] | frozenset[str] = frozenset(),
+    filter_zero_overlap: bool = False,
 ) -> list[dict]:
     """The best injectable records until the rendered bytes, footer included, would overspend.
 
@@ -382,9 +385,20 @@ def pack(
     pack, so a single oversized record is still returned and its footer says so.
     Parked records are never injected.
     """
+    excluded = {str(item).strip() for item in exclude_ids if str(item).strip()}
     candidates = [
-        entry for entry in entries if str(entry.get("status") or "") in INJECTABLE_STATUSES
+        entry
+        for entry in entries
+        if str(entry.get("status") or "") in INJECTABLE_STATUSES
+        and str(entry.get("id") or "").strip() not in excluded
     ]
+    terms = set(tokenize(query)) if filter_zero_overlap and (query or "").strip() else set()
+    if terms:
+        candidates = [
+            entry
+            for entry in candidates
+            if bool(entry.get("pin")) or bool(terms & set(record_tokens(entry)))
+        ]
     taken: list[dict] = []
     total = 0
     for entry in rank(candidates, query, now):
