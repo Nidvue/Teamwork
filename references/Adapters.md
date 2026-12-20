@@ -60,28 +60,43 @@ the tarball.
 | Host | Default launcher | Notes |
 |---|---|---|
 | Pi | `pi -p --no-session [--provider P] [--model M] "<packet>"` | `--session-id` instead of `--no-session` with `lane start --resume` |
-| Claude Code | `claude -p [--model M] "<packet>"` | |
-| opencode | `opencode run [--model M] "<packet>"` | |
-| Codex | `codex exec [--model M] "<packet>"` | |
+| Claude Code | `claude -p [--model M] "<packet>"` | Use `deploy harness --bridge-rules` to maintain `CLAUDE.md` pointer block |
+| opencode | `opencode run [--model M] "<packet>"` | Preserves `provider/model` intact; reads `opencode.json` and `opencode.jsonc` |
+| Codex | `codex exec [--model M] "<packet>"` | Reads `CODEX_HOME/config.toml` or `~/.codex/config.toml` for offline discovery |
 | Gemini CLI | `gemini -p [--model M] "<packet>"` | |
-| Cursor | `cursor-agent -p "<packet>"` | `cursor-agent` omits `--model`; select models via `CURSOR_MODEL`, host settings, or `TEAMWORK_LANE_CMD` |
-| Antigravity (`agy`) | `agy` CLI (via `ANTIGRAVITY_CLI`) | alias `antigravity` or `agy`; reads `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, and `AGY_EXECUTOR_MODEL`; use `TEAMWORK_LANE_CMD` fallback when `agy` is unavailable in a remote sandbox |
-| Aider | `aider [--model M] "<packet>"` | reads `AIDER_MODEL`; override with `TEAMWORK_LANE_CMD` for custom CLI flags |
-| Generic (no agent runtime) | `TEAMWORK_LANE_CMD` / `LaneCommand` | a template split **without a shell**; the fallback every host has |
+| Cursor | `cursor-agent -p "<packet>"` | Fallback binary `agent`; omits `--model` by default (use `CURSOR_MODEL` or `TEAMWORK_LANE_CMD`) |
+| Antigravity (`agy`) | `agy -p [--model M] "<packet>"` | Alias `antigravity` or `agy`; reads `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, and `AGY_EXECUTOR_MODEL`; use `TEAMWORK_LANE_CMD` fallback when `agy` is absent in a remote sandbox |
+| Aider | `aider --message "<packet>" --yes-always --no-auto-commits [--model M]` | Reads `AIDER_MODEL`; override with `TEAMWORK_LANE_CMD` for custom flags |
+| Grok Build (`grok`) | `grok -p [--model M] [-s S] "<packet>"` | Aliases `grok-build`, `grok build`, `xai`; fallback binary `grok-build`; reads `GROK_HOME/config.toml` or `~/.grok/config.toml`, `GROK_MODEL`, and `GROK_EXECUTOR_MODEL` |
+| DeepSeek Harness (`dsh`) | `dsh --profile headless [--session-id S] "<packet>"` | Alias `deepseek-harness`; shipped headless profile takes no `--model` flag (models live in `$DSH_HOME` Cordis patch config) |
+| Goose | `goose run [--no-session|--session-id S] [--provider P] [--model M] -t "<packet>"` | Reads `GOOSE_PROVIDER` and `GOOSE_MODEL` |
+| Qwen Code (`qwen`) | `qwen -p [--model M] "<packet>"` | Alias `qwen-code`; reads `QWEN_CODE` and `QWEN_MODEL` |
+| Droid (`droid`) | `droid exec [--model M] "<packet>"` | Alias `factory`; reads `DROID_MODEL` and `FACTORY_MODEL` |
+| Amp | `amp -x "<packet>"` | Omits `--model`; override with `TEAMWORK_LANE_CMD` when needed |
+| Kiro | `kiro-cli chat --no-interactive "<packet>"` | Fallback binary `kiro`; omits `--model` |
+| Copilot CLI | `copilot -p [--model M] "<packet>"` | Alias `github-copilot`; reads `COPILOT_MODEL`; optional `.github/copilot-instructions.md` bridge |
+| Windsurf, Cline, Roo Code | `TEAMWORK_LANE_CMD` or sequential mode | IDE hosts without a headless CLI; use `--bridge-rules` to bridge `AGENTS.md` |
+| Generic (no agent runtime) | `TEAMWORK_LANE_CMD` / `LaneCommand` | A template split **without a shell**; the fallback every host has |
 
 The template takes whole-argument placeholders - `{prompt}` `{packet}` `{log}`
-`{agent}` `{model}` `{provider}` `{cwd}` `{run}` - for example
-`"my-agent --task {packet} {model}"`. With no placeholder the prompt is appended
-as the last argument. `LaneHost` pins the detected host; `TEAMWORK_AGENT_HOST`
-does the same from the environment.
+`{agent}` `{model}` `{provider}` `{session}` `{cwd}` `{run}` - for example
+`"my-agent --model {model} --session-id {session} -p {packet}"`. Inline forms
+such as `--model={model}`, `--provider={provider}`, and `--session-id={session}`
+also expand. When `{model}`, `{provider}`, or `{session}` is empty, the engine
+drops that placeholder and its paired flag (`--model`/`-m`, `--provider`,
+`--session`/`--session-id`/`-s`) so custom harnesses never fail on empty values.
+With no placeholder, the prompt is appended as the last argument. `LaneHost`
+pins the detected host; `TEAMWORK_AGENT_HOST` does the same from the
+environment.
 
 ### Two-tier orchestrator host mapping
 
 Two-tier orchestrator mode is **on by default** (`TEAMWORK_ORCHESTRATOR=two-phase`;
 opt out with `TEAMWORK_ORCHESTRATOR=off` or `orchestrator disable --reason '<why>'`).
-Offline discovery reads local host markers and environment variables only,
-classifies discovered models into `economy`, `balanced`, and `expensive`, and picks
-an available `balanced` planner and `economy` executor. It never invents a model id.
+Offline discovery reads local host markers, environment variables, `opencode.json`,
+`opencode.jsonc`, and `config.toml` (`CODEX_HOME` and `GROK_HOME`) only, classifies
+discovered models into `economy`, `balanced`, and `expensive`, and picks an
+available `balanced` planner and `economy` executor. It never invents a model id.
 `expensive` models are never auto-selected without explicit opt-in
 (`--allow-expensive`, `TEAMWORK_ALLOW_EXPENSIVE=1`, or `AllowExpensive: true`) and
 auto-downgrade once `MaxExpensiveRuns` or `MaxPlannerTokenShare` is reached.
@@ -90,17 +105,57 @@ Explicit override uses `orchestrator enable [--planner <provider/model>]
 [--executor <provider/model>] [--reviewer-alt <provider/model>] [--mode roles|two-phase]
 [--allow-expensive] --allow-switch --reason '<who asked>'` (`--planner` and
 `--executor` are optional when offline discovery finds suitable models).
-Model-blind launchers such as `cursor-agent` (when `can_route_two_tier` is false)
-degrade cleanly to single-phase execution instead of failing or guessing a model.
+Model-blind CLI launchers (`cursor`, `dsh`, `amp`, `kiro`) and CLI-less IDE hosts
+(`windsurf`, `cline`, `roo`) return `false` from `can_route_two_tier` and degrade
+to single-phase execution unless `TEAMWORK_LANE_CMD` carries `{model}` or an
+explicit override is set.
 
 | Host | Planner tier (`balanced`) | Executor tier (`economy`) | Notes |
 |---|---|---|---|
-| Antigravity (`agy`) | Gemini 4 Neon / Carbon | Gemini 4 Hydrogen | alias `antigravity` or `agy`; `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, `AGY_EXECUTOR_MODEL`; fall back to `TEAMWORK_LANE_CMD` when `agy` is absent in a remote sandbox |
+| Antigravity (`agy`) | Gemini 4 Neon / Carbon | Gemini 4 Hydrogen | Alias `antigravity` or `agy`; `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, `AGY_EXECUTOR_MODEL`; fall back to `TEAMWORK_LANE_CMD` when `agy` is absent in a remote sandbox |
 | Claude Code | Sonnet (Opus only if opted in) | Haiku | `claude -p --model M` |
-| OpenCode / DeepSeek | reasoning planner model | Flash / chat executor model | `opencode run --model M` |
-| Pi | balanced reasoning model | fast model | pass both `--provider P` and `--model M` (`--provider` requires `--model`) |
-| Codex | balanced coding model | fast coding model | `codex exec --model M` |
-| Aider | balanced coding model | fast coding model | `aider [--model M] "<packet>"` via `AIDER_MODEL`; degrades to single-phase when unset |
+| OpenCode / DeepSeek | reasoning planner model | Flash / chat executor model | `opencode run --model M`; reads `opencode.json` and `opencode.jsonc` |
+| Pi | balanced reasoning model | fast model | Pass both `--provider P` and `--model M` (`--provider` requires `--model`) |
+| Codex | balanced coding model | fast coding model | `codex exec --model M`; reads `config.toml` offline |
+| Grok Build (`grok`) | `xai/grok-4` | `xai/grok-code-fast-1` | `grok-4-heavy` is gated as `expensive`; reads `GROK_HOME/config.toml` and `XAI_API_KEY` / `GROK_API_KEY` |
+| DeepSeek Harness (`dsh`) | profile-configured | profile-configured | `dsh --profile headless` degrades to single-phase unless a `{model}` wrapper template is set |
+| Qwen Code (`qwen`) | `qwen/qwen3-coder-plus` | `qwen/qwen3-coder-flash` | `qwen -p --model M`; reads `DASHSCOPE_API_KEY` |
+| Goose | provider/model pair | provider/model pair | `goose run [--provider P] [--model M] -t` |
+| Droid | balanced coding model | fast coding model | `droid exec --model M` |
+| Aider | balanced coding model | fast coding model | `aider --message ... --model M` via `AIDER_MODEL`; degrades to single-phase when unset |
+
+## Skill bundle and instruction bridges across harnesses
+
+Install, sync, or check `tw` and its companion skills across one, several, or all
+harnesses with one stdlib command:
+
+```sh
+teamwork deploy harness --target auto --scope project --check
+teamwork deploy harness --target grok,dsh,opencode,antigravity,codex,cursor --scope user --apply
+teamwork deploy harness --target claude,cursor,copilot,windsurf,cline,roo --bridge-rules --apply
+teamwork deploy harness --dest /path/to/custom-harness/skills --apply --check
+```
+
+`deploy harness` validates every `SKILL.md` manifest (`name`, `description`, body
+limit), copies files without `__pycache__` or `*.pyc`, cleans stale bytecode on
+`--apply`, and skips copying when a destination resolves to the active source.
+Running `scripts/teamwork.py` sets `sys.dont_write_bytecode = True` unless
+`PYTHONPYCACHEPREFIX` or `PYTHONDONTWRITEBYTECODE` is set, keeping installed skill
+directories clean. With `--bridge-rules` in `project` scope, it writes an
+idempotent managed pointer block referencing `AGENTS.md` into `CLAUDE.md`,
+`.cursor/rules/teamwork.mdc`, `.github/copilot-instructions.md`, `.windsurfrules`,
+`.clinerules`, and `.roo/rules/teamwork.md`.
+
+External harness specifications consulted:
+
+- [Grok Build repository](https://github.com/xai-org/grok-build) - accessed 2026-12-20
+- [Grok Build headless guide](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/14-headless-mode.md) - accessed 2026-12-20
+- [DeepSeek Harness repository](https://github.com/deepseek-ai/deepseek-harness) - accessed 2026-12-20
+- [DeepSeek Harness headless bundle](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/bundle/headless/README.md) - accessed 2026-12-20
+- [DeepSeek Harness skills subsystem](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) - accessed 2026-12-20
+- [Cursor CLI documentation](https://cursor.com/cli) - accessed 2026-12-20
+- [Goose headless documentation](https://goose-docs.ai/docs/tutorials/headless-goose/) - accessed 2026-12-20
+- [Qwen Code headless documentation](https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/headless.md) - accessed 2026-12-20
 
 A host that also offers its own teammate, scheduler or messaging tool does not
 change this protocol: such a tool is not part of it, and no surface may require
@@ -222,14 +277,23 @@ any cwd acts on this team without leaking unrelated host variables.
 ## Host detection also drives model routing
 
 The same detection that picks the launcher informs `model auto`: it reads the host
-(pi, claude, opencode, codex, cursor, gemini, antigravity / `agy`, aider) and the model that host exposes, then
-*plans* the strongest available model for the decision lanes and the economy model
-for the mechanical lanes. Static automatic routing is off by default: the plan writes
-nothing to pinned `Settings.json["Models"]` entries unless the user's explicit demand switches it with
-`model auto --apply --allow-switch --reason '<who asked>'`. Live two-tier orchestrator
-mode defaults to `two-phase` separately without rewriting pinned entries. `TEAMWORK_AGENT_HOST`
-pins detection when the markers are ambiguous; on Antigravity, the markers are
-`ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`, `AGY_MODEL`, and `AGY_EXECUTOR_MODEL`; on Aider, `AIDER_MODEL`. Policy: [Concurrency](Concurrency.md).
+(pi, claude, opencode, codex, cursor, gemini, antigravity / `agy`, aider, grok /
+`grok-build`, `dsh`, goose, qwen, droid, amp, kiro, copilot, windsurf, cline,
+roo) and the model that host exposes, then *plans* the strongest available model
+for the decision lanes and the economy model for the mechanical lanes. Static
+automatic routing is off by default: the plan writes nothing to pinned
+`Settings.json["Models"]` entries unless the user's explicit demand switches it
+with `model auto --apply --allow-switch --reason '<who asked>'`. Live two-tier
+orchestrator mode defaults to `two-phase` separately without rewriting pinned
+entries. `TEAMWORK_AGENT_HOST` pins detection when the markers are ambiguous; on
+Antigravity, the markers are `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CLI`,
+`AGY_MODEL`, and `AGY_EXECUTOR_MODEL`; on Grok Build, `GROK_BUILD`, `GROK_HOME`,
+`GROK_MODEL`, and `GROK_EXECUTOR_MODEL`; on DeepSeek Harness, `DSH_HOME`,
+`DSH_PROFILE`, and `DSH_MODEL`; on Goose, `GOOSE_PROVIDER` and `GOOSE_MODEL`; on
+Qwen Code, `QWEN_CODE` and `QWEN_MODEL`; on Droid, `DROID_MODEL` and
+`FACTORY_MODEL`; on Amp, `AMP_MODEL`; on Kiro, `KIRO_MODEL`; on Copilot CLI,
+`COPILOT_MODEL`; on IDE hosts, `WINDSURF_MODEL`, `CLINE_MODEL`, and `ROO_MODEL`;
+on Aider, `AIDER_MODEL`. Policy: [Concurrency](Concurrency.md).
 
 ## Update the skill copy through npm
 
