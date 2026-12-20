@@ -16,16 +16,17 @@ The path column is the specification the bytes were measured through, not a
 short name for the component: ``AGENTS.md`` would not let a reader recompute the
 managed block's size from a file that also holds text outside the block, and
 ``scripts/*.py`` alone would not explain a count that also sums
-``src/teamwork/*.py``. Every cell is therefore the frozen spec of Architecture
+``src/teamwork/**/*.py``. Every cell is therefore the frozen spec of Architecture
 12.2, so ``wc -c`` over what the row names reproduces the number printed beside
 it.
 
 ``harness lint`` is the whole-proposal invalidator. A skill that no always-on
 file names is silently dead, a skill that does not carry the team's ``tw-``
-prefix cannot be told apart from a host skill, a ``teamwork.py <word>`` the CLI
-does not implement is a broken instruction, and a referenced path that was never
-shipped sends the reader to nowhere. Each of those is a fact about the tree, so
-each is checked mechanically instead of being trusted to review.
+prefix cannot be told apart from a host skill, a ``teamwork <word>`` or
+``teamwork.py <word>`` the CLI does not implement is a broken instruction, and a
+referenced path that was never shipped sends the reader to nowhere. Each of those
+is a fact about the tree, so each is checked mechanically instead of being
+trusted to review.
 
 The always-on budget is the cost doctrine made measurable: SKILL.md, the managed
 teamwork block of AGENTS.md, the role charter, the short-term memory, the open
@@ -47,6 +48,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
+from . import config
 from .config import (
     DEFAULT_ALWAYS_ON_BUDGET_KB,
     DIR_AGENTS,
@@ -91,7 +93,7 @@ SPEC_GUARDRAILS = "managed block in AGENTS.md"
 SPEC_MEMORY = "Roles/<Role>/ShortTermMemory.md"
 SPEC_TOOL_GUIDANCE = "references/*.md"
 SPEC_SKILLS = ".agents/skills/*/SKILL.md"
-SPEC_SCRIPTS = "scripts/*.py + src/teamwork/*.py"
+SPEC_SCRIPTS = "scripts/*.py + src/teamwork/**/*.py"
 SPEC_HOOKS = "hook_dir(root)/{pre-commit,pre-push}"
 
 HOOK_STAGES = ("pre-commit", "pre-push")
@@ -118,7 +120,7 @@ VERDICT_RE = re.compile(
     re.IGNORECASE,
 )
 
-_COMMAND_RE = re.compile(r"teamwork\.py\s+([a-z][a-z0-9_-]*)")
+_COMMAND_RE = re.compile(r"(?<![A-Za-z0-9_.-])(teamwork(?:\.py)?)\s+([a-z][a-z0-9_-]*)")
 
 _PATH_RE = re.compile(
     r"(?<![\w/.$-])([A-Za-z0-9_][A-Za-z0-9_./-]*/[A-Za-z0-9_./-]*\.[A-Za-z][A-Za-z0-9]{0,7})"
@@ -260,6 +262,17 @@ def display(path: Path, base: Path) -> str:
         return path.resolve().as_posix()
 
 
+def _skill_md_path(repo: Path) -> Path:
+    """The SKILL.md an instance reads: the repo copy, else the bundle copy."""
+    repo_copy = repo / "SKILL.md"
+    try:
+        if repo_copy.is_file():
+            return repo_copy
+    except OSError:
+        return repo_copy
+    return config.SKILL_DIR / "SKILL.md"
+
+
 def collect(repo: Path, root: Path) -> list[Surface]:
     """The eight components, in C1..C8 order, measured on disk now.
 
@@ -275,7 +288,7 @@ def collect(repo: Path, root: Path) -> list[Surface]:
     """
     hooks = hooks_dir(repo)
     return [
-        Surface("C1", ALWAYS_ON, SPEC_SYSTEM_PROMPT, "ceo", file_size(repo / "SKILL.md")),
+        Surface("C1", ALWAYS_ON, SPEC_SYSTEM_PROMPT, "ceo", file_size(_skill_md_path(repo))),
         Surface(
             "C2",
             ALWAYS_ON,
@@ -298,7 +311,7 @@ def collect(repo: Path, root: Path) -> list[Surface]:
             IN_LOOP,
             SPEC_SCRIPTS,
             "developer",
-            glob_size(repo, "scripts/*.py") + glob_size(repo, "src/teamwork/*.py"),
+            glob_size(repo, "scripts/*.py") + glob_size(repo, "src/teamwork/**/*.py"),
         ),
         Surface(
             "C8",
@@ -421,6 +434,55 @@ def helper_paths(text: str) -> list[str]:
     return sorted(out)
 
 
+def _extract_code_segments(text: str) -> list[str]:
+    """Return fenced code blocks and inline code spans from markdown text."""
+    segments: list[str] = []
+    lines = text.splitlines()
+    fence: str | None = None
+    block: list[str] = []
+    outside: list[str] = []
+    for line in lines:
+        stripped = line.lstrip()
+        if fence is None:
+            match = re.match(r"^(`{3,}|~{3,})", stripped)
+            if match:
+                fence = match.group(1)
+                block = []
+            else:
+                outside.append(line)
+        elif stripped.startswith(fence) and stripped[len(fence) :].strip() == "":
+            segments.append("\n".join(block))
+            fence = None
+            block = []
+        else:
+            block.append(line)
+    if block:
+        segments.append("\n".join(block))
+    plain = "\n".join(outside)
+    index = 0
+    length = len(plain)
+    while index < length:
+        if plain[index] != "`":
+            index += 1
+            continue
+        end_ticks = index
+        while end_ticks < length and plain[end_ticks] == "`":
+            end_ticks += 1
+        tick_len = end_ticks - index
+        close = plain.find("`" * tick_len, end_ticks)
+        while close != -1:
+            after = close + tick_len
+            if after < length and plain[after] == "`":
+                close = plain.find("`" * tick_len, after)
+                continue
+            segments.append(plain[end_ticks:close])
+            index = after
+            break
+        else:
+            index = end_ticks
+    return segments
+
+
 def lint(repo: Path, root: Path) -> tuple[list[Finding], LintStats]:
     """Run every rule over the tree; return the findings and what was checked."""
     findings: list[Finding] = []
@@ -492,10 +554,18 @@ def lint(repo: Path, root: Path) -> tuple[list[Finding], LintStats]:
                 )
             )
 
-        for word in sorted(set(_COMMAND_RE.findall(text))):
+        found_cmds: dict[str, str] = {}
+        for segment in _extract_code_segments(text):
+            for binary, word in _COMMAND_RE.findall(segment):
+                found_cmds.setdefault(word, binary)
+        for word in sorted(found_cmds):
             if word not in commands:
                 mine.append(
-                    Finding(RULE_SUBCOMMAND, rel, f"`teamwork.py {word}` is not a CLI subcommand")
+                    Finding(
+                        RULE_SUBCOMMAND,
+                        rel,
+                        f"`{found_cmds[word]} {word}` is not a CLI subcommand",
+                    )
                 )
 
         for token in helper_paths(text):
@@ -609,9 +679,20 @@ def settings_budget_kb(root: Path) -> int | None:
 
 
 def charter_path(repo: Path, root: Path, role: str) -> Path:
-    """The charter an instance actually reads: the team copy, else the bundle copy."""
+    """The charter an instance actually reads: team copy, repo copy, else bundle copy."""
     team_copy = role_dir(root, role) / F_ROLE
-    return team_copy if team_copy.is_file() else repo / "roles" / f"{role}.md"
+    try:
+        if team_copy.is_file():
+            return team_copy
+    except OSError:
+        return team_copy
+    repo_copy = repo / "roles" / f"{role}.md"
+    try:
+        if repo_copy.is_file():
+            return repo_copy
+    except OSError:
+        return repo_copy
+    return config.ROLES_DIR / f"{role}.md"
 
 
 LOAD_LESSONS = 10
@@ -695,7 +776,7 @@ def instance_always_on(repo: Path, root: Path, role: str) -> int:
     top_knowledge, _superseded = _load_knowledge(root)
     parts = [
         managed_block_size(repo / "AGENTS.md"),
-        file_size(repo / "SKILL.md"),
+        file_size(_skill_md_path(repo)),
         file_size(charter_path(repo, root, role)),
         file_size(role_dir(root, role) / F_SHORT),
     ]

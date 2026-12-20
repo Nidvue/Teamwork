@@ -66,21 +66,30 @@ $ teamwork serve --host 127.0.0.1 --port 8765 \
 | `POST /webhook` duplicate `event_id` | `202` | `{"accepted":true,"duplicate":true}` | accepted idempotently inside the replay window without re-emitting |
 | `POST /webhook` rate-limited | `429` | `{"error":"rate_limited"}` | exceeded per-IP rate limit (respecting `TEAMWORK_TRUSTED_PROXIES` for `X-Forwarded-For`) |
 | `POST /webhook` body over `1 MiB` | `413` | `{"error":"body_too_large"}` | payload exceeds `MAX_BODY_BYTES` |
-| `POST /webhook` bad `Content-Length` | `400` | `{"error":"invalid_content_length"}` | negative or non-integer `Content-Length` header |
+| `POST /webhook` bad `Content-Length` | `400` | `{"error":"invalid_content_length"}` or `{"error":"multiple_content_length"}` | negative, non-integer, or duplicate `Content-Length` header |
+| `POST /webhook` `Transfer-Encoding` | `501` | `{"error":"transfer_encoding_unsupported"}` | chunked or encoded transfer bodies are rejected |
+| `POST /webhook` read timeout | `408` | `{"error":"request_timeout"}` | request body read exceeded deadline |
+| `POST /webhook` short body | `400` | `{"error":"incomplete_body"}` | stream ended before `Content-Length` bytes |
+| `POST /webhook` bad timestamp | `401` | `{"error":"invalid_timestamp"}` or `{"error":"timestamp_out_of_window"}` | `X-Teamwork-Timestamp` missing/malformed or skewed when sent or `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP=1` |
+| `POST /webhook` bad event id | `400` | `{"error":"invalid_event_id"}` | `event_id`/`id` exceeded `MAX_EVENT_ID_LENGTH` |
 | `POST /webhook` no key | `401` | `{"error":"missing_signing_key"}` | signing key absent at startup |
 | `POST /webhook` bad sig | `401` | `{"error":"invalid_signature"}` | signature did not verify |
-| `POST /webhook` bad JSON | `400` | `{"error":"invalid_json"}` | body is not JSON |
+| `POST /webhook` bad JSON | `400` | `{"error":"invalid_json"}` | body is not a JSON object |
 | any other path | `404` | `{"error":"not_found"}` | no route |
 
 - Liveness and readiness are deliberately different: a dirty git tree does not
   kill the process, but it does make `/readyz` answer `503`.
 - `/readyz` caches its health evaluation for `5.0` seconds (`READYZ_CACHE_SECONDS`)
-  unless stopping; see [Kubernetes deployment](kubernetes.md) for `preStop` and
+  with single-flight execution outside the cache lock; shutdown signals wake a
+  pre-spawned watcher thread rather than spawning a thread inside the signal
+  handler. See [Kubernetes deployment](kubernetes.md) for `preStop` and
   grace-period sizing.
-- The webhook signature is HMAC-SHA256 over the **raw** request body:
+- The webhook signature is HMAC-SHA256 over the **raw** request body (or
+  `<timestamp>.<raw_body>` when `X-Teamwork-Timestamp` is supplied or
+  `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP=1`):
 
   ```text
-  X-Teamwork-Signature: sha256=<hex digest of HMAC_SHA256(signing_key, raw_body)>
+  X-Teamwork-Signature: sha256=<hex digest of HMAC_SHA256(signing_key, signed_body)>
   ```
 
 - The `sha256=` prefix is optional on the wire and the comparison is constant
@@ -112,7 +121,8 @@ $ teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH] [--skip
 | `fail` | at least one `fail` | `2` | `503` |
 
 - Checks: `git` (clean tree unless skipped), `policy` (valid TOML and sandbox
-  mode), `store` (WAL journal and schema), `ledger` (parseable JSONL).
+  mode), `store` (WAL journal and schema, or markdown backend noting configured
+  `postgres`/`redis` env vars when `--db` is unset), `ledger` (parseable JSONL).
 - A degraded CLI run still exits `0`; the readiness probe is the strict gate.
 - `--repo-policy` is the flag name here. The `policy` command spells the same
   override `--repo`; see [Configuration](configuration.md).
@@ -174,9 +184,9 @@ $ teamwork slo evaluate [--json]
 ## 7. Policy and federation
 
 ```console
-$ teamwork policy [--org PATH] [--repo PATH]
-$ teamwork policy --check-path PATH [--check-path PATH ...]
-$ teamwork policy --tokens N [--usd AMOUNT]
+$ teamwork policy [--org PATH] [--repo PATH] [--json]
+$ teamwork policy --check-path PATH [--check-path PATH ...] [--json]
+$ teamwork policy --tokens N [--usd AMOUNT] [--json]
 $ teamwork federate --manifest PATH [--json]
 ```
 

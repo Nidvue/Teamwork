@@ -728,7 +728,8 @@ item that needs a person.
 
 ```text
 teamwork message send --from SENDER --to TO --subject SUBJECT
-    [--priority {urgent,high,normal,low}] [--body BODY] [--task TASK] [--reply-to M-ID]
+    [--priority {urgent,high,normal,low}] [--body BODY] [--task TASK]
+    [--reply-to M-ID] [--ttl-hours HOURS]
 teamwork message inbox --for INSTANCE [--all] [--json]
 teamwork message take M-ID --for INSTANCE --by BY
 teamwork message done M-ID --for INSTANCE --by BY --result RESULT [--drop]
@@ -1051,15 +1052,15 @@ Export live team metrics (open tasks, review queue depth, reviewer lanes, ledger
 ### `policy`
 
 ```text
-teamwork policy [--org PATH] [--repo PATH] [--check-path PATH ...] [--tokens N] [--usd AMOUNT]
+teamwork policy [--org PATH] [--repo PATH] [--check-path PATH ...] [--tokens N] [--usd AMOUNT] [--json]
 ```
 
-Load org-baseline and repo-override `policy.toml` rules, classify changed paths into `fast`/`standard`/`deep` profiles, flag protected paths, and evaluate FinOps token/USD budgets (exits `2` on hard-stop or protected-path violations).
+Load org-baseline and repo-override `policy.toml` rules, classify changed paths into `fast`/`standard`/`deep` profiles, flag protected paths, and evaluate FinOps token/USD budgets (exits `2` on hard-stop, negative/non-finite inputs, or protected-path violations).
 
 ### `health`
 
 ```text
-teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH]
+teamwork health [--json] [--db PATH] [--org PATH] [--repo-policy PATH] [--skip-git-check]
 ```
 
 Run enterprise health and readiness checks across git cleanliness, Policy-as-Code validity, SQLite-WAL storage, and Ledger JSONL integrity (exits `2` on `fail`).
@@ -1067,7 +1068,7 @@ Run enterprise health and readiness checks across git cleanliness, Policy-as-Cod
 ### `doctor`
 
 ```text
-teamwork doctor [--json]
+teamwork doctor [--db PATH] [--json]
 ```
 
 Run one-shot operability diagnostics: health, configuration validity, ledger
@@ -1075,8 +1076,9 @@ chain integrity and the presence of the capability secret. Text output prints
 sorted `key=value` lines (`capability_secret`, `config`, `health`, `ledger`);
 `--json` emits the same four keys as one JSON object. Secret values are never
 printed: the capability secret reads `<set>` when present and `<missing>` when
-absent. Set `TEAMWORK_SKIP_GIT_CHECK=1` to omit the git repository and cleanliness
-check. Exit `2` when health is degraded or failed, configuration is invalid, the
+absent. Pass `--db PATH` to include a SQLite store check. Set
+`TEAMWORK_SKIP_GIT_CHECK=1` to omit the git repository and cleanliness check.
+Exit `2` when health is degraded or failed, configuration is invalid, the
 ledger check fails or the capability secret is missing; otherwise `0`.
 
 ### `federate`
@@ -1111,13 +1113,13 @@ Ctrl-C closes the server and exits `0`.
 ### `db`
 
 ```text
-teamwork db --path PATH { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
-teamwork db { backup | restore | verify | migrate } --path PATH ...
+teamwork db [--path PATH] [--json] { backup --dest PATH | restore --src PATH [--force] | verify | migrate }
+teamwork db { backup | restore | verify | migrate } --path PATH [--json] ...
 ```
 
-Operate on one SQLite database. `--path` is accepted either before or after
-the `db` subcommand verb. Each verb prints sorted `key=value` lines and exits
-`2` when `ok=false`.
+Operate on one SQLite database. `--path` and `--json` are accepted either
+before or after the `db` subcommand verb. Each verb prints sorted `key=value`
+lines (or JSON with `--json`) and exits `2` when `ok=false`.
 
 ### `db backup`
 
@@ -1178,9 +1180,9 @@ teamwork config show [--effective] [--json]
 
 Print `TEAMWORK_*` environment values, repo configuration and resolved policy
 values. Any variable whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD`
-is printed as `<set>` and never in clear text. `--effective` adds the resolved
-integer settings, which are validated through the config module; a malformed
-integer exits `2`.
+is printed as `<set>` (or `<empty>` when blank) and never in clear text.
+`--effective` adds the resolved integer settings, which are validated through
+the config module; a malformed integer exits `2`.
 
 ### `config check`
 
@@ -1189,12 +1191,13 @@ teamwork config check [--json]
 ```
 
 Report unknown or renamed `TEAMWORK_*` configuration keys and the resolved
-integer settings. Text output prints `status`, `unknown`, `renamed` and `invalid`,
-then each `env.KEY` and `effective.KEY` value; `--json` emits those fields as one
-JSON object. A key whose name contains `KEY`, `TOKEN`, `SECRET` or `PASSWORD` is
-printed as `<set>`, and the legacy `TEAMWORK_CAPABILITY_KEY` is reported as
-renamed to `TEAMWORK_CAPABILITY_SECRET`. Exit `2` when an integer setting is
-malformed, otherwise `0`.
+integer, float and enum settings. Text output prints `status`, `unknown`,
+`renamed` and `invalid`, then each `env.KEY` and `effective.KEY` value; `--json`
+emits those fields as one JSON object. A key whose name contains `KEY`, `TOKEN`,
+`SECRET` or `PASSWORD` is printed as `<set>` (or `<empty>` when blank), and the
+legacy `TEAMWORK_CAPABILITY_KEY` is reported as renamed to
+`TEAMWORK_CAPABILITY_SECRET`. Exit `2` when a setting is malformed, otherwise
+`0`.
 
 ### `slo evaluate`
 
@@ -1209,29 +1212,31 @@ violation exits `2`.
 ### `capability issue`
 
 ```text
-teamwork capability issue --secret-env NAME --subject S --scope S ...
+teamwork capability issue --secret-env NAME --subject S --scope S ... [--json]
 ```
 
 Read the HMAC secret from `--secret-env`, issue a scoped token for `--subject`
-with one or more `--scope` values and print `subject`, `scopes` and `token`.
-The secret itself is never printed; a missing secret exits `2`.
+with one or more `--scope` values and print `subject`, `scopes` and `token` (or
+JSON with `--json`). The secret itself is never printed; a missing secret exits
+`2`.
 
 ### `capability verify`
 
 ```text
-teamwork capability verify --token T --scope S
+teamwork capability verify (--token T | --token-env NAME) [--secret-env NAME] --scope S [--json]
 ```
 
-Verify `--token` against `--scope` using the secret in
-`TEAMWORK_CAPABILITY_SECRET`. Print `ok`, `subject`, `scopes` and `reason`; a
-missing secret or a failed verdict exits `2`.
+Verify a token supplied via `--token` or `--token-env` (pass exactly one)
+against `--scope` using the secret in `--secret-env` (default
+`TEAMWORK_CAPABILITY_SECRET`). Print `ok`, `subject`, `scopes` and `reason` (or
+JSON with `--json`); a missing secret or a failed verdict exits `2`.
 
 
 ## MCP server and local daemon
 
 These two commands expose the read-only MCP stdio server and the explicit local
-daemon lifecycle. The global `--project`/`--team` options go before the group
-verb. Every verb below exits `2` on failure and never prints a secret.
+daemon lifecycle. The global `--project`/`--team` options go before or after the
+group verb. Every verb below exits `2` on failure and never prints a secret.
 
 ### `mcp serve`
 
@@ -1257,36 +1262,38 @@ $ printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | teamwork mcp serve
 ### `daemon start`
 
 ```text
-teamwork [--project PATH] [--team NAME] daemon start [--foreground] [--host HOST] [--port PORT] [--signing-key-env ENV] [--db PATH]
+teamwork [--project PATH] [--team NAME] daemon start [--foreground] [--host HOST] [--port PORT] [--signing-key-env ENV] [--db PATH] [--json]
 ```
 
 Start the local control-plane daemon. `--foreground` keeps it in this process;
 `--host` defaults to `127.0.0.1` and `--port` defaults to `0` (an OS-assigned
-port). `--signing-key-env` names the webhook signing key environment variable
-(default `TEAMWORK_WEBHOOK_KEY`), and `--db` sets an optional `SQLiteStore`
-path. A live pid file refuses a second start. Prints sorted `key=value` lines
-(`ok`, `pid`, and `host`/`port` on success, or `ok=false`, `pid` and `reason` on
-refusal) and exits `2` when `ok=false`.
+port; validated in `0..65535`). `--signing-key-env` names the webhook signing
+key environment variable (default `TEAMWORK_WEBHOOK_KEY`), and `--db` sets an
+optional `SQLiteStore` path. A live pid file refuses a second start. Prints
+sorted `key=value` lines (or JSON with `--json`: `ok`, `pid`, and `host`/`port`
+on success, or `ok=false`, `pid` and `reason` on refusal) and exits `2` when
+`ok=false`.
 
 ### `daemon stop`
 
 ```text
-teamwork [--project PATH] [--team NAME] daemon stop
+teamwork [--project PATH] [--team NAME] daemon stop [--json]
 ```
 
 Stop the running daemon by pid: `SIGTERM`, a bounded wait, then `SIGKILL` if it
-is still alive. Prints sorted `key=value` lines (`ok`, `pid`, `reason`) and
-exits `2` when `ok=false`. A pid file with no live process is a clean stop.
+is still alive. Prints sorted `key=value` lines (or JSON with `--json`: `ok`,
+`pid`, `reason`) and exits `2` when `ok=false`. A pid file with no live process
+is a clean stop.
 
 ### `daemon status`
 
 ```text
-teamwork [--project PATH] [--team NAME] daemon status
+teamwork [--project PATH] [--team NAME] daemon status [--json]
 ```
 
-Report `running=true|false` and `pid` as sorted `key=value` lines; a stopped
-daemon is a normal result and always exits `0`. The pid file holds only the pid,
-never a token, key, DSN or URL.
+Report `running=true|false` and `pid` as sorted `key=value` lines (or JSON with
+`--json`); a stopped daemon is a normal result and always exits `0`. The pid
+file holds only the pid, never a token, key, DSN or URL.
 
 ```text
 $ teamwork --project . daemon status
@@ -1299,15 +1306,16 @@ running=false
 
 `teamwork deploy` generates native host service definitions or production
 Kubernetes/Helm manifests. It writes files only and never installs a third-party
-tool, starts a service or contacts a network.
+tool, starts a service or contacts a network. All `deploy` verbs accept `--json`
+(JSON output is always emitted).
 
 | Leaf | What it does |
 |---|---|
 | `teamwork deploy plan` | Print the generated native service plan as JSON; writes nothing. |
 | `teamwork deploy apply` | Write a 0600 signing key, an env file and the native service definition. |
 | `teamwork deploy status` | Report which generated native files exist. |
-| `teamwork deploy k8s` | Generate hardened Kubernetes Deployment, Service, PDB, and `NetworkPolicy` manifests. |
-| `teamwork deploy helm` | Generate a Helm chart (`Chart.yaml`, `values.yaml`, and templates) for the control plane. |
+| `teamwork deploy k8s` | Generate hardened Kubernetes Deployment (`DEFAULT_K8S_REPLICAS = 1`, `Recreate`), Service, PDB, and `NetworkPolicy` manifests (`--name`, `--storage-size`, `--replicas`, `--namespace`, `--image`, `--ingress-host`, `--port`, `--json`). |
+| `teamwork deploy helm` | Generate a Helm chart (`Chart.yaml`, `values.yaml`, `templates/secret.yaml`, and templates) for the control plane (same container flags as `k8s`). |
 
 The native target is a systemd user unit on Linux, a launchd `LaunchAgents` plist on
 macOS and a scheduled-task installer script on Windows. Use

@@ -16,12 +16,14 @@ units, see [Container deployment](container.md) and the
 Generate raw Kubernetes manifests or a Helm chart from the CLI:
 
 ```console
-$ teamwork deploy k8s
-$ teamwork deploy helm
+$ teamwork deploy k8s [--name NAME] [--storage-size SIZE] [--replicas N] [--json]
+$ teamwork deploy helm [--name NAME] [--storage-size SIZE] [--replicas N] [--json]
 ```
 
-Both generators produce manifests for the control plane (`teamwork serve`) with
-a hardened pod and container `SecurityContext`:
+Both generators default to `DEFAULT_K8S_REPLICAS = 1` with `strategy.type: Recreate`
+(switching to `RollingUpdate` when `replicas > 1`), invoke `command: ["teamwork"]`
+with `args: ["serve", "--host", "0.0.0.0", "--port", ..., "--signing-key-env", "TEAMWORK_WEBHOOK_KEY"]`,
+and apply a hardened pod and container `SecurityContext`:
 
 | Setting | Value | Purpose |
 |---|---|---|
@@ -32,13 +34,22 @@ a hardened pod and container `SecurityContext`:
 | `seccompProfile.type` | `RuntimeDefault` | applies the container runtime default seccomp filter |
 | `capabilities.drop` | `["ALL"]` | drops all Linux capabilities (`cap_drop: ALL`) |
 
-Because `readOnlyRootFilesystem` is `true`, mount writable volumes explicitly:
-an `emptyDir` at `/tmp`, a PersistentVolumeClaim (or synced volume) for the
-team workspace, and a dedicated directory when `--db` uses a local SQLite
-file. Keep every secret (`TEAMWORK_WEBHOOK_KEY`, `TEAMWORK_CAPABILITY_SECRET`,
-`TEAMWORK_CONTROLPLANE_TOKEN`, ledger HMAC keys, and backend DSNs) in a
-Kubernetes `Secret` injected through environment variables, never in a
-`ConfigMap` or container image layer.
+Because `readOnlyRootFilesystem` is `true`, both generators mount an `emptyDir`
+at `/tmp` (`64Mi`), an `emptyDir` at `/home/tw` (`16Mi`), and a
+PersistentVolumeClaim at `/srv/teamwork/.pi`. Add a dedicated writable mount
+when `--db` uses a local SQLite file. Keep every secret (`TEAMWORK_WEBHOOK_KEY`,
+`TEAMWORK_CAPABILITY_SECRET`, `TEAMWORK_CONTROLPLANE_TOKEN`, ledger HMAC keys,
+and backend DSNs) in a Kubernetes `Secret` injected through environment
+variables, never in a `ConfigMap` or container image layer. Both generators
+inject `TEAMWORK_WEBHOOK_KEY` as required and `TEAMWORK_CONTROLPLANE_TOKEN`
+from `secretKeyRef` with `optional: true`.
+
+In Helm, `templates/secret.yaml` renders a `Secret` only when
+`secret.create: true` (default `false`; set `secret.webhookKey` and optional
+`secret.controlplaneToken`, or supply `secret.existingSecret`). The Helm
+Deployment image template supports digest pins: if `image.tag` starts with `@`
+(such as `@sha256:...`), it renders `repository` + `tag` directly instead of
+adding a colon separator.
 
 Install optional backend dependencies when building custom images or local
 environments:
@@ -61,47 +72,54 @@ $ python -m pip install "teamwork-agents[enterprise]"
 - Point `livenessProbe` at `/healthz` so transient git, store, or policy issues
   do not cause a crash loop.
 - Point `readinessProbe` at `/readyz` so traffic drains whenever any dependency
-  check (`git`, `policy`, `store`, `ledger`) degrades or fails.
-- Sending `SIGTERM` or `SIGINT` flips the server into `stopping` state. All
-  probe, metrics, and webhook routes immediately return `503`
-  `{"error":"stopping"}` while active handlers finish within
-  `SHUTDOWN_TIMEOUT` (`5.0` seconds).
-- Set `terminationGracePeriodSeconds` to at least `30` and pair it with a
-  `preStop` sleep longer than the `5.0`-second `/readyz` cache TTL (for example
-  `sleep 10`) so Service endpoints drain before `SIGTERM` closes the socket.
+  check (`git`, `policy`, `store`, `ledger`) degrades or fails. `/readyz` runs
+  one single-flight health probe outside the cache lock when the cache expires.
+- Sending `SIGTERM` or `SIGINT` flips the server into `stopping` state via a
+  pre-spawned shutdown watcher thread. All probe, metrics, and webhook routes
+  immediately return `503` `{"error":"stopping"}` while active handlers finish
+  within `SHUTDOWN_TIMEOUT` (`5.0` seconds).
+- The generated manifests set `terminationGracePeriodSeconds: 30` and a
+  `preStop` hook executing `["/bin/sh", "-c", "sleep 5"]`. Raise the sleep past
+  `READYZ_CACHE_SECONDS` (`5.0` s) if your Ingress takes longer to remove
+  terminated endpoints.
 
 ### PodDisruptionBudget and NetworkPolicy
 
 - Configure a `PodDisruptionBudget` (`minAvailable: 1` or `maxUnavailable: 1`)
   when running two or more control-plane replicas backed by Postgres and Redis.
-- Apply a default-deny `NetworkPolicy` on the pod selector and open only the
-  explicit flows below:
+- The generated `NetworkPolicy` allows ingress on the service port and default
+  egress on `53/UDP`, `53/TCP`, and `443/TCP`. Pass `extra_egress_ports` (or
+  Helm `networkPolicy.extraEgressPorts`) to open backend TCP ports:
 
 | Direction | Peer | Port / Protocol | Purpose |
 |---|---|---|---|
-| Ingress | Ingress controller | `8765/TCP` | HTTPS-terminated webhook and probe traffic |
+| Ingress | Ingress controller | `8765/TCP` | HTTPS-terminated webhook traffic |
 | Ingress | Prometheus scraper | `8765/TCP` | `GET /metrics` scraping |
 | Egress | CoreDNS / cluster DNS | `53/UDP`, `53/TCP` | service name resolution |
-| Egress | PostgreSQL service | `5432/TCP` | `PostgresStore` state persistence |
-| Egress | Redis service | `6379/TCP` | `RedisLockBackend` distributed leases |
-| Egress | OTLP collector | `4317/TCP` or `4318/TCP` | metric export from CLI jobs |
+| Egress | HTTPS endpoints | `443/TCP` | outbound TLS traffic |
+| Egress | PostgreSQL service (`extraEgressPorts`) | `5432/TCP` | `PostgresStore` state persistence |
+| Egress | Redis service (`extraEgressPorts`) | `6379/TCP` | `RedisLockBackend` distributed leases |
+| Egress | OTLP collector (`extraEgressPorts`) | `4317/TCP` or `4318/TCP` | metric export from CLI jobs |
 
 ### TLS Ingress, bearer auth, and trusted proxies
 
 Terminate TLS at the Kubernetes `Ingress` controller; `teamwork serve` speaks
-plain HTTP behind the proxy. Because `/readyz` and `/metrics` expose live
-operational state, configure both variables below whenever the control plane is
-reachable through an Ingress or service mesh:
+plain HTTP behind the proxy. Both `render_k8s` and `render_helm` emit an
+`Ingress` routing only `path: /webhook` with `pathType: Exact` so `/readyz` and
+`/metrics` stay off the public Ingress. Whenever the control plane is reachable
+through an Ingress or service mesh, configure both variables below:
 
 | Variable | Meaning |
 |---|---|
-| `TEAMWORK_CONTROLPLANE_TOKEN` | Bearer token required on authenticated control-plane routes |
+| `TEAMWORK_CONTROLPLANE_TOKEN` | Bearer token required on `/readyz` and `/metrics` (optional secretKeyRef) |
 | `TEAMWORK_TRUSTED_PROXIES` | Comma-separated proxy IPs or CIDRs allowed to supply `X-Forwarded-For` |
 
 Set `TEAMWORK_TRUSTED_PROXIES` strictly to your Ingress or load-balancer CIDRs
 so external callers cannot spoof client IPs to bypass the control-plane rate
 limiter (`429 {"error":"rate_limited"}`). Keep `X-Teamwork-Signature` HMAC
 verification active on `POST /webhook` in addition to TLS and bearer checks.
+Set `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP=1` to require `X-Teamwork-Timestamp`
+replay protection on every webhook request.
 
 ## 3. HA coordination backends and monotonic fencing
 
@@ -148,12 +166,13 @@ Issue and verify HMAC-SHA256 tokens bound to each role's allowed scopes in
 $ export TEAMWORK_CAPABILITY_SECRET='<secret-from-k8s-secret>'
 $ export TEAMWORK_ENFORCE_CAPABILITIES=1
 $ teamwork capability issue --secret-env TEAMWORK_CAPABILITY_SECRET --subject reviewer-1 --scope review:verdict
-$ teamwork capability verify --token <issued-token> --scope review:verdict
+$ teamwork capability verify --token <issued-token> --secret-env TEAMWORK_CAPABILITY_SECRET --scope review:verdict
+$ teamwork capability verify --token-env TEAMWORK_CAPABILITY_TOKEN --secret-env TEAMWORK_CAPABILITY_SECRET --scope review:verdict
 ```
 
-- Tokens are signed with `TEAMWORK_CAPABILITY_SECRET` (note that
-  `TEAMWORK_CAPABILITY_KEY` is deprecated and flagged by
-  `teamwork config check`).
+- Pass exactly one of `--token` or `--token-env` to `capability verify`.
+- Tokens are signed with `--secret-env` (default `TEAMWORK_CAPABILITY_SECRET`;
+  `TEAMWORK_CAPABILITY_KEY` is deprecated and flagged by `teamwork config check`).
 - Setting `TEAMWORK_ENFORCE_CAPABILITIES=1` enables capability enforcement on
   role-scoped operations.
 
