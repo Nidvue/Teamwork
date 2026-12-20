@@ -274,7 +274,10 @@ DEFAULT_PROVIDER_LIMITS = {
 
 KNOWN_ENV = frozenset(
     {
+        "AGY_EXECUTOR_MODEL",
+        "AIDER_MODEL",
         "TEAMWORK_AGENT",
+        "TEAMWORK_ALLOW_EXPENSIVE",
         "TEAMWORK_EXEC_TOKEN",
         "TEAMWORK_SANDBOX_EXEC_ENV_ALLOWLIST",
         "TEAMWORK_AGENT_HOST",
@@ -312,6 +315,8 @@ KNOWN_ENV = frozenset(
         "TEAMWORK_LOG_LEVEL",
         "TEAMWORK_LONG_CAP",
         "TEAMWORK_MAX_DISPUTE_ROUNDS",
+        "TEAMWORK_MAX_EXPENSIVE_RUNS",
+        "TEAMWORK_MAX_PLANNER_SHARE",
         "TEAMWORK_MAX_REPLANS",
         "TEAMWORK_MEMORY_ARBITER",
         "TEAMWORK_MEMORY_LEASE_MINUTES",
@@ -853,6 +858,7 @@ ROSTER_REQUIRED = ("ceo", "developer", "tester", "reviewer")
 ROSTER_INSTANCE_COUNT = {"reviewer": 2, "developer": 1, "tester": 1, "team-leader": 1}
 
 SETTINGS_NON_PROVIDER = (
+    "AllowExpensive",
     "SandboxMode",
     "PulseMinutes",
     "PulseMode",
@@ -880,6 +886,8 @@ SETTINGS_NON_PROVIDER = (
     "OrchestratorMode",
     "PlanMinutes",
     "PlanToolBudget",
+    "MaxExpensiveRuns",
+    "MaxPlannerTokenShare",
     "MaxReplans",
 )
 

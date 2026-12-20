@@ -411,8 +411,14 @@ def _matches_any(path: str, patterns: tuple[str, ...]) -> bool:
 
 def is_protected_path(policy: Policy, path: str) -> bool:
     """True when ``path`` requires explicit authorization under ``policy``."""
-    _norm, escaped = _normalize_match_path(path)
+    norm, escaped = _normalize_match_path(path)
     if escaped:
+        return True
+    if (
+        norm
+        and norm.rsplit("/", 1)[-1].lower() == "policy.toml"
+        and any(p.strip() in ("policy.toml", "Policy.toml") for p in policy.protected_paths)
+    ):
         return True
     return _matches_any(path, policy.protected_paths)
 
@@ -450,9 +456,9 @@ def evaluate_budget(policy: Policy, tokens: int, usd: float) -> BudgetVerdict:
     if math.isnan(cap_usd) or cap_usd < 0:
         raise ValueError("max_usd_per_milestone must be non-negative")
     reasons: list[str] = []
-    if tokens > policy.max_tokens_per_task:
+    if policy.max_tokens_per_task > 0 and tokens > policy.max_tokens_per_task:
         reasons.append(f"tokens {tokens} > cap {policy.max_tokens_per_task}")
-    if spend > cap_usd:
+    if cap_usd > 0 and spend > cap_usd:
         reasons.append(f"usd {spend:.2f} > cap {cap_usd:.2f}")
     if not reasons:
         return BudgetVerdict(allowed=True, hard_stop=False, reasons=())

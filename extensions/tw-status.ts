@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -108,6 +108,21 @@ function ancestors(start: string): string[] {
 
 type Engine = { engine: string; project: string };
 
+function stripTeamSuffix(dir: string): string {
+  const full = resolve(dir);
+  const parent = dirname(full);
+  const grand = dirname(parent);
+  const great = dirname(grand);
+  if (
+    basename(parent) === "Teams" &&
+    basename(grand) === "Teamwork" &&
+    basename(great) === ".pi"
+  ) {
+    return dirname(great);
+  }
+  return full;
+}
+
 function teamDir(cwd: string): string | null {
   for (const dir of ancestors(cwd)) {
     if (existsSync(join(dir, ".pi", "Teamwork", "Teams"))) return dir;
@@ -122,7 +137,7 @@ function skillEngine(): string {
 function findEngine(cwd: string): Engine | null {
   const env = process.env.TEAMWORK_ROOT;
   if (env) {
-    const root = resolve(env);
+    const root = stripTeamSuffix(env);
     const pinned = join(root, ...ENGINE);
     if (existsSync(pinned)) return { engine: pinned, project: teamDir(cwd) ?? root };
   }
@@ -342,7 +357,7 @@ function layoutFor(rows: Row[], width: number): Layout {
 function fitActivity(body: string, age: string, room: number): string {
   if (room <= 0) return "";
   const full = body && age ? `${body} · ${age}` : body || age;
-  if (full.length <= room) return full;
+  if (cells(full) <= room) return full;
   return clipWords(body || age, room);
 }
 

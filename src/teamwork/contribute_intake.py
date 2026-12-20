@@ -386,6 +386,115 @@ def verify_manifest(bundle: Path) -> tuple:
     return manifest, files
 
 
+_SIMPLE_ESCAPES = {
+    "\\": ord("\\"),
+    '"': ord('"'),
+    "a": ord("\a"),
+    "b": ord("\b"),
+    "f": ord("\f"),
+    "n": ord("\n"),
+    "r": ord("\r"),
+    "t": ord("\t"),
+    "v": ord("\v"),
+}
+
+
+def _parse_c_quoted(text: str, pos: int) -> tuple[str, int]:
+    if pos >= len(text) or text[pos] != '"':
+        raise Refused("malformed quoted path in patch header")
+    out = bytearray()
+    idx = pos + 1
+    while idx < len(text):
+        char = text[idx]
+        if char == '"':
+            try:
+                return out.decode("utf-8"), idx + 1
+            except UnicodeDecodeError as exc:
+                raise Refused("invalid UTF-8 in quoted patch header path") from exc
+        if char == "\\":
+            idx += 1
+            if idx >= len(text):
+                raise Refused("unterminated escape in quoted patch header path")
+            esc = text[idx]
+            if esc in _SIMPLE_ESCAPES:
+                out.append(_SIMPLE_ESCAPES[esc])
+                idx += 1
+                continue
+            if "0" <= esc <= "7":
+                end = idx + 1
+                while end < len(text) and end < idx + 3 and "0" <= text[end] <= "7":
+                    end += 1
+                value = int(text[idx:end], 8)
+                if value > 255:
+                    raise Refused("out-of-range octal escape in quoted patch header path")
+                out.append(value)
+                idx = end
+                continue
+            raise Refused(f"unsupported escape '\\{esc}' in quoted patch header path")
+        out.extend(char.encode("utf-8"))
+        idx += 1
+    raise Refused("unterminated quoted path in patch header")
+
+
+def _strip_diff_prefix(raw: str, prefix: str) -> str:
+    if raw == "/dev/null":
+        return raw
+    if not raw.startswith(prefix) or len(raw) <= len(prefix):
+        raise Refused(f"malformed diff --git header path: {raw!r}")
+    return raw[len(prefix) :]
+
+
+def _parse_diff_git_header(line: str) -> tuple[str, str]:
+    rest = line[len("diff --git ") :]
+    if rest.startswith('"'):
+        raw_src, idx = _parse_c_quoted(rest, 0)
+        if idx >= len(rest) or rest[idx] != " ":
+            raise Refused("malformed diff --git header separator")
+        tail = rest[idx + 1 :]
+        if tail.startswith('"'):
+            raw_dst, end = _parse_c_quoted(tail, 0)
+            if end != len(tail):
+                raise Refused("unexpected trailing content in diff --git header")
+        else:
+            if not tail or '"' in tail:
+                raise Refused("malformed destination path in diff --git header")
+            raw_dst = tail
+        return _strip_diff_prefix(raw_src, "a/"), _strip_diff_prefix(raw_dst, "b/")
+    quote_sep = rest.find(' "')
+    if quote_sep != -1:
+        raw_src = rest[:quote_sep]
+        raw_dst, end = _parse_c_quoted(rest, quote_sep + 1)
+        if end != len(rest):
+            raise Refused("unexpected trailing content in diff --git header")
+        return _strip_diff_prefix(raw_src, "a/"), _strip_diff_prefix(raw_dst, "b/")
+    if '"' in rest:
+        raise Refused("malformed quoting in diff --git header")
+    match = _DIFF_RE.match(line)
+    if match is None:
+        if rest.startswith("/dev/null b/") and len(rest) > len("/dev/null b/"):
+            return "/dev/null", rest[len("/dev/null b/") :]
+        if rest.startswith("a/") and rest.endswith(" /dev/null"):
+            src = rest[2 : -len(" /dev/null")]
+            if src:
+                return src, "/dev/null"
+        raise Refused(f"unparseable diff --git header: {line}")
+    return match.group(1), match.group(2)
+
+
+def _parse_rename_from(line: str) -> str:
+    raw = line[len("rename from ") :]
+    if not raw:
+        raise Refused("empty rename from header in patch")
+    if raw.startswith('"'):
+        parsed, end = _parse_c_quoted(raw, 0)
+        if end != len(raw) or not parsed:
+            raise Refused("malformed quoted rename from header in patch")
+        return parsed
+    if '"' in raw:
+        raise Refused("malformed quoting in rename from header in patch")
+    return raw
+
+
 def patch_sections(patch_text: str) -> list:
     """The facts intake needs, parsed from the unified diff itself.
 
@@ -398,10 +507,12 @@ def patch_sections(patch_text: str) -> list:
     sections: list = []
     current: dict | None = None
     for line in _lf(patch_text).splitlines():
-        match = _DIFF_RE.match(line)
-        if match is not None:
+        if line.startswith("diff --git "):
+            src_path, dst_path = _parse_diff_git_header(line)
             current = {
-                "path": match.group(2),
+                "path": dst_path,
+                "src_path": src_path,
+                "rename_from": None,
                 "added": [],
                 "removed": [],
                 "lines": [],
@@ -415,6 +526,8 @@ def patch_sections(patch_text: str) -> list:
                 continue
             if _CHANGE_RE.match(line) is not None:
                 current["readable"] = True
+            if line.startswith("rename from "):
+                current["rename_from"] = _parse_rename_from(line)
             if _DELETE_MODE_RE.match(line.strip()) is not None:
                 current["deleted"] = True
             elif line.startswith("+++ /dev/null"):
@@ -441,20 +554,40 @@ def _lf(text: str) -> str:
 
 
 def deleted_files(patch_text: str) -> list:
-    return [section["path"] for section in patch_sections(patch_text) if section["deleted"]]
+    deleted: list[str] = []
+    for section in patch_sections(patch_text):
+        src = section["src_path"]
+        dst = section["path"]
+        rename_from = section["rename_from"]
+        if rename_from:
+            deleted.append(rename_from)
+        if src != "/dev/null" and src != dst:
+            deleted.append(src)
+        if section["deleted"]:
+            deleted.append(src if src != "/dev/null" else dst)
+    return list(dict.fromkeys(deleted))
 
 
 def changed_rows(patch_text: str, deleted: list) -> list:
     gone = set(deleted)
-    return [
-        (
-            section["path"],
-            len(section["added"]),
-            len(section["removed"]),
-            section["path"] in gone,
+    rows: list = []
+    for section in patch_sections(patch_text):
+        src = section["src_path"]
+        dst = section["path"]
+        rows.append(
+            (
+                dst,
+                len(section["added"]),
+                len(section["removed"]),
+                dst in gone,
+            )
         )
-        for section in patch_sections(patch_text)
-    ]
+        if src and src != "/dev/null" and src != dst:
+            rows.append((src, 0, len(section["removed"]), src in gone))
+        rename_from = section["rename_from"]
+        if rename_from and rename_from not in (src, dst, "/dev/null"):
+            rows.append((rename_from, 0, 0, rename_from in gone))
+    return rows
 
 
 def _package(spec: str) -> str:

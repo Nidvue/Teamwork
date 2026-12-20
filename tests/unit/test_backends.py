@@ -59,7 +59,7 @@ class _FakeConn:
             return _FakeCursor()
         if statement.startswith("INSERT INTO TEAMWORK_RECORDS"):
             self.db.records[(args[0], args[1])] = args[2]
-            return _FakeCursor()
+            return _FakeCursor(rowcount=1)
         if statement.startswith("SELECT PAYLOAD_JSON FROM TEAMWORK_RECORDS"):
             payload = self.db.records.get((args[0], args[1]))
             return _FakeCursor([(payload,)] if payload is not None else [])

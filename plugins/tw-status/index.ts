@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ID = "tw-status";
@@ -127,6 +127,21 @@ export function statusCommand(engine: Engine): { python: string; args: string[] 
   };
 }
 
+function stripTeamSuffix(dir: string): string {
+  const full = resolve(dir);
+  const parent = dirname(full);
+  const grand = dirname(parent);
+  const great = dirname(grand);
+  if (
+    basename(parent) === "Teams" &&
+    basename(grand) === "Teamwork" &&
+    basename(great) === ".pi"
+  ) {
+    return dirname(great);
+  }
+  return full;
+}
+
 function teamDir(start: string): string {
   let dir = resolve(start);
   for (let depth = 0; depth < 8; depth += 1) {
@@ -142,7 +157,7 @@ export function discoverEngine(env: Record<string, string | undefined>): Engine 
   const defaultPython = process.platform === "win32" ? "python" : "python3";
   const python = (env.TEAMWORK_PYTHON || defaultPython).trim() || defaultPython;
   const roots: string[] = [];
-  if (env.TEAMWORK_ROOT) roots.push(resolve(env.TEAMWORK_ROOT));
+  if (env.TEAMWORK_ROOT) roots.push(stripTeamSuffix(env.TEAMWORK_ROOT));
   let dir = resolve(process.cwd());
   for (let depth = 0; depth < 8; depth += 1) {
     roots.push(dir);

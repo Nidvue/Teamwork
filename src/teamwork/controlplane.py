@@ -29,7 +29,7 @@ REQUEST_TIMEOUT_SECONDS = 5.0
 READYZ_CACHE_SECONDS = 5.0
 RATE_WINDOW_SECONDS = 1.0
 RATE_MAX_REQUESTS = 60
-IDEMPOTENCY_WINDOW_SECONDS = 600.0
+IDEMPOTENCY_WINDOW_SECONDS = 660.0
 WEBHOOK_MAX_SKEW_SECONDS = 300
 MAX_EVENT_ID_LENGTH = 256
 MAX_SEEN_EVENTS = 10000
@@ -39,6 +39,11 @@ MAX_ACTIVE_HANDLERS = 128
 
 _EVENT_LABEL_SANITIZE_RE = re.compile(r"[^a-zA-Z0-9_.:-]+")
 _DECIMAL_RE = re.compile(r"^[0-9]+$")
+_PLACEHOLDER_RE = re.compile(r"<REPLACE_WITH_[^>]+>")
+
+
+def _is_placeholder_secret(value: str) -> bool:
+    return _PLACEHOLDER_RE.fullmatch(value.strip()) is not None
 
 
 def _sanitize_event_label(event_type: str) -> str:
@@ -104,7 +109,20 @@ class ControlPlaneState:
         self.team_root = Path(team_root) if team_root is not None else None
         self.db_path = Path(db_path) if db_path is not None else None
         self.sink = sink if sink is not None else telemetry.TelemetryCollector()
+        if signing_key:
+            try:
+                decoded_key = signing_key.decode("utf-8")
+            except UnicodeDecodeError:
+                decoded_key = ""
+            if decoded_key and _is_placeholder_secret(decoded_key):
+                raise ValueError("signing_key must not be a placeholder value")
         secret = signing_key if signing_key else None
+        if auth_token is not None and _is_placeholder_secret(str(auth_token)):
+            raise ValueError("auth_token must not be a placeholder value")
+        if auth_token is None and _is_placeholder_secret(
+            os.environ.get("TEAMWORK_CONTROLPLANE_TOKEN", "")
+        ):
+            raise ValueError("TEAMWORK_CONTROLPLANE_TOKEN must not be a placeholder value")
         if bus is None and self.team_root is not None:
             bus = events.EventBus(
                 log_path=self.team_root / "Runtime" / "Events.jsonl",
@@ -149,7 +167,10 @@ class ControlPlaneState:
             if self._auth_token is not None
             else os.environ.get("TEAMWORK_CONTROLPLANE_TOKEN", "")
         )
-        return str(raw).strip()
+        token = str(raw).strip()
+        if token and _is_placeholder_secret(token):
+            raise ValueError("auth_token must not be a placeholder value")
+        return token
 
     def trusted_proxy_networks(
         self,
@@ -436,7 +457,7 @@ def verify_webhook_signature(body: bytes, header_sig: str, secret: bytes) -> boo
     cleaned = (header_sig or "").strip()
     if cleaned.startswith("sha256="):
         cleaned = cleaned[7:]
-    if not cleaned:
+    if not cleaned or not cleaned.isascii():
         return False
     expected = hmac.new(secret, body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(cleaned, expected)
@@ -748,7 +769,7 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     return
                 try:
                     data = json.loads(raw.decode("utf-8"))
-                except ValueError:
+                except (ValueError, RecursionError):
                     self._send(
                         int(HTTPStatus.BAD_REQUEST),
                         "application/json",

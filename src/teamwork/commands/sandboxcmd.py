@@ -90,7 +90,7 @@ def _plan(args: argparse.Namespace) -> sandbox.SandboxPlan:
         env=dict(os.environ),
         allow_env=tuple(getattr(args, "allow_env", []) or []),
         network=str(getattr(args, "network", "") or sandbox.DEFAULT_NETWORK),
-        name=f"teamwork-{worktree.name}-{os.getpid()}",
+        name=f"teamwork-{safe_component(worktree.name)}-{os.getpid()}",
         memory=str(getattr(args, "memory", "") or sandbox.DEFAULT_MEMORY),
         cpus=str(getattr(args, "cpus", "") or sandbox.DEFAULT_CPUS),
         pids=int(getattr(args, "pids", 0) or sandbox.DEFAULT_PIDS),
@@ -117,6 +117,18 @@ def cmd_run(args: argparse.Namespace) -> int:
             timeout=1800,
         )
     except subprocess.TimeoutExpired:
+        if plan.backend in sandbox.RUNTIMES and "--name" in plan.argv:
+            name_idx = plan.argv.index("--name") + 1
+            if name_idx < len(plan.argv):
+                try:
+                    subprocess.run(
+                        [plan.argv[0], "rm", "-f", plan.argv[name_idx]],
+                        capture_output=True,
+                        check=False,
+                        timeout=15,
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    pass
         print(f"teamwork: {plan.backend} run timed out after 1800s", file=sys.stderr)
         return 124
     except OSError as exc:

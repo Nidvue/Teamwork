@@ -190,6 +190,7 @@ class Daemon:
             "port": port,
             "token": token,
             "team": self.team,
+            "repo": str(self.root),
         }
         data = (json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
         self.meta_path.parent.mkdir(parents=True, exist_ok=True)
@@ -233,13 +234,19 @@ class Daemon:
             tokens = shlex.split(cmdline, posix=(os.name != "nt"))
         except ValueError:
             tokens = cmdline.split()
-        if "teamwork.daemon" not in tokens:
+        if "teamwork.daemon" in tokens:
+            for idx, tok in enumerate(tokens):
+                if tok == "--team" and idx + 1 < len(tokens) and tokens[idx + 1] == self.team:
+                    return True
+                if tok == f"--team={self.team}":
+                    return True
             return False
-        for idx, tok in enumerate(tokens):
-            if tok == "--team" and idx + 1 < len(tokens) and tokens[idx + 1] == self.team:
-                return True
-            if tok == f"--team={self.team}":
-                return True
+        if "daemon" in tokens and "start" in tokens and "--foreground" in tokens:
+            meta = self._read_meta()
+            if meta is not None and meta.get("pid") == pid:
+                meta_repo = meta.get("repo")
+                if isinstance(meta_repo, str) and meta_repo and meta_repo == str(self.root):
+                    return True
         return False
 
     def _terminate(self, pid: int) -> str:
@@ -292,7 +299,16 @@ class Daemon:
     ) -> dict:
         if not _valid_port(port):
             return {"ok": False, "reason": "invalid_port", "pid": None}
-        from . import controlplane, telemetry
+        from . import config, controlplane, telemetry
+
+        if self.team_root.exists():
+            ledger = self.team_root / config.F_LEDGER
+            if not ledger.exists():
+                try:
+                    with ledger.open("x", encoding="utf-8", newline="\n"):
+                        pass
+                except FileExistsError:
+                    pass
 
         sink = telemetry.TelemetryCollector(service_name=f"teamwork-{self.team_root.name.lower()}")
         raw_secret = os.environ.get(signing_key_env, "") if signing_key_env else ""

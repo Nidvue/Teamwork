@@ -7,6 +7,7 @@ import {
   readdirSync,
   realpathSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
   writeSync,
@@ -193,6 +194,39 @@ function sleepMs(ms: number): void {
   Atomics.wait(buf, 0, 0, ms);
 }
 
+const LOCK_STALE_MS = 30_000;
+
+function isPidDead(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException)?.code === "ESRCH";
+  }
+}
+
+function shouldEvictLock(lockPath: string): boolean {
+  try {
+    const raw = readFileSync(lockPath, "utf-8").trim();
+    const dot = raw.indexOf(".");
+    const pidText = dot === -1 ? raw : raw.slice(0, dot);
+    const tsText = dot === -1 ? "" : raw.slice(dot + 1);
+    const pid = /^\d+$/.test(pidText) ? Number(pidText) : 0;
+    const tsSec = tsText ? Number(tsText) : NaN;
+    if (pid > 0 && isPidDead(pid)) return true;
+    if (Number.isFinite(tsSec) && tsSec > 0 && Date.now() - tsSec * 1000 > LOCK_STALE_MS) {
+      return true;
+    }
+    if (!Number.isFinite(tsSec) && Date.now() - statSync(lockPath).mtimeMs > LOCK_STALE_MS) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 function withBusLock<T>(bus: string, fn: () => T): T {
   mkdirSync(bus, { recursive: true });
   const lockPath = join(bus, ".lock");
@@ -209,6 +243,13 @@ function withBusLock<T>(bus: string, fn: () => T): T {
       break;
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
+      if (shouldEvictLock(lockPath)) {
+        try {
+          unlinkSync(lockPath);
+        } catch {
+        }
+        continue;
+      }
       sleepMs(20);
     }
   }
@@ -444,7 +485,10 @@ export default function teamworkBus(pi: ExtensionAPI): void {
     );
     for (const row of batch) seen.add(ref(row));
     saveDelivered(bus, session, seen);
-    take(bus, batch, session);
+    try {
+      take(bus, batch, session);
+    } catch {
+    }
   });
 
   pi.on("tool_call", async (event, ctx) => {

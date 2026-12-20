@@ -48,7 +48,7 @@ def sign_record(
 def verify_record(record: Mapping[str, Any], secret: bytes) -> bool:
     """True when ``record`` carries a valid HMAC-SHA256 signature for its canonical payload."""
     sig = str(record.get("sig") or "")
-    if not sig or "prev_hash" not in record:
+    if not sig or not sig.isascii() or "prev_hash" not in record:
         return False
     body = {k: v for k, v in record.items() if k != "sig"}
     expected = hmac.new(secret, _canonical_json(body), hashlib.sha256).hexdigest()
@@ -68,6 +68,61 @@ def verify_chain(records: Sequence[Mapping[str, Any]], secret: bytes) -> tuple[b
 
 
 EventHandler = Callable[[dict[str, Any]], None]
+
+
+def _find_valid_signed_end(log_path: Path) -> int | None:
+    if not log_path.is_file():
+        return None
+    with log_path.open("rb") as handle:
+        size = handle.seek(0, os.SEEK_END)
+        if size == 0:
+            return None
+        end = size
+        trailing = b""
+        while end > 0:
+            start = max(0, end - _TAIL_SEEK_BYTES)
+            handle.seek(start, os.SEEK_SET)
+            buf = handle.read(end - start) + trailing
+            if start > 0:
+                first_nl = buf.find(b"\n")
+                if first_nl == -1:
+                    trailing = buf
+                    end = start
+                    continue
+                usable = buf[first_nl + 1 :]
+                usable_base = start + first_nl + 1
+                trailing = buf[: first_nl + 1]
+            else:
+                usable = buf
+                usable_base = 0
+                trailing = b""
+            pos = len(usable)
+            while pos > 0:
+                if usable[pos - 1 : pos] == b"\n":
+                    prev_nl = usable.rfind(b"\n", 0, pos - 1)
+                else:
+                    prev_nl = usable.rfind(b"\n", 0, pos)
+                line_start = prev_nl + 1
+                line_bytes = usable[line_start:pos]
+                has_nl = line_bytes.endswith(b"\n")
+                stripped = line_bytes.rstrip(b"\r\n")
+                if stripped.strip():
+                    try:
+                        event = json.loads(stripped.decode("utf-8"))
+                    except (UnicodeDecodeError, ValueError):
+                        event = None
+                    if has_nl and isinstance(event, dict) and bool(event.get("sig")):
+                        line_end_offset = usable_base + pos
+                        return None if line_end_offset == size else line_end_offset
+                pos = line_start
+            end = start
+        return 0
+
+
+def _truncate_torn_tail(log_path: Path) -> None:
+    truncate_to = _find_valid_signed_end(log_path)
+    if truncate_to is not None:
+        os.truncate(log_path, truncate_to)
 
 
 def _read_tail_sig(log_path: Path) -> str:
@@ -142,6 +197,7 @@ class EventBus:
                 lock_path = self.log_path.with_name(self.log_path.name + ".lock")
                 with io_util.lock(lock_path):
                     if self._secret is not None:
+                        _truncate_torn_tail(self.log_path)
                         prev_sig = _read_tail_sig(self.log_path)
                         event = sign_record(event, self._secret, prev_hash=prev_sig)
                         self._last_sig = str(event["sig"])

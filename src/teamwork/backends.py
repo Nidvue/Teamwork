@@ -192,13 +192,18 @@ class PostgresStore(StorageBackend):
                 raise ValueError(f"epoch must be a non-negative integer, got {epoch!r}")
         with self._transaction() as conn:
             if epoch is None:
-                conn.execute(
+                cur = conn.execute(
                     "INSERT INTO teamwork_records (kind, record_id, payload_json, updated_at) "
                     "VALUES (%s, %s, %s, %s) "
                     "ON CONFLICT (kind, record_id) DO UPDATE SET "
-                    "payload_json = EXCLUDED.payload_json, updated_at = EXCLUDED.updated_at",
+                    "payload_json = EXCLUDED.payload_json, updated_at = EXCLUDED.updated_at "
+                    "WHERE teamwork_records.epoch = 0",
                     (kind, record_id, encoded, _utc_now()),
                 )
+                if cur is not None and getattr(cur, "rowcount", None) == 0:
+                    raise ValueError(
+                        f"fenced record ({kind}, {record_id}) cannot be overwritten without epoch"
+                    )
                 return
             row = conn.execute(
                 "SELECT epoch FROM teamwork_records WHERE kind = %s AND record_id = %s FOR UPDATE",

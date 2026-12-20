@@ -1001,19 +1001,19 @@ class SandboxLauncher:
     def mode(self) -> str:
         return self._mode
 
-    def prepare_command(
+    def _prepare_with_plan(
         self,
         command: Sequence[str],
         cwd: Path,
         env: Mapping[str, str],
         *,
         name: str = "",
-    ) -> tuple[list[str], dict[str, str]]:
+    ) -> tuple[list[str], dict[str, str], SandboxPlan | None]:
         safe_env = scrub_env(env)
         if self.readonly:
             safe_env.update(READONLY_ENV)
         if self._backend == "local":
-            return list(command), safe_env
+            return list(command), safe_env, None
         worktree = self.worktree or cwd
         state = self.state or (cwd / ".sandbox-state")
         plan = plan_for(
@@ -1037,11 +1037,21 @@ class SandboxLauncher:
             worktree_target=self.worktree_target,
             container_cwd=self.container_cwd,
         )
-        self._plans["__prepared__"] = plan
         argv = list(plan.argv)
         if self.team and argv:
             argv[0] = runtime_binary(self._backend)
-        return argv, dict(plan.env)
+        return argv, dict(plan.env), plan
+
+    def prepare_command(
+        self,
+        command: Sequence[str],
+        cwd: Path,
+        env: Mapping[str, str],
+        *,
+        name: str = "",
+    ) -> tuple[list[str], dict[str, str]]:
+        argv, safe_env, _plan = self._prepare_with_plan(command, cwd, env, name=name)
+        return argv, safe_env
 
     def start(
         self,
@@ -1054,10 +1064,17 @@ class SandboxLauncher:
         merged_env = dict(os.environ)
         merged_env.update(env)
         name = container_name(self.team, lane_id) if self.team else f"teamwork-{lane_id}"
-        argv, safe_env = self.prepare_command(command, cwd, merged_env, name=name)
-        plan = self._plans.pop("__prepared__", None)
+        argv, safe_env, plan = self._prepare_with_plan(command, cwd, merged_env, name=name)
         if plan is not None:
             self._plans[lane_id] = plan
+        if self._backend != "local":
+            state_dir = Path(self.state or (cwd / ".sandbox-state"))
+            state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            home_dir = state_dir / "home"
+            home_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if os.name == "posix":
+                os.chmod(state_dir, 0o700)
+                os.chmod(home_dir, 0o700)
         proc_env = safe_env if self._backend == "local" else None
         if self.state is not None:
             log_dir = Path(self.state)
@@ -1601,6 +1618,8 @@ class _OciBackend:
         ]
         if self.name == "docker":
             argv.append("--init")
+        wt_src = _validated_mount_path("worktree", str(worktree))
+        st_src = _validated_mount_path("state", str(state))
         argv += [
             "--cpus",
             cpus,
@@ -1612,9 +1631,9 @@ class _OciBackend:
             f"nofile={nofile}:{nofile}",
             f"--network={network}",
             "--mount",
-            f"type=bind,source={worktree},target=/workspace",
+            f"type=bind,source={wt_src},target=/workspace",
             "--mount",
-            f"type=bind,source={state},target=/state",
+            f"type=bind,source={st_src},target=/state",
             "-w",
             "/workspace",
         ]
