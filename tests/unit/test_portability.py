@@ -647,9 +647,10 @@ def test_architecture_section_2_does_not_quote_a_version():
 
 
 def test_architecture_dependency_direction_matches_the_imports():
-    """Section 3's arrows describe module-scope imports; one call-time reach is named.
+    """Section 3's arrows describe module-scope imports; two call-time reaches are named.
 
-    ``gitutil`` imports ``names`` at module scope, so ``names`` may reach it only
+    ``gitutil`` imports ``names`` at module scope and ``privacy`` imports ``records``
+    at module scope, so ``names`` and ``records`` reach them only
     from inside a function: a module-scope ``names -> gitutil`` would close the
     import cycle the architecture keeps out (``test_import_direction.py``). That
     is the call-time shape ``engine``/``lanes``/``graph``/``hunt`` already use, so
@@ -662,7 +663,7 @@ def test_architecture_dependency_direction_matches_the_imports():
         "layout.py": {"config", "io", "names"},
         "records.py": {"config", "io", "layout", "names"},
     }
-    call_time = {"names.py": {"gitutil"}}
+    call_time = {"names.py": {"gitutil"}, "records.py": {"privacy"}}
     for name, permitted in allowed.items():
         tree = _parse(SRC_TEAMWORK / name)
         imported = set()

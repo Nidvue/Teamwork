@@ -39,6 +39,7 @@ Teamwork/
 ├── src/teamwork/
 │   ├── __init__.py           # re-exports __version__ only (no lazy re-exports)
 │   ├── __main__.py           # python -m teamwork -> cli.main()
+│   ├── archive_board.py      # archive formatting, task archiving, board rendering and checks
 │   ├── analytics.py          # coordination metrics, throughput diagnostics, review latency, status summaries
 │   ├── attention.py          # team-local attention items + the task stage table
 │   ├── audit_checks.py       # workspace audit section predicates and integrity checks
@@ -116,10 +117,12 @@ Teamwork/
 │   ├── sparse.py             # the sparse read gate: bounded, source-anchored evidence packs
 │   ├── store.py              # SQLite-WAL transactional store with versioned schema
 │   ├── telemetry.py          # Prometheus text and OpenTelemetry JSON exporter
+│   ├── testing_gates.py      # layered test records, test plan gaps, criteria verification, loop gate
 │   ├── portable.py           # OS portability seam
 │   ├── transcripts.py        # transcript reach: the ledger and the worklogs (Memory.md 10)
 │   ├── wiki.py               # the capped wiki: pages of fact lines that point at records (Memory.md 15.5)
-│   └── version.py            # the single version source; pyproject and the pi package read it
+│   ├── version.py            # the single version source; pyproject and the pi package read it
+│   └── worktrees.py          # task worktree creation, retirement, merge workflow, branch hygiene
 ├── scripts/
 │   ├── teamwork.py           # thin compat shim -> teamwork.cli.main
 │   ├── verify_release.py     # build + install + smoke-test a wheel

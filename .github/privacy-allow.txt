@@ -190,3 +190,6 @@
 # source in HEAD ("sample" key replaces "token"). Path-anchored to the single unit
 # test module so only its historical blob is exempted during --history scans.
 @path=tests/unit/test_enterprise_security_m7.py ^rare-word$
+# Commit 2c6ee87877d3 message quoted the replaced fixture value in its rationale.
+# Path-anchored to that single commit message so --history passes without rewriting history.
+@path=commit:2c6ee87877d3 ^rare-word$

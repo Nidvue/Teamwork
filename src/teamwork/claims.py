@@ -164,7 +164,7 @@ def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None 
         raise ValueError(f"a claim needs a value: --{' or --'.join(KINDS)}")
     if kind not in KINDS:
         raise ValueError(f"unknown claim kind '{kind}'; expected one of {', '.join(KINDS)}")
-    holder = pascal(by.strip())
+    holder = by.strip()
     value = normalise(root, value, kind)
     now = _now()
     with lock(claims_lock(root)):
@@ -177,7 +177,7 @@ def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None 
                 continue
             if not overlaps(record, value, kind=kind):
                 continue
-            if pascal(str(record.get("by") or "")) == holder:
+            if pascal(str(record.get("by") or "")) == pascal(holder):
                 same_owner.append((path, record))
                 continue
             raise ValueError(
@@ -205,7 +205,7 @@ def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None 
                         extra_path.unlink(missing_ok=True)
                     except OSError:
                         pass
-            keep_record["by"] = holder
+            keep_record["by"] = keep_record.get("by") or holder
             keep_record["ttl"] = ttl
             keep_record["expires_ts"] = now + ttl * 60
             keep_record["expires"] = _iso(keep_record["expires_ts"])

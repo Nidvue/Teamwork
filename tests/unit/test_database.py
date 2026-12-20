@@ -51,7 +51,7 @@ def test_verify_reports_ok_integrity_schema_and_wal(tmp_path: Path) -> None:
     report = verify(db_path)
     assert report["ok"] is True
     assert report["integrity"] == "ok"
-    assert report["schema_version"] == 1
+    assert report["schema_version"] == store.SCHEMA_VERSION
     assert "wal" in report["journal_mode"]
 
 

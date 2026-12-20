@@ -40,7 +40,7 @@ TASK_FLAGS = {
         "--tags",
         "--team",
     },
-    "list": {"--all", "--project", "--status", "--team"},
+    "list": {"--all", "--full", "--project", "--status", "--team"},
     "set": {
         "--area",
         "--authorize",

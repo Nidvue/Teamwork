@@ -146,7 +146,9 @@ def test_emit_with_unserializable_field_does_not_raise() -> None:
     event_log.configure(sink=sink)
     record = event_log.emit("odd", payload=object())
     assert record["event"] == "odd"
-    assert sink.getvalue() == ""
+    logged = json.loads(sink.getvalue())
+    assert logged["event"] == "odd"
+    assert isinstance(logged["fields"]["payload"], str)
 
 
 def test_import_has_no_output_or_files(tmp_path: Path) -> None:
