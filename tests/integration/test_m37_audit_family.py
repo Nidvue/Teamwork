@@ -17,7 +17,7 @@ from teamwork.engine import cmd_audit
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CLI_SHIM = REPO_ROOT / "scripts" / "teamwork.py"
 
-AUDIT_FLAGS = {"--no-gates", "--project", "--stale-days", "--team"}
+AUDIT_FLAGS = {"--json", "--no-gates", "--project", "--stale-days", "--team"}
 GATES_SECTION = "## completion gates"
 
 

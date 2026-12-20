@@ -328,7 +328,7 @@ Reviewer). Author self-checks with real `--test` output; Reviewer passes
   (command only), `noise` (self-assessment - refused on pass).
 - **Closed lanes:** migration/schema, payment, secret/auth, merge-time workflow,
   release exception or deleted file fail `preflight` until CEO runs
-  `authorize <role> <T-id> --reason '<who + evidence>' --by <CEO>`.
+  `teamwork.py authorize <role> <T-id> --reason '<who + evidence>' --by <CEO>`.
 - **Bug fixes:** `--bug` requires failing `tests repro` first.
 - **Deltas and cap:** fixes get delta review; failures are counted, and at 3
   failures the Reviewer opens a dispute.

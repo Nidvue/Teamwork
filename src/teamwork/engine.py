@@ -725,6 +725,9 @@ def mask_secret_shapes(text: str) -> str:
         globals()["_PRIVACY_WARNED"] = _privacy_mod._PRIVACY_WARNED
 
 
+install_mask(mask_secret_shapes)
+
+
 def _quoted(t: dict, field: str) -> str:
     """One quoted field of an archive entry, credential and identity shapes masked."""
     return mask_personal_names(mask_secret_shapes(t.get(field) or ""))
@@ -6080,20 +6083,25 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
         },
     )
     run_git(repo, "add", "--", *dirty)
-    committed = run_git(
-        repo,
-        *git_identity_args(producer, repo),
-        *_sign_args(repo, root),
-        "commit",
-        "-q",
-        "-F",
-        "-",
-        "--",
-        *dirty,
-        timeout=git_timeout(),
-        env=_merge_commit_env(repo, producer),
-        stdin_text=message,
-    )
+    from types import SimpleNamespace
+
+    committed: subprocess.CompletedProcess[str] | SimpleNamespace
+    try:
+        committed = subprocess.run(
+            ["git", "-C", str(repo)]
+            + git_identity_args(producer, repo)
+            + _sign_args(repo, root)
+            + ["commit", "-q", "-F", "-", "--", *dirty],
+            input=message,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=git_timeout(),
+            env=_merge_commit_env(repo, producer),
+        )
+    except subprocess.TimeoutExpired:
+        committed = SimpleNamespace(returncode=124, stdout="", stderr="git commit timed out")
     if committed.returncode != 0:
         run_git(repo, "reset", "-q", "--", *dirty)
         die(

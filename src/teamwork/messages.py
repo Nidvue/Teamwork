@@ -244,7 +244,7 @@ def send_all(
     if priority not in PRIORITIES:
         raise ValueError(f"priority must be one of {', '.join(PRIORITIES)}")
     if isinstance(ttl_hours, bool) or not math.isfinite(float(ttl_hours)) or float(ttl_hours) < 0:
-        raise ValueError("ttl-hours must be a finite non-negative number")
+        raise ValueError("ttl-hours must be 0 or positive and finite")
     ttl_hours = float(ttl_hours)
     subject = " ".join(str(subject).split())[:SUBJECT_MAX]
     if not subject:

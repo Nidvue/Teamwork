@@ -12,7 +12,7 @@ import socket
 import socketserver
 import threading
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -464,21 +464,46 @@ def _is_authorized(handler: Any, state: ControlPlaneState) -> bool:
     return hmac.compare_digest(parts[1].encode("utf-8"), expected.encode("utf-8"))
 
 
+def _header_values(headers: Any, name: str) -> list[str]:
+    if headers is None:
+        return []
+    get_all = getattr(headers, "get_all", None)
+    if callable(get_all):
+        values = get_all(name)
+        return [str(v) for v in values] if values else []
+    if isinstance(headers, Mapping):
+        target = name.lower()
+        out: list[str] = []
+        for key, value in headers.items():
+            if str(key).lower() != target or value is None:
+                continue
+            if isinstance(value, (list, tuple)):
+                out.extend(str(item) for item in value)
+            else:
+                out.append(str(value))
+        return out
+    value = headers.get(name)
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(item) for item in value]
+    return [str(value)]
+
+
 def _resolve_client_ip(handler: Any, state: ControlPlaneState) -> str:
     peer = str(getattr(handler, "client_address", ("local", 0))[0])
-    headers = getattr(handler, "headers", None)
-    raw_values = headers.get_all("X-Forwarded-For") if headers is not None else None
-    forwarded = ", ".join(str(v) for v in raw_values if v) if raw_values else ""
+    raw_values = _header_values(getattr(handler, "headers", None), "X-Forwarded-For")
+    forwarded = ", ".join(v for v in raw_values if v)
     return state.effective_client_ip(peer, forwarded)
 
 
 def _parse_content_length(headers: Any) -> tuple[int | None, str | None]:
-    raw_values = headers.get_all("Content-Length") if headers is not None else None
+    raw_values = _header_values(headers, "Content-Length")
     if not raw_values:
         return 0, None
     if len(raw_values) > 1:
         return None, "multiple_content_length"
-    text = str(raw_values[0]).strip()
+    text = raw_values[0].strip()
     if not _DECIMAL_RE.fullmatch(text):
         return None, "invalid_content_length"
     try:
@@ -600,7 +625,7 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         b'{"error":"rate_limited"}',
                     )
                     return
-                if self.headers.get("Transfer-Encoding") is not None:
+                if _header_values(self.headers, "Transfer-Encoding"):
                     self.close_connection = True
                     self._send(
                         int(HTTPStatus.NOT_IMPLEMENTED),

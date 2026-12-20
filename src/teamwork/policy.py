@@ -436,8 +436,18 @@ def evaluate_budget(policy: Policy, tokens: int, usd: float) -> BudgetVerdict:
     spend = _require_finite_float(usd, "usd")
     if spend < 0:
         raise ValueError("usd must be non-negative")
-    cap_usd = _require_finite_float(policy.max_usd_per_milestone, "max_usd_per_milestone")
-    if cap_usd < 0:
+    if isinstance(policy.max_tokens_per_task, bool) or not isinstance(
+        policy.max_tokens_per_task, (int, float)
+    ):
+        raise ValueError("max_tokens_per_task must be a non-negative number")
+    if math.isnan(policy.max_tokens_per_task) or policy.max_tokens_per_task < 0:
+        raise ValueError("max_tokens_per_task must be non-negative")
+    if isinstance(policy.max_usd_per_milestone, bool) or not isinstance(
+        policy.max_usd_per_milestone, (int, float)
+    ):
+        raise ValueError("max_usd_per_milestone must be a non-negative number")
+    cap_usd = float(policy.max_usd_per_milestone)
+    if math.isnan(cap_usd) or cap_usd < 0:
         raise ValueError("max_usd_per_milestone must be non-negative")
     reasons: list[str] = []
     if tokens > policy.max_tokens_per_task:

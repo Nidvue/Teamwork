@@ -738,6 +738,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     )
     ledger_check = next((chk for chk in report.checks if chk.name == "ledger"), None)
     ledger_status = ledger_check.status if ledger_check is not None else health.STATUS_OK
+    try:
+        problems = engine.ledger_verify(team_root) if team_root is not None else []
+    except SystemExit:
+        problems = []
+    if problems:
+        ledger_status = health.STATUS_FAIL
     config_report, config_errors = _config_report_with_errors()
     for message in config_errors:
         sys.stderr.write(f"teamwork.py: error: {message}\n")

@@ -85,7 +85,12 @@ def test_parser_registers_mcp_serve() -> None:
     assert set(verbs) == {"serve"}
     serve = verbs["serve"]
     assert _defaults(serve)["func"] is mcpcmd.cmd_mcp_serve
-    assert _flags(serve) == {"-h", "--help"}, "mcp serve adds no flags beyond the frozen form"
+    assert _flags(serve) == {
+        "-h",
+        "--help",
+        "--project",
+        "--team",
+    }, "mcp serve adds no flags beyond the frozen form"
 
 
 def test_parser_registers_daemon_verbs() -> None:
@@ -96,11 +101,15 @@ def test_parser_registers_daemon_verbs() -> None:
     assert {"--project", "--team"} <= _flags(_choices()["daemon"]), (
         "the daemon group carries the global options before its verb"
     )
-    expected = {"-h", "--help", "--foreground", "--host", "--port"}
+    expected = {"-h", "--help", "--project", "--team", "--json"}
     for verb in ("start", "stop", "status"):
         leaf = verbs[verb]
         assert _defaults(leaf)["func"] is daemoncmd.cmd_daemon
-        verb_expected = expected | {"--db", "--signing-key-env"} if verb == "start" else expected
+        verb_expected = (
+            expected | {"--foreground", "--host", "--port", "--db", "--signing-key-env"}
+            if verb == "start"
+            else expected
+        )
         assert _flags(leaf) == verb_expected
     start = verbs["start"]
     host = next(a for a in start._actions if "--host" in a.option_strings)

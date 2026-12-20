@@ -160,7 +160,9 @@ def _default_forge_is_non_github(repo: Path) -> str:
 
 
 def _loadable_role(root: Path, role: str) -> bool:
-    return role in ROLE_DISPLAY or role_dir(root, role).is_dir() or bool(instances_of(root, role))
+    if instances_of(root, role):
+        return True
+    return role in ROLE_DISPLAY and role_dir(root, role).is_dir()
 
 
 def _memory_path(root: Path, agent: str, layer: str) -> tuple:
@@ -171,8 +173,9 @@ def _memory_path(root: Path, agent: str, layer: str) -> tuple:
     if not _loadable_role(root, role):
         known = sorted(list_roles(root))
         die(
-            f"unknown role '{role}' for agent '{agent}'. Known roles: "
-            + (", ".join(known) if known else "(none)")
+            f"unknown role '{agent}': no {role} instance is registered in this team, "
+            "so nothing was created. Known roles: "
+            + (", ".join(known) if known else "(none initialised - run `teamwork.py init`)")
         )
     d.mkdir(parents=True, exist_ok=True)
     filename = F_SHORT if layer == "short" else F_LONG
