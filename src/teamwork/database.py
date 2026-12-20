@@ -66,7 +66,12 @@ def _clear_wal_sidecars(path: Path) -> None:
 def backup(db_path: Path, dest: Path) -> dict:
     """Checkpoint the WAL and copy the live database to `dest`."""
     if not db_path.is_file():
-        return {"ok": False, "bytes": 0, "checkpoint": False}
+        return {
+            "ok": False,
+            "bytes": 0,
+            "checkpoint": False,
+            "reason": f"source database not found: {db_path}",
+        }
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         with _connect(db_path) as source:
@@ -75,17 +80,22 @@ def backup(db_path: Path, dest: Path) -> dict:
                 source.backup(target)
                 _checkpoint(target)
         return {"ok": True, "bytes": dest.stat().st_size, "checkpoint": checkpoint}
-    except (OSError, sqlite3.Error):
-        return {"ok": False, "bytes": 0, "checkpoint": False}
+    except (OSError, sqlite3.Error) as exc:
+        return {
+            "ok": False,
+            "bytes": 0,
+            "checkpoint": False,
+            "reason": f"backup failed: {exc}",
+        }
 
 
 def restore(db_path: Path, src: Path, *, force: bool = False) -> dict:
-    """Replace `db_path` from `src` under an exclusive lock, cleaning WAL sidecars safely."""
+    """Replace `db_path` from `src` using SQLite online backup under an exclusive lock."""
     if db_path.exists() and not force:
         return {
             "ok": False,
             "rows": 0,
-            "reason": "destination exists; pass force=True to replace it",
+            "reason": "destination exists; pass --force (force=True) to replace it",
         }
     if not src.is_file():
         return {"ok": False, "rows": 0, "reason": f"source database not found: {src}"}
@@ -97,7 +107,7 @@ def restore(db_path: Path, src: Path, *, force: bool = False) -> dict:
                 return {
                     "ok": False,
                     "rows": 0,
-                    "reason": "destination exists; pass force=True to replace it",
+                    "reason": "destination exists; pass --force (force=True) to replace it",
                 }
             fd, temp_name = tempfile.mkstemp(
                 prefix=f".{db_path.name}.", suffix=".restore", dir=db_path.parent
@@ -117,18 +127,20 @@ def restore(db_path: Path, src: Path, *, force: bool = False) -> dict:
                     rows = _count_rows(check)
                 _clear_wal_sidecars(temp_path)
                 if db_path.is_file():
-                    try:
-                        with _connect(db_path) as existing:
-                            _checkpoint(existing)
-                    except (OSError, sqlite3.Error):
-                        pass
-                _clear_wal_sidecars(db_path)
-                os.replace(temp_path, db_path)
-                _clear_wal_sidecars(db_path)
+                    with _connect(temp_path) as verified_src:
+                        with _connect(db_path) as dst_conn:
+                            verified_src.backup(dst_conn)
+                            _checkpoint(dst_conn)
+                else:
+                    _clear_wal_sidecars(db_path)
+                    os.replace(temp_path, db_path)
+                    _clear_wal_sidecars(db_path)
                 return {"ok": True, "rows": rows, "reason": ""}
             finally:
                 temp_path.unlink(missing_ok=True)
                 _clear_wal_sidecars(temp_path)
+    except SystemExit as exc:
+        return {"ok": False, "rows": 0, "reason": f"restore lock failed (exit {exc.code})"}
     except (OSError, sqlite3.Error) as exc:
         return {"ok": False, "rows": 0, "reason": f"restore failed: {exc}"}
 
@@ -160,6 +172,13 @@ def migrate(db_path: Path) -> dict:
     try:
         database = store.SQLiteStore(db_path)
         after = database.schema_version()
-    except (OSError, sqlite3.Error):
-        return {"ok": False, "from": before, "to": before}
-    return {"ok": after == store.SCHEMA_VERSION, "from": before, "to": after}
+    except (OSError, sqlite3.Error) as exc:
+        return {"ok": False, "from": before, "to": before, "reason": f"migrate failed: {exc}"}
+    if after != store.SCHEMA_VERSION:
+        return {
+            "ok": False,
+            "from": before,
+            "to": after,
+            "reason": f"schema version mismatch: expected {store.SCHEMA_VERSION}, got {after}",
+        }
+    return {"ok": True, "from": before, "to": after}

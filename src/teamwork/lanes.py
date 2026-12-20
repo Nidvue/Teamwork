@@ -41,6 +41,7 @@ from __future__ import annotations
 import datetime
 import io
 import json
+import math
 import os
 import re
 import shlex
@@ -308,7 +309,10 @@ def lane_tool_budget(root: Path) -> int:
 def lane_poll(root: Path) -> float:
     try:
         raw = _setting(root, "LanePollSeconds", DEFAULT_POLL_SECONDS, "TEAMWORK_LANE_POLL")
-        return max(float(raw), 0.05)
+        value = float(raw)
+        if not math.isfinite(value):
+            return DEFAULT_POLL_SECONDS
+        return max(value, 0.05)
     except (TypeError, ValueError):
         return DEFAULT_POLL_SECONDS
 
@@ -450,14 +454,15 @@ def cli_command() -> str:
 
 
 def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> dict:
-    env = dict(os.environ)
+    raw_env = dict(os.environ)
+    key_name = raw_env.get("TEAMWORK_LEDGER_KEY_ENV", "")
+    key_value = raw_env.get(key_name, "") if key_name else ""
+    env = sandbox.scrub_env(raw_env)
     env["TEAMWORK_ROOT"] = str(root)
     env["TEAMWORK_TEAM"] = root.name
     env["TEAMWORK_LANE"] = run_id
     env["TEAMWORK_LANE_AGENT"] = agent
     env["TEAMWORK_AGENT"] = agent
-    key_name = env.get("TEAMWORK_LEDGER_KEY_ENV", "")
-    key_value = env.get(key_name, "") if key_name else ""
     for secret in (
         "TEAMWORK_LEDGER_KEY_ENV",
         "TEAMWORK_WEBHOOK_KEY",
@@ -1296,7 +1301,7 @@ def acquire_slot(root: Path, agent: str, provider: str, task: str) -> tuple:
     """Take the provider lease this lane will run under; ``(ok, cap)``."""
     cap = slot_cap(root, provider)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"):
-        engine.reap_slots(root, provider)
+        engine.reap_slots(root, provider, _locked=True)
         used = engine.used_slots(root, provider)
         name = safe_component(agent)
         now = f"{time.time():.3f}"
@@ -1321,17 +1326,18 @@ def release_slot(root: Path, provider: str, agent: str, finished: float) -> bool
     """Hand the lease back, unless a newer one was taken in the same second."""
     if not provider:
         return False
-    path = engine.slot_file(root, provider, agent)
-    if not path.exists():
-        return False
-    renewed = engine.slot_renewed(root, provider, agent)
-    if renewed and finished and renewed > finished + 1:
-        return False
-    try:
-        path.unlink()
-    except OSError:
-        return False
-    return True
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"):
+        path = engine.slot_file(root, provider, agent)
+        if not path.exists():
+            return False
+        renewed = engine.slot_renewed(root, provider, agent)
+        if renewed and finished and renewed > finished + 1:
+            return False
+        try:
+            path.unlink()
+        except OSError:
+            return False
+        return True
 
 
 def slot_holders(root: Path, provider: str = "") -> list:
@@ -1353,10 +1359,33 @@ def _pid_is_zombie(pid: int) -> bool:
     return rest.startswith("Z")
 
 
+def _terminate_grace() -> float:
+    raw = os.environ.get("TEAMWORK_TERMINATE_GRACE", "0.5")
+    try:
+        parsed = float(raw)
+    except (TypeError, ValueError):
+        parsed = 0.5
+    if not math.isfinite(parsed):
+        parsed = 0.5
+    max_grace = max(1.0, float(getattr(lanerun, "TERMINATE_GRACE", 5.0)) + 1.0)
+    return min(max_grace, max(0.05, parsed))
+
+
 def terminate(pid: int) -> bool:
     """Signal the lane and its process group; escalate to SIGKILL after grace."""
     if not pid_alive(pid):
         return False
+    if IS_WINDOWS or os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(pid)],
+                capture_output=True,
+                check=False,
+                timeout=10,
+            )
+            return True
+        except (OSError, subprocess.TimeoutExpired):
+            return False
     sigterm = getattr(signal, "SIGTERM", 15)
     sigkill = getattr(signal, "SIGKILL", 9)
     killpg = getattr(os, "killpg", None)
@@ -1374,7 +1403,7 @@ def terminate(pid: int) -> bool:
             os.kill(pid, sigterm)
         except OSError:
             return False
-    grace = min(1.0, max(0.05, float(os.environ.get("TEAMWORK_TERMINATE_GRACE", "0.5"))))
+    grace = _terminate_grace()
     deadline = time.monotonic() + grace
     while time.monotonic() < deadline:
         if not pid_alive(pid) or _pid_is_zombie(pid):
@@ -1871,21 +1900,12 @@ def _task_branch_head(root: Path, role: str, task_id: str) -> str:
     branch = str(tasks[index].get("branch") or "")
     if not branch:
         return ""
-    result = gitutil.run_git(root, "rev-parse", "--verify", "--quiet", branch)
+    result = gitutil.run_git(project_of(root), "rev-parse", "--verify", "--quiet", branch)
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def capture_short_layer(root: Path, run: dict) -> dict:
-    """The harness writer of the short layer: one note per finished lane (Memory.md 15.1).
-
-    A lane that recorded nothing still leaves its experience behind: the entry names
-    the task, the lane's own outcome word and the sentence from its last
-    ``LANE-RESULT`` line, at the branch head it exited on. Three cases write
-    nothing - a lane that ended without a ``LANE-RESULT`` line (its ``lane.finish``
-    record already carries ``exit``/``result``, so nothing is invented), a task whose
-    store already holds an entry with ``src`` = that task (the agent wrote its own
-    note, so the harness does not echo it), and a second reconcile of the same run.
-    """
+    """The harness writer of the short layer: one note per finished lane (Memory.md 15.1)."""
     task = str(run.get("task") or "")
     role = str(run.get("role") or "")
     instance = str(run.get("agent") or "")
@@ -1951,101 +1971,127 @@ def name_the_abort(run: dict) -> None:
     run["error"] = ABORT_NOTE
 
 
+def _read_run_record(root: Path, run_id: str) -> dict | None:
+    if not run_id:
+        return None
+    path = run_path(root, run_id)
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def refresh(root: Path, run: dict) -> dict:
     """Reconcile one record with its process, its outcome file and its budget."""
     if run.get("state") not in LIVE:
         return run
-    outcome = read_outcome(root, run)
-    finished = time.time()
-    if outcome:
-        state = str(outcome.get("state") or "")
-        if state in ("timeout", "interrupted"):
-            run["state"] = TIMEOUT if state == "timeout" else STOPPED
-        else:
-            run["state"] = EXITED if int(outcome.get("exit") or 0) == 0 else FAILED
-        run["exit"] = outcome.get("exit")
-        run["finished"] = outcome.get("at") or _stamp()
-        run["seconds"] = outcome.get("seconds")
-        if outcome.get("error"):
-            run["error"] = outcome["error"]
-        if transcript_aborted(run.get("log")):
-            name_the_abort(run)
-    elif not int(run.get("pid") or 0) and run.get("state") == STARTING:
-        created = float(run.get("created") or 0)
-        if not created or time.time() - created < STARTING_GRACE_SECONDS:
-            run["heartbeat"] = _stamp()
-            write_run(root, run)
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "lanes.lock"):
+        latest = _read_run_record(root, str(run.get("id") or ""))
+        if latest is not None:
+            run.clear()
+            run.update(latest)
+        if run.get("state") not in LIVE:
             return run
-        run["state"] = LOST
-        run["finished"] = _stamp()
-        run["error"] = "never produced a pid inside the start grace window"
-    elif not pid_alive(int(run.get("pid") or 0)):
-        run["finished"] = _stamp()
-        if transcript_aborted(run.get("log")):
-            name_the_abort(run)
-        else:
-            run["state"] = LOST
-            run["error"] = "the process ended without writing an outcome file (crash or kill -9)"
-    else:
-        minutes = int(run.get("minutes") or 0) or lane_minutes(root)
-        deadline = float(run.get("deadline") or 0)
-        if not deadline:
+        outcome = read_outcome(root, run)
+        finished = time.time()
+        if outcome:
+            state = str(outcome.get("state") or "")
+            if state in ("timeout", "interrupted"):
+                run["state"] = TIMEOUT if state == "timeout" else STOPPED
+            else:
+                run["state"] = EXITED if int(outcome.get("exit") or 0) == 0 else FAILED
+            run["exit"] = outcome.get("exit")
+            run["finished"] = outcome.get("at") or _stamp()
+            run["seconds"] = outcome.get("seconds")
+            if outcome.get("error"):
+                run["error"] = outcome["error"]
+            if transcript_aborted(run.get("log")):
+                name_the_abort(run)
+        elif not int(run.get("pid") or 0) and run.get("state") == STARTING:
             created = float(run.get("created") or 0)
-            if created:
-                deadline = created + minutes * 60
-        when, cpu = activity(run, finished)
-        aborted = transcript_aborted(run.get("log"))
-        if cpu is not None:
-            run["activity_cpu"] = cpu
-        silent_for = finished - when
-        if aborted:
-            terminate(int(run.get("pid") or 0))
+            if not created or time.time() - created < STARTING_GRACE_SECONDS:
+                run["heartbeat"] = _stamp()
+                write_run(root, run)
+                return run
+            run["state"] = LOST
             run["finished"] = _stamp()
-            name_the_abort(run)
-        elif deadline and finished > deadline:
-            terminate(int(run.get("pid") or 0))
-            run["state"] = TIMEOUT
-            run["cause"] = "budget"
+            run["error"] = "never produced a pid inside the start grace window"
+        elif not pid_alive(int(run.get("pid") or 0)):
             run["finished"] = _stamp()
-            run["error"] = "the supervisor killed it at the minute budget"
-        elif cpu is not None and silent_for >= silence_seconds(minutes):
-            terminate(int(run.get("pid") or 0))
-            run["state"] = TIMEOUT
-            run["cause"] = "silent"
-            run["finished"] = _stamp()
-            run["error"] = (
-                f"silent for {int(silent_for)}s of its {minutes}m budget: no CPU tick for "
-                f"a third of the clock, killed early"
-            )
+            if transcript_aborted(run.get("log")):
+                name_the_abort(run)
+            else:
+                run["state"] = LOST
+                run["error"] = (
+                    "the process ended without writing an outcome file (crash or kill -9)"
+                )
         else:
-            run["heartbeat"] = _stamp()
-            if cpu is None:
-                run["silence"] = "not judgeable: this host has no per-process CPU time"
-            write_run(root, run)
-            return run
-    if _has_lane_sandbox(run):
-        _stop_lane_sandbox(root, run)
-    run["result"] = read_result(Path(str(run.get("log") or "")))
-    capture_short_layer(root, run)
-    if release_slot(root, str(run.get("provider") or ""), str(run.get("agent") or ""), finished):
-        run["slot_released"] = True
-    engine.ledger_append(
-        root,
-        "lane.finish",
-        str(run.get("agent") or ""),
-        str(run.get("id") or ""),
-        f"{run.get('state')} exit={run.get('exit', '-')} "
-        f"result={(run.get('result') or {}).get('verdict', '-')} "
-        f"task={run.get('task') or run.get('review_owner') or '-'}",
-        "",
-        str(run.get("role") or ""),
-    )
-    write_run(root, run)
-    if not run.get("cause_opened") and (
-        run.get("state") == TIMEOUT or run.get("cause") == "request aborted"
-    ):
-        run["cause_opened"] = True
+            minutes = int(run.get("minutes") or 0) or lane_minutes(root)
+            deadline = float(run.get("deadline") or 0)
+            if not deadline:
+                created = float(run.get("created") or 0)
+                if created:
+                    deadline = created + minutes * 60
+            when, cpu = activity(run, finished)
+            aborted = transcript_aborted(run.get("log"))
+            if cpu is not None:
+                run["activity_cpu"] = cpu
+            silent_for = finished - when
+            if aborted:
+                terminate(int(run.get("pid") or 0))
+                run["finished"] = _stamp()
+                name_the_abort(run)
+            elif deadline and finished > deadline:
+                terminate(int(run.get("pid") or 0))
+                run["state"] = TIMEOUT
+                run["cause"] = "budget"
+                run["finished"] = _stamp()
+                run["error"] = "the supervisor killed it at the minute budget"
+            elif cpu is not None and silent_for >= silence_seconds(minutes):
+                terminate(int(run.get("pid") or 0))
+                run["state"] = TIMEOUT
+                run["cause"] = "silent"
+                run["finished"] = _stamp()
+                run["error"] = (
+                    f"silent for {int(silent_for)}s of its {minutes}m budget: no CPU tick for "
+                    f"a third of the clock, killed early"
+                )
+            else:
+                run["heartbeat"] = _stamp()
+                if cpu is None:
+                    run["silence"] = "not judgeable: this host has no per-process CPU time"
+                write_run(root, run)
+                return run
+        if _has_lane_sandbox(run):
+            _stop_lane_sandbox(root, run)
+        run["result"] = read_result(Path(str(run.get("log") or "")))
+        capture_short_layer(root, run)
+        if release_slot(
+            root, str(run.get("provider") or ""), str(run.get("agent") or ""), finished
+        ):
+            run["slot_released"] = True
+        engine.ledger_append(
+            root,
+            "lane.finish",
+            str(run.get("agent") or ""),
+            str(run.get("id") or ""),
+            f"{run.get('state')} exit={run.get('exit', '-')} "
+            f"result={(run.get('result') or {}).get('verdict', '-')} "
+            f"task={run.get('task') or run.get('review_owner') or '-'}",
+            "",
+            str(run.get("role") or ""),
+        )
         write_run(root, run)
+        should_open_cause = not run.get("cause_opened") and (
+            run.get("state") == TIMEOUT or run.get("cause") == "request aborted"
+        )
+        if should_open_cause:
+            run["cause_opened"] = True
+            write_run(root, run)
+    if should_open_cause:
         open_timeout_cause(root, run)
     return run
 
@@ -3262,13 +3308,15 @@ def cmd_swarm(args) -> int:
         if args.waves and wave >= args.waves:
             break
         settle(root, fold=True)
-        preempt_urgent(root, actor)
+        bus_keys = messages.bus_keys_for(os.environ.get("PI_SESSION_ID", "").strip(), root.name)
+        preempt_urgent(root, actor, bus_keys=bus_keys)
         busy_now = {
             pascal(str(run.get("agent") or ""))
             for run in live_runs(root)
             if run.get("state") in LIVE
         }
-        for name in urgent_instances(root):
+        urgent_now = urgent_instances(root, bus_keys=bus_keys)
+        for name in urgent_now:
             if pascal(name) in busy_now:
                 continue
             role = resolve_role(name)
@@ -3283,11 +3331,16 @@ def cmd_swarm(args) -> int:
                         profile="standard",
                     )
                 ],
-                prompt=message_packet(root, name, unit_minutes(root, "standard")),
+                prompt=message_packet(
+                    root, name, unit_minutes(root, "standard"), bus_keys=bus_keys
+                ),
                 minutes=unit_minutes(root, "standard"),
             )
             if started_message:
                 print(f"- {name:14s} <- urgent mailbox ({started_message['id']})")
+        resumed = resume_paused_tasks(root, actor, bus_keys=bus_keys)
+        for task_id in resumed:
+            print(f"- resumed {task_id} (urgent mailbox drained)")
         measurement = measure(root, cap)
         retries = retry_plan(root, attempts)
         target = _wave_target(measurement, len(retries), cap, fixed)
@@ -3609,16 +3662,27 @@ def empty_lane_scratch(root: Path, agent: str) -> list:
         return []
     removed = []
     for scratch in (base / sub for sub in SCRATCH_DIRS):
-        if not scratch.is_dir():
-            continue
-        for path in scratch.rglob("*"):
-            if not path.is_file():
-                continue
+        if scratch.is_symlink():
             try:
-                path.unlink()
+                scratch.unlink()
+                removed.append(shown_path(scratch.relative_to(root)))
             except OSError:
                 continue
-            removed.append(shown_path(path.relative_to(root)))
+            continue
+        if not scratch.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(scratch, followlinks=False):
+            current = Path(dirpath)
+            dirnames[:] = [name for name in dirnames if not (current / name).is_symlink()]
+            for filename in filenames:
+                path = current / filename
+                if path.is_symlink() or not path.is_file():
+                    continue
+                try:
+                    path.unlink()
+                except OSError:
+                    continue
+                removed.append(shown_path(path.relative_to(root)))
     return removed
 
 
@@ -3649,17 +3713,7 @@ def _worktree_keep_reason(root: Path, path: Path) -> str:
 
 
 def cleanup_finished(root: Path, by: str = "supervisor") -> list:
-    """Retire what a finished lane left: its worktree, its merged branch, its Scratch.
-
-    A lane's own paths only (``lane_worktree`` is keyed by instance *and* task), and
-    only what cannot lose work: the worktree goes when it is clean and its HEAD is
-    already reachable from the base, the branch goes only when it is merged, and the
-    Scratch is emptied only when no live lane of that instance still writes into it -
-    the directory is keyed by instance, not by task, so a peer lane's in-flight file
-    would go with it. Everything else is kept and printed
-    with its reason, so a dirty tree or an unmerged branch is a message, not a
-    silent deletion (T-0088). Idempotent: a second call finds nothing to remove.
-    """
+    """Retire what a finished lane left: its worktree, its merged branch, its Scratch."""
     project = project_of(root)
     branches = _task_branches(root)
     busy = {pascal(str(run.get("agent") or "")) for run in live_runs(root)}
@@ -3721,30 +3775,53 @@ def cleanup_finished(root: Path, by: str = "supervisor") -> list:
     return lines
 
 
-def urgent_instances(root: Path) -> list:
+def urgent_instances(root: Path, bus_keys: tuple = ()) -> list:
     """Instances holding a pending urgent message: they preempt, then run."""
     out = []
     for name in engine.list_agents(root):
-        if messages.urgent_for(root, name):
+        if messages.urgent_for(root, name, bus_keys=bus_keys):
             out.append(name)
     return out
 
 
-def preempt_urgent(root: Path, actor: str) -> list:
-    """Stop the live lane of every instance with an urgent message; pause its task.
+def resume_paused_tasks(root: Path, actor: str, bus_keys: tuple = ()) -> list[str]:
+    """Resume ``paused`` tasks back to ``doing`` once their urgent messages are drained."""
+    resumed: list[str] = []
+    for role in list_roles(root):
+        tasks = parse_tasks(task_file(root, role))
+        for task in tasks:
+            if task.get("status") != "paused":
+                continue
+            owner = str(task.get("claimed_by") or "").strip()
+            candidates = [owner] if owner else list(engine.instances_of(root, role))
+            if any(messages.urgent_for(root, name, bus_keys=bus_keys) for name in candidates):
+                continue
+            task_id = str(task.get("id") or "")
+            if not task_id:
+                continue
+            updated = engine.set_task_status(
+                root,
+                task_id,
+                "doing",
+                note="resumed after urgent mailbox drained",
+                by=actor,
+            )
+            if updated is not None:
+                resumed.append(task_id)
+    return resumed
 
-    Returns the instances that were preempted. The caller starts their lanes for
-    the message, so the paused task resumes only after the urgent work is closed.
-    """
+
+def preempt_urgent(root: Path, actor: str, bus_keys: tuple = ()) -> list:
+    """Stop the live lane of every instance with an urgent message; pause its task."""
     freed = []
-    for name in urgent_instances(root):
+    for name in urgent_instances(root, bus_keys=bus_keys):
         live = [
             run for run in live_runs(root) if pascal(str(run.get("agent") or "")) == pascal(name)
         ]
         if not live:
             continue
         run = live[0]
-        message = messages.urgent_for(root, name)[0]
+        message = messages.urgent_for(root, name, bus_keys=bus_keys)[0]
         print(
             f"# preempt: {name} is on {run['id']} ({run.get('task') or '-'}) and holds "
             f"{message['id']} [urgent] {message['subject']}"
@@ -3785,10 +3862,10 @@ def preempt_urgent(root: Path, actor: str) -> list:
     return freed
 
 
-def message_packet(root: Path, instance: str, minutes: int) -> str:
+def message_packet(root: Path, instance: str, minutes: int, bus_keys: tuple = ()) -> str:
     """The packet for a lane that exists only to drain an urgent mailbox."""
     role = resolve_role(instance)
-    pending = messages.urgent_for(root, instance)
+    pending = messages.urgent_for(root, instance, bus_keys=bus_keys)
     cli = cli_command()
     lines = [
         f"# Mailbox lane · {instance} ({role})",

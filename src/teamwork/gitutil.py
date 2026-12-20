@@ -240,7 +240,13 @@ def sign_args(project, setting: str = "") -> list:
     return ["-S"] if repo_signs_commits(project) else []
 
 
-def run_git(project: Path, *argv: str, timeout: float | None = None, env: dict | None = None):
+def run_git(
+    project: Path,
+    *argv: str,
+    timeout: float | None = None,
+    env: dict | None = None,
+    stdin_text: str | None = None,
+):
     """Run git in ``project`` with a bounded wall clock.
 
     ``refresh`` (``fetch``/``clone``), ``push`` and every other git call goes
@@ -271,6 +277,20 @@ def run_git(project: Path, *argv: str, timeout: float | None = None, env: dict |
         tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out,
         tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err,
     ):
+        if stdin_text is not None:
+            with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as inp:
+                inp.write(stdin_text)
+                inp.flush()
+                inp.seek(0)
+                process = _spawn(command, out, err, env, stdin=inp)
+                try:
+                    process.wait(timeout=limit)
+                except subprocess.TimeoutExpired:
+                    _kill_tree(process)
+                    return _timeout_failure(command, argv, limit, _drain(out), _drain(err))
+                return subprocess.CompletedProcess(
+                    command, process.returncode, _drain(out), _drain(err)
+                )
         process = _spawn(command, out, err, env)
         try:
             process.wait(timeout=limit)

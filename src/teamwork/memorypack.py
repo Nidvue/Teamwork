@@ -38,14 +38,25 @@ Owner: developer. Related: docs/Team/Memory.md
 from __future__ import annotations
 
 import datetime
+import math
 import re
 import time
 from pathlib import Path
 
 from . import harness
-from .config import F_KNOWLEDGE, F_LESSONS, F_MEM_ARCHIVE, F_SHORT, F_TASKS, STALE_AFTER_DAYS
+from .config import (
+    DIR_LOCKS,
+    DIR_RUNTIME,
+    F_KNOWLEDGE,
+    F_LESSONS,
+    F_MEM_ARCHIVE,
+    F_SHORT,
+    F_TASKS,
+    STALE_AFTER_DAYS,
+)
+from .io import lock
 from .layout import knowledge_path, role_dir, roles_dir, shown_path
-from .names import one_line
+from .names import one_line, resolve_role
 from .records import (
     normalise_knowledge,
     parse_knowledge,
@@ -103,9 +114,10 @@ def _number(value, default: float = 0.0) -> float:
     if value is None or value == "" or isinstance(value, bool):
         return default
     try:
-        return float(str(value))
+        parsed = float(str(value))
     except ValueError:
         return default
+    return parsed if math.isfinite(parsed) else default
 
 
 def _today(now: datetime.date | datetime.datetime) -> datetime.date:
@@ -657,45 +669,54 @@ def _sort_stamp(entry: dict) -> tuple:
     return (str(entry.get("updated") or ""), str(entry.get("id") or ""))
 
 
+def _entry_store(entry: dict) -> str:
+    return str(entry.get("pointer") or "").split("#", 1)[0]
+
+
+def _dream_group_key(entry: dict) -> tuple:
+    kind = str(entry.get("kind") or "")
+    title = normalise_knowledge(entry.get("title", ""))
+    if kind == "lesson":
+        return (kind, title, _entry_store(entry))
+    return (kind, title, "")
+
+
+def _store_lock(root: Path, path: Path) -> Path:
+    locks_dir = root / DIR_RUNTIME / DIR_LOCKS
+    if path.name == F_KNOWLEDGE:
+        return locks_dir / "knowledge.lock"
+    if path.name == F_LESSONS:
+        return locks_dir / "lessons.lock"
+    return locks_dir / f"role-{resolve_role(path.parent.name)}.lock"
+
+
 def dream(
     entries: list[dict],
     now: datetime.date | datetime.datetime,
     project: Path | None = None,
     budget_seconds: float = 0.0,
+    *,
+    fallback_root: Path | None = None,
 ) -> dict:
-    """The four maintenance reports of 4.2 over lessons and knowledge.
-
-    ``duplicate`` pairs same-key active records whose statements overlap at 0.8 or
-    more and names the newer one to keep; ``contradiction`` pairs same-key active
-    records that share too little (under 0.5) to be the same claim and reports
-    both without choosing; ``stale`` lists active records with no uses, older than
-    ``STALE_AFTER_DAYS`` and not pinned; ``no_evidence`` lists records whose
-    evidence is missing or under 20 characters. ``drifted`` names the records
-    whose evidence no longer resolves against the tree, computed by
-    :func:`memverify.verify_all` - the same function ``memory verify`` reports -
-    and empty when the caller passes no ``project`` to resolve against. Nothing is
-    mutated here.
-
-    ``budget_seconds`` is the 15.4 wall clock: past it the pass stops and
-    ``deferred`` names how many records it did not check, so a trigger never
-    blocks a lane start.
-    """
+    """The four maintenance reports of 4.2 over lessons and knowledge."""
     deadline = time.monotonic() + budget_seconds if budget_seconds else 0.0
     scoped = [entry for entry in entries if str(entry.get("kind") or "") in DREAM_KINDS]
     groups: dict[tuple, list[dict]] = {}
     for entry in scoped:
-        groups.setdefault(_group_key(entry), []).append(entry)
+        groups.setdefault(_dream_group_key(entry), []).append(entry)
 
     duplicates: list[tuple] = []
     contradictions: list[tuple] = []
-    claimed: set[str] = set()
+    claimed: set[tuple[str, str]] = set()
     keys = sorted(groups.items())
     deferred = 0
     for position, (key, members) in enumerate(keys):
         if deadline and time.monotonic() > deadline:
             deferred = sum(len(other) for _key, other in keys[position:])
             break
-        ordered = sorted(members, key=lambda entry: str(entry.get("id") or ""))
+        ordered = sorted(
+            members, key=lambda entry: (_entry_store(entry), str(entry.get("id") or ""))
+        )
         for index, left in enumerate(ordered):
             for right in ordered[index + 1 :]:
                 if not _is_active(left) or not _is_active(right):
@@ -705,9 +726,10 @@ def dream(
                     keep, drop = (
                         (left, right) if _sort_stamp(left) > _sort_stamp(right) else (right, left)
                     )
-                    if drop["id"] in claimed:
+                    drop_key = (_entry_store(drop), str(drop["id"]))
+                    if drop_key in claimed:
                         continue
-                    claimed.add(drop["id"])
+                    claimed.add(drop_key)
                     duplicates.append((keep["id"], drop["id"], round(overlap, 3)))
                 elif overlap < CONTRADICTION_OVERLAP:
                     contradictions.append(
@@ -746,26 +768,26 @@ def dream(
         "contradiction": contradictions,
         "stale": stale,
         "no_evidence": no_evidence,
-        "drifted": drifted(scoped, project, now),
+        "drifted": drifted(scoped, project, now, fallback_root=fallback_root),
         "deferred": 0,
     }
 
 
 def drifted(
-    entries: list[dict], project: Path | None, now: datetime.date | datetime.datetime
+    entries: list[dict],
+    project: Path | None,
+    now: datetime.date | datetime.datetime,
+    *,
+    fallback_root: Path | None = None,
 ) -> list[tuple[str, str, str]]:
-    """``(id, evidence kind, reason)`` for every record whose evidence no longer resolves.
-
-    The computation lives in :mod:`teamwork.memverify` so ``memory verify`` and
-    the dream pass can never disagree about what drifted.
-    """
+    """``(id, evidence kind, reason)`` for every record whose evidence no longer resolves."""
     if project is None:
         return []
     from .memverify import DRIFTED, verify_all
 
     return [
         (str(row["id"]), str(row["kind"]), str(row["reason"]))
-        for row in verify_all(entries, project, now)
+        for row in verify_all(entries, project, now, fallback_root=fallback_root)
         if row["verify_status"] == DRIFTED
     ]
 
@@ -775,12 +797,7 @@ def _is_active(entry: dict) -> bool:
 
 
 def proposal_scope(entries: list[dict]) -> dict:
-    """``id -> file`` for the records a dream pass saw.
-
-    Lesson ids are numbered per role, so ``L-0004`` can name one open lesson in
-    every staffed role: the pass must carry the file each id came from or
-    ``--apply`` could archive a peer's record.
-    """
+    """``id -> file`` for the records a dream pass saw."""
     return {
         str(entry.get("id") or ""): str(entry.get("pointer") or "").split("#")[0]
         for entry in entries
@@ -807,6 +824,19 @@ def _mutable_files(root: Path, scope: dict | None) -> dict:
     return targets
 
 
+def _allowed_pairs(root: Path, scope: dict | None) -> set[tuple[Path, str]] | None:
+    if not scope:
+        return None
+    allowed: set[tuple[Path, str]] = set()
+    for key, value in scope.items():
+        if isinstance(key, tuple) and len(key) == 2:
+            target = Path(key[0])
+            allowed.add((target.resolve(), str(key[1])))
+        else:
+            allowed.add((_store_file(root, str(value)).resolve(), str(key)))
+    return allowed
+
+
 def _apply_status(items: list, record_id: str, status: str, superseded_by: str) -> bool:
     """Park one record in place: the status (and the duplicate edge) is all that changes."""
     for item in items:
@@ -830,19 +860,10 @@ def _saver(path: Path):
 
 
 def touch_used(root: Path, items: list, by: str) -> int:
-    """Count the records a pack injected, so ranking by usefulness stops being inert.
-
-    Injection is the strongest signal that a record was worth its bytes: the pack
-    spends budget on it and the agent reads it. Knowledge and memory carry a
-    ``uses`` counter and a ``last_used`` date; a lesson has neither, so a lesson is
-    left byte-identical rather than given a field its store does not define.
-
-    One write per store file and one ``memory.pack`` ledger event per call, so the
-    read path stays cheap: ``n`` records cost two writes, not ``n``.
-    """
+    """Count the records a pack injected, so ranking by usefulness stops being inert."""
     import datetime as _datetime
 
-    from .engine import ledger_append
+    from .ledger import ledger_append
 
     wanted: dict[str, set] = {}
     for entry in items:
@@ -861,21 +882,24 @@ def touch_used(root: Path, items: list, by: str) -> int:
         path = _store_file(root, store)
         if not path.is_file():
             continue
-        if path.name == F_KNOWLEDGE:
-            records = parse_knowledge(path)
-        else:
-            records = parse_memory(path)
-        save = _saver(path)
-        changed = 0
-        for record in records:
-            if str(record.get("id") or "") not in ids:
+        with lock(_store_lock(root, path)):
+            if not path.is_file():
                 continue
-            record["uses"] = int(_number(record.get("uses"))) + 1
-            record["last_used"] = today
-            changed += 1
-        if changed:
-            save(records)
-            touched += changed
+            if path.name == F_KNOWLEDGE:
+                records = parse_knowledge(path)
+            else:
+                records = parse_memory(path)
+            save = _saver(path)
+            changed = 0
+            for record in records:
+                if str(record.get("id") or "") not in ids:
+                    continue
+                record["uses"] = int(_number(record.get("uses"))) + 1
+                record["last_used"] = today
+                changed += 1
+            if changed:
+                save(records)
+                touched += changed
     if touched:
         ledger_append(
             root,
@@ -888,19 +912,12 @@ def touch_used(root: Path, items: list, by: str) -> int:
 
 
 def apply_dream(root: Path, proposals: dict, by: str, scope: dict | None = None) -> dict:
-    """Apply the duplicate and stale findings; report the rest; append one ledger event per group.
-
-    Only ``status`` (and ``superseded_by`` on a duplicate's dropped record) is
-    written, so no statement is ever rewritten and no record is ever deleted.
-    A record that is already parked is left alone, which is what makes a second
-    run with the same proposals a no-op: nothing is written and nothing is
-    appended. ``scope`` maps an id to the file that holds it (see
-    ``proposal_scope``); without it every role's ``Lessons.md`` is scanned.
-    """
-    from .engine import ledger_append
+    """Apply the duplicate and stale findings; report the rest; append one ledger event per group."""
+    from .ledger import ledger_append
 
     counts = {"duplicate": 0, "contradiction": 0, "stale": 0, "no_evidence": 0, "bytes": 0}
     targets = _mutable_files(root, scope)
+    allowed = _allowed_pairs(root, scope)
     groups = (
         ("duplicate", list(proposals.get("duplicate") or [])),
         ("stale", list(proposals.get("stale") or [])),
@@ -909,24 +926,32 @@ def apply_dream(root: Path, proposals: dict, by: str, scope: dict | None = None)
         applied: list[str] = []
         delta = 0
         for target, (reader, writer) in sorted(targets.items()):
-            items = reader(target)
-            if not items:
-                continue
-            before = target.stat().st_size if target.is_file() else 0
-            changed: list[str] = []
-            if action == "duplicate":
-                for keep, drop, _overlap in wanted:
-                    if _apply_status(items, str(drop), "superseded", str(keep)):
-                        changed.append(str(drop))
-            else:
-                for record_id in wanted:
-                    if _apply_status(items, str(record_id), "archived", ""):
-                        changed.append(str(record_id))
-            if not changed:
-                continue
-            writer(target, items)
-            delta += target.stat().st_size - before
-            applied.extend(changed)
+            resolved_target = target.resolve()
+            with lock(_store_lock(root, target)):
+                items = reader(target)
+                if not items:
+                    continue
+                before = target.stat().st_size if target.is_file() else 0
+                changed: list[str] = []
+                if action == "duplicate":
+                    for keep, drop, _overlap in wanted:
+                        drop_id = str(drop)
+                        if allowed is not None and (resolved_target, drop_id) not in allowed:
+                            continue
+                        if _apply_status(items, drop_id, "superseded", str(keep)):
+                            changed.append(drop_id)
+                else:
+                    for record_id in wanted:
+                        rid = str(record_id)
+                        if allowed is not None and (resolved_target, rid) not in allowed:
+                            continue
+                        if _apply_status(items, rid, "archived", ""):
+                            changed.append(rid)
+                if not changed:
+                    continue
+                writer(target, items)
+                delta += target.stat().st_size - before
+                applied.extend(changed)
         counts[action] = len(applied)
         counts["bytes"] += delta
         if applied:

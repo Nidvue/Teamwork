@@ -38,7 +38,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import memorypack, records
+from .config import DIR_LOCKS, DIR_RUNTIME
 from .gitutil import run_git
+from .io import lock
 from .layout import knowledge_path
 
 REVISION = "revision"
@@ -137,9 +139,12 @@ def _tree_root(project: Path) -> Path:
     return Path(top) if top else project
 
 
-def _resolve_path(project: Path, token: str) -> Path | None:
+def _resolve_path(project: Path, token: str, fallback_root: Path | None = None) -> Path | None:
     """The file the token names in the team root or in the checkout, if either holds it."""
-    for base in dict.fromkeys((project, _tree_root(project))):
+    bases: tuple[Path, ...] = (project, _tree_root(project))
+    if fallback_root is not None:
+        bases = (*bases, fallback_root)
+    for base in dict.fromkeys(bases):
         target = base / token
         if target.is_file():
             return target
@@ -149,7 +154,13 @@ def _resolve_path(project: Path, token: str) -> Path | None:
 SEVERITY = {VERIFIED: 0, UNVERIFIABLE: 1, DRIFTED: 2}
 
 
-def verify_record(record: dict, project: Path, today: datetime.date) -> tuple[str, str]:
+def verify_record(
+    record: dict,
+    project: Path,
+    today: datetime.date,
+    *,
+    fallback_root: Path | None = None,
+) -> tuple[str, str]:
     """``(status, reason)`` for one record: verified, drifted, or unverifiable.
 
     Every kind the evidence names is checked and the worst status wins, so a
@@ -162,14 +173,24 @@ def verify_record(record: dict, project: Path, today: datetime.date) -> tuple[st
     found = kinds(evidence)
     if not found:
         return UNVERIFIABLE, "evidence names no revision, path or source"
-    checked = [(kind, *_check_kind(kind, evidence, project, today)) for kind in found]
+    checked = [
+        (kind, *_check_kind(kind, evidence, project, today, fallback_root=fallback_root))
+        for kind in found
+    ]
     worst = max((status for _, status, _ in checked), key=lambda status: SEVERITY[status])
     if len(checked) == 1:
         return checked[0][1], checked[0][2]
     return worst, "; ".join(f"{kind}: {reason}" for kind, _, reason in checked)
 
 
-def _check_kind(kind: str, evidence: str, project: Path, today: datetime.date) -> tuple[str, str]:
+def _check_kind(
+    kind: str,
+    evidence: str,
+    project: Path,
+    today: datetime.date,
+    *,
+    fallback_root: Path | None = None,
+) -> tuple[str, str]:
     """``(status, reason)`` for one already-detected kind of the same evidence."""
     if kind == REVISION:
         sha = _revision(evidence)
@@ -179,7 +200,7 @@ def _check_kind(kind: str, evidence: str, project: Path, today: datetime.date) -
         return DRIFTED, f"{sha} is not a commit here"
     if kind == PATH:
         token, wanted = _path(evidence)
-        target = _resolve_path(project, token)
+        target = _resolve_path(project, token, fallback_root=fallback_root)
         if target is None:
             return DRIFTED, f"{token} is missing"
         if wanted:
@@ -202,8 +223,14 @@ def _check_kind(kind: str, evidence: str, project: Path, today: datetime.date) -
     return UNVERIFIABLE, f"{kind} is not a kind this pass checks"
 
 
-def _row(entry: dict, project: Path, today: datetime.date) -> dict:
-    status, reason = verify_record(entry, project, today)
+def _row(
+    entry: dict,
+    project: Path,
+    today: datetime.date,
+    *,
+    fallback_root: Path | None = None,
+) -> dict:
+    status, reason = verify_record(entry, project, today, fallback_root=fallback_root)
     return {
         "id": str(entry.get("id") or ""),
         "kind": classify(str(entry.get("evidence") or "")),
@@ -214,10 +241,16 @@ def _row(entry: dict, project: Path, today: datetime.date) -> dict:
     }
 
 
-def verify_all(entries: list[dict], project: Path, now: datetime.date | datetime.datetime) -> list:
+def verify_all(
+    entries: list[dict],
+    project: Path,
+    now: datetime.date | datetime.datetime,
+    *,
+    fallback_root: Path | None = None,
+) -> list:
     """One row per record, ordered by pointer then id so two runs are byte-identical."""
     today = now.date() if isinstance(now, datetime.datetime) else now
-    rows = [_row(entry, project, today) for entry in entries]
+    rows = [_row(entry, project, today, fallback_root=fallback_root) for entry in entries]
     return sorted(rows, key=lambda row: (row["pointer"], row["id"]))
 
 
@@ -227,6 +260,8 @@ def select(
     query: str,
     now: datetime.date | datetime.datetime,
     limit: int = FOCUS_LIMIT,
+    *,
+    fallback_root: Path | None = None,
 ) -> tuple[list, int]:
     """The focused pass: the best records for ``query``, in score order, and the rest.
 
@@ -239,7 +274,10 @@ def select(
     today = now.date() if isinstance(now, datetime.datetime) else now
     ranked = memorypack.rank(entries, query, now)
     kept = cap(ranked, limit)
-    return [_row(entry, project, today) for entry in kept], len(ranked) - len(kept)
+    return (
+        [_row(entry, project, today, fallback_root=fallback_root) for entry in kept],
+        len(ranked) - len(kept),
+    )
 
 
 def cap(rows: list, limit: int) -> list:
@@ -292,31 +330,30 @@ def apply(rows: list, root: Path, by: str, today: datetime.date) -> dict:
     so a second run on the same day writes nothing and appends nothing. Lessons
     and short-term memory have no such field and are never opened for writing.
     """
-    from .engine import ledger_append
+    from .ledger import ledger_append
 
     path = knowledge_path(root)
     counts = count(rows)
     stamp = today.isoformat()
     changed: list[str] = []
-    items = records.parse_knowledge(path)
-    if items:
-        by_id = {str(row["id"]): str(row["verify_status"]) for row in rows}
-        before = path.stat().st_size
-        for item in items:
-            status = by_id.get(str(item.get("id") or ""))
-            if status is None:
-                continue
-            if item.get("checked") == stamp and item.get("verify_status") == status:
-                continue
-            item["checked"] = stamp
-            item["verify_status"] = status
-            changed.append(str(item["id"]))
-        delta = 0
-        if changed:
-            records.write_knowledge(path, items)
-            delta = path.stat().st_size - before
-    else:
-        delta = 0
+    delta = 0
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "knowledge.lock"):
+        items = records.parse_knowledge(path)
+        if items:
+            by_id = {str(row["id"]): str(row["verify_status"]) for row in rows}
+            before = path.stat().st_size
+            for item in items:
+                status = by_id.get(str(item.get("id") or ""))
+                if status is None:
+                    continue
+                if item.get("checked") == stamp and item.get("verify_status") == status:
+                    continue
+                item["checked"] = stamp
+                item["verify_status"] = status
+                changed.append(str(item["id"]))
+            if changed:
+                records.write_knowledge(path, items)
+                delta = path.stat().st_size - before
     if not changed:
         return {"changed": 0, "bytes": 0, **counts}
     ledger_append(

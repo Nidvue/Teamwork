@@ -5,7 +5,9 @@ from __future__ import annotations
 import datetime
 import importlib.util
 import json
+import math
 import os
+import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
@@ -22,7 +24,9 @@ _SCHEMA: tuple[str, ...] = (
     "(version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL)",
     "CREATE TABLE IF NOT EXISTS teamwork_records ("
     "kind TEXT NOT NULL, record_id TEXT NOT NULL, payload_json TEXT NOT NULL, "
-    "updated_at TIMESTAMPTZ NOT NULL, PRIMARY KEY (kind, record_id))",
+    "updated_at TIMESTAMPTZ NOT NULL, epoch BIGINT NOT NULL DEFAULT 0, "
+    "PRIMARY KEY (kind, record_id))",
+    "ALTER TABLE teamwork_records ADD COLUMN IF NOT EXISTS epoch BIGINT NOT NULL DEFAULT 0",
     "CREATE TABLE IF NOT EXISTS teamwork_events ("
     "seq BIGSERIAL PRIMARY KEY, event_type TEXT NOT NULL, "
     "payload_json TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL)",
@@ -35,15 +39,22 @@ _REDIS_EXTRA = "RedisLockBackend requires the 'redis' extra: pip install teamwor
 _ACQUIRE_SCRIPT = (
     "local current = redis.call('get', KEYS[1]) "
     "if current and current ~= ARGV[1] then return 0 end "
-    "redis.call('psetex', KEYS[1], ARGV[2], ARGV[1]) return 1"
+    "redis.call('psetex', KEYS[1], ARGV[2], ARGV[1]) "
+    "local epoch = redis.call('incr', KEYS[2]) "
+    "redis.call('psetex', KEYS[3], ARGV[2], tostring(epoch) .. '\\n' .. ARGV[1]) "
+    "return epoch"
 )
 _RENEW_SCRIPT = (
     "if redis.call('get', KEYS[1]) == ARGV[1] then "
-    "return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end"
+    "local ok = redis.call('pexpire', KEYS[1], ARGV[2]) "
+    "redis.call('pexpire', KEYS[3], ARGV[2]) "
+    "return ok else return 0 end"
 )
 _RELEASE_SCRIPT = (
     "if redis.call('get', KEYS[1]) == ARGV[1] then "
-    "return redis.call('del', KEYS[1]) else return 0 end"
+    "local deleted = redis.call('del', KEYS[1]) "
+    "redis.call('del', KEYS[3]) "
+    "return deleted else return 0 end"
 )
 
 
@@ -76,14 +87,20 @@ class PostgresStore(StorageBackend):
         if not dsn:
             raise ValueError("TEAMWORK_POSTGRES_DSN is not set")
         if statement_timeout is not None:
-            if isinstance(statement_timeout, bool) or float(statement_timeout) <= 0:
+            parsed_timeout = float(statement_timeout)
+            if (
+                isinstance(statement_timeout, bool)
+                or not math.isfinite(parsed_timeout)
+                or parsed_timeout <= 0
+            ):
                 raise ValueError(f"statement_timeout must be > 0, got {statement_timeout!r}")
-            self._statement_timeout_ms: int | None = max(1, int(float(statement_timeout) * 1000))
+            self._statement_timeout_ms: int | None = max(1, int(parsed_timeout * 1000))
         else:
             self._statement_timeout_ms = None
         self._psycopg = psycopg
         self._dsn = dsn
         self._reuse_connection = bool(reuse_connection)
+        self._lock = threading.RLock()
         self._conn: Any = None
         self._init_schema()
 
@@ -93,21 +110,22 @@ class PostgresStore(StorageBackend):
     @contextmanager
     def _transaction(self) -> Iterator[Any]:
         if self._reuse_connection:
-            if self._conn is None or bool(getattr(self._conn, "closed", False)):
-                self._conn = self._open_connection()
-            conn = self._conn
-            try:
-                if self._statement_timeout_ms is not None:
-                    conn.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
-                yield conn
-            except BaseException:
+            with self._lock:
+                if self._conn is None or bool(getattr(self._conn, "closed", False)):
+                    self._conn = self._open_connection()
+                conn = self._conn
                 try:
-                    conn.rollback()
-                except Exception:
-                    self.close()
-                raise
-            else:
-                conn.commit()
+                    if self._statement_timeout_ms is not None:
+                        conn.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
+                    yield conn
+                except BaseException:
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        self.close()
+                    raise
+                else:
+                    conn.commit()
             return
 
         conn = self._open_connection()
@@ -116,17 +134,24 @@ class PostgresStore(StorageBackend):
                 conn.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
             yield conn
         except BaseException:
-            conn.rollback()
+            try:
+                conn.rollback()
+            except Exception:
+                pass
             raise
         else:
             conn.commit()
         finally:
-            conn.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
 
     def close(self) -> None:
         """Close any held reusable connection cleanly."""
-        conn = self._conn
-        self._conn = None
+        with self._lock:
+            conn = self._conn
+            self._conn = None
         if conn is not None:
             try:
                 conn.close()
@@ -154,15 +179,43 @@ class PostgresStore(StorageBackend):
             row = conn.execute("SELECT MAX(version) FROM teamwork_schema_migrations").fetchone()
         return int(row[0]) if row is not None and row[0] is not None else 0
 
-    def put_record(self, kind: str, record_id: str, payload: Mapping[str, Any]) -> None:
+    def put_record(
+        self,
+        kind: str,
+        record_id: str,
+        payload: Mapping[str, Any],
+        epoch: int | None = None,
+    ) -> None:
         encoded = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False)
+        if epoch is not None:
+            if isinstance(epoch, bool) or not isinstance(epoch, int) or epoch < 0:
+                raise ValueError(f"epoch must be a non-negative integer, got {epoch!r}")
         with self._transaction() as conn:
+            if epoch is None:
+                conn.execute(
+                    "INSERT INTO teamwork_records (kind, record_id, payload_json, updated_at) "
+                    "VALUES (%s, %s, %s, %s) "
+                    "ON CONFLICT (kind, record_id) DO UPDATE SET "
+                    "payload_json = EXCLUDED.payload_json, updated_at = EXCLUDED.updated_at",
+                    (kind, record_id, encoded, _utc_now()),
+                )
+                return
+            row = conn.execute(
+                "SELECT epoch FROM teamwork_records WHERE kind = %s AND record_id = %s FOR UPDATE",
+                (kind, record_id),
+            ).fetchone()
+            if row is not None and row[0] is not None and epoch < int(row[0]):
+                raise ValueError(
+                    f"stale fencing epoch {epoch} for ({kind}, {record_id}); "
+                    f"current epoch is {int(row[0])}"
+                )
             conn.execute(
-                "INSERT INTO teamwork_records (kind, record_id, payload_json, updated_at) "
-                "VALUES (%s, %s, %s, %s) "
+                "INSERT INTO teamwork_records (kind, record_id, payload_json, updated_at, epoch) "
+                "VALUES (%s, %s, %s, %s, %s) "
                 "ON CONFLICT (kind, record_id) DO UPDATE SET "
-                "payload_json = EXCLUDED.payload_json, updated_at = EXCLUDED.updated_at",
-                (kind, record_id, encoded, _utc_now()),
+                "payload_json = EXCLUDED.payload_json, updated_at = EXCLUDED.updated_at, "
+                "epoch = EXCLUDED.epoch WHERE teamwork_records.epoch <= EXCLUDED.epoch",
+                (kind, record_id, encoded, _utc_now(), epoch),
             )
 
     def get_record(self, kind: str, record_id: str) -> dict[str, Any] | None:
@@ -259,7 +312,10 @@ class RedisLockBackend(LockBackend):
         url = os.environ.get("TEAMWORK_REDIS_URL", "").strip()
         if not url:
             raise ValueError("TEAMWORK_REDIS_URL is not set")
-        self._ttl_seconds = float(ttl_seconds) if ttl_seconds is not None else _DEFAULT_TTL_SECONDS
+        raw_ttl = float(ttl_seconds) if ttl_seconds is not None else _DEFAULT_TTL_SECONDS
+        self._ttl_seconds = (
+            raw_ttl if math.isfinite(raw_ttl) and raw_ttl > 0 else _DEFAULT_TTL_SECONDS
+        )
         self._client = redis.from_url(
             url,
             socket_connect_timeout=_CONNECT_TIMEOUT_SECONDS,
@@ -280,32 +336,48 @@ class RedisLockBackend(LockBackend):
         return f"teamwork:fence-active:{key}"
 
     def _milliseconds(self, ttl_seconds: float) -> int:
-        ttl = float(ttl_seconds) if ttl_seconds > 0 else self._ttl_seconds
+        raw = float(ttl_seconds)
+        ttl = raw if math.isfinite(raw) and raw > 0 else self._ttl_seconds
         return max(1, int(ttl * 1000))
 
     def acquire(self, key: str, holder: str, ttl_seconds: float) -> bool:
         ms = self._milliseconds(ttl_seconds)
-        acquired = bool(self._client.eval(_ACQUIRE_SCRIPT, 1, self._key(key), holder, ms))
-        if not acquired:
-            return False
-        if hasattr(self._client, "incr"):
-            epoch = int(self._client.incr(self._fence_key(key)))
-            if hasattr(self._client, "set"):
-                self._client.set(self._active_fence_key(key), f"{epoch}\n{holder}", px=ms)
-        return True
+        result = self._client.eval(
+            _ACQUIRE_SCRIPT,
+            3,
+            self._key(key),
+            self._fence_key(key),
+            self._active_fence_key(key),
+            holder,
+            ms,
+        )
+        return bool(result)
 
     def renew(self, key: str, holder: str, ttl_seconds: float) -> bool:
         ms = self._milliseconds(ttl_seconds)
-        renewed = bool(self._client.eval(_RENEW_SCRIPT, 1, self._key(key), holder, ms))
-        if renewed and hasattr(self._client, "pexpire"):
-            self._client.pexpire(self._active_fence_key(key), ms)
-        return renewed
+        return bool(
+            self._client.eval(
+                _RENEW_SCRIPT,
+                3,
+                self._key(key),
+                self._fence_key(key),
+                self._active_fence_key(key),
+                holder,
+                ms,
+            )
+        )
 
     def release(self, key: str, holder: str) -> bool:
-        released = bool(self._client.eval(_RELEASE_SCRIPT, 1, self._key(key), holder))
-        if released and hasattr(self._client, "delete"):
-            self._client.delete(self._active_fence_key(key))
-        return released
+        return bool(
+            self._client.eval(
+                _RELEASE_SCRIPT,
+                3,
+                self._key(key),
+                self._fence_key(key),
+                self._active_fence_key(key),
+                holder,
+            )
+        )
 
     def owner(self, key: str) -> str | None:
         value = self._client.get(self._key(key))
@@ -315,26 +387,16 @@ class RedisLockBackend(LockBackend):
         """Return the current monotonic fencing epoch when ``holder`` owns a live lease."""
         if self.owner(key) != holder:
             return None
-        if hasattr(self._client, "set"):
-            raw = self._client.get(self._active_fence_key(key))
-            if raw is None:
-                return None
-            parts = str(raw).split("\n", 1)
-            if len(parts) != 2 or parts[1] != holder:
-                return None
-            try:
-                return int(parts[0])
-            except ValueError:
-                return None
-        if hasattr(self._client, "incr"):
-            raw_epoch = self._client.get(self._fence_key(key))
-            if raw_epoch is None:
-                return None
-            try:
-                return int(raw_epoch)
-            except ValueError:
-                return None
-        return None
+        raw = self._client.get(self._active_fence_key(key))
+        if raw is None:
+            return None
+        parts = str(raw).split("\n", 1)
+        if len(parts) != 2 or parts[1] != holder:
+            return None
+        try:
+            return int(parts[0])
+        except ValueError:
+            return None
 
     def verify_fence(self, key: str, holder: str, epoch: int) -> bool:
         """True only while ``holder`` still holds the live lease with ``epoch``."""

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import subprocess
 from pathlib import Path
 
 from ..engine import (
@@ -577,23 +576,24 @@ def _producer_commit_identity(t: dict | None = None, pr: dict | None = None) -> 
     return "reviewer", " (no producer role recorded; the reviewer authored it)"
 
 
-def _sign_args(root: Path) -> list:
+def _sign_args(root: Path, team_root: Path | None = None) -> list:
     """The signature arguments every engine-made commit passes, from one resolver.
 
     ``SignCommits`` in the team ``Settings.json`` decides when it names a boolean;
     otherwise the repository's ``commit.gpgsign`` does. A team setting that cannot
     be read is not a reason to refuse a commit, so the repository decides then.
     """
+    settings_root = team_root if team_root is not None else root
     try:
-        setting = _settings_string(root, "SignCommits")
+        setting = _settings_string(settings_root, "SignCommits")
     except (OSError, KeyError, TypeError, ValueError):
         setting = ""
     return sign_args(root, setting)
 
 
-def _signing_hint(root: Path) -> str:
+def _signing_hint(root: Path, team_root: Path | None = None) -> str:
     """The clause a refused commit carries when that commit asked to be signed."""
-    if not _sign_args(root):
+    if not _sign_args(root, team_root):
         return ""
     return (
         "; signing is required here (Settings.json SignCommits or git config "
@@ -837,25 +837,26 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
                     + fallback_note,
                 },
             )
-            rr = subprocess.run(
-                ["git", "-C", str(here)]
-                + git_identity_args(producer, here)
-                + _sign_args(here)
-                + ["commit", "-q", "-F", "-", "--", *records],
-                input=rec_msg,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+            rr = run_git(
+                here,
+                *git_identity_args(producer, here),
+                *_sign_args(here, root),
+                "commit",
+                "-q",
+                "-F",
+                "-",
+                "--",
+                *records,
                 timeout=git_timeout(),
                 env=_merge_commit_env(here, producer),
+                stdin_text=rec_msg,
             )
             if rr.returncode != 0:
                 run_git(here, "reset", "-q", "--", *records)
                 die(
                     "could not commit the generated records (a hook or config "
                     "blocked it)"
-                    + _signing_hint(here)
+                    + _signing_hint(here, root)
                     + "; nothing was merged and the records stay staged "
                     "for a retry:\n  "
                     + (rr.stderr.strip() or rr.stdout.strip() or "(no output)").replace(
@@ -884,18 +885,17 @@ def _pr_merge(args, root: Path, project: Path, here: Path, path: Path) -> int:
             if args.squash:
                 r = run_git(here, "merge", "--squash", branch)
                 if r.returncode == 0:
-                    r = subprocess.run(
-                        ["git", "-C", str(here)]
-                        + git_identity_args(producer, here)
-                        + _sign_args(here)
-                        + ["commit", "-q", "-F", "-"],
-                        input=message,
-                        capture_output=True,
-                        text=True,
-                        encoding="utf-8",
-                        errors="replace",
+                    r = run_git(
+                        here,
+                        *git_identity_args(producer, here),
+                        *_sign_args(here, root),
+                        "commit",
+                        "-q",
+                        "-F",
+                        "-",
                         timeout=git_timeout(),
                         env=_merge_commit_env(here, producer),
+                        stdin_text=message,
                     )
                 merged = r
             else:

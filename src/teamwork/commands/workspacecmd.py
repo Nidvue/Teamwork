@@ -219,9 +219,17 @@ def cmd_clean(args) -> int:
             continue
         scratch = [base / sub for sub in SCRATCH_DIRS]
         for p in base.rglob("*"):
-            if not p.is_file():
+            if p.is_symlink() or not p.is_file():
                 continue
-            rel = p.relative_to(project).as_posix()
+            try:
+                if not p.resolve().is_relative_to(base.resolve()):
+                    continue
+            except OSError:
+                continue
+            try:
+                rel = p.relative_to(project).as_posix()
+            except ValueError:
+                rel = _shown_path(p, root)
             if rel in tracked:
                 continue
             empty_scratch = args.all and any(p.is_relative_to(d) for d in scratch)

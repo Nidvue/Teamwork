@@ -838,20 +838,26 @@ def test_locks_redis_postgres_database_store_and_io_hardening(
             self.kv: dict[str, str] = {}
             self.counters: dict[str, int] = {}
 
-        def eval(self, script: str, numkeys: int, key: str, *args: Any) -> int:
-            assert numkeys == 1
-            holder = str(args[0])
+        def eval(self, script: str, numkeys: int, *args: Any) -> int:
+            assert numkeys == 3
+            lock_key, fence_key, active_key = (str(args[i]) for i in range(3))
+            argv = args[3:]
+            holder = str(argv[0])
             lowered = script.lower()
             if "pexpire" in lowered:
-                return 1 if self.kv.get(key) == holder else 0
+                return 1 if self.kv.get(lock_key) == holder else 0
             if '"del"' in lowered or "'del'" in lowered:
-                if self.kv.get(key) == holder:
-                    del self.kv[key]
+                if self.kv.get(lock_key) == holder:
+                    del self.kv[lock_key]
+                    self.kv.pop(active_key, None)
                     return 1
                 return 0
-            if key not in self.kv or self.kv[key] == holder:
-                self.kv[key] = holder
-                return 1
+            if lock_key not in self.kv or self.kv[lock_key] == holder:
+                self.kv[lock_key] = holder
+                epoch = self.counters.get(fence_key, 0) + 1
+                self.counters[fence_key] = epoch
+                self.kv[active_key] = f"{epoch}\n{holder}"
+                return epoch
             return 0
 
         def incr(self, key: str) -> int:

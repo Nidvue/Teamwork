@@ -73,7 +73,7 @@ def cmd_remember(args) -> int:
             rev=args.rev or "",
         )
         entries, merged, added = merge_entries(entries, [entry])
-        write_memory(path, entries, filename, args.agent)
+        write_memory(path, entries, filename, role)
         ledger_append(
             root,
             "memory.add" if added else "memory.update",
@@ -303,7 +303,7 @@ def cmd_touch(args) -> int:
             die(f"no entry '{args.handle}' in {path}")
         entries[idx]["uses"] += 1
         entries[idx]["last_used"] = today_iso()
-        write_memory(path, entries, filename, args.agent)
+        write_memory(path, entries, filename, role)
         ledger_append(
             root,
             "memory.touch",
@@ -326,7 +326,7 @@ def cmd_forget(args) -> int:
         if idx is None:
             die(f"no entry '{args.handle}' in {path}")
         removed = entries.pop(idx)
-        write_memory(path, entries, filename, args.agent)
+        write_memory(path, entries, filename, role)
         ledger_append(
             root,
             "memory.forget",

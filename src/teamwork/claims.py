@@ -61,8 +61,11 @@ def _paths(root: Path) -> list:
     return sorted(folder.glob("C-*.json"))
 
 
-def _read(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def _read(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
 
 
 def _write(path: Path, record: dict) -> None:
@@ -71,12 +74,20 @@ def _write(path: Path, record: dict) -> None:
 
 
 def _records(root: Path) -> list:
-    return [(path, _read(path)) for path in _paths(root)]
+    out = []
+    for path in _paths(root):
+        record = _read(path)
+        if record is not None:
+            out.append((path, record))
+    return out
 
 
 def live(record: dict, now: float | None = None) -> bool:
     moment = _now() if now is None else now
-    return float(record.get("expires_ts") or 0) > moment
+    try:
+        return float(record.get("expires_ts") or 0) > moment
+    except (TypeError, ValueError):
+        return False
 
 
 def next_id(root: Path) -> str:
@@ -110,13 +121,19 @@ def list_live(root: Path) -> list:
     return [record for _, record in _records(root) if live(record, now)]
 
 
-def overlaps(record: dict, value: str) -> bool:
+def overlaps(record: dict, value: str, kind: str | None = None) -> bool:
     """A claimed directory covers every path beneath it, and vice versa."""
-    held = str(record.get("value") or "").strip("/")
+    rec_kind = str(record.get("kind") or "")
+    target_kind = rec_kind if kind is None else kind
+    if rec_kind != target_kind:
+        return False
+    held = str(record.get("value") or "").strip().strip("/")
     new = value.strip().strip("/")
+    if rec_kind == "path" and (held in ("", ".") or new in ("", ".")):
+        return True
     if held == new:
         return True
-    if record.get("kind") != "path":
+    if rec_kind != "path":
         return False
     return held.startswith(new + "/") or new.startswith(held + "/")
 
@@ -146,8 +163,15 @@ def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None 
     value = normalise(root, value, kind)
     now = _now()
     with lock(claims_lock(root)):
+        new_id = next_id(root)
         for path, record in _records(root):
-            if not live(record, now) or not overlaps(record, value):
+            if not live(record, now):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                continue
+            if not overlaps(record, value, kind=kind):
                 continue
             if record.get("by") == by:
                 record["ttl"] = ttl
@@ -160,7 +184,7 @@ def add(root: Path, *, by: str, value: str, kind: str = "area", ttl: int | None 
                 f"expires {record.get('expires')}); release it or claim another value"
             )
         record = {
-            "id": next_id(root),
+            "id": new_id,
             "kind": kind,
             "value": value,
             "by": by,

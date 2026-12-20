@@ -126,26 +126,38 @@ class _FakeRedisClient:
             return None
         return self.values.get(key)
 
-    def eval(self, script: str, numkeys: int, key: str, *args: Any) -> int:
-        assert numkeys == 1
+    def eval(self, script: str, numkeys: int, *args: Any) -> int:
+        assert numkeys == 3
+        lock_key, fence_key, active_key = (str(args[i]) for i in range(3))
+        argv = args[3:]
+        holder = str(argv[0])
         now = self.clock()
-        current = self._live(key, now)
+        current = self._live(lock_key, now)
         if "psetex" in script:
-            if current is not None and current != args[0]:
+            if current is not None and current != holder:
                 return 0
-            self.values[key] = str(args[0])
-            self.expiries[key] = now + int(args[1]) / 1000
-            return 1
+            ttl_sec = int(argv[1]) / 1000
+            self.values[lock_key] = holder
+            self.expiries[lock_key] = now + ttl_sec
+            epoch = int(self.values.get(fence_key, "0")) + 1
+            self.values[fence_key] = str(epoch)
+            self.values[active_key] = f"{epoch}\n{holder}"
+            self.expiries[active_key] = now + ttl_sec
+            return epoch
         if "pexpire" in script:
-            if current != args[0]:
+            if current != holder:
                 return 0
-            self.expiries[key] = now + int(args[1]) / 1000
+            ttl_sec = int(argv[1]) / 1000
+            self.expiries[lock_key] = now + ttl_sec
+            self.expiries[active_key] = now + ttl_sec
             return 1
         if "del" in script:
-            if current != args[0]:
+            if current != holder:
                 return 0
-            self.values.pop(key, None)
-            self.expiries.pop(key, None)
+            self.values.pop(lock_key, None)
+            self.expiries.pop(lock_key, None)
+            self.values.pop(active_key, None)
+            self.expiries.pop(active_key, None)
             return 1
         return 0
 
