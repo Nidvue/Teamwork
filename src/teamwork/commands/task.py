@@ -20,6 +20,7 @@ from ..engine import (
     MANDATES,
     PRIORITY_ORDER,
     STATUSES,
+    _closed_paths_for_task,
     _ledger_key,
     _print_mode_refusals,
     _task_has_execution_evidence,
@@ -61,7 +62,6 @@ from ..engine import (
     today_iso,
     validate_actor,
     visible_feature_records,
-    write_lf,
     write_tasks,
 )
 
@@ -289,11 +289,13 @@ def _write_task_archive_index(path: Path, role: str, rows: dict) -> None:
         head = base.split(TASK_ARCHIVE_INDEX_HEAD, 1)[0] + TASK_ARCHIVE_INDEX_HEAD
     else:
         head = base.rstrip() + "\n\n## Index\n\n" + TASK_ARCHIVE_INDEX_HEAD
+    from ..records import write_record
+
     lines = [head.rstrip(), "|---|---|---|"]
     for task_id, month, segment in sorted(rows):
         name = segment.rsplit("/", 1)[-1]
         lines.append(f"| {task_id} | {month} | [{name}]({segment}) |")
-    write_lf(path, "\n".join(lines) + "\n")
+    write_record(path, "\n".join(lines) + "\n")
 
 
 def _task_archive_target(folder: Path, month: str, section: str) -> tuple[str, str]:
@@ -392,14 +394,18 @@ def _replace_archived_section(base: Path, pointer: str, section: str) -> bool:
     before, rest = text.split(header, 1)
     if rest.startswith(" "):
         rest = rest.lstrip(" ")
+    from ..records import write_record
+
     _, _, after = rest.partition("\n## ")
     replaced = before + section.rstrip("\n") + ("\n\n## " + after if after else "\n")
-    write_lf(path, replaced)
+    write_record(path, replaced)
     return True
 
 
 def cmd_task_archive(args) -> int:
     """Move a closed task's long evidence out of the queue, keeping its id."""
+    from ..records import write_record
+
     root = project_root(args)
     role = resolve_role(args.agent)
     path = task_file(root, role)
@@ -442,7 +448,7 @@ def cmd_task_archive(args) -> int:
             )
             if not replaced:
                 segment, text = _task_archive_target(folder, month, section)
-                write_lf(
+                write_record(
                     folder / segment,
                     section + "\n" if not text else text.rstrip() + "\n\n" + section + "\n",
                 )
@@ -473,6 +479,10 @@ def cmd_task_next(args) -> int:
     root = project_root(args)
     role = resolve_role(args.agent)
     path = task_file(root, role)
+    if not args.peek:
+        from .. import claimbase
+
+        claimbase.require_green_base(root)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
         lookup = local_dep_map(tasks)
@@ -521,9 +531,6 @@ def cmd_task_next(args) -> int:
         take = ready[:want] if want > 1 else ready[:1]
         best = take[0]
         if not args.peek:
-            from .. import claimbase
-
-            claimbase.require_green_base(root)
             claimant = check_claimant(root, args.agent, "claim", role)
             for item in take:
                 item["status"] = "doing"
@@ -613,21 +620,28 @@ def cmd_task_set(args) -> int:
             2,
         )
     path = task_file(root, role)
+    needs_claim_check = False
     with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
         tasks = parse_tasks(path)
         idx = find_task(tasks, args.handle)
         if idx is None:
             die(f"no task '{args.handle}' for {args.agent}")
         t = tasks[idx]
-        claims = bool(str(getattr(args, "claimed_by", None) or "").strip()) or (
+        needs_claim_check = bool(str(getattr(args, "claimed_by", None) or "").strip()) or (
             args.status == "doing"
             and pascal(args.agent) != pascal(role)
             and not t.get("claimed_by")
         )
-        if claims:
-            from .. import claimbase
+    if needs_claim_check:
+        from .. import claimbase
 
-            claimbase.require_green_base(root)
+        claimbase.require_green_base(root)
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
+        tasks = parse_tasks(path)
+        idx = find_task(tasks, args.handle)
+        if idx is None:
+            die(f"no task '{args.handle}' for {args.agent}")
+        t = tasks[idx]
         if args.force:
             t["forced"] = (t.get("forced", "") + f" | {args.force}").strip(" |")
         drop_blockers: list[str] = []
@@ -771,7 +785,7 @@ def cmd_task_set(args) -> int:
                 2,
             )
         t["updated"] = today_iso()
-        write_tasks(path, tasks, args.agent)
+        write_tasks(path, tasks, role)
     ledger_append(
         root,
         "task.status",
@@ -832,12 +846,16 @@ def cmd_task_authorize(args) -> int:
         task["undo_authorized"] = f"{actor}: {why}"
         task["updated"] = today_iso()
         write_tasks(path, tasks, role)
+    closed_paths = _closed_paths_for_task(root, project_of(root), task)
+    detail = f"closed lane authorized: {why}"
+    if closed_paths:
+        detail += " | paths=" + ",".join(closed_paths)
     ledger_append(
         root,
         "task.authorize",
         actor,
         task["id"],
-        f"closed lane authorized: {why}",
+        detail,
         "",
         role,
     )

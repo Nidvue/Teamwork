@@ -21,14 +21,27 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import math
 import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
-TERMINATE_GRACE = float(os.environ.get("TEAMWORK_LANE_GRACE", "5"))
+from .io import atomic_write
+
+
+def _parse_grace(raw: str, default: float = 5.0) -> float:
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return value if math.isfinite(value) and value >= 0 else default
+
+
+TERMINATE_GRACE = _parse_grace(os.environ.get("TEAMWORK_LANE_GRACE", "5"), 5.0)
 
 TIMEOUT_EXIT = 124
 
@@ -39,6 +52,10 @@ MISSING_BINARY_EXIT = 127
 DEFAULT_LANE_TIMEOUT = 25 * 60
 
 UNBOUNDED_TIMEOUT = -1.0
+
+
+class _Interrupted(BaseException):
+    """Raised from the SIGTERM handler so ``child.wait`` exits promptly."""
 
 
 def outcome_path(run_path: Path) -> Path:
@@ -52,10 +69,7 @@ def _stamp() -> str:
 
 def write_outcome_at(path: Path, payload: dict) -> None:
     """Write the outcome at an explicit path, atomically."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    atomic_write(path, json.dumps(payload, indent=2) + "\n")
 
 
 def write_outcome(run_path: Path, payload: dict) -> None:
@@ -87,12 +101,27 @@ def detach(argv: list[str], stdout, env: dict, cwd: str) -> int:
 
 
 def _signal_child(child: subprocess.Popen, sig: int) -> None:
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(child.pid)],
+                capture_output=True,
+                check=False,
+                timeout=10,
+            )
+            return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     killpg = getattr(os, "killpg", None)
     getpgid = getattr(os, "getpgid", None)
+    getpgrp = getattr(os, "getpgrp", None)
     if killpg is not None and getpgid is not None and os.name != "nt":
         try:
-            killpg(getpgid(child.pid), sig)
-            return
+            child_pgrp = getpgid(child.pid)
+            own_pgrp = getpgrp() if getpgrp is not None else -1
+            if child_pgrp != own_pgrp:
+                killpg(child_pgrp, sig)
+                return
         except ProcessLookupError:
             return
         except OSError:
@@ -108,7 +137,7 @@ def _stop(child: subprocess.Popen) -> int:
     _signal_child(child, getattr(signal, "SIGTERM", 15))
     try:
         return child.wait(timeout=TERMINATE_GRACE)
-    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+    except (subprocess.TimeoutExpired, KeyboardInterrupt, _Interrupted):
         _signal_child(child, getattr(signal, "SIGKILL", 9))
         return child.wait()
 
@@ -128,49 +157,88 @@ def run(
     """
     target = outcome or outcome_path(run_path)
     started = time.time()
+    start_new_session = False
+    if os.name != "nt":
+        getpgrp = getattr(os, "getpgrp", None)
+        if getpgrp is not None:
+            start_new_session = getpgrp() != os.getpid()
+        else:
+            start_new_session = True
+    got_sigterm = False
+    prev_handler = None
+    sigterm = getattr(signal, "SIGTERM", None)
+    install_handler = sigterm is not None and threading.current_thread() is threading.main_thread()
+
+    def _on_sigterm(_signum: int, _frame: object) -> None:
+        nonlocal got_sigterm
+        got_sigterm = True
+        raise _Interrupted
+
+    if install_handler and sigterm is not None:
+        prev_handler = signal.getsignal(sigterm)
+        signal.signal(sigterm, _on_sigterm)
+    child: subprocess.Popen | None = None
     try:
-        child = subprocess.Popen(
-            argv,
-            stdin=subprocess.DEVNULL,
-            start_new_session=(os.name != "nt"),
-        )
-    except OSError as exc:
+        try:
+            child = subprocess.Popen(
+                argv,
+                stdin=subprocess.DEVNULL,
+                start_new_session=start_new_session,
+            )
+        except OSError as exc:
+            write_outcome_at(
+                target,
+                {
+                    "state": "failed",
+                    "exit": MISSING_BINARY_EXIT,
+                    "at": _stamp(),
+                    "seconds": round(time.time() - started, 1),
+                    "error": f"{type(exc).__name__}: {exc}",
+                },
+            )
+            print(f"teamwork lane runner: cannot start {argv[0]!r}: {exc}", file=sys.stderr)
+            return MISSING_BINARY_EXIT
+        state = "exited"
+        try:
+            wait = None if timeout < 0 else (timeout if timeout > 0 else DEFAULT_LANE_TIMEOUT)
+            code = child.wait(timeout=wait)
+        except subprocess.TimeoutExpired:
+            state = "timeout"
+            code = _stop(child)
+        except (KeyboardInterrupt, _Interrupted):
+            state = "interrupted"
+            code = _stop(child)
+        if got_sigterm and state == "exited":
+            state = "interrupted"
         write_outcome_at(
             target,
             {
-                "state": "failed",
-                "exit": MISSING_BINARY_EXIT,
+                "state": state,
+                "exit": code,
                 "at": _stamp(),
                 "seconds": round(time.time() - started, 1),
-                "error": f"{type(exc).__name__}: {exc}",
             },
         )
-        print(f"teamwork lane runner: cannot start {argv[0]!r}: {exc}", file=sys.stderr)
-        return MISSING_BINARY_EXIT
-    state = "exited"
-    try:
-        wait = None if timeout < 0 else (timeout if timeout > 0 else DEFAULT_LANE_TIMEOUT)
-        code = child.wait(timeout=wait)
-    except subprocess.TimeoutExpired:
-        state = "timeout"
-        code = _stop(child)
-    except KeyboardInterrupt:
-        state = "interrupted"
-        code = _stop(child)
-    write_outcome_at(
-        target,
-        {
-            "state": state,
-            "exit": code,
-            "at": _stamp(),
-            "seconds": round(time.time() - started, 1),
-        },
-    )
-    if state == "timeout":
-        return TIMEOUT_EXIT
-    if state == "interrupted":
+        if state == "timeout":
+            return TIMEOUT_EXIT
+        if state == "interrupted":
+            return INTERRUPTED_EXIT
+        return code
+    except _Interrupted:
+        code = _stop(child) if child is not None else INTERRUPTED_EXIT
+        write_outcome_at(
+            target,
+            {
+                "state": "interrupted",
+                "exit": code,
+                "at": _stamp(),
+                "seconds": round(time.time() - started, 1),
+            },
+        )
         return INTERRUPTED_EXIT
-    return code
+    finally:
+        if install_handler and sigterm is not None and prev_handler is not None:
+            signal.signal(sigterm, prev_handler)
 
 
 def main(argv: list[str] | None = None) -> int:

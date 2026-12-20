@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -11,6 +12,16 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = 1
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def validate_identifier(name: str) -> str:
+    """Validate a SQLite table or column identifier against ``^[A-Za-z_][A-Za-z0-9_]*$``."""
+    text = str(name or "")
+    if not _IDENT_RE.fullmatch(text):
+        raise ValueError(f"invalid SQLite identifier: {name!r}")
+    return text
+
 
 _MIGRATIONS: tuple[tuple[int, str], ...] = (
     (

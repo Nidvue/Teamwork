@@ -49,6 +49,7 @@ Teamwork/
 │   ├── claims.py             # the live claim register: add/check/list/release, refuses an overlap
 │   ├── claimbase.py          # claim-time base check: ledger, identity test and doctor before claiming
 │   ├── cli.py                # main(argv) -> int, delegates to engine.main
+│   ├── commit_identity.py    # commit identity guards, legacy exemptions, message formatting
 │   ├── config.py             # workspace paths, record names, caps
 │   ├── contexttree.py        # read-only ctx:// context tree builders, rendering, and scope scoring
 │   ├── contribute.py         # the mechanism schema: canonical body, id, one-sentence draft, YAML render
@@ -84,10 +85,12 @@ Teamwork/
 │   ├── lanerun.py            # one lane's detached child: budget + outcome file
 │   ├── lanes.py              # the engine's own lane runtime: spawn, supervise, dynamic waves
 │   ├── layout.py             # team tree paths and cross-links
+│   ├── ledger.py             # hash-chained ledger, HMAC sidecar verification, torn-tail repair, export
 │   ├── ledgersign.py         # optional HMAC-signed ledger entries
 │   ├── locks.py              # pluggable lock backends: SQLite-WAL and in-memory TTL leases
 │   ├── logging.py            # stdlib structured JSON logging with correlation ids
 │   ├── mcp.py                # native stdlib MCP JSON-RPC stdio server
+│   ├── memory_lease.py       # role memory leases, arbitration, read/pack/search/verify/dream, consolidate, star_once
 │   ├── memorypack.py         # task-aware memory: score, pack, search, dream (Memory.md 4)
 │   ├── prompts.py            # the prompt record: original, research rounds, enhanced
 │   ├── protocols.py          # enterprise runtime Protocols for pluggable backends
@@ -98,6 +101,7 @@ Teamwork/
 │   ├── otlp.py               # stdlib OTLP HTTP exporter
 │   ├── policy.py             # Policy-as-Code: org/repo TOML gates and FinOps budgets
 │   ├── presets.py            # declarative role/gate presets from TOML
+│   ├── privacy.py            # credential/secret/identity masking and privacy scan integration
 │   ├── records.py            # task/memory/criteria/tests/PR/dispute records
 │   ├── records_shard.py      # lossless archive shard reader (canonical + dated shards)
 │   ├── sandbox.py            # sandbox LauncherAdapter: credential scrubbing, isolation

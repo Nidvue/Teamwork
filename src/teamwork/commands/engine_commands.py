@@ -894,17 +894,18 @@ def cmd_commit(args) -> int:
                 2,
             )
 
-    r = subprocess.run(
-        ["git", "-C", str(project)]
-        + ["-c", f"user.name={name}", "-c", f"user.email={email}"]
-        + ["commit", "-F", "-"],
-        input=message,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+    r = run_git(
+        project,
+        "-c",
+        f"user.name={name}",
+        "-c",
+        f"user.email={email}",
+        "commit",
+        "-F",
+        "-",
         timeout=git_timeout(),
         env=identity_env,
+        stdin_text=message,
     )
     if r.returncode != 0:
         die(f"git commit failed: {r.stderr.strip()}")
@@ -1310,6 +1311,8 @@ def cmd_ledger(args) -> int:
 
 
 def cmd_ledger_cut(args) -> int:
+    import os
+
     from ..engine import (
         DIR_LOCKS,
         DIR_RUNTIME,
@@ -1319,6 +1322,7 @@ def cmd_ledger_cut(args) -> int:
         ledger_head_path,
         ledger_path,
         ledger_read,
+        ledger_signatures_path,
         lock,
         project_root,
         require_reason,
@@ -1326,15 +1330,7 @@ def cmd_ledger_cut(args) -> int:
         validate_actor,
     )
 
-    """Declare a fresh cut: preserve the current trail and seed a new chain.
-
-    The one non-destructive answer to a chain that a lost update corrupted. A
-    repair would drop the tail (destroying evidence) and a re-seal would rewrite
-    every digest (a history rewrite); a cut keeps the old file byte-identical
-    under its own name and starts a new chain whose first record names it, the
-    record count, the head hash and the reason. Only the CEO may declare one,
-    because the manifest every reader binds to changes with it.
-    """
+    """Declare a fresh cut: preserve the current trail and seed a new chain."""
 
     root = project_root(args)
     actor, arole = validate_actor(root, args.by, "cutter")
@@ -1363,6 +1359,14 @@ def cmd_ledger_cut(args) -> int:
         head_path = ledger_head_path(root)
         if head_path.exists():
             shutil.copy2(head_path, root / DIR_RUNTIME / f"LedgerHead.cut{suffix}.json")
+        sig_path = ledger_signatures_path(root)
+        if sig_path.exists():
+            shutil.copy2(sig_path, root / f"Ledger.signatures.cut{suffix}.jsonl")
+            atomic_write(sig_path, "")
+            try:
+                os.chmod(sig_path, 0o600)
+            except OSError:
+                pass
         atomic_write(path, "")
         head_path.unlink(missing_ok=True)
         ledger_append(
@@ -1433,13 +1437,8 @@ def _resign_entries(path) -> list[dict]:
 
 
 def cmd_ledger_resign(args) -> int:
-    """Re-sign every signature in the sidecar under the configured key.
-
-    A rotated key leaves the old signatures unverifiable, so `ledger verify`
-    refuses the trail. This rewrites only `sig`/`alg` over the payloads already
-    recorded, in place, and appends the `ledger.resign` event so the rotation is
-    auditable. Payloads are never changed, so a prior authorization keeps its reason.
-    """
+    """Re-sign every signature in the sidecar under the configured key."""
+    import collections
     import json
     import os
 
@@ -1451,6 +1450,7 @@ def cmd_ledger_resign(args) -> int:
         atomic_write,
         die,
         ledger_append,
+        ledger_path,
         ledger_signatures_path,
         ledger_verify,
         lock,
@@ -1479,10 +1479,36 @@ def cmd_ledger_resign(args) -> int:
         old_key = old_raw.encode("utf-8")
     actor = "system"
     if getattr(args, "by", ""):
-        actor, _role = validate_actor(root, args.by, "resigner")
+        actor, arole = validate_actor(root, args.by, "resigner")
+        if arole != "ceo":
+            die(
+                f"only the CEO may re-sign the ledger sidecar (you are {actor}, {arole}); "
+                "nothing was re-signed",
+                2,
+            )
     path = ledger_signatures_path(root)
+    ledger_file = ledger_path(root)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
         entries = _resign_entries(path)
+        ledger_lines = (
+            [
+                ln
+                for ln in ledger_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                if ln.strip()
+            ]
+            if ledger_file.exists()
+            else []
+        )
+        available = collections.Counter(ledger_lines)
+        for number, entry in enumerate(entries, 1):
+            payload = entry["payload"]
+            if available.get(payload, 0) <= 0:
+                die(
+                    f"signed ledger sidecar line {number} payload does not match "
+                    "Ledger.jsonl 1-to-1; nothing was re-signed",
+                    2,
+                )
+            available[payload] -= 1
         if old_key is not None:
             for number, entry in enumerate(entries, 1):
                 if not ledgersign.verify_line(entry, old_key):
@@ -2654,17 +2680,21 @@ def cmd_pulse(args) -> int:
 
 
 def cmd_redline(args) -> int:
+    import re
+
     from ..engine import (
+        DIR_LOCKS,
+        DIR_RUNTIME,
         atomic_write,
         die,
         ledger_append,
+        lock,
         mask_secret_shapes,
         project_root,
         redlines_path,
         require_reason,
         today_iso,
         validate_actor,
-        write_lf,
     )
 
     """Record a refused red-line action, or close a resolved one."""
@@ -2679,50 +2709,67 @@ def cmd_redline(args) -> int:
         )
     if args.redline_cmd == "close" and args.force:
         args.force = require_reason(args.force, "closing a red line")
+    redline_lock = root / DIR_RUNTIME / DIR_LOCKS / "redlines.lock"
     if args.redline_cmd == "record":
         if not args.action.strip() or not args.why.strip():
             die("--action and --why are required: what was refused and why it is a red line")
-        block = [
-            f"## RL-{today_iso()} · {args.by}",
-            f"- date: {today_iso()}",
-            f"- status: {args.authorized if args.authorized else 'refused'}",
-            f"- reported by: {actor} ({arole})",
-            f"- attempted action: {args.action}",
-            f"- why it is a red line: {args.why}",
-            f"- safe alternative: {args.alternative or '-'}",
-            f"- user authorization: {args.authorized or 'none (the action stays refused)'}",
-            "",
-        ]
-        if not path.exists():
-            write_lf(
-                path,
-                "# Red lines - attempted and refused actions\n\n"
-                "> A red line is never crossed silently: the refusal is\n"
-                "> recorded here, escalated to the CEO, and audited.\n\n"
-                "Related: [team map](../TeamMap.md) | "
-                "[disputes](../Disputes.md)\n",
-            )
-        with path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(mask_secret_shapes("\n".join(block)))
+        header = (
+            "# Red lines - attempted and refused actions\n\n"
+            "> A red line is never crossed silently: the refusal is\n"
+            "> recorded here, escalated to the CEO, and audited.\n\n"
+            "Related: [team map](../TeamMap.md) | "
+            "[disputes](../Disputes.md)\n"
+        )
+        day = today_iso()
+        with lock(redline_lock):
+            existing = path.read_text(encoding="utf-8") if path.exists() else header
+            seq = 0
+            for match in re.finditer(r"^## RL-\d{4}-\d{2}-\d{2}-(\d+)\b", existing, re.MULTILINE):
+                seq = max(seq, int(match.group(1)))
+            entry_id = f"RL-{day}-{seq + 1:04d}"
+            block = [
+                f"## {entry_id} · {args.by}",
+                f"- date: {day}",
+                f"- status: {args.authorized if args.authorized else 'refused'}",
+                f"- reported by: {actor} ({arole})",
+                f"- attempted action: {args.action}",
+                f"- why it is a red line: {args.why}",
+                f"- safe alternative: {args.alternative or '-'}",
+                f"- user authorization: {args.authorized or 'none (the action stays refused)'}",
+                "",
+            ]
+            rendered = mask_secret_shapes("\n".join(block))
+            updated = existing.rstrip("\n") + "\n\n" + rendered
+            atomic_write(path, updated)
         ledger_append(
             root,
             "redline.record",
             actor,
-            args.action[:60],
+            entry_id,
             f"{args.why[:80]} | authorized: {args.authorized or 'no'}",
         )
-        print(f"# red line recorded by {actor}")
+        print(f"# red line {entry_id} recorded by {actor}")
         print(f"#   {args.action[:80]}")
         print(f"#   status: {args.authorized or 'refused'} (escalate to the CEO)")
         return 0
-    if not path.exists():
-        print("# no red lines recorded")
-        return 0
-    text = path.read_text(encoding="utf-8")
-    if args.id not in text:
-        die(f"no red line '{args.id}'")
-    text = text.replace(f"## {args.id}", f"## {args.id} [closed by {actor}]")
-    atomic_write(path, text)
+    with lock(redline_lock):
+        if not path.exists():
+            print("# no red lines recorded")
+            return 0
+        text = path.read_text(encoding="utf-8")
+        pattern = re.compile(rf"^(## {re.escape(args.id)})(?=\s|$)(.*)$", re.MULTILINE)
+        heading_match = pattern.search(text)
+        if heading_match is None:
+            die(f"no red line '{args.id}'")
+        line_tail = heading_match.group(2)
+        if "[closed by " in line_tail:
+            die(f"red line '{args.id}' is already closed")
+        updated = (
+            text[: heading_match.start()]
+            + f"{heading_match.group(1)} [closed by {actor}]{line_tail}"
+            + text[heading_match.end() :]
+        )
+        atomic_write(path, updated)
     ledger_append(
         root,
         "redline.close",
@@ -3165,7 +3212,7 @@ def cmd_slot(args) -> int:
     lock_path = root / DIR_RUNTIME / DIR_LOCKS / f"slots-{provider}.lock"
     while True:
         with lock(lock_path):
-            reaped = reap_slots(root, provider)
+            reaped = reap_slots(root, provider, _locked=True)
             used = used_slots(root, provider)
             if safe_component(args.agent) in used:
                 f = slot_file(root, provider, args.agent)

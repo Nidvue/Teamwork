@@ -39,7 +39,9 @@ mailbox holds the message itself.
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import time
 from pathlib import Path
 
@@ -60,6 +62,7 @@ BUS_SCOPES = ("team", "session")
 SUBJECT_MAX = 120
 BODY_MAX = 4000
 INBOX_LINES = 8
+_MESSAGE_ID_RE = re.compile(r"M-\d{4,}")
 
 
 def mailbox_dir(root: Path) -> Path:
@@ -240,8 +243,9 @@ def send_all(
     """Queue one message per address; a broadcast fans out here, at send time."""
     if priority not in PRIORITIES:
         raise ValueError(f"priority must be one of {', '.join(PRIORITIES)}")
-    if ttl_hours < 0:
-        raise ValueError("ttl-hours must be 0 or positive")
+    if isinstance(ttl_hours, bool) or not math.isfinite(float(ttl_hours)) or float(ttl_hours) < 0:
+        raise ValueError("ttl-hours must be a finite non-negative number")
+    ttl_hours = float(ttl_hours)
     subject = " ".join(str(subject).split())[:SUBJECT_MAX]
     if not subject:
         raise ValueError("a message needs a subject")
@@ -378,18 +382,32 @@ def _split_ref(message_id: str, bus_keys: tuple) -> tuple:
     return ("", message_id)
 
 
+def _safe_message_file(folder: Path, bare: str) -> Path | None:
+    if not _MESSAGE_ID_RE.fullmatch(bare):
+        return None
+    candidate = folder / f"{bare}.json"
+    try:
+        resolved_base = folder.resolve()
+        resolved_candidate = candidate.resolve()
+    except OSError:
+        return None
+    if not resolved_candidate.is_relative_to(resolved_base):
+        return None
+    return candidate if candidate.is_file() else None
+
+
 def _locate(root: Path, instance: str, message_id: str, bus_keys: tuple) -> tuple:
     """(record path, lock path) for one id: the mailbox first, then the bus keys."""
     key, bare = _split_ref(message_id, bus_keys)
     if key:
-        candidate = bus_root(root) / key / f"{bare}.json"
-        return (candidate, bus_lock(root)) if candidate.is_file() else (None, None)
-    local = instance_dir(root, instance) / f"{message_id}.json"
-    if local.is_file():
+        candidate = _safe_message_file(bus_root(root) / key, bare)
+        return (candidate, bus_lock(root)) if candidate is not None else (None, None)
+    local = _safe_message_file(instance_dir(root, instance), message_id)
+    if local is not None:
         return (local, mailbox_lock(root))
     for key in bus_keys:
-        candidate = bus_root(root) / key / f"{message_id}.json"
-        if candidate.is_file():
+        candidate = _safe_message_file(bus_root(root) / key, message_id)
+        if candidate is not None:
             return (candidate, bus_lock(root))
     return (None, None)
 
@@ -486,9 +504,10 @@ def mark_seen(root: Path, session: str, refs: list[str]) -> set[str]:
     if not session or not refs:
         return read_watermark(root, session)
     path = watermark_path(root, session)
-    seen = read_watermark(root, session)
-    seen.update(ref for ref in refs if ref)
-    atomic_write(path, json.dumps({"session": session, "seen": sorted(seen)}, indent=2) + "\n")
+    with lock(bus_lock(root)):
+        seen = read_watermark(root, session)
+        seen.update(ref for ref in refs if ref)
+        atomic_write(path, json.dumps({"session": session, "seen": sorted(seen)}, indent=2) + "\n")
     return seen
 
 

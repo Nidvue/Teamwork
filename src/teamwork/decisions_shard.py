@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .records import write_record
+
 DECISION_HEADING_RE = re.compile(r"^##\s+(D-(\d{4})(\d{2})\d{2}-[^\s]+)(.*)$")
 
 
@@ -91,10 +93,10 @@ def write_decision_shards(
                 f"| {_escape_table_cell(entry.decision_id)} | {_escape_table_cell(month)} "
                 f"| {_escape_table_cell(rel)} | {_escape_table_cell(entry.title)} |"
             )
-        shard_file.write_text("\n".join(shard_body).rstrip() + "\n", encoding="utf-8")
+        write_record(shard_file, "\n".join(shard_body).rstrip() + "\n")
         written[month] = shard_file
 
-    index_path.write_text("\n".join(index_rows).rstrip() + "\n", encoding="utf-8")
+    write_record(index_path, "\n".join(index_rows).rstrip() + "\n")
     return written
 
 

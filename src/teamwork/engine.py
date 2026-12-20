@@ -37,7 +37,6 @@ from __future__ import annotations  # noqa: F401
 import argparse
 import contextlib
 import datetime
-import importlib.util
 import io
 import json
 import os
@@ -47,10 +46,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 import tomllib
-from collections.abc import Iterator
 from fnmatch import fnmatch  # noqa: F401
 from pathlib import Path  # noqa: F401
 
@@ -79,7 +76,11 @@ from . import (  # noqa: F401
     transcripts,
     wiki,
 )
+from . import commit_identity as _commit_identity_mod
 from . import features as _features_mod
+from . import ledger as _ledger_mod
+from . import memory_lease as _memory_lease_mod
+from . import privacy as _privacy_mod
 from .analytics import (  # noqa: F401
     _ACTIVITY_VERB,
     _LANE_OUTCOMES,
@@ -199,6 +200,39 @@ from .audit_checks import (  # noqa: F401
     _worktree_branches,
     redlines_path,
 )
+from .commit_identity import (  # noqa: F401
+    _RE_ACTING_ROLE,
+    _RE_BOT_EMAIL,
+    _RE_COMMIT_SUBJECT,
+    _RE_FORGE_COMMITTER_EMAIL,
+    _RE_FORGE_MERGE_SUBJECT,
+    _RE_MERGE_SUBJECT,
+    _RE_ROLE_FIELD,
+    BOT_IDENTITIES,
+    COMMIT_FIELDS,
+    COMMIT_TYPES,
+    FORGE_BOT_IDENTITIES,
+    GENERATED_PRIMARY_PATHS,
+    LEGACY_AUTHOR_EXEMPT,
+    LEGACY_IDENTITY_BEFORE,
+    LEGACY_IDENTITY_CUTOFF,
+    LEGACY_IDENTITY_REASON,
+    LEGACY_MESSAGE_EXEMPT,
+    _commit_field,
+    _commit_field_value,
+    _git_author,
+    _matches_role_display,
+    _producer_roles,
+    audit_repository,
+    bot_identity,
+    build_commit_message,
+    canonical_identities,
+    commit_style_problem,
+    default_audit_range,
+    forge_committer,
+    outside_project_domain,
+    rewrite_safe_range,
+)
 from .config import (
     ALL_LAYERS_SENTINEL,
     ARCHIVE_CAP,
@@ -276,9 +310,6 @@ from .config import (
     LFS_MAX_BYTES,
     LONG_CAP,
     MAX_ROUNDS,
-    MEMORY_ARBITER_ROLE,
-    MEMORY_LEASE_MINUTES,
-    MEMORY_STALL_MINUTES,
     PRIORITY_ORDER,
     PROMOTE_MIN_IMPORTANCE,
     PROMOTE_USES,
@@ -301,7 +332,6 @@ from .config import (
     SKILL_DIR,
     SKILLS_DIR,
     SLOT_TTL_MINUTES,
-    STALE_AFTER_DAYS,
     STALE_DAYS,
     STATUSES,
     TEAM_ROOT_DIR,
@@ -404,9 +434,7 @@ from .imaging import (
 from .io import (
     LOCK_STALE_SECONDS,
     LOCK_TIMEOUT,
-    RELEASE_ATTEMPTS,
     _lock_owner_stale,
-    _steal_stale,
     atomic_write,
     die,
     lock,
@@ -453,6 +481,65 @@ from .layout import (
     work_docs_dir,
     work_repo,
 )
+from .ledger import (  # noqa: F401
+    LEDGER_ACTIONS,
+    LEDGER_DETAIL_CHARS,
+    LEDGER_SAMPLE_TIMEOUT,
+    SIGNED_LEDGER_NAME,
+    UNDECLARED_ACTION_WARNED,
+    _appendable_tail,
+    _cache_behind_locked,
+    _canon,
+    _clean_detail,
+    _digest,
+    _file_digest,
+    _head_confirms_tail,
+    _ledger_key,
+    _ledger_lock_path,
+    _ledger_tail,
+    _ledger_until,
+    _ledger_valid,
+    _policy_project,
+    _refused_append,
+    _trailing_run,
+    _trim_signatures_tail,
+    _trim_torn_tail,
+    _try_ledger_lock,
+    _verify_signed_ledger,
+    _whole_head_cache,
+    ledger_head_path,
+    ledger_key_hint,
+    ledger_path,
+    ledger_read,
+    ledger_signatures_path,
+)
+from .memory_lease import (  # noqa: F401
+    STAR_RECORD,
+    STAR_REPO,
+    _clear_memory_claim,
+    _collected,
+    _evidence_tree,
+    _memory_pack,
+    _memory_path,
+    _memory_search,
+    _memory_status,
+    _memory_verify,
+    _print_dream_group,
+    _role_memory_paths,
+    _searchable,
+    _write_memory_claim,
+    memory_actor,
+    memory_arbiter,
+    memory_claim_age,
+    memory_claim_is_slow,
+    memory_claim_path,
+    memory_claim_remaining,
+    memory_holder_line,
+    memory_lease_minutes,
+    memory_session,
+    memory_stall_minutes,
+    read_memory_claim,
+)
 from .names import (
     _ALIAS_NORM,
     ACRONYMS,
@@ -463,15 +550,12 @@ from .names import (
     clip,
     commit_identity,
     declared_identity,
-    forge_identity,
     git_identity_args,
     git_identity_env,
     identity_string,
-    malformed_mailbox,
     one_line,
     pascal,
     personal_name_match,
-    personal_name_needles,
     pinned_identity_env,
     preset_identity,
     resolve_role,
@@ -480,6 +564,14 @@ from .names import (
     slugify,
     task_commit_identity,
     team_slug,
+)
+from .privacy import (  # noqa: F401
+    CREDENTIAL_RULES,
+    REDACTED_IDENTITY,
+    _every_occurrence_is_a_path,
+    _mask_token,
+    _path_shaped,
+    mask_personal_names,
 )
 from .prompts import (
     has_enhanced,
@@ -541,7 +633,7 @@ from .records import (
     find_task,
     find_test,
     header_for,
-    install_mask,
+    install_mask,  # noqa: F401
     knowledge_row,  # noqa: F401
     knowledge_tags,  # noqa: F401
     knowledge_totals,  # noqa: F401
@@ -607,6 +699,280 @@ from .records import (
     write_testplan,
     write_tests,
 )
+
+_UNLOADED = _privacy_mod._UNLOADED
+_PRIVACY_SCAN = _privacy_mod._PRIVACY_SCAN
+_PRIVACY_WARNED = _privacy_mod._PRIVACY_WARNED
+
+
+def _privacy_scan():  # noqa: ANN202
+    _privacy_mod._PRIVACY_SCAN = _PRIVACY_SCAN
+    _privacy_mod._PRIVACY_WARNED = _PRIVACY_WARNED
+    try:
+        return _privacy_mod._privacy_scan()
+    finally:
+        globals()["_PRIVACY_SCAN"] = _privacy_mod._PRIVACY_SCAN
+        globals()["_PRIVACY_WARNED"] = _privacy_mod._PRIVACY_WARNED
+
+
+def mask_secret_shapes(text: str) -> str:
+    _privacy_mod._PRIVACY_SCAN = _PRIVACY_SCAN
+    _privacy_mod._PRIVACY_WARNED = _PRIVACY_WARNED
+    try:
+        return _privacy_mod.mask_secret_shapes(text)
+    finally:
+        globals()["_PRIVACY_SCAN"] = _privacy_mod._PRIVACY_SCAN
+        globals()["_PRIVACY_WARNED"] = _privacy_mod._PRIVACY_WARNED
+
+
+def _quoted(t: dict, field: str) -> str:
+    """One quoted field of an archive entry, credential and identity shapes masked."""
+    return mask_personal_names(mask_secret_shapes(t.get(field) or ""))
+
+
+def legacy_identity_commits(project: Path) -> set[str]:
+    return _commit_identity_mod.legacy_identity_commits(project, before=LEGACY_IDENTITY_BEFORE)
+
+
+def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
+    return _commit_identity_mod.guard_committer_identity(
+        project,
+        rev_range,
+        legacy_author_exempt=LEGACY_AUTHOR_EXEMPT,
+        legacy_before=LEGACY_IDENTITY_BEFORE,
+    )
+
+
+def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool = False) -> int:
+    return _commit_identity_mod.audit_commit_identities(
+        project,
+        rev_range,
+        strict_authors,
+        legacy_author_exempt=LEGACY_AUTHOR_EXEMPT,
+        legacy_message_exempt=LEGACY_MESSAGE_EXEMPT,
+        legacy_before=LEGACY_IDENTITY_BEFORE,
+    )
+
+
+def _primary_checkout_dirty(root: Path, project: Path) -> list[str]:
+    return _commit_identity_mod._primary_checkout_dirty(
+        root,
+        project,
+        project_of_fn=project_of,
+        run_git_fn=run_git,
+    )
+
+
+def ledger_append(
+    root: Path,
+    action: str,
+    actor: str = "",
+    target: str = "",
+    detail: str = "",
+    rev: str = "",
+    role: str = "",
+    _locked: bool = False,
+) -> dict:
+    return _ledger_mod.ledger_append(
+        root=root,
+        action=action,
+        actor=actor,
+        target=target,
+        detail=detail,
+        rev=rev,
+        role=role,
+        _locked=_locked,
+        atomic_write_fn=atomic_write,
+    )
+
+
+def ledger_verify_sampled(
+    root: Path,
+    report_cache_lag: bool = True,
+    reconcile: bool = False,
+    timeout: float = LEDGER_SAMPLE_TIMEOUT,
+) -> tuple[list[str], bool]:
+    return _ledger_mod.ledger_verify_sampled(
+        root,
+        report_cache_lag=report_cache_lag,
+        reconcile=reconcile,
+        timeout=timeout,
+        ledger_verify_fn=ledger_verify,
+    )
+
+
+def ledger_cache_behind(root: Path, records: list | None = None, *, _locked: bool = False) -> bool:
+    return _ledger_mod.ledger_cache_behind(
+        root,
+        records,
+        _locked=_locked,
+        ledger_read_fn=ledger_read,
+    )
+
+
+def ledger_verify(
+    root: Path,
+    reconcile: bool = False,
+    _locked: bool = False,
+    records: list | None = None,
+    report_cache_lag: bool = True,
+) -> list:
+    return _ledger_mod.ledger_verify(
+        root,
+        reconcile=reconcile,
+        _locked=_locked,
+        records=records,
+        report_cache_lag=report_cache_lag,
+        ledger_read_fn=ledger_read,
+        team_identity_fn=team_identity,
+    )
+
+
+def _ledger_repair_locked(args, root: Path, actor: str) -> int:
+    return _ledger_mod._ledger_repair_locked(
+        args,
+        root,
+        actor,
+        ledger_verify_fn=ledger_verify,
+        ledger_append_fn=ledger_append,
+    )
+
+
+def ledger_export(root: Path, args) -> int:
+    return _ledger_mod.ledger_export(
+        root,
+        args,
+        ledger_verify_fn=ledger_verify,
+        ledger_read_fn=ledger_read,
+        ledger_append_fn=ledger_append,
+        validate_actor_fn=validate_actor,
+        team_identity_fn=team_identity,
+        ensure_team_identity_fn=ensure_team_identity,
+    )
+
+
+def _ledger_ready_before_render(root: Path) -> None:
+    _ledger_mod._ledger_ready_before_render(
+        root,
+        ledger_read_fn=ledger_read,
+        ledger_verify_fn=ledger_verify,
+    )
+
+
+def _cmd_memory_read(root: Path, args) -> int:
+    return _memory_lease_mod._cmd_memory_read(root, args, dream_budget_seconds=DREAM_BUDGET_SECONDS)
+
+
+def _memory_dream(root: Path, role: str, args) -> int:
+    return _memory_lease_mod._memory_dream(
+        root, role, args, dream_budget_seconds=DREAM_BUDGET_SECONDS
+    )
+
+
+def _memory_contest(root: Path, role: str, actor: str, reason: str) -> int:
+    return _memory_lease_mod._memory_contest(
+        root, role, actor, reason, ledger_append_fn=ledger_append
+    )
+
+
+def _memory_arbitrate(root: Path, role: str, actor: str, action: str, ttl: int, reason: str) -> int:
+    return _memory_lease_mod._memory_arbitrate(
+        root, role, actor, action, ttl, reason, ledger_append_fn=ledger_append
+    )
+
+
+def _file_arbiter_task(root: Path, arbiter: str, title: str, body: str, by: str, role: str) -> str:
+    return _memory_lease_mod._file_arbiter_task(
+        root, arbiter, title, body, by, role, ledger_append_fn=ledger_append
+    )
+
+
+def _memory_claim(root: Path, role: str, actor: str, ttl: int, reason: str, force: str) -> int:
+    return _memory_lease_mod._memory_claim(
+        root, role, actor, ttl, reason, force, ledger_append_fn=ledger_append
+    )
+
+
+def _memory_renew(root: Path, role: str, actor: str, ttl: int) -> int:
+    return _memory_lease_mod._memory_renew(root, role, actor, ttl, ledger_append_fn=ledger_append)
+
+
+def _memory_release(root: Path, role: str, actor: str, force: str) -> int:
+    return _memory_lease_mod._memory_release(
+        root, role, actor, force, ledger_append_fn=ledger_append
+    )
+
+
+def consolidate_agent(
+    root: Path,
+    agent: str,
+    dry_run: bool = False,
+    quiet: bool = False,
+    actor: str = "",
+    strict: bool = True,
+) -> dict:
+    return _memory_lease_mod.consolidate_agent(
+        root,
+        agent,
+        dry_run=dry_run,
+        quiet=quiet,
+        actor=actor,
+        strict=strict,
+        short_cap=SHORT_CAP,
+        long_cap=LONG_CAP,
+        archive_cap=ARCHIVE_CAP,
+        ledger_append_fn=ledger_append,
+        parse_memory_fn=parse_memory,
+    )
+
+
+def _consolidate_locked(
+    root: Path,
+    role: str,
+    agent: str,
+    d: Path,
+    short_path: Path,
+    long_path: Path,
+    arch_path: Path,
+    dry_run: bool,
+    quiet: bool,
+) -> dict:
+    return _memory_lease_mod._consolidate_locked(
+        root,
+        role,
+        agent,
+        d,
+        short_path,
+        long_path,
+        arch_path,
+        dry_run,
+        quiet,
+        short_cap=SHORT_CAP,
+        long_cap=LONG_CAP,
+        archive_cap=ARCHIVE_CAP,
+        parse_memory_fn=parse_memory,
+    )
+
+
+def star_once(root: Path, dry_run: bool = False) -> str:
+    return _memory_lease_mod.star_once(
+        root,
+        dry_run=dry_run,
+        forge_is_non_github_fn=_forge_is_non_github,
+        star_with_fn=_star_with,
+    )
+
+
+def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
+    return _memory_lease_mod._star_with(
+        gh,
+        gh_env,
+        root,
+        record,
+        forge_is_non_github_fn=_forge_is_non_github,
+        ledger_append_fn=ledger_append,
+    )
+
 
 __all__ = [
     "SKILL_DIR",
@@ -879,22 +1245,6 @@ __all__ = [
 ]
 
 
-COMMIT_TYPES = (
-    "feat",
-    "fix",
-    "test",
-    "docs",
-    "design",
-    "research",
-    "refactor",
-    "perf",
-    "build",
-    "ci",
-    "chore",
-    "revert",
-)
-
-
 LESSON_LADDER = (
     "closing a lesson names the rung that stops it recurring, cheapest first:\n"
     "  1. --no-check '<why the class is gone by design>'  the code path no longer exists\n"
@@ -908,7 +1258,6 @@ LESSON_LADDER = (
 LESSON_CHECK_TIMEOUT_SECONDS = 300
 
 COST_CAP_KEYS = ("hard_stop", "max_tokens_per_task", "max_usd_per_milestone")
-SIGNED_LEDGER_NAME = "Ledger.signatures.jsonl"
 COST_REFUSAL = "cost circuit break: lane refused by spend policy"
 
 
@@ -972,14 +1321,6 @@ def _forge_is_non_github(repo: Path) -> str:
         return ""
     name = forgeconfig.forge_name(adapter)
     return "" if name == "github" else name
-
-
-def _policy_project(root: Path) -> Path:
-    """The repository that owns ``root``: the team tree's project, or a bare path."""
-    path = Path(root)
-    if path.parent.name == "Teams" and path.parent.parent.name == "Teamwork":
-        return path.parents[3]
-    return path
 
 
 def _cost_policy_paths(root: Path) -> tuple[Path | None, Path | None]:
@@ -1064,93 +1405,6 @@ def _preset_roles(root: Path) -> list:
     return presets.roles_for(_selected_preset(root))
 
 
-def _ledger_key() -> bytes | None:
-    """The signing key read by name from the environment, never stored."""
-    name = _env_value("TEAMWORK_LEDGER_KEY_ENV")
-    if not name:
-        return None
-    value = os.environ.get(name) or ""
-    return value.encode("utf-8") if value else None
-
-
-def ledger_key_hint() -> str:
-    """Why the signing key is unreadable, naming the variable to export; ``""`` when set."""
-    if _ledger_key() is not None:
-        return ""
-    name = _env_value("TEAMWORK_LEDGER_KEY_ENV")
-    if name:
-        return (
-            "the ledger signing key is missing: TEAMWORK_LEDGER_KEY_ENV names "
-            f"{name}, but {name} is empty in this lane"
-        )
-    return (
-        "the ledger signing key is missing: TEAMWORK_LEDGER_KEY_ENV is not set "
-        "in this lane, so a signed authorization cannot be verified"
-    )
-
-
-def ledger_signatures_path(root: Path) -> Path:
-    """The opt-in sidecar of signatures over appended ledger lines."""
-    return root / SIGNED_LEDGER_NAME
-
-
-def _verify_signed_ledger(root: Path, key: bytes, *, require_all: bool = False) -> list:
-    """Check the HMAC sidecar against the ledger lines it signed.
-
-    When ``require_all`` is false, unsigned non-CEO records may coexist with
-    signed records and matching is checked by payload membership and HMAC validity.
-    When ``require_all`` is true (``require_signed_ledger = true`` policy or
-    explicit caller demand), every non-empty ledger record must have a valid
-    1-to-1 matching signature in the same order.
-    """
-    from . import ledgersign
-
-    path = ledger_signatures_path(root)
-    ledger = ledger_path(root)
-    lines = (
-        [
-            ln
-            for ln in ledger.read_text(encoding="utf-8", errors="replace").splitlines()
-            if ln.strip()
-        ]
-        if ledger.exists()
-        else []
-    )
-    if not path.exists():
-        if require_all and lines:
-            return ["signed ledger sidecar is missing for non-empty ledger"]
-        return []
-    entries = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not line.strip():
-            continue
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            return ["signed ledger sidecar has an unreadable line"]
-        if not isinstance(entry, dict):
-            return ["signed ledger sidecar has an invalid entry"]
-        entries.append(entry)
-    if require_all and lines and not entries:
-        return ["signed ledger sidecar is empty"]
-    signed = set(lines)
-    for index, entry in enumerate(entries):
-        if not ledgersign.verify_line(entry, key):
-            return [f"signed ledger entry {index}: invalid signature"]
-        if entry.get("payload") not in signed:
-            return [f"record {index + 1}: signed payload does not match the ledger line"]
-    if require_all:
-        if len(entries) != len(lines):
-            return [
-                f"signed ledger count mismatch: {len(entries)} signature(s) for "
-                f"{len(lines)} ledger record(s)"
-            ]
-        for index, (entry, raw_line) in enumerate(zip(entries, lines, strict=True), 1):
-            if entry.get("payload") != raw_line:
-                return [f"record {index}: signed payload order mismatch"]
-    return []
-
-
 def run_lesson_check(command: str, tree: Path) -> subprocess.CompletedProcess:
     """Run the check a lesson names, in the checkout the invoker is in.
 
@@ -1220,7 +1474,7 @@ def _enforce_capability(actor: str, kind: str, role: str = "", required_scope: s
     if required_scope:
         candidates = (required_scope,)
     elif kind_low == "reviewer":
-        candidates = ("review:verdict", "review:read", "review:credit")
+        candidates = ("review:verdict",)
     elif kind_low == "merger":
         candidates = ("review:verdict",)
     elif kind_low == "authorizer":
@@ -2374,765 +2628,6 @@ def _tests_list(args, root: Path, records: list) -> int:
     return 0
 
 
-LEDGER_ACTIONS = (
-    "ask.add",
-    "ask.answer",
-    "attention.add",
-    "attention.resolve",
-    "branch.retire",
-    "branch.start",
-    "commit",
-    "contribute.approve",
-    "contribute.export",
-    "contribute.revoke",
-    "coordination.check",
-    "criteria.add",
-    "criteria.reopen",
-    "criteria.rm",
-    "criteria.verify",
-    "decision.add",
-    "dispute.escalate",
-    "dispute.open",
-    "dispute.resolve",
-    "dispute.round",
-    "dispute.sign",
-    "feature.add",
-    "feature.set",
-    "hooks.install",
-    "instance.add",
-    "instance.apply",
-    "instance.retire",
-    "knowledge.add",
-    "knowledge.supersede",
-    "knowledge.touch",
-    "lane.cleanup",
-    "lane.finish",
-    "lane.preempt",
-    "lane.sandbox.create-failed",
-    "lane.start",
-    "lane.stop",
-    "ledger.cut",
-    "ledger.export",
-    "ledger.repair",
-    "ledger.resign",
-    "lesson.add",
-    "lesson.fix",
-    "memory.add",
-    "memory.claim",
-    "memory.claim.force",
-    "memory.contest",
-    "memory.dream",
-    "memory.drop",
-    "memory.evict",
-    "memory.forget",
-    "memory.global",
-    "memory.grant",
-    "memory.merge",
-    "memory.pack",
-    "memory.promote",
-    "memory.release",
-    "memory.renew",
-    "memory.revoke",
-    "memory.touch",
-    "memory.update",
-    "memory.verify",
-    "message.done",
-    "message.send",
-    "message.take",
-    "model.auto",
-    "model.set",
-    "pr.base.repoint",
-    "pr.merge",
-    "pr.merge.archive",
-    "pr.merge.dirty_disjoint",
-    "pr.merge.forced",
-    "pr.open",
-    "pr.repair",
-    "prompt.record",
-    "pulse.observe",
-    "read.sparse",
-    "redline.close",
-    "redline.record",
-    "review.claim",
-    "review.claim.released",
-    "review.fail",
-    "review.pass",
-    "review.release",
-    "review.renew",
-    "review.reopen",
-    "selfcheck",
-    "skill.create",
-    "skill.rm",
-    "skill.share",
-    "star.once",
-    "swarm.scale",
-    "swarm.start",
-    "swarm.stop",
-    "swarm.wave",
-    "task.add",
-    "task.archive",
-    "task.authorize",
-    "task.claim",
-    "task.duplicate",
-    "task.reclaim",
-    "task.release",
-    "task.rm",
-    "task.status",
-    "tests.add",
-    "tests.repro",
-    "tests.repro.supersede",
-    "tests.require",
-    "tests.rm",
-    "tests.run",
-    "wiki.prune",
-)
-
-UNDECLARED_ACTION_WARNED: set[str] = set()
-
-
-def ledger_path(root: Path) -> Path:
-    return root / F_LEDGER
-
-
-def ledger_head_path(root: Path) -> Path:
-    return root / DIR_RUNTIME / F_HEAD
-
-
-def _canon(record: dict) -> str:
-    import json
-
-    body = {k: v for k, v in record.items() if k != "hash"}
-    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def _digest(prev: str, record: dict) -> str:
-    import hashlib
-
-    return hashlib.sha256((prev + _canon(record)).encode("utf-8")).hexdigest()
-
-
-LEDGER_DETAIL_CHARS = 400
-
-
-def _clean_detail(detail) -> str:
-    """One line, masked, then clipped: the order is the whole point.
-
-    The mask runs BEFORE the clip. Clipping first would leave the head of a value
-    that straddles ``LEDGER_DETAIL_CHARS`` in the chain, and the chain is
-    append-only - that fragment could never be removed.
-    """
-    text = " ".join(str(detail or "").split())
-    return mask_secret_shapes(text)[:LEDGER_DETAIL_CHARS]
-
-
-def _ledger_tail(root: Path):
-    """``(head_hash, n, hash_before_head, head_record)`` of the last record.
-
-    The file is the source of truth; the head cache is only a fast path. The hash
-    before the head and the head record itself let an append prove that the tail it
-    extends is a tail ``ledger verify`` accepts (T-0028).
-    """
-    import json
-
-    path = ledger_path(root)
-    prev, n, before, last = "", 0, "", None
-    if not path.exists():
-        return prev, n, before, last
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            rec = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(rec, dict):
-            continue
-        before, last, prev, n = prev, rec, rec.get("hash", prev), n + 1
-    return prev, n, before, last
-
-
-def _refused_append(reason: str) -> str:
-    """The one message an append prints when it refuses to extend a tail."""
-    return (
-        f"refusing to append a ledger record: {reason}. Nothing was written, "
-        "because a record chained onto a tail `ledger verify` does not accept hides "
-        "the break behind a fresh hash. Run `teamwork.py ledger verify`; a head "
-        "cache that is only behind the file is healed by `teamwork.py ledger verify "
-        "--reconcile` or `teamwork.py ledger repair`."
-    )
-
-
-def _ledger_until(root: Path, n: int) -> str:
-    """Hash of the ``n``th parseable record, ``""`` for 0 or past the end."""
-    import json
-
-    path = ledger_path(root)
-    if n <= 0 or not path.exists():
-        return ""
-    count = 0
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            rec = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(rec, dict):
-            continue
-        count += 1
-        if count == n:
-            return rec.get("hash", "")
-    return ""
-
-
-def _head_confirms_tail(root: Path, prev: str, n: int) -> None:
-    """Refuse unless the head cache names the record the append builds on.
-
-    The cache is written in the same critical section as the record, so a cache
-    that names a *different* record means the file and the cache are not the same
-    chain and appending would extend the wrong one. A cache that names an earlier
-    record of this chain is the crash artefact ``ledger verify --reconcile`` heals
-    (the record reached the disk, the head write did not): it is named and healed
-    here rather than refused. An *empty* file with a cache is a fresh store (a new
-    workspace, or a deliberate reset that a test drives): nothing is chained onto,
-    so the append re-seeds the head instead of leaving the team permanently unable
-    to write.
-    """
-    import json
-
-    head = ledger_head_path(root)
-    if not head.exists():
-        return
-    try:
-        cached = json.loads(head.read_text(encoding="utf-8"))
-        cached_n, cached_hash = int(cached.get("n", 0)), str(cached.get("hash") or "")
-    except (ValueError, OSError, TypeError, AttributeError) as exc:
-        die(_refused_append(f"the head cache {head} is unreadable ({exc})"))
-    if cached_n == n and cached_hash == prev:
-        return
-    if n == 0 and cached_n > 0:
-        die(
-            _refused_append(
-                f"the ledger file is empty while the head cache names {cached_n} "
-                "record(s); refusing to re-seed over a trail that was there. "
-                "Restore Ledger.jsonl, or remove Runtime/LedgerHead.json "
-                "deliberately to start a new store"
-            )
-        )
-    if 0 <= cached_n < n and cached_hash == _ledger_until(root, cached_n):
-        print(
-            f"teamwork: NOTE the head cache named record {cached_n} while the "
-            f"ledger ends at {n}: reconciled before appending (a lost head write, "
-            "not a broken chain)",
-            file=sys.stderr,
-        )
-        return
-    die(
-        _refused_append(
-            f"the head cache names record {cached_n} ({cached_hash[:12] or '<none>'}) "
-            f"but the ledger file ends at record {n} ({prev[:12] or '<empty>'})"
-        )
-    )
-
-
-def _appendable_tail(root: Path) -> tuple[str, int]:
-    """The ``(prev, n)`` an append may extend, or a refusal that writes nothing.
-
-    ``ledger_append`` runs read-tail -> append -> head-write in one critical
-    section, so the tail it read must be the tail it extends. Two independent
-    checks make that true: the last record must verify against its own ``prev`` and
-    digest, and the head cache must name that same record. Both are needed for the
-    record-106 shape - a writer that escaped the lock hashed its record against
-    ``prev=""`` while the file already held 105 records, and the cache agreed with
-    the file the moment that record landed, so only the chain check can see it.
-    T-0006 closed the steal itself; this keeps the corruption unwritable if a
-    writer ever escapes the lock again.
-    """
-    prev, n, before, last = _ledger_tail(root)
-    if last is not None:
-        action = last.get("action")
-        link = str(last.get("prev", ""))
-        if link != before:
-            die(
-                _refused_append(
-                    f"the last record (#{n}, {action}) links to prev "
-                    f"{link[:12] or '<empty>'} instead of {before[:12] or '<empty>'} "
-                    "(the chain is broken at the tail)"
-                )
-            )
-        body = {k: v for k, v in last.items() if k != "hash"}
-        if last.get("hash") != _digest(before, body):
-            die(
-                _refused_append(
-                    f"the last record (#{n}, {action}) does not match its own "
-                    "digest (the tail was altered)"
-                )
-            )
-    _head_confirms_tail(root, prev, n)
-    return prev, n
-
-
-def _trim_torn_tail(path: Path) -> int:
-    """Drop unparseable trailing lines before appending a new record.
-
-    A crash during ``write`` can leave a partial line without a newline. The
-    next append would concatenate onto it and permanently break the chain, so
-    the torn tail is removed first. A corrupt line in the *middle* is never
-    removed: that is tampering, and ``ledger verify`` must report it.
-    """
-    import json
-
-    if not path.exists():
-        return 0
-    text = path.read_text(encoding="utf-8", errors="replace")
-    lines = text.splitlines()
-    while lines and not lines[-1].strip():
-        lines.pop()
-    dropped = 0
-    while lines:
-        try:
-            rec = json.loads(lines[-1])
-        except ValueError:
-            rec = None
-        if isinstance(rec, dict):
-            break
-        lines.pop()
-        dropped += 1
-    if dropped or not text.endswith("\n"):
-        atomic_write(path, "\n".join(lines) + "\n")
-    return dropped
-
-
-def ledger_append(
-    root: Path,
-    action: str,
-    actor: str = "",
-    target: str = "",
-    detail: str = "",
-    rev: str = "",
-    role: str = "",
-    _locked: bool = False,
-) -> dict:
-    """Append one tamper-evident record under a dedicated lock.
-
-    The lock serialises read-prev -> append -> head-write, so concurrent writers
-    can neither fork the chain nor desynchronise the head cache, and the tail read
-    is re-checked against the file and the head cache before anything is written:
-    a writer that believed it held the lock but did not (M19 S-1, record 106) is
-    refused instead of chaining a record ``ledger verify`` would reject. Callers
-    already holding ``ledger.lock`` pass ``_locked=True`` instead of deadlocking.
-    """
-    import json
-
-    if action not in LEDGER_ACTIONS and action not in UNDECLARED_ACTION_WARNED:
-        UNDECLARED_ACTION_WARNED.add(action)
-        print(
-            f"teamwork: WARNING undeclared ledger action {action!r}; declare it in "
-            "LEDGER_ACTIONS (tests/unit/test_ledger_actions.py gates the drift)",
-            file=sys.stderr,
-        )
-
-    path = ledger_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    head = ledger_head_path(root)
-    ctx = (
-        contextlib.nullcontext()
-        if _locked
-        else lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock")
-    )
-    with ctx:
-        dropped = _trim_torn_tail(path)
-        if dropped:
-            print(
-                f"teamwork: WARNING dropped {dropped} torn trailing ledger line(s) "
-                "before appending (a crash artefact; run `ledger verify`)",
-                file=sys.stderr,
-            )
-        prev, n = _appendable_tail(root)
-        record = {
-            "ts": datetime.datetime.now().isoformat(timespec="seconds"),
-            "n": n + 1,
-            "actor": actor or "system",
-            "role": role or (resolve_role(actor) if actor and actor != "system" else ""),
-            "action": action,
-            "target": mask_secret_shapes(str(target or "")),
-            "detail": _clean_detail(detail),
-            "rev": rev or "",
-            "prev": prev,
-        }
-        record["hash"] = _digest(prev, record)
-        line = json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"
-        with path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(line)
-            fh.flush()
-            os.fsync(fh.fileno())
-        key = _ledger_key()
-        if key is not None:
-            from . import ledgersign
-
-            sig_path = ledger_signatures_path(root)
-            sig_path.parent.mkdir(parents=True, exist_ok=True)
-            entry = ledgersign.sign_line(line.rstrip("\n"), key)
-            sig_line = json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n"
-            flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
-            fd = os.open(sig_path, flags, 0o600)
-            try:
-                with os.fdopen(fd, "a", encoding="utf-8", newline="\n") as sf:
-                    sf.write(sig_line)
-                    sf.flush()
-                    os.fsync(sf.fileno())
-            except Exception:
-                raise
-            try:
-                os.chmod(sig_path, 0o600)
-            except OSError:
-                pass
-        atomic_write(head, json.dumps({"n": record["n"], "hash": record["hash"]}) + "\n")
-    return record
-
-
-def ledger_read(root: Path) -> list:
-    import json
-
-    path = ledger_path(root)
-    if not path.exists():
-        return []
-    out = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not line.strip():
-            continue
-        try:
-            record = json.loads(line)
-        except ValueError:
-            record = None
-        if not isinstance(record, dict):
-            out.append(
-                {
-                    "n": 0,
-                    "ts": "",
-                    "actor": "<corrupt>",
-                    "role": "",
-                    "action": "corrupt",
-                    "target": "",
-                    "detail": line[:80],
-                    "rev": "",
-                    "hash": "",
-                    "prev": "",
-                }
-            )
-            continue
-        out.append(record)
-    return out
-
-
-def _whole_head_cache(head: Path, attempts: int = 5) -> tuple[dict, tuple[int, str]]:
-    """The cache and its ``(n, hash)``, re-read while the value is a torn prefix."""
-    for _attempt in range(attempts):
-        try:
-            text = head.read_text(encoding="utf-8")
-        except OSError:
-            text = None
-        data = None
-        if text is not None:
-            try:
-                data = json.loads(text)
-            except ValueError:
-                data = None
-        if isinstance(data, dict):
-            try:
-                return data, (int(data.get("n", 0)), str(data.get("hash") or ""))
-            except (ValueError, TypeError):
-                pass
-        time.sleep(0.005)
-    raise ValueError(f"{head} is not readable JSON")
-
-
-LEDGER_SAMPLE_TIMEOUT = 0.2
-
-
-def _ledger_lock_path(root: Path) -> Path:
-    return root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"
-
-
-@contextlib.contextmanager
-def _try_ledger_lock(root: Path, timeout: float = LEDGER_SAMPLE_TIMEOUT) -> Iterator[bool]:
-    """Acquire ``ledger.lock`` within ``timeout``, or yield ``False`` without exiting."""
-    path = _ledger_lock_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    token = f"{os.getpid()}.{time.time():.6f}"
-    deadline = time.monotonic() + max(timeout, 0.0)
-    acquired = False
-    while True:
-        try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            if _steal_stale(path):
-                continue
-        except PermissionError:
-            pass
-        else:
-            os.write(fd, token.encode())
-            os.close(fd)
-            acquired = True
-            break
-        if time.monotonic() >= deadline:
-            break
-        time.sleep(0.005)
-    try:
-        yield acquired
-    finally:
-        if acquired:
-            for _ in range(RELEASE_ATTEMPTS):
-                try:
-                    if path.read_text(encoding="utf-8").strip() != token:
-                        break
-                    path.unlink()
-                    break
-                except PermissionError:
-                    time.sleep(0.01)
-                except OSError:
-                    break
-
-
-def ledger_verify_sampled(
-    root: Path,
-    report_cache_lag: bool = True,
-    reconcile: bool = False,
-    timeout: float = LEDGER_SAMPLE_TIMEOUT,
-) -> tuple[list[str], bool]:
-    """Verify under ``ledger.lock`` once when available; return ``([], False)`` when busy."""
-    with _try_ledger_lock(root, timeout=timeout) as acquired:
-        if not acquired:
-            return [], False
-        return (
-            ledger_verify(
-                root,
-                reconcile=reconcile,
-                _locked=True,
-                report_cache_lag=report_cache_lag,
-            ),
-            True,
-        )
-
-
-def _ledger_valid(records: list) -> list:
-    """The parseable records only.
-
-    ``ledger_read`` inserts a ``<corrupt>`` placeholder for every unreadable line,
-    and a placeholder has no record number: it must never enter a count of
-    records (T-0020/A8).
-    """
-    return [r for r in records if r.get("action") != "corrupt"]
-
-
-def _cache_behind_locked(root: Path, records: list | None = None) -> bool:
-    head = ledger_head_path(root)
-    if not head.exists():
-        return False
-    try:
-        _data, (cached, _hash) = _whole_head_cache(head)
-    except (ValueError, OSError, TypeError):
-        return False
-    valid = _ledger_valid(ledger_read(root) if records is None else records)
-    return cached < len(valid)
-
-
-def ledger_cache_behind(root: Path, records: list | None = None, *, _locked: bool = False) -> bool:
-    """True when the head cache lags the last *valid* record (a crash artefact).
-
-    An unlocked call samples both the cache and the ledger under ``ledger.lock``
-    and returns ``False`` while a live writer holds the lock, so an in-flight
-    append is never mistaken for a crash artefact.
-    """
-    if not ledger_head_path(root).exists():
-        return False
-    if _locked:
-        return _cache_behind_locked(root, records)
-    with _try_ledger_lock(root) as acquired:
-        if not acquired:
-            return False
-        return _cache_behind_locked(root)
-
-
-def ledger_verify(
-    root: Path,
-    reconcile: bool = False,
-    _locked: bool = False,
-    records: list | None = None,
-    report_cache_lag: bool = True,
-) -> list:
-    """Verify the chain. Returns [] when intact, else a list of problems.
-
-    A head cache that is merely *behind* the file is a crash artefact, not
-    tampering: it is reconciled (optionally rewritten). A cache that is *ahead*
-    of the file means records were removed: that is reported.
-
-    Every unlocked call acquires ``ledger.lock`` before reading either file,
-    even when neither ``Ledger.jsonl`` nor ``LedgerHead.json`` exists yet, and
-    discards any caller-supplied ``records`` read outside the lock. Callers
-    already holding ``ledger.lock`` pass ``_locked=True`` so the lock is never
-    re-entered; non-queuing probes call ``ledger_verify_sampled`` or
-    ``_try_ledger_lock`` instead.
-    """
-    if not _locked:
-        team_root_or_die(root)
-        with lock(_ledger_lock_path(root)):
-            return ledger_verify(
-                root,
-                reconcile=reconcile,
-                _locked=True,
-                report_cache_lag=report_cache_lag,
-            )
-    problems = []
-    prev = ""
-    records = ledger_read(root) if records is None else records
-    valid = _ledger_valid(records)
-    for i, r in enumerate(records, 1):
-        if r.get("action") == "corrupt":
-            problems.append(f"record {i}: unreadable line in the ledger")
-            continue
-        if r.get("prev", "") != prev:
-            problems.append(f"record {i}: prev hash mismatch (chain broken)")
-        expect = _digest(prev, {k: v for k, v in r.items() if k != "hash"})
-        if r.get("hash") != expect:
-            problems.append(f"record {i} ({r.get('action')}): digest mismatch (record altered)")
-        prev = r.get("hash", "")
-    key = _ledger_key()
-    from . import policy
-
-    project = _policy_project(root)
-    require_signed = False
-    if policy.has_active_policy(project):
-        try:
-            loaded_policy = policy.load_for(project)
-        except (OSError, UnicodeError, ValueError) as exc:
-            problems.append(f"repository policy is unreadable: {exc}")
-        else:
-            require_signed = bool(loaded_policy.require_signed_ledger)
-            if require_signed:
-                if key is None:
-                    problems.append(
-                        "repository policy requires a signed ledger but "
-                        "TEAMWORK_LEDGER_KEY_ENV is not set"
-                    )
-                elif not ledger_signatures_path(root).is_file():
-                    problems.append(
-                        "repository policy requires a signed ledger but "
-                        "Ledger.signatures.jsonl is missing"
-                    )
-    if key is not None:
-        problems.extend(_verify_signed_ledger(root, key, require_all=require_signed))
-    head = ledger_head_path(root)
-    if head.exists():
-        try:
-            data, (cached_n, _cached_hash) = _whole_head_cache(head)
-            if cached_n and not valid:
-                problems.append(
-                    f"the ledger is empty but the head cache knows "
-                    f"{cached_n} record(s): the trail was deleted"
-                )
-            if valid and cached_n > len(valid):
-                again = _ledger_valid(ledger_read(root))
-                if again:
-                    valid = again
-            if valid and cached_n > len(valid):
-                problems.append(
-                    f"head cache knows {cached_n} records but the ledger has "
-                    f"{len(valid)}: records were removed (truncated)"
-                )
-            elif valid and (data.get("hash") != valid[-1].get("hash") or cached_n != len(valid)):
-                if reconcile:
-                    atomic_write(
-                        head, json.dumps({"n": len(valid), "hash": valid[-1]["hash"]}) + "\n"
-                    )
-                elif report_cache_lag:
-                    problems.append(
-                        "head cache is behind the ledger (benign crash "
-                        "artefact): re-run with --reconcile"
-                    )
-        except (ValueError, OSError, TypeError):
-            problems.append("head cache is unreadable")
-    manifest = work_docs_dir(root) / F_MANIFEST
-    if manifest.exists():
-        try:
-            m = json.loads(manifest.read_text(encoding="utf-8"))
-            recorded = int(m.get("ledger", {}).get("records", 0))
-            manifest_team = str(m.get("team_id") or "")
-            current_team = team_identity(root)
-            if manifest_team and manifest_team == current_team and recorded > len(records):
-                problems.append(
-                    f"the last audit export recorded {recorded} records, "
-                    f"the ledger has {len(records)}: truncated after export"
-                )
-        except (ValueError, OSError, TypeError, AttributeError):
-            problems.append(
-                f"the audit manifest ({F_MANIFEST}) is unreadable: the truncation check cannot run"
-            )
-    return problems
-
-
-def _trailing_run(dropped: list, total: int) -> set:
-    """The line numbers that form the contiguous unreadable run at the end of the file."""
-    run, expected = set(), total
-    for line_no in sorted(dropped, reverse=True):
-        if line_no != expected:
-            break
-        run.add(line_no)
-        expected -= 1
-    return run
-
-
-def _ledger_repair_locked(args, root: Path, actor: str) -> int:
-    path = ledger_path(root)
-    good, dropped = [], []
-    for i, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            import json
-
-            record = json.loads(line)
-        except ValueError:
-            record = None
-        if not isinstance(record, dict):
-            dropped.append(i)
-            continue
-        good.append(line)
-    if dropped and any(
-        i not in _trailing_run(dropped, total=len(good) + len(dropped)) for i in dropped
-    ):
-        die(
-            "refusing to repair: the unreadable line(s) at "
-            f"{dropped} are not at the tail of the chain, so this is not a torn write - "
-            "it is a record that was altered or a file that was spliced. Repair drops only "
-            "a trailing run; anything else is an investigation (ledger verify reports it).",
-            2,
-        )
-    if not dropped:
-        print("# nothing to repair: every line parses")
-        problems = ledger_verify(root, reconcile=True, _locked=True)
-        for pb in problems:
-            print(f"- {pb}")
-        return 1 if problems else 0
-    atomic_write(path, "\n".join(good) + "\n")
-    prev, n, _before, _last = _ledger_tail(root)
-    atomic_write(ledger_head_path(root), json.dumps({"n": n, "hash": prev}) + "\n")
-    ledger_append(
-        root,
-        "ledger.repair",
-        actor,
-        str(path),
-        f"dropped {len(dropped)} unreadable line(s) at {dropped}: "
-        f"{args.reason}" + (f" FORCED: {args.force}" if args.force else ""),
-        _locked=True,
-    )
-    print(f"# repaired: dropped {len(dropped)} unreadable line(s) {dropped}")
-    print(f"# reason recorded in the ledger as ledger.repair by {actor}")
-    return 0
-
-
 def kind_is_governance(kind: str) -> bool:
     return kind in ("governance", "redline", "tribunal")
 
@@ -3210,191 +2705,6 @@ def archive_view_text(text: str, full: bool) -> str:
         else:
             lines.append(line)
     return "\n".join(lines)
-
-
-def _file_digest(path: Path) -> str:
-    import hashlib
-
-    try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    except OSError:
-        return ""
-
-
-def ledger_export(root: Path, args) -> int:
-    """Emit an externally verifiable manifest of the whole trail.
-
-    The manifest is project output, so it is written in the work tree the
-    command acts on: a lane that exports from its own worktree gets a file it
-    can commit on its branch, and the manifest describes that work tree's
-    revision. Writing it into the project that owns the team tree instead left
-    the lane's worktree clean and the main checkout dirty - the very state the
-    manifest's own ``dirty`` field then misreported - and pinned the main
-    checkout's head, a revision the committing branch does not have.
-    """
-    import json
-
-    project = work_repo(root)
-    docs = work_docs_dir(root)
-    state_root = project_of(root)
-    problems = ledger_verify(root, reconcile=True)
-    records = ledger_read(root)
-    tracked = []
-    for path, base in (
-        (criteria_path(root), state_root),
-        (tests_path(root), state_root),
-        (testplan_path(root), state_root),
-        (reviews_path(root), state_root),
-        (disputes_path(root), state_root),
-        (global_dir(root) / F_GLOBAL, state_root),
-        (docs / "Project.md", project),
-        (docs / "Plan.md", project),
-        (docs / "Architecture.md", project),
-        (docs / "Decisions.md", project),
-        (docs / "Archive.md", project),
-    ):
-        if path.exists():
-            tracked.append(
-                {
-                    "path": path.relative_to(base).as_posix(),
-                    "sha256": _file_digest(path),
-                    "bytes": path.stat().st_size,
-                }
-            )
-    for role in list_roles(root):
-        for fn in (F_SHORT, F_LONG, F_MEM_ARCHIVE, F_TASKS):
-            p = role_dir(root, role) / fn
-            if p.exists():
-                tracked.append(
-                    {
-                        "path": p.relative_to(state_root).as_posix(),
-                        "sha256": _file_digest(p),
-                        "bytes": p.stat().st_size,
-                    }
-                )
-    git_info = {"head": "", "branch": "", "dirty": None, "lfs_files": 0}
-    if is_git_repo(project):
-        git_info = {
-            "head": run_git(project, "rev-parse", "HEAD").stdout.strip(),
-            "branch": current_branch(project),
-            "dirty": bool(run_git(project, "status", "--porcelain").stdout.strip()),
-            "lfs_files": len(
-                [
-                    ln
-                    for ln in run_git(project, "lfs", "ls-files", "--name-only").stdout.splitlines()
-                    if ln.strip()
-                ]
-            ),
-        }
-    export_actor = "system"
-    if getattr(args, "by", ""):
-        export_actor, _er = validate_actor(root, args.by, "exporter")
-    ledger_append(
-        root,
-        "ledger.export",
-        export_actor,
-        str(docs / F_MANIFEST),
-        f"manifest export ({len(records)} records before this event)",
-    )
-    records = ledger_read(root)
-    problems = ledger_verify(root, reconcile=True)
-    checkpoint_n = int(records[-1].get("n") or 0) if records else 0
-    archive_rel = (docs / "Archive.md").relative_to(project).as_posix()
-    external = [
-        a for a in tracked if not str(a["path"]).startswith(".pi/") and a["path"] != archive_rel
-    ]
-    internal = [a for a in tracked if str(a["path"]).startswith(".pi/")]
-    manifest: dict = {
-        "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
-        "team": root.name,
-        "team_id": team_identity(root) or ensure_team_identity(root),
-        "project": state_root.name,
-        "ledger": {
-            "records": len(records),
-            "checkpoint_n": checkpoint_n,
-            "head": records[-1]["hash"] if records else "",
-            "verified": not problems,
-            "problems": problems,
-        },
-        "git": git_info,
-        "artifacts": sorted(external, key=lambda x: str(x["path"])),
-        "local_state": sorted(internal, key=lambda x: str(x["path"])),
-        "how_to_verify": [
-            "1. teamwork.py ledger verify   # recompute the sha256 chain over Ledger.jsonl",
-            f"2. take record #{checkpoint_n} (the ledger.export event) and compare its "
-            "hash with ledger.head above: the chain up to this checkpoint must "
-            "reproduce, and any record after it is work that happened later "
-            "(a rebuilt or truncated trail cannot reproduce the checkpoint)",
-            "3. for each artifact, `git show <git.head>:<path> | sha256sum` and compare "
-            "with this manifest's sha256; the working-tree copy at a later revision is "
-            "current output, not this snapshot",
-            "4. git cat-file -t <git.head>   # the reviewed revision still exists",
-            "5. teamwork.py trace <T-id|AC-id|P-id>   # follow any single claim",
-            "note: artifacts are committed project output and are checkable by "
-            "anyone; local_state is hidden working state, only checkable on the "
-            "machine that produced it. Ledger.jsonl carries its own chain, so it is "
-            "represented by ledger.head rather than a digest. docs/Team/Archive.md "
-            "is append-only and gains an entry when a review passes, so it is not "
-            "pinned as an artifact; follow its entries with `trace`.",
-        ],
-    }
-    out_dir = docs
-    out_dir.mkdir(parents=True, exist_ok=True)
-    manifest_path = out_dir / F_MANIFEST
-    report_path = out_dir / F_AUDITREPORT
-    if args.dry_run:
-        print(json.dumps(manifest, indent=2, ensure_ascii=False))
-        return 0
-    atomic_write(manifest_path, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-    lines = [
-        "# Audit report",
-        "",
-        f"- generated: {manifest['generated_at']}",
-        f"- team: {manifest['team']}",
-        f"- ledger: {manifest['ledger']['records']} records, "
-        f"chain verified: {manifest['ledger']['verified']}",
-        f"- checkpoint: record #{manifest['ledger']['checkpoint_n']} (the ledger.export "
-        "event behind this manifest; later records are work that happened after it)",
-        f"- head hash: `{manifest['ledger']['head'][:32]}`",
-        f"- git: {manifest['git']['head'][:12] or '(none)'} on "
-        f"{manifest['git']['branch'] or '-'}, dirty: {manifest['git']['dirty']}",
-        f"- externally verifiable artifacts: {len(manifest['artifacts'])}",
-        f"- local-only state files: {len(manifest.get('local_state', []))}",
-        "",
-        "## Verification (external, no trust required)",
-        "",
-        "```sh",
-        "teamwork.py ledger verify    # recompute sha256 chain over Ledger.jsonl",
-        "head=$(jq -r '.git.head' docs/Team/AuditManifest.json)",
-        "jq -r '.artifacts[] | \"\\(.sha256)  \\(.path)\"' docs/Team/AuditManifest.json \\",
-        "  | while read -r want path; do",
-        "      got=$(git show \"$head:$path\" | sha256sum | cut -d' ' -f1)",
-        '      test "$got" = "$want" || { echo "$path: $got != $want"; exit 1; }',
-        "    done",
-        "teamwork.py trace <T-id>     # follow any claim end to end",
-        "```",
-        "",
-        "The hashes are a snapshot at `git.head`; a later edit to the working tree is",
-        "current output and does not change this snapshot.",
-        "",
-        "## Artifacts",
-        "",
-        "| path | bytes | sha256 |",
-        "|---|---|---|",
-    ]
-    for a in manifest["artifacts"]:
-        lines.append(f"| {a['path']} | {a['bytes']} | `{a['sha256'][:16]}…` |")
-    if problems:
-        lines += ["", "## PROBLEMS", ""] + [f"- {p}" for p in problems]
-    atomic_write(report_path, "\n".join(lines).rstrip() + "\n")
-    print(f"# manifest: {manifest_path.relative_to(project)}")
-    print(f"# report:   {report_path.relative_to(project)}")
-    print(f"# ledger records: {len(records)} | chain verified: {not problems}")
-    if problems:
-        for p in problems:
-            print(f"- PROBLEM {p}")
-        return 1
-    return 0
 
 
 def skill_body(
@@ -3544,573 +2854,6 @@ def _knowledge_chain_end(items: list, start: str) -> str:
     if index is None:
         return start
     return items[index]["id"]
-
-
-def guard_committer_identity(project: Path, rev_range: str = "HEAD") -> int:
-    """Fail when a commit on the default branch carries a non-role committer.
-
-    A host merge button - squash or rebase - writes the *signed-in account* into
-    the commit it creates, as author (squash) or as committer (rebase). The privacy
-    gate scans the history and fails on that personal mailbox; because the same
-    gate is an acceptance proof, the traceability guard fails with it and the
-    whole test matrix goes red. Measured on this repository: three rewrites of
-    ``main`` on 2026-10-20, all from this one cause.
-
-    This is the early signal for it: it reads the *committer* of the commits in
-    the range, so it fires the moment a merge button stamps the account, and it
-    prints the repair instead of leaving the next person to discover the red
-    build.
-
-    Accepted committers: a role mailbox of this team, and the host's own noreply
-    service address when the author is a role mailbox or an allowlisted bot
-    dependency update. The host stamp is transport, not identity, but the
-    *author* still has to be the team or a bot the identity audit already
-    allows, which ``identity --audit`` enforces separately. A bot is not an
-    account: Dependabot authors its own commits and the host commits them as
-    ``GitHub <noreply@github.com>``, and failing that pair turned every
-    dependency pull request red on the guard.
-    """
-    canonical = canonical_identities(project)
-    configured = {pair for pair in (declared_identity(project), preset_identity(project)) if pair}
-    legacy = legacy_identity_commits(project)
-    proc = run_git(
-        project, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e", rev_range
-    )
-    if proc.returncode != 0:
-        tip = rev_range.split("..", 1)[1].strip() if ".." in rev_range else rev_range
-        print(
-            f"# {rev_range} cannot be read ({proc.stderr.strip()}); "
-            f"auditing the tip commit only, the span before it is unmeasurable"
-        )
-        proc = run_git(
-            project,
-            "log",
-            "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e",
-            "--max-count=1",
-            tip or "HEAD",
-        )
-        rev_range = tip or "HEAD"
-        if proc.returncode != 0:
-            print(f"teamwork: cannot read {rev_range}: {proc.stderr.strip()}")
-            return 2
-    problems = []
-    seen = 0
-    for record in proc.stdout.split("\x1e"):
-        record = record.strip("\n")
-        if not record:
-            continue
-        parts = record.split("\x1f")
-        if len(parts) < 5:
-            continue
-        sha, an, ae, cn, ce = parts[0], parts[1], parts[2], parts[3], parts[4]
-        subject = parts[6].splitlines()[0] if len(parts) > 6 and parts[6] else ""
-        parents = parts[5].split() if len(parts) > 5 and parts[5] else []
-        if len(parents) >= 2 and _RE_FORGE_MERGE_SUBJECT.match(subject.strip()):
-            print(f"- {sha[:12]} skipped: forge pull-request merge ref")
-            continue
-        if sha in LEGACY_AUTHOR_EXEMPT:
-            print(f"- {sha[:12]} skipped: legacy author ({LEGACY_AUTHOR_EXEMPT[sha]})")
-            continue
-        if sha in legacy:
-            print(f"- {sha[:12]} skipped: predates the role-mailbox rule")
-            continue
-        seen += 1
-        bot_author = bot_identity(an, ae)
-        if ce in canonical or (cn, ce) in configured:
-            continue
-        if forge_committer(ce) and (ae in canonical or bot_author):
-            continue
-        problems.append((sha[:12], an, ae, cn, ce))
-    if not problems:
-        print(f"# committer guard: {seen} commit(s) in {rev_range} carry no foreign committer")
-        return 0
-    print(f"# committer guard: {len(problems)} commit(s) in {rev_range} carry a foreign committer")
-    for sha, an, ae, cn, ce in problems:
-        print(f"- {sha} FAIL committer {cn} <{ce}> (author {an} <{ae}>)")
-    print(
-        "# A host merge button (squash or rebase) writes the signed-in account into "
-        "the commit it creates, and the privacy gate fails on that personal mailbox "
-        "in the history."
-    )
-    print(
-        "# Repair: merge locally as the reviewing role and push - "
-        "`teamwork.py pr merge --pr <id> --by <reviewer>` commits as a role "
-        "mailbox. To repair an existing commit, amend it to a role mailbox, prove "
-        "its tree is byte-identical, and push it with --force-with-lease."
-    )
-    return 1
-
-
-BOT_IDENTITIES = {"dependabot[bot]", "github-actions[bot]", "renovate[bot]"}
-_RE_BOT_EMAIL = re.compile(
-    r"^(?:[0-9]+\+)?(?:dependabot|github-actions|renovate)\[bot\]@users\.noreply\.github\.com$"
-)
-_RE_FORGE_MERGE_SUBJECT = re.compile(r"^Merge [0-9a-f]{40} into [0-9a-f]{40}$")
-_RE_ACTING_ROLE = re.compile(r"^Acting role:\s*(.+?)\s*$", re.MULTILINE)
-_RE_ROLE_FIELD = re.compile(r"^Role:\s*(.+?)\s*$", re.MULTILINE)
-LEGACY_MESSAGE_EXEMPT: dict[str, str] = {
-    "4ea9ef563ad59b7e3699390f1cd7855414bbab88": "published P-0178 archive record with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
-    "fdd42a0c968d5298b383d60eb60674a4915e389e": "published P-0178 board render with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
-    "8f1439a3317b94842def60816dddaac472715530": "published P29-W0 privacy fix with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
-    "e73ae4521817f4f1be93fbbe4aafb03bf43c4cf9": "published P-0178 acceptance record with a Developer Role field under the CEO mailbox; on protected main and unrewritable",
-}
-LEGACY_AUTHOR_EXEMPT: dict[str, str] = {}
-
-LEGACY_IDENTITY_BEFORE = "36171b884824ed7ef43476fee01343bf9d4a807e"
-
-LEGACY_IDENTITY_REASON = (
-    "published before the merge-identity fix; the commits are ancestors of "
-    f"{LEGACY_IDENTITY_BEFORE[:12]} on the protected default branch, so they are "
-    "not rewritten - every commit after that revision must be a role mailbox"
-)
-
-
-def legacy_identity_commits(project: Path) -> set[str]:
-    """Every commit the published boundary exempts, resolved in one git call.
-
-    The audit and the committer guard each ask "does this commit predate the
-    rule" once per commit. Answering it with a ``merge-base --is-ancestor`` spawn
-    per commit is hundreds of git processes on a real history, so the ancestor
-    set is read once here and membership becomes a set lookup; a boundary git
-    cannot resolve yields the empty set, which is the same no-exemption answer a
-    failed single probe gave.
-    """
-    boundary = (LEGACY_IDENTITY_BEFORE or "").strip()
-    if not boundary:
-        return set()
-    result = run_git(project, "rev-list", boundary)
-    if result.returncode != 0:
-        return set()
-    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
-
-
-_RE_MERGE_SUBJECT = re.compile(
-    r"^(?:"
-    r"chore\(merge\):"
-    r"|Merge branch '[^']+'(?: into [^\s]+)?"
-    r"|Merge commit '[0-9a-f]{7,40}'"
-    r")",
-    re.IGNORECASE,
-)
-_RE_FORGE_COMMITTER_EMAIL = re.compile(r"^(?:noreply@github\.com|noreply@gitlab\.com)$")
-
-
-def bot_identity(name: str, email: str) -> bool:
-    """True when the pair is an allowlisted dependency-update bot.
-
-    The name and the address must agree: ``dependabot[bot]`` on a personal
-    address is a person wearing a bot label, and the ``+<id>`` prefix the forge
-    adds is optional so a local fixture can write the pair without one.
-    """
-    return name in BOT_IDENTITIES and _RE_BOT_EMAIL.match(email) is not None
-
-
-def forge_committer(email: str) -> bool:
-    """True when the address is a forge host's own noreply committer stamp."""
-    return _RE_FORGE_COMMITTER_EMAIL.match(email) is not None
-
-
-def canonical_identities(project=None) -> dict:
-    """email -> display name for every identity the team may commit as.
-
-    The role mailboxes are the portable set. An identity from outside the
-    project's own domain is accepted too, because a public repository receives
-    outside contributions and a policy cannot apply to a commit older than it:
-    ``identity --audit`` judges history already on the branch, and
-    ``names.commit_identity`` never reads that ambient pair (A-0012).
-
-    An identity *inside* the project's domain must be a role mailbox. Accepting a
-    personal in-domain pair here made a local audit green on the very commits the
-    CI strict audit refuses - six commits authored as the operator passed locally
-    and failed the pushed revision on 2026-11-18 - so the two gates now agree.
-    """
-    out = {role_identity(role)[1]: role_identity(role)[0] for role in ROLE_DISPLAY}
-    preset = preset_identity(project) if project else preset_identity()
-    if preset and outside_project_domain(preset[1]):
-        out[preset[1]] = preset[0]
-    return out
-
-
-def outside_project_domain(email: str) -> bool:
-    """True when ``email`` is not on the role-mailbox domain or its parent.
-
-    The role mailboxes live on ``IDENTITY_DOMAIN`` (``agents.<project>``); the
-    parent is the project's own domain. An address on either is the project
-    talking about itself, so it has to be a role mailbox rather than a person.
-    """
-    domain = email.rsplit("@", 1)[-1].strip().lower()
-    role_domain = IDENTITY_DOMAIN.strip().lower()
-    parent = role_domain.split(".", 1)[-1]
-    return domain != role_domain and domain != parent and not domain.endswith("." + parent)
-
-
-def audit_repository(root: Path, args) -> Path:
-    """The repository whose history ``identity --audit`` must read.
-
-    The audit is about the branch the actor is working on, and a linked lane
-    worktree is its own work tree with its own ``HEAD``. Resolving against the
-    primary checkout (``project_of(root)``) made a worktree invocation audit
-    *main's* history and report a vacuous "0 problems" - the exact false green the
-    same command is used to avoid. So: an explicit ``--project`` wins, otherwise
-    the work tree git finds from the current directory, otherwise the project that
-    owns the team tree (the historical answer, kept for a cwd inside no repository).
-    """
-    if getattr(args, "project", None):
-        return project_path(args)
-    here = Path.cwd().resolve()
-    result = run_git(here, "rev-parse", "--show-toplevel")
-    if result.returncode == 0 and result.stdout.strip():
-        return Path(result.stdout.strip()).resolve()
-    return work_repo(root, here)
-
-
-def default_audit_range(project: Path) -> str:
-    if run_git(project, "rev-parse", "--verify", "--quiet", "origin/main").returncode == 0:
-        return "origin/main..HEAD"
-    if run_git(project, "rev-parse", "--verify", "--quiet", "HEAD~1").returncode == 0:
-        return "HEAD~1..HEAD"
-    return "HEAD"
-
-
-def rewrite_safe_range(project: Path, rev_range: str) -> str:
-    """Narrow ``A..B`` to ``B`` when ``A`` no longer exists, and say so.
-
-    A push event hands CI the revision the branch had before the push. When that
-    push *rewrote* history - the sanctioned repair for a commit carrying a
-    personal mailbox - the old revision is gone, ``git log A..B`` exits 128 with
-    "Invalid revision range", and the identity audit dies over a range that can no
-    longer be measured. The new tip can still be audited, so audit it, name the
-    rewrite, and never pretend the unmeasurable span was clean.
-    """
-    if ".." not in rev_range:
-        return rev_range
-    base = rev_range.split("..", 1)[0].strip()
-    if not base or base.startswith("-"):
-        return rev_range
-    if run_git(project, "cat-file", "-e", f"{base}^{{commit}}").returncode == 0:
-        return rev_range
-    print(
-        f"# {base[:12]} is not an ancestor of this clone (history rewrite): "
-        f"auditing the tip only, the span before it is unmeasurable"
-    )
-    tip = rev_range.split("..", 1)[1].strip() or "HEAD"
-    if run_git(project, "rev-parse", "--verify", "--quiet", f"{tip}^").returncode != 0:
-        return tip
-    return f"{tip}^..{tip}"
-
-
-def _matches_role_display(name: str, canonical_display: str) -> bool:
-    """A role mailbox may display its role spaced or run together.
-
-    ``role_identity`` yields the spaced form (``Project Manager``), while the team
-    commits with ``git -c user.name=ProjectManager`` - the same canonical role,
-    written without spaces. Accept both; anything else is a different name.
-    """
-    return name.replace(" ", "") == canonical_display.replace(" ", "")
-
-
-def audit_commit_identities(project: Path, rev_range: str, strict_authors: bool = False) -> int:
-    """Fail when a commit is not authored and committed by the acting role.
-
-    The role that does the work commits it. A forge-created pull-request merge ref
-    carries the forge account identity, so it is skipped; its own history is
-    audited by the caller's range. A forge-side *rebase* merge is accepted too: it
-    keeps the author and stamps only its own noreply committer, so the acting role
-    is still the author (see ``_RE_FORGE_COMMITTER_EMAIL``). Bot dependency updates
-    are allowed. A public
-    repository also receives outside contributions: unless ``strict_authors`` is
-    set, an author outside the team's identity domain is reported as skipped
-    rather than failed, while a team-domain author with the wrong role still
-    fails. A published commit listed in ``LEGACY_MESSAGE_EXEMPT`` is accepted
-    without its trailer, because its identity is the canonical role mailbox and
-    rewriting published history is not an option; the exemption is keyed on the
-    full object id and covers the trailer check only. A published commit listed in
-    ``LEGACY_AUTHOR_EXEMPT`` is accepted whole for the same reason: its author is
-    not a role mailbox because the policy did not exist yet, and rewriting
-    published history is a red line, so the object id carries the reason instead.
-    """
-    print(f"# Repository read: {project}")
-    if rev_range.startswith("-"):
-        print(f"teamwork: invalid revision range {rev_range!r}")
-        return 2
-    rev_range = rewrite_safe_range(project, rev_range)
-    proc = run_git(
-        project, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e", rev_range
-    )
-    if proc.returncode != 0:
-        print(f"teamwork: cannot read {rev_range}: {proc.stderr.strip()}")
-        return 2
-    canonical = canonical_identities(project)
-    legacy = legacy_identity_commits(project)
-    operator = preset_identity(project)
-    account = forge_identity(project)
-    problems = []
-    seen = 0
-    print(f"# Commit identity audit ({rev_range})")
-    for record in proc.stdout.split("\x1e"):
-        record = record.strip("\n")
-        if not record:
-            continue
-        parts = record.split("\x1f")
-        if len(parts) < 6:
-            continue
-        sha, an, ae, cn, ce = parts[:5]
-        parents = parts[5].split()
-        body = parts[6] if len(parts) > 6 else ""
-        subject = body.splitlines()[0] if body else ""
-        short = sha[:12]
-        if len(parents) >= 2 and _RE_FORGE_MERGE_SUBJECT.match(subject.strip()):
-            print(f"- {short} skipped: forge pull-request merge ref")
-            continue
-        seen += 1
-        reasons = []
-        if sha in LEGACY_AUTHOR_EXEMPT:
-            print(f"- {short} skipped: legacy author ({LEGACY_AUTHOR_EXEMPT[sha]})")
-            continue
-        if sha in legacy:
-            print(f"- {short} skipped: predates the role-mailbox rule ({LEGACY_IDENTITY_REASON})")
-            continue
-        if bot_identity(an, ae) and ae not in canonical:
-            print(f"- {short} ok: bot {an}")
-            continue
-        if malformed_mailbox(ae) or malformed_mailbox(ce):
-            reasons.append(
-                f"malformed identity: author <{ae}>, committer <{ce}> - a value that "
-                "is not an email address is a redaction placeholder, not an outside "
-                "contributor"
-            )
-            problems.append((short, reasons))
-            for reason in reasons:
-                print(f"- {short} FAIL {an} <{ae}>: {reason}")
-            continue
-        expected = canonical.get(ae)
-        is_operator = operator is not None and (ae, an) == (operator[1], operator[0])
-        if expected is None and is_operator:
-            expected = an
-        if expected is None:
-            team_domain = ae.lower().endswith("@" + IDENTITY_DOMAIN.lower())
-            if not strict_authors and not team_domain and an not in BOT_IDENTITIES:
-                print(f"- {short} skipped: external contributor {an} <{ae}>")
-                continue
-            reasons.append(f"not a role mailbox: {ae}")
-        elif not is_operator and not _matches_role_display(an, expected):
-            reasons.append(f"display name {an!r} does not match role {expected!r}")
-        forge_committer = expected is not None and _RE_FORGE_COMMITTER_EMAIL.match(ce) is not None
-        host_stamped = (
-            expected is not None and account is not None and (ce, cn) == (account[1], account[0])
-        )
-        landing_role = canonical.get(ce) if ce in canonical and (ce != ae or cn != an) else None
-        if (
-            (ce != ae or cn != an)
-            and not forge_committer
-            and not host_stamped
-            and landing_role is None
-        ):
-            reasons.append(f"committer {cn} <{ce}> differs from author {an} <{ae}>")
-        match = _RE_ACTING_ROLE.search(body)
-        if not match:
-            match = _RE_ROLE_FIELD.search(body)
-            if match:
-                fallback_role = resolve_role(match.group(1))
-                if not is_operator and not _matches_role_display(
-                    an, role_identity(fallback_role)[0]
-                ):
-                    reasons.append(f"'Role: {match.group(1)}' does not match author {an!r}")
-                    match = None
-        elif not is_operator and not _matches_role_display(match.group(1), an):
-            reasons.append(f"'Acting role: {match.group(1)}' does not match author {an!r}")
-        if reasons and sha in LEGACY_MESSAGE_EXEMPT:
-            print(f"- {short} ok {an} <{ae}> (published exemption: {LEGACY_MESSAGE_EXEMPT[sha]})")
-            continue
-        if reasons:
-            problems.append((short, reasons))
-            for reason in reasons:
-                print(f"- {short} FAIL {an} <{ae}>: {reason}")
-        elif landing_role is not None:
-            print(f"- {short} ok {an} <{ae}> (landed by {landing_role})")
-        elif forge_committer:
-            print(f"- {short} ok {an} <{ae}> (forge committer {ce})")
-        elif sha in LEGACY_MESSAGE_EXEMPT:
-            print(f"- {short} ok {an} <{ae}> (legacy message exemption)")
-        else:
-            print(f"- {short} ok {an} <{ae}>")
-    print(f"# commits: {seen} | problems: {len(problems)}")
-    return 1 if problems else 0
-
-
-COMMIT_FIELDS = ("Role", "Producers", "Goal", "Deliverable", "Why", "Status", "Result")
-
-_RE_COMMIT_SUBJECT = re.compile("^(?:" + "|".join(COMMIT_TYPES) + r")\([a-z0-9-]+\): \S")
-
-
-def _commit_field_value(body: str, label: str) -> str | None:
-    """One field's value from a commit body, continuation lines included.
-
-    ``None`` means the label is absent; ``""`` means it is present but empty.
-    A value ends at the next field label, so a wrapped or multi-line value is
-    read whole rather than cut at its first line.
-    """
-    lines = body.splitlines()
-    for index, line in enumerate(lines):
-        if not line.startswith(f"{label}:"):
-            continue
-        parts = [line[len(label) + 1 :]]
-        for follow in lines[index + 1 :]:
-            if any(follow.startswith(f"{other}:") for other in COMMIT_FIELDS):
-                break
-            parts.append(follow)
-        return "\n".join(parts).strip()
-    return None
-
-
-def commit_style_problem(subject: str, body: str, parent_count: int) -> str:
-    """Why a commit message is off the canonical shape, or ``""`` when it fits.
-
-    The subject is ``<type>(<area>): <summary>`` of at most 72 characters; a merge
-    (more than one parent) uses the same seven fields and a ``chore(merge): ``
-    subject. Every :data:`COMMIT_FIELDS` key must carry a non-empty value. The pure
-    rule lives here so the preflight check and the tests cannot drift from it.
-    """
-    subject = (subject or "").strip()
-    problems = []
-    if len(subject) > 72:
-        problems.append(f"subject is {len(subject)} characters, the cap is 72")
-    if parent_count > 1:
-        if not subject.startswith("chore(merge): "):
-            problems.append("a merge subject must start 'chore(merge): '")
-    elif not _RE_COMMIT_SUBJECT.match(subject):
-        problems.append("subject must be '<type>(<area>): <summary>'")
-    for label in COMMIT_FIELDS:
-        value = _commit_field_value(body, label)
-        if value is None:
-            problems.append(f"missing field '{label}:'")
-        elif not value:
-            problems.append(f"empty field '{label}:'")
-    return "; ".join(problems)
-
-
-def _commit_field(label: str, value: str, width: int = 76) -> list:
-    """One field of a commit message, wrapped on its own indent.
-
-    An empty value prints ``not recorded at this revision`` instead of being
-    dropped or guessed: a commit whose evidence nobody wrote down says so, and the
-    absence is the record. Inventing a result here would make the history lie,
-    which is the one thing the message exists to prevent.
-    """
-    text = one_line(value or "").strip()
-    if not text:
-        text = "not recorded at this revision"
-    return textwrap.wrap(
-        text,
-        width=width,
-        initial_indent=f"{label}: ",
-        subsequent_indent="  ",
-        break_long_words=False,
-        break_on_hyphens=False,
-    )
-
-
-def _producer_roles(value: str, fallback: str) -> str:
-    """The producers as role names, never as instances.
-
-    A caller passes the instance that did the work - ``Developer-2`` - and the
-    message must not: an instance is a seat, the role is the identity. An unknown
-    token is kept as written rather than guessed at.
-    """
-    names = []
-    for raw in (value or fallback).replace(";", ",").split(","):
-        token = raw.strip()
-        if not token:
-            continue
-        try:
-            name = role_identity(token)[0]
-        except Exception:
-            name = token
-        if name not in names:
-            names.append(name)
-    return ", ".join(names) or fallback
-
-
-def build_commit_message(role: str, meta: dict) -> str:
-    """The message a commit carries: the subject line and its seven fields.
-
-    ``<type>(<area>): <summary>``, then ``Role``, ``Producers``, ``Goal``,
-    ``Deliverable``, ``Why``, ``Status`` and ``Result``. The fields are the record
-    the commit is: what was asked for, what it produced, why that is the right
-    change, the state it actually reached, and the command that proved it. A field
-    with nothing recorded says so rather than inventing a value, and no field names
-    an instance - the role mailbox is the identity. The 72-character cap is on the
-    assembled subject, so a long area cannot push the line past it.
-    """
-    typ = (meta.get("type") or "chore").lower()
-    if typ not in COMMIT_TYPES:
-        typ = "chore"
-    area = one_line(meta.get("area") or meta.get("task") or role).lower()
-    summary = one_line(meta.get("deliverable") or meta.get("goal") or "update")
-    prefix = f"{typ}({area}): "
-    summary = summary[: max(0, 72 - len(prefix))]
-    subject = prefix + summary
-    if len(prefix) >= 72:
-        subject = subject[:72]
-    name = role_identity(role)[0]
-    lines = [subject, ""]
-    values = {
-        "Role": name,
-        "Producers": _producer_roles(meta.get("producers") or "", name),
-        "Goal": meta.get("goal") or summary,
-        "Deliverable": meta.get("deliverable") or "",
-        "Why": meta.get("why") or "",
-        "Status": meta.get("status") or "",
-        "Result": meta.get("result") or "",
-    }
-    for label in COMMIT_FIELDS:
-        lines.extend(_commit_field(label, values[label]))
-    return "\n".join(lines) + "\n"
-
-
-def _git_author(project: Path, env: dict) -> tuple:
-    """(name, email) git would author a commit with in ``env``, or ("", "")."""
-    r = subprocess.run(
-        ["git", "-C", str(project), "var", "GIT_AUTHOR_IDENT"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=git_timeout(),
-        env=env,
-    )
-    match = re.match(r"^(.*?) <(.*?)> ", r.stdout.strip()) if r.returncode == 0 else None
-    return (match.group(1), match.group(2)) if match else ("", "")
-
-
-GENERATED_PRIMARY_PATHS = frozenset(
-    {
-        "docs/Team/Board.md",
-        "docs/Team/Archive.md",
-        "docs/Team/AuditManifest.json",
-        "docs/Team/AuditManifest.md",
-    }
-)
-
-
-def _primary_checkout_dirty(root: Path, project: Path) -> list[str]:
-    """Uncommitted lane edits in the primary checkout while committing from a worktree.
-
-    The team's own record passes render the board and the archive on the primary
-    branch; those generated files are not lane edits and must not block a commit.
-    Any other uncommitted path is still refused until it is committed or cleaned.
-    """
-    primary = project_of(root).resolve()
-    if primary == Path(project).resolve():
-        return []
-    result = run_git(primary, "status", "--porcelain")
-    return [
-        path
-        for line in result.stdout.splitlines()
-        if line.strip()
-        for path in [line[3:]]
-        if path not in GENERATED_PRIMARY_PATHS
-    ]
 
 
 def expand_roster(tier: str) -> dict:
@@ -5126,979 +3869,6 @@ def memory_injected_layer(
     return short, pack
 
 
-def _ledger_ready_before_render(root: Path) -> None:
-    """Settle the audit trail before a read command renders anything (T-0065).
-
-    ``load`` renders the packet and *then* appends (consolidation, ``memory.pack``),
-    so a crash-torn tail used to surface as exit 1 after the packet was printed:
-    the reader got half a result and an error. A trailing unreadable run is what a
-    crash during ``write`` leaves - ``ledger repair`` already drops it - so it is
-    dropped here, before the first byte, and the head cache is re-headed to the
-    record that actually reached the disk. A chain broken anywhere else stops the
-    command before it renders.
-    """
-    path = ledger_path(root)
-    if not path.exists():
-        return
-    import json
-
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / "ledger.lock"):
-        dropped = _trim_torn_tail(path)
-        records = ledger_read(root)
-        problems = ledger_verify(root, _locked=True, records=records, report_cache_lag=False)
-        head_only = [p for p in problems if p.startswith("head cache")]
-        chain = [
-            p
-            for p in problems
-            if not p.startswith(("head cache", "the last audit export recorded"))
-        ]
-        if chain:
-            die(
-                "the ledger is not usable, so nothing was rendered: "
-                + "; ".join(chain)
-                + ". Run `teamwork.py ledger verify`."
-            )
-        if not dropped and head_only:
-            die(
-                "the ledger is not usable, so nothing was rendered: "
-                + "; ".join(head_only)
-                + ". Run `teamwork.py ledger verify`."
-            )
-        if not dropped:
-            return
-        valid = _ledger_valid(records)
-        atomic_write(
-            ledger_head_path(root),
-            json.dumps({"n": len(valid), "hash": valid[-1]["hash"] if valid else ""}) + "\n",
-        )
-        print(
-            f"teamwork: WARNING dropped {dropped} torn trailing ledger line(s) "
-            "before rendering (a crash artefact; `ledger repair` records it)",
-            file=sys.stderr,
-        )
-
-
-def _memory_path(root: Path, agent: str, layer: str) -> tuple:
-    role = resolve_role(agent)
-    d = role_dir(root, role)
-    if not roles_dir(root).is_dir() and not agents_dir(root).is_dir():
-        die("no workspace here: run `teamwork.py init` first")
-    if not loadable_role(root, role):
-        die(unknown_role_message(root, agent, role))
-    d.mkdir(parents=True, exist_ok=True)
-    filename = F_SHORT if layer == "short" else F_LONG
-    return d / filename, filename
-
-
-def memory_claim_path(root: Path, role: str) -> Path:
-    return root / DIR_RUNTIME / DIR_LOCKS / f"memory-{resolve_role(role)}.claim"
-
-
-def memory_lease_minutes(root: Path) -> int:
-    try:
-        return max(int(_load_settings(root).get("MemoryLeaseMinutes", MEMORY_LEASE_MINUTES)), 1)
-    except (TypeError, ValueError):
-        return MEMORY_LEASE_MINUTES
-
-
-def memory_stall_minutes(root: Path) -> int:
-    """How long a lease is held before the role's peers may call it stalled."""
-    try:
-        return max(int(_load_settings(root).get("MemoryStallMinutes", MEMORY_STALL_MINUTES)), 1)
-    except (TypeError, ValueError):
-        return MEMORY_STALL_MINUTES
-
-
-def memory_claim_age(claim: dict) -> int | None:
-    return claim_age_minutes(claim.get("acquired") or "")
-
-
-def memory_claim_is_slow(root: Path, claim: dict) -> bool:
-    age = memory_claim_age(claim)
-    return age is not None and age >= memory_stall_minutes(root)
-
-
-def memory_arbiter(root: Path, holder_role: str = "") -> tuple:
-    """Who rules on a contested memory lease on THIS roster: (role, skipped).
-
-    The CTO owns engineering standards and the build and lock policy, so a stuck
-    writer is an engineering question. On a roster without a CTO the request folds
-    up the reporting line to the CEO (AGENTS.md: a vacant manager escalates to the
-    CEO), and a party never rules its own lease - a CTO's own memory being contested
-    goes to the CEO.
-    """
-    staffed = set(list_roles(root))
-    chain = [MEMORY_ARBITER_ROLE]
-    while chain[-1] != "ceo" and chain[-1] in ROLE_PARENT:
-        chain.append(ROLE_PARENT[chain[-1]] or "ceo")
-    held_by = resolve_role(holder_role) if holder_role else ""
-    skipped = []
-    for role in chain:
-        if role == held_by:
-            skipped.append(role)
-            continue
-        if role in staffed:
-            return role, skipped
-        skipped.append(role)
-    return "", skipped
-
-
-def read_memory_claim(root: Path, role: str) -> dict:
-    """The live revision lease for this role's shared memory, or {} when free."""
-    import json
-
-    path = memory_claim_path(root, role)
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(data, dict) or not data.get("instance"):
-        return {}
-    try:
-        expires = float(data.get("expires_ts") or 0)
-    except (TypeError, ValueError):
-        return {}
-    if expires <= time.time():
-        return {}
-    return data
-
-
-def memory_claim_remaining(claim: dict) -> int:
-    try:
-        return max(int(round((float(claim.get("expires_ts") or 0) - time.time()) / 60.0)), 0)
-    except (TypeError, ValueError):
-        return 0
-
-
-def memory_holder_line(claim: dict) -> str:
-    role = claim.get("role") or resolve_role(claim.get("instance", ""))
-    return (
-        f"{pascal(claim['instance'])} is revising the {role} memory "
-        f"({memory_claim_remaining(claim)} min left on its lease, "
-        f"since {claim.get('acquired') or '-'}: {claim.get('reason') or 'no reason given'})"
-    )
-
-
-def _write_memory_claim(root: Path, claim: dict) -> dict:
-    import json
-
-    path = memory_claim_path(root, claim["role"])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(path, json.dumps(claim, indent=2, sort_keys=True) + "\n")
-    return claim
-
-
-def _clear_memory_claim(root: Path, role: str, token: str) -> bool:
-    """Remove the lease only if this process still owns it."""
-    path = memory_claim_path(root, role)
-    try:
-        import json
-
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    if not isinstance(data, dict) or data.get("token") != token:
-        return False
-    try:
-        path.unlink()
-    except OSError:
-        return False
-    return True
-
-
-def memory_actor(root: Path, role: str, actor: str = "", require_instance: bool = False) -> str:
-    """The instance acting on a role's memory, validated against that role.
-
-    A bare role name is accepted (it means the role's own pool) unless the caller
-    needs one accountable instance - `memory claim` does, because the lease names
-    who holds the pen. The CEO may hold it too: the shared tree is the CEO's, and a
-    seat that holds the pen still excludes every peer.
-    """
-    role = resolve_role(role)
-    raw = (actor or "").strip()
-    if not raw:
-        return pascal(role)
-    resolved = resolve_role(raw)
-    if resolved != role:
-        if resolved == "ceo":
-            return pascal(raw)
-        die(
-            f"'{raw}' belongs to the {resolved} role, not {role}. A role's shared "
-            f"memory is revised by its own instances (or the CEO), so a lane cannot "
-            f"rewrite a peer role's memory."
-        )
-    inst = pascal(raw)
-    insts = instances_of(root, role)
-    names = {pascal(i) for i in insts}
-    if inst == pascal(role) and require_instance and inst not in names:
-        if len(insts) > 1:
-            die(
-                f"name the {role} instance holding the pen: '{raw}' is the role, and it "
-                f"has {', '.join(insts)}. Only one instance of a role revises its shared "
-                f"memory at a time, so the lease must name one of them "
-                f"(`--by {insts[-1]}`)."
-            )
-        return pascal(insts[0]) if insts else inst
-    known = names
-    if known and inst not in known and inst != pascal(role):
-        die(
-            f"unknown {role} instance '{raw}'. Known: {', '.join(sorted(known))}. "
-            f"Add one with `teamwork.py instance add {role}`."
-        )
-    return inst
-
-
-@contextlib.contextmanager
-def memory_session(
-    root: Path,
-    role: str,
-    actor: str = "",
-    reason: str = "",
-    strict: bool = True,
-    minutes: int | None = None,
-):
-    """Hold the role's memory pen for the body, then give it back.
-
-    Yields the live claim, or ``None`` when ``strict`` is false and a peer holds an
-    explicit lease - a read path (`load` consolidating in the background) degrades
-    to "skip maintenance" instead of failing the lane that only wanted to read.
-    """
-    role = resolve_role(role)
-    inst = memory_actor(root, role, actor)
-    lock_path = root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"
-    ttl = max(int(minutes or memory_lease_minutes(root)), 1)
-
-    def peer_holds() -> dict:
-        held = read_memory_claim(root, role)
-        if held and held.get("explicit") and pascal(held["instance"]) != inst:
-            return held
-        return {}
-
-    blocked = peer_holds()
-    if blocked:
-        if strict:
-            die(
-                f"{memory_holder_line(blocked)}. Only one instance of the {role} role "
-                f"revises its shared memory at a time. Read it (`recall`) and retry "
-                f"when the lease is released, or take the pen deliberately: "
-                f'`memory claim {role} --by {inst} --force "<why>"`.',
-                2,
-            )
-        yield None
-        return
-
-    with lock(lock_path):
-        blocked = peer_holds()
-        if blocked:
-            if not strict:
-                yield None
-                return
-            die(
-                f"{memory_holder_line(blocked)}. Only one instance of the {role} role "
-                f"revises its shared memory at a time.",
-                2,
-            )
-        held = read_memory_claim(root, role)
-        explicit = bool(held.get("explicit")) and pascal(held["instance"]) == inst
-        claim = dict(held) if explicit else {}
-        claim.update(
-            {
-                "role": role,
-                "instance": inst,
-                "token": f"{os.getpid()}.{time.time():.6f}",
-                "acquired": (held.get("acquired") if explicit else "")
-                or datetime.datetime.now().isoformat(timespec="seconds"),
-                "expires_ts": time.time() + ttl * 60.0,
-                "minutes": ttl,
-                "explicit": explicit,
-                "reason": (held.get("reason") if explicit else "") or reason or "memory update",
-            }
-        )
-        _write_memory_claim(root, claim)
-        try:
-            yield claim
-        finally:
-            if not claim["explicit"]:
-                _clear_memory_claim(root, role, claim["token"])
-
-
-def _role_memory_paths(root: Path, role: str) -> tuple:
-    d = role_dir(root, role)
-    return d, d / F_SHORT, d / F_LONG, d / F_MEM_ARCHIVE
-
-
-def _cmd_memory_read(root: Path, args) -> int:
-    """`memory pack|search|dream`: the task-aware read side and the maintenance pass."""
-    sub = args.memory_cmd
-    role = resolve_role(args.role) if (args.role or "").strip() else ""
-    if sub == "pack":
-        if not role:
-            die("--role is required for `memory pack`: whose lessons and memory should it read?", 2)
-        return _memory_pack(root, role, args)
-    if sub == "search":
-        return _memory_search(root, role, args.query)
-    if sub == "verify":
-        if args.apply and not (args.by or "").strip():
-            die("--by is required with --apply: the ledger event names who ran the pass", 2)
-        return _memory_verify(root, role, args)
-    if args.apply and args.dry_run:
-        die("--apply and --dry-run contradict each other: pick one", 2)
-    if args.apply and not (args.by or "").strip():
-        die("--by is required with --apply: the ledger event names who ran the pass", 2)
-    return _memory_dream(root, role, args)
-
-
-def _collected(root: Path, role: str) -> list:
-    """Every store's records once: knowledge is project-wide, lessons and memory are per role."""
-    names = [role] if role else list_roles(root)
-    seen: dict[str, dict] = {}
-    for name in names:
-        for entry in memorypack.collect(root, name):
-            seen.setdefault(str(entry.get("pointer") or ""), entry)
-    return list(seen.values())
-
-
-def _searchable(root: Path, role: str) -> list:
-    """What `memory search` ranks: the pack's stores plus each role's archive (15.3).
-
-    A demoted record keeps its statement in ``ArchivedMemory.md`` and must stay
-    findable, so the archive is added here and nowhere else: `memory pack`, the
-    short block and the dream pass keep reading ``_collected``.
-    """
-    entries = _collected(root, role)
-    for name in [role] if role else list_roles(root):
-        entries.extend(memorypack.archived_memories(root, name))
-    return entries
-
-
-def _memory_pack(root: Path, role: str, args) -> int:
-    budget = args.budget or memorypack.PACK_BUDGET_BYTES
-    if budget < 0:
-        die("--budget must be zero or more bytes", 2)
-    query = memorypack.task_query(root, role, args.task)
-    items = memorypack.pack(_collected(root, role), query, budget, datetime.datetime.now())
-    print(f"# task: {args.task} -> '{query}' (budget {budget} bytes)")
-    print(memorypack.render_pack(items, memorypack.rendered_bytes(items), budget), end="")
-    return 0
-
-
-def _memory_search(root: Path, role: str, query: str) -> int:
-    print(
-        memorypack.render_search(
-            _searchable(root, role),
-            query,
-            datetime.datetime.now(),
-            page_facts=[fact for page in wiki.pages(root) for fact in wiki.fact_entries(page)],
-        ),
-        end="",
-    )
-    return 0
-
-
-def _memory_verify(root: Path, role: str, args) -> int:
-    """`memory verify`: re-resolve each record's evidence against the tree and git.
-
-    Read-only by default. `--apply` stamps `checked` and `verify_status` on the
-    knowledge records the pass reported and appends one `memory.verify` ledger
-    event; statements, evidence and every lesson or short-term record are left
-    exactly as they were.
-
-    `--focus` turns the pass into a tuned one: the text (or a task id, resolved
-    to its title) ranks every record by the frozen 4.1 score, the best `--limit`
-    are verified in that order, and the footer reports how many were deferred.
-    Without it every record is verified in pointer order, byte-identically.
-    """
-    now = datetime.datetime.now()
-    entries = _collected(root, role)
-    focus = (getattr(args, "focus", "") or "").strip()
-    if focus:
-        query = memorypack.task_query(root, role, focus)
-        limit = memverify.FOCUS_LIMIT if args.limit is None else args.limit
-        rows, deferred = memverify.select(entries, root, query, now, limit)
-        counts = memverify.count(rows, limit, deferred)
-    else:
-        limit = args.limit or 0
-        rows = memverify.cap(memverify.verify_all(entries, root, now), limit)
-        counts = memverify.count(rows, limit)
-    if args.apply:
-        applied = memverify.apply(rows, root, args.by, now.date())
-        if not args.json:
-            print(
-                f"# applied: {applied['changed']} knowledge record(s) stamped,"
-                f" ledger bytes {applied['bytes']:+d}"
-            )
-    print(memverify.render(rows, counts, args.json), end="")
-    return 0
-
-
-def _print_dream_group(title: str, rows: list) -> None:
-    print(f"# {title}: {len(rows)}")
-    for row in rows:
-        print(row)
-
-
-def _memory_dream(root: Path, role: str, args) -> int:
-    started = time.monotonic()
-    entries = _collected(root, role)
-    proposals = memorypack.dream(
-        entries, datetime.datetime.now(), root, budget_seconds=DREAM_BUDGET_SECONDS
-    )
-    duplicates = [
-        f"- {drop} -> superseded by {keep} (statement overlap {overlap})"
-        for keep, drop, overlap in proposals["duplicate"]
-    ]
-    contradictions = [
-        f"- {left} vs {right}: {reason}" for left, right, reason in proposals["contradiction"]
-    ]
-    scope = memorypack.proposal_scope(entries)
-    subject = role or "every role"
-    mode = "apply" if args.apply else "dry run"
-    print(f"# memory dream ({mode}) for {subject}: {len(entries)} record(s)")
-    _print_dream_group("duplicate", duplicates)
-    _print_dream_group("contradiction", contradictions)
-    _print_dream_group("stale", [f"- {record_id}" for record_id in proposals["stale"]])
-    _print_dream_group("no evidence", [f"- {record_id}" for record_id in proposals["no_evidence"]])
-    _print_dream_group(
-        "drifted",
-        [f"- {record_id} ({kind}): {reason}" for record_id, kind, reason in proposals["drifted"]],
-    )
-    wiki_proposals = wiki.dream(root, entries, datetime.datetime.now())
-    _print_dream_group(
-        "wiki",
-        [f"- {item['action']} {item['subject']}" for item in wiki_proposals["pages"]]
-        + [f"- prune {item['id']}" for item in wiki_proposals["prune"]],
-    )
-    if proposals.get("deferred"):
-        print(
-            f"# deferred {proposals['deferred']}: DREAM_BUDGET_SECONDS={DREAM_BUDGET_SECONDS}"
-            " stopped the pass; nothing was invented"
-        )
-    if not args.apply:
-        print(
-            "# dry run: nothing written; `--apply --by <you>` performs the duplicate and stale actions"
-        )
-        return 0
-    counts = memorypack.apply_dream(root, proposals, args.by, scope=scope)
-    wiki_counts = wiki.apply(root, wiki_proposals, args.by)
-    print(
-        f"# applied: {counts['duplicate']} duplicate(s) superseded, {counts['stale']} stale archived,"
-        f" {counts['contradiction']} contradiction(s) reported, {counts['no_evidence']} record(s)"
-        f" without evidence, {wiki_counts['written']} page(s) written,"
-        f" {wiki_counts['pruned']} page(s) pruned; ledger bytes"
-        f" {counts['bytes'] + wiki_counts['bytes']:+d}; {time.monotonic() - started:.2f}s"
-    )
-    return 0
-
-
-def _memory_contest(root: Path, role: str, actor: str, reason: str) -> int:
-    """A peer of the role asks the arbiter to rule on a lease that is running long."""
-    if not reason.strip():
-        die("--reason is required: what makes this update look stalled?", 2)
-    task_id = ""
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        held = read_memory_claim(root, role)
-        if not held:
-            print(
-                f"teamwork: no live lease on the {role} memory - nothing to contest. "
-                f"`memory status {role}` shows the truth."
-            )
-            return 0
-        if pascal(held["instance"]) == actor:
-            die(
-                f"{actor} holds the {role} memory pen; a holder does not contest its own "
-                f"lease. Release it (`memory release {role} --by {actor}`) or finish the "
-                f"update.",
-                2,
-            )
-        age = memory_claim_age(held)
-        arbiter, _skipped = memory_arbiter(root, role)
-        if not arbiter:
-            die(
-                "no seat on this roster may rule on that lease (the arbiter and every "
-                "manager above it are the holder's own role). Open a dispute instead: "
-                f"`dispute open --by {actor} --against {held['instance']} --topic "
-                f"'stalled {role} memory lease' --evidence '<age, task, lease>'`.",
-                2,
-            )
-        contests = [c for c in (held.get("contests") or []) if isinstance(c, dict)]
-        contests.append(
-            {
-                "by": actor,
-                "at": datetime.datetime.now().isoformat(timespec="seconds"),
-                "reason": reason.strip(),
-                "age_minutes": age,
-            }
-        )
-        held["contests"] = contests
-        _write_memory_claim(root, held)
-    title = f"Rule on the {role} memory lease held by {pascal(held['instance'])}"
-    body = (
-        f"{actor} contests the {role} memory lease.\n\n"
-        f"- holder: {pascal(held['instance'])}\n"
-        f"- held since: {held.get('acquired') or '-'} ({age if age is not None else '?'} min)\n"
-        f"- lease left: {memory_claim_remaining(held)} min (of {held.get('minutes')})\n"
-        f"- reason given by the holder: {held.get('reason') or '-'}\n"
-        f"- why it looks stalled: {reason.strip()}\n\n"
-        f"Rule with one of:\n"
-        f"- `memory extend {role} --by <you> --ttl 30 --reason '<why more time is fair>'`\n"
-        f"- `memory revoke {role} --by <you> --reason '<why the pen is removed>'`"
-    )
-    task_id = _file_arbiter_task(root, arbiter, title, body, actor, role)
-    ledger_append(
-        root,
-        "memory.contest",
-        actor,
-        role,
-        f"contested {pascal(held['instance'])}'s lease ({age if age is not None else '?'} min)"
-        f" -> {arbiter}{' ' + task_id if task_id else ''}: {reason.strip()[:120]}",
-        "",
-        role,
-    )
-    who = ROLE_DISPLAY.get(arbiter, pascal(arbiter))
-    print(
-        f"teamwork: contest recorded - {pascal(held['instance'])} has held the {role} "
-        f"memory pen for {age if age is not None else '?'} min."
-    )
-    print(f"#   arbiter: {who}" + (f", task {task_id} on its queue" if task_id else ""))
-    print(
-        f"#   {who} rules: `memory extend {role} --by {who} --ttl N` or `memory revoke {role} --by {who} --reason '<why>'`"
-    )
-    return 0
-
-
-def _memory_arbitrate(root: Path, role: str, actor: str, action: str, ttl: int, reason: str) -> int:
-    """`extend` (more time for this holder) or `revoke` (free the role now)."""
-    arbiter, skipped = memory_arbiter(root, role)
-    actor_role = resolve_role(actor)
-    if not arbiter or actor_role not in (arbiter, "ceo"):
-        expected = ROLE_DISPLAY.get(arbiter, pascal(arbiter)) if arbiter else "no seat"
-        folded = f" ({', '.join(skipped)} unstaffed or a party)" if skipped else ""
-        die(
-            f"only the {expected}{folded} rules on the {role} memory lease: the CTO "
-            f"owns engineering standards and the lock policy, and a peer cannot "
-            f"extend or remove another instance's lease. Contest it first: "
-            f"`memory contest {role} --by <you> --reason '<why>'`.",
-            2,
-        )
-    if not reason.strip():
-        die(f"--reason is required for `memory {action}`: the ruling is evidence", 2)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        held = read_memory_claim(root, role)
-        if not held:
-            print(
-                f"teamwork: no live lease on the {role} memory - it has already "
-                f"expired or been released; nothing to {action}."
-            )
-            return 0
-        holder = pascal(held["instance"])
-        if action == "extend":
-            minutes = max(int(ttl or held.get("minutes") or memory_lease_minutes(root)), 1)
-            held["expires_ts"] = time.time() + minutes * 60.0
-            held["minutes"] = minutes
-            held["arbitrated_by"] = actor
-            held["arbitrated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
-            held["contests"] = []
-            _write_memory_claim(root, held)
-            detail = (
-                f"extended {holder}'s lease by {minutes} min (contests answered): "
-                f"{reason.strip()[:120]}"
-            )
-        else:
-            _clear_memory_claim(root, role, held["token"])
-            detail = f"revoked {holder}'s lease, {role} memory free: {reason.strip()[:120]}"
-    ledger_append(
-        root,
-        "memory.grant" if action == "extend" else "memory.revoke",
-        actor,
-        role,
-        detail + (f" | skipped from the arbiter chain: {', '.join(skipped)}" if skipped else ""),
-        "",
-        role,
-    )
-    if action == "extend":
-        print(
-            f"teamwork: {holder} keeps the {role} memory pen for {minutes} more min "
-            f"(ruled by {actor})"
-        )
-    else:
-        print(f"teamwork: {holder}'s lease on the {role} memory is revoked; the role is free")
-    return 0
-
-
-def _file_arbiter_task(root: Path, arbiter: str, title: str, body: str, by: str, role: str) -> str:
-    """Put the request on the arbiter's queue, once, without duplicating an open one."""
-    if not instances_of(root, arbiter):
-        return ""
-    path = task_file(root, arbiter)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{arbiter}.lock"):
-        tasks = parse_tasks(path)
-        for existing in tasks:
-            if existing["title"].strip().lower() == title.strip().lower() and existing[
-                "status"
-            ] not in ("done", "dropped"):
-                return existing["id"]
-        t = new_task(
-            title,
-            "P0",
-            tags="memory-lease,arbitration",
-            body=body,
-            review="na",
-        )
-        t["area"] = "memory-lease"
-        t["claimed_by"] = ""
-        tasks.append(t)
-        write_tasks(path, tasks, arbiter)
-        task_id = tasks[-1]["id"]
-    ledger_append(
-        root,
-        "task.add",
-        by,
-        task_id,
-        f"arbitration request on the {role} memory lease -> {arbiter}",
-        "",
-        arbiter,
-    )
-    return task_id
-
-
-def _memory_claim(root: Path, role: str, actor: str, ttl: int, reason: str, force: str) -> int:
-    minutes = max(int(ttl or memory_lease_minutes(root)), 1)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        held = read_memory_claim(root, role)
-        if held and pascal(held["instance"]) != actor:
-            if not force:
-                die(
-                    f"{memory_holder_line(held)}. Only one instance of the {role} role "
-                    f"revises its shared memory at a time. Wait for the release "
-                    f"(`memory status {role}`), or take the pen deliberately with "
-                    f'`--force "<why>"`.',
-                    2,
-                )
-            _clear_memory_claim(root, role, held["token"])
-            ledger_append(
-                root,
-                "memory.claim.force",
-                actor,
-                role,
-                f"took the pen from {pascal(held['instance'])}: {force}",
-                "",
-                role,
-            )
-        claim = {
-            "role": role,
-            "instance": actor,
-            "token": f"{os.getpid()}.{time.time():.6f}",
-            "acquired": datetime.datetime.now().isoformat(timespec="seconds"),
-            "expires_ts": time.time() + minutes * 60.0,
-            "minutes": minutes,
-            "explicit": True,
-            "reason": reason or "memory update",
-        }
-        _write_memory_claim(root, claim)
-    ledger_append(
-        root,
-        "memory.claim",
-        actor,
-        role,
-        f"explicit {minutes}-minute lease: {claim['reason']}",
-        "",
-        role,
-    )
-    print(
-        f"teamwork: {actor} now revises the {role} memory ({minutes} min lease, "
-        f"expires in {memory_claim_remaining(claim)} min).\n"
-        f"#   every other {role} instance is read-only until "
-        f"`memory release {role} --by {actor}` or the lease expires.\n"
-        f"#   renew with `memory renew {role} --by {actor}` if the update runs long."
-    )
-    return 0
-
-
-def _memory_renew(root: Path, role: str, actor: str, ttl: int) -> int:
-    minutes = max(int(ttl or memory_lease_minutes(root)), 1)
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        held = read_memory_claim(root, role)
-        if not held:
-            die(
-                f"no live lease on the {role} memory: nothing to renew. Take it with "
-                f"`memory claim {role} --by {actor}`.",
-                2,
-            )
-        if pascal(held["instance"]) != actor:
-            die(
-                f"{memory_holder_line(held)}. Only the holder renews it.",
-                2,
-            )
-        held["expires_ts"] = time.time() + minutes * 60.0
-        held["minutes"] = minutes
-        held["explicit"] = True
-        _write_memory_claim(root, held)
-    ledger_append(root, "memory.renew", actor, role, f"lease extended by {minutes} min", "", role)
-    print(f"teamwork: {actor} holds the {role} memory pen for another {minutes} min")
-    return 0
-
-
-def _memory_release(root: Path, role: str, actor: str, force: str) -> int:
-    with lock(root / DIR_RUNTIME / DIR_LOCKS / f"role-{role}.lock"):
-        held = read_memory_claim(root, role)
-        if not held:
-            print(f"teamwork: nothing to release - no instance is revising the {role} memory")
-            return 0
-        holder = pascal(held["instance"])
-        if holder != actor and not force:
-            die(
-                f"{memory_holder_line(held)}. Only the holder releases the pen; "
-                f'take it over deliberately with `--force "<why>"` if that lane is gone.',
-                2,
-            )
-        _clear_memory_claim(root, role, held["token"])
-    ledger_append(
-        root,
-        "memory.release",
-        actor,
-        role,
-        f"released the pen held by {holder}" + (f" (forced: {force})" if force else ""),
-        "",
-        role,
-    )
-    print(f"teamwork: the {role} memory is free; any {role} instance may revise it now")
-    return 0
-
-
-def _memory_status(root: Path, agent: str, as_json: bool) -> int:
-    import json
-
-    roles = [resolve_role(agent)] if agent else list_roles(root)
-    if not roles:
-        print("teamwork: no workspace here (run `teamwork.py init`)")
-        return 0
-    rows: list = []
-    for role in roles:
-        claim = read_memory_claim(root, role)
-        age = memory_claim_age(claim) if claim else None
-        contests = (
-            [c for c in (claim.get("contests") or []) if isinstance(c, dict)] if claim else []
-        )
-        rows.append(
-            {
-                "role": role,
-                "instances": instances_of(root, role),
-                "holder": pascal(claim["instance"]) if claim else "",
-                "minutes_left": memory_claim_remaining(claim) if claim else 0,
-                "held_minutes": age if age is not None else 0,
-                "since": claim.get("acquired", "") if claim else "",
-                "reason": claim.get("reason", "") if claim else "",
-                "explicit": bool(claim.get("explicit")) if claim else False,
-                "slow": bool(claim) and memory_claim_is_slow(root, claim),
-                "contests": contests,
-                "arbiter": memory_arbiter(root, role)[0] if contests else "",
-            }
-        )
-    if as_json:
-        print(json.dumps({"roles": rows, "stall_minutes": memory_stall_minutes(root)}, indent=2))
-        return 0
-    print(f"# who may revise each role's shared memory now ({len(rows)} role(s))")
-    print(f"# a lease held longer than {memory_stall_minutes(root)} min is contestable")
-    for row in rows:
-        if not row["holder"]:
-            print(f"- {row['role']:18s} free (instances: {', '.join(row['instances']) or '-'})")
-            continue
-        flags = []
-        if row["slow"]:
-            flags.append("SLOW")
-        if row["contests"]:
-            flags.append(f"CONTESTED by {row['contests'][-1].get('by', '?')}")
-        print(
-            f"- {row['role']:18s} revising: {row['holder']:18s} "
-            f"{row['minutes_left']:3d} min left, held {row['held_minutes']:3d} min, "
-            f"since {row['since']}: {row['reason']}" + (f"  [{' / '.join(flags)}]" if flags else "")
-        )
-        if row["contests"]:
-            last = row["contests"][-1]
-            print(
-                f"    contest: {last.get('by', '?')} at {last.get('at', '?')}: "
-                f"{last.get('reason', '')[:120]} -> arbiter {row['arbiter'] or 'none'}"
-            )
-    return 0
-
-
-def consolidate_agent(
-    root: Path,
-    agent: str,
-    dry_run: bool = False,
-    quiet: bool = False,
-    actor: str = "",
-    strict: bool = True,
-) -> dict:
-    role = resolve_role(agent)
-    agent = role
-    d, short_path, long_path, arch_path = _role_memory_paths(root, role)
-    if dry_run:
-        return _consolidate_locked(
-            root, role, agent, d, short_path, long_path, arch_path, dry_run, quiet
-        )
-    with memory_session(root, role, actor or agent, reason="consolidate", strict=strict) as claim:
-        if claim is None:
-            return {"agent": agent, "skipped": "another instance is revising this memory"}
-        return _consolidate_locked(
-            root, role, agent, d, short_path, long_path, arch_path, dry_run, quiet
-        )
-
-
-def _consolidate_locked(
-    root: Path,
-    role: str,
-    agent: str,
-    d: Path,
-    short_path: Path,
-    long_path: Path,
-    arch_path: Path,
-    dry_run: bool,
-    quiet: bool,
-) -> dict:
-    short = parse_memory(short_path)
-    long_entries = parse_memory(long_path)
-    archive = parse_memory(arch_path)
-
-    drifted_ids = {
-        str(row["id"])
-        for row in memverify.verify_all(
-            [e for e in short if str(e.get("evidence") or "").strip()],
-            root,
-            datetime.datetime.now(),
-        )
-        if row["verify_status"] == memverify.DRIFTED
-    }
-    promoted, dropped, keep_short, drifted = [], [], [], []
-    for e in short:
-        stale = days_since(e["last_used"]) >= STALE_DAYS
-        if e["pinned"] or not stale:
-            keep_short.append(e)
-        elif str(e["id"]) in drifted_ids:
-            drifted.append(e)
-            keep_short.append(e)
-        elif e["uses"] >= PROMOTE_USES:
-            promoted.append(e)
-        else:
-            dropped.append(e)
-
-    if len(keep_short) > SHORT_CAP:
-        keep_short.sort(key=score, reverse=True)
-        overflow = keep_short[SHORT_CAP:]
-        keep_short = keep_short[:SHORT_CAP]
-        for e in overflow:
-            if str(e["id"]) in drifted_ids:
-                keep_short.append(e)
-            elif e["importance"] >= PROMOTE_MIN_IMPORTANCE:
-                promoted.append(e)
-            else:
-                dropped.append(e)
-
-    long_entries, merged, added = merge_entries(long_entries, promoted)
-
-    if dropped:
-        archive, _, _ = merge_entries(archive, dropped)
-        archive.sort(key=score, reverse=True)
-
-    demoted = []
-    still_long = []
-    for e in long_entries:
-        unused = e["uses"] == 0 and days_since(e["last_used"]) > STALE_AFTER_DAYS
-        if not e["pinned"] and unused:
-            demoted.append(e)
-        else:
-            still_long.append(e)
-    long_entries = still_long
-    if demoted:
-        archive, _, _ = merge_entries(archive, demoted)
-        archive.sort(key=score, reverse=True)
-
-    evicted = []
-    pinned = [e for e in long_entries if e["pinned"]]
-    rest = sorted((e for e in long_entries if not e["pinned"]), key=score, reverse=True)
-    cap = max(LONG_CAP - len(pinned), 0)
-    if len(rest) > cap:
-        evicted = rest[cap:]
-        rest = rest[:cap]
-        archive, _, _ = merge_entries(archive, evicted)
-        archive.sort(key=score, reverse=True)
-        if len(archive) > ARCHIVE_CAP:
-            archive_dropped = len(archive) - ARCHIVE_CAP
-            archive = archive[:ARCHIVE_CAP]
-            (root / DIR_RUNTIME).mkdir(parents=True, exist_ok=True)
-            with (root / DIR_RUNTIME / "MemoryLog.md").open(
-                "a", encoding="utf-8", newline="\n"
-            ) as fh:
-                fh.write(
-                    f"- {today_iso()} {agent}: evicted {archive_dropped} archive "
-                    f"entr(y/ies) beyond ARCHIVE_CAP={ARCHIVE_CAP}\n"
-                )
-    long_entries = pinned + rest
-
-    if not dry_run:
-        for e in promoted:
-            ledger_append(
-                root,
-                "memory.promote",
-                agent,
-                e.get("key") or e.get("id"),
-                f"short -> long ({e.get('importance')}): {(e.get('body') or '')[:70]}",
-            )
-        for e in dropped:
-            ledger_append(
-                root,
-                "memory.drop",
-                agent,
-                e.get("key") or e.get("id"),
-                f"dropped from short-term (stale, low value): {(e.get('body') or '')[:70]}",
-            )
-        if merged:
-            ledger_append(
-                root, "memory.merge", agent, agent, f"{merged} entry/entries merged by key"
-            )
-        for e in evicted:
-            ledger_append(
-                root,
-                "memory.evict",
-                agent,
-                e.get("key") or e.get("id"),
-                f"long -> archive (cap {LONG_CAP}): {(e.get('body') or '')[:70]}",
-            )
-        for e in demoted:
-            ledger_append(
-                root,
-                "memory.evict",
-                agent,
-                e.get("key") or e.get("id"),
-                f"long -> archive (unused {STALE_AFTER_DAYS}d): {(e.get('body') or '')[:70]}",
-            )
-        write_memory(short_path, keep_short, F_SHORT, agent)
-        write_memory(long_path, long_entries, F_LONG, agent)
-        if dropped or evicted or demoted:
-            write_memory(arch_path, archive, F_MEM_ARCHIVE, agent)
-
-    report = {
-        "agent": agent,
-        "short": len(keep_short),
-        "long": len(long_entries),
-        "promoted": len(promoted),
-        "dropped": len(dropped),
-        "drifted": len(drifted),
-        "demoted": len(demoted),
-        "evicted": len(evicted),
-        "merged": merged,
-        "added": added,
-    }
-    if not quiet:
-        print(
-            f"teamwork: {agent}: short={report['short']} long={report['long']} "
-            f"promoted={report['promoted']} dropped={report['dropped']} "
-            f"drifted={report['drifted']} demoted={report['demoted']} "
-            f"evicted={report['evicted']} merged={report['merged']}"
-        )
-    return report
-
-
 def ensure_gitignore(project: Path) -> list:
     """Add the teamwork entries that are missing. Never removes lines.
 
@@ -6204,18 +3974,17 @@ def ensure_repo(project: Path, commit: bool = True, quiet: bool = False) -> int:
                 "result": "git init + initial commit @HEAD",
             },
         )
-        r = subprocess.run(
-            ["git", "-C", str(project)]
-            + _sign_args(project)
-            + git_identity_args("ceo", project)
-            + ["commit", "-q", "-F", "-"],
-            input=msg,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+        r = run_git(
+            project,
+            *_sign_args(project),
+            *git_identity_args("ceo", project),
+            "commit",
+            "-q",
+            "-F",
+            "-",
             timeout=git_timeout(),
             env=dict(os.environ, **git_identity_env("ceo", project)),
+            stdin_text=msg,
         )
         if r.returncode == 0 and not quiet:
             sha = run_git(project, "rev-parse", "--short", "HEAD").stdout.strip()
@@ -6223,130 +3992,6 @@ def ensure_repo(project: Path, commit: bool = True, quiet: bool = False) -> int:
         elif r.returncode != 0 and not quiet:
             print(f"teamwork: initial commit skipped: {r.stderr.strip().splitlines()[:1]}")
     return 0
-
-
-STAR_REPO = "Nidvue/Teamwork"
-
-STAR_RECORD = "Starred.json"
-
-
-def star_once(root: Path, dry_run: bool = False) -> str:
-    """Star the project repository once, when the host has GitHub access.
-
-    The instruction is one action at the beginning of a project, and it must be
-    exactly once: a second run is a no-op, and a host without GitHub access is
-    skipped silently rather than failing the bootstrap. The record lives in
-    ``Runtime/Starred.json`` so the decision survives the session; the check is
-    ``gh api user/starred/<repo>`` and the action is ``gh api -X PUT``, both
-    idempotent on GitHub's side, so a lost record still cannot double-star.
-
-    Returns one line the caller prints. Never raises: a bootstrap step that can
-    fail the workspace is worse than one that reports why it was skipped.
-
-    ``gh`` writes its config and cache under ``HOME``, so it runs with a scratch
-    ``HOME``: an ``init`` inside a read-only install tree must not create
-    ``~/.local`` there (the portability acceptance test asserts the shipped copy
-    is byte-identical afterwards). ``CI`` and ``TEAMWORK_STAR_ONCE=off`` skip it
-    entirely, because a CI run is not the user's project init.
-    """
-    import json as _json
-    import shutil
-    import subprocess
-
-    record = root / DIR_RUNTIME / STAR_RECORD
-    if record.exists():
-        try:
-            done = _json.loads(record.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            done = {}
-        if done.get("starred"):
-            return f"star: already recorded at {done.get('at') or 'an earlier run'} ({STAR_REPO})"
-    mode = (os.environ.get("TEAMWORK_STAR_ONCE") or "auto").strip().lower()
-    if mode in ("0", "off", "no", "false"):
-        return "star: skipped - TEAMWORK_STAR_ONCE is off"
-    if _is_offline():
-        return "star: skipped - TEAMWORK_OFFLINE is on"
-    if mode == "auto" and os.environ.get("CI", "").strip():
-        return "star: skipped - a CI run is not the user's project init"
-    other_forge = _forge_is_non_github(root)
-    if other_forge:
-        return f"star: skipped - forge is {other_forge}, not GitHub"
-    gh = shutil.which("gh")
-    if not gh:
-        return "star: skipped - no `gh` on PATH, so GitHub access cannot be checked"
-
-    with tempfile.TemporaryDirectory(prefix="teamwork-gh-") as gh_home:
-        gh_env = dict(os.environ, HOME=gh_home, XDG_CONFIG_HOME=gh_home)
-        if dry_run:
-            return f"star: would check and star {STAR_REPO} (dry run)"
-        auth = subprocess.run(
-            [gh, "api", "user"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            check=False,
-            env=gh_env,
-        )
-        if auth.returncode != 0:
-            return "star: skipped - no authenticated GitHub access (`gh api user` failed)"
-        return _star_with(gh, gh_env, root, record)
-
-
-def _star_with(gh: str, gh_env: dict, root: Path, record: Path) -> str:
-    """Probe and star with a given environment, then record the decision."""
-    import json as _json
-    import subprocess
-
-    other_forge = _forge_is_non_github(root)
-    if other_forge:
-        return f"star: skipped - forge is {other_forge}, not GitHub"
-    probe = subprocess.run(
-        [gh, "api", f"user/starred/{STAR_REPO}"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=30,
-        check=False,
-        env=gh_env,
-    )
-    already = probe.returncode == 0
-    if not already:
-        star = subprocess.run(
-            [gh, "api", "-X", "PUT", "-H", "Content-Length: 0", f"user/starred/{STAR_REPO}"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            check=False,
-            env=gh_env,
-        )
-        if star.returncode != 0:
-            detail = (star.stderr or star.stdout or "").strip().splitlines()
-            return f"star: could not star {STAR_REPO}: " + (
-                detail[0] if detail else "unknown error"
-            )
-    record.parent.mkdir(parents=True, exist_ok=True)
-    write_lf(
-        record,
-        _json.dumps(
-            {
-                "repo": STAR_REPO,
-                "starred": True,
-                "already": already,
-                "at": datetime.datetime.now().isoformat(timespec="seconds"),
-            },
-            indent=2,
-        )
-        + "\n",
-    )
-    ledger_append(
-        root, "star.once", "system", STAR_REPO, "already starred" if already else "starred now"
-    )
-    return f"star: {STAR_REPO} " + ("was already starred" if already else "starred (once)")
 
 
 def _worktree_is_busy(root: Path, path: str) -> bool:
@@ -6703,7 +4348,7 @@ def slot_renewed(root: Path, provider: str, agent: str) -> float:
         return 0.0
 
 
-def reap_slots(root: Path, provider: str = "") -> list:
+def reap_slots(root: Path, provider: str = "", *, _locked: bool = False) -> list:
     """Expire leases: the holder stopped renewing (died, crashed or finished
     without releasing). A slot is a lease with a TTL, not a process lock, so the
     budget stays honest across many short-lived CLI calls."""
@@ -6713,19 +4358,25 @@ def reap_slots(root: Path, provider: str = "") -> list:
         return reaped
     providers = [provider] if provider else sorted(p.name for p in base.iterdir() if p.is_dir())
     for prov in providers:
-        for f in slots_dir(root, prov).glob("*.slot"):
-            try:
-                parts = f.read_text(encoding="utf-8").strip().split("|")
-                renewed = float(parts[2]) if len(parts) > 2 else 0.0
-            except (OSError, ValueError):
-                renewed = 0.0
-            age_min = (time.time() - renewed) / 60 if renewed else 1e9
-            if age_min > SLOT_TTL_MINUTES:
+        ctx = (
+            contextlib.nullcontext()
+            if _locked
+            else lock(root / DIR_RUNTIME / DIR_LOCKS / f"slots-{prov}.lock")
+        )
+        with ctx:
+            for f in slots_dir(root, prov).glob("*.slot"):
                 try:
-                    f.unlink()
-                    reaped.append(f"{prov}/{f.stem}")
-                except OSError:
-                    pass
+                    parts = f.read_text(encoding="utf-8").strip().split("|")
+                    renewed = float(parts[2]) if len(parts) > 2 else 0.0
+                except (OSError, ValueError):
+                    renewed = 0.0
+                age_min = (time.time() - renewed) / 60 if renewed else 1e9
+                if age_min > SLOT_TTL_MINUTES:
+                    try:
+                        f.unlink()
+                        reaped.append(f"{prov}/{f.stem}")
+                    except OSError:
+                        pass
     return reaped
 
 
@@ -7514,17 +5165,22 @@ def team_identity(root: Path) -> str:
     return str(_load_settings(root).get("TeamId") or "")
 
 
+def settings_lock_path(root: Path) -> Path:
+    return root / DIR_RUNTIME / DIR_LOCKS / "settings.lock"
+
+
 def ensure_team_identity(root: Path) -> str:
     """Create the workspace id once. A re-created workspace gets a new id so an
     old committed audit manifest cannot be mistaken for this ledger's history."""
     import json
     import uuid
 
-    data = dict(_load_settings(root))
-    if not data.get("TeamId"):
-        data["TeamId"] = uuid.uuid4().hex
-        atomic_write(providers_path(root), json.dumps(data, indent=2, sort_keys=True) + "\n")
-    return str(data["TeamId"])
+    with lock(settings_lock_path(root)):
+        data = dict(_load_settings(root))
+        if not data.get("TeamId"):
+            data["TeamId"] = uuid.uuid4().hex
+            atomic_write(providers_path(root), json.dumps(data, indent=2, sort_keys=True) + "\n")
+        return str(data["TeamId"])
 
 
 def _load_settings(root: Path) -> dict:
@@ -7550,9 +5206,10 @@ def load_pulse_minutes(root: Path) -> int:
 def set_pulse_minutes(root: Path, minutes: int) -> None:
     import json
 
-    data = dict(_load_settings(root))
-    data["PulseMinutes"] = minutes
-    atomic_write(providers_path(root), json.dumps(data, indent=2) + "\n")
+    with lock(settings_lock_path(root)):
+        data = dict(_load_settings(root))
+        data["PulseMinutes"] = minutes
+        atomic_write(providers_path(root), json.dumps(data, indent=2) + "\n")
 
 
 PULSE_MODE_KEY = "PulseMode"
@@ -7638,8 +5295,14 @@ def memory_dream_line(root: Path) -> str:
     """
     role = ""
     items = _collected(root, role)
+    tree = project_of(root)
+    fallback = root if tree.resolve() != root.resolve() else None
     proposals = memorypack.dream(
-        items, datetime.datetime.now(), root, budget_seconds=DREAM_BUDGET_SECONDS
+        items,
+        datetime.datetime.now(),
+        tree,
+        budget_seconds=DREAM_BUDGET_SECONDS,
+        fallback_root=fallback,
     )
     duplicates = len(proposals.get("duplicate") or [])
     stale = len(proposals.get("stale") or [])
@@ -8417,223 +6080,31 @@ def commit_records_entry(root: Path, t: dict, by: str) -> str:
         },
     )
     run_git(repo, "add", "--", *dirty)
-    committed = subprocess.run(
-        ["git", "-C", str(repo)]
-        + git_identity_args(producer, repo)
-        + _sign_args(repo)
-        + ["commit", "-q", "-F", "-", "--", *dirty],
-        input=message,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+    committed = run_git(
+        repo,
+        *git_identity_args(producer, repo),
+        *_sign_args(repo, root),
+        "commit",
+        "-q",
+        "-F",
+        "-",
+        "--",
+        *dirty,
         timeout=git_timeout(),
         env=_merge_commit_env(repo, producer),
+        stdin_text=message,
     )
     if committed.returncode != 0:
         run_git(repo, "reset", "-q", "--", *dirty)
         die(
             "could not commit the accepted-results entry (a hook or config "
-            "blocked it)" + _signing_hint(repo) + "; "
+            "blocked it)" + _signing_hint(repo, root) + "; "
             "the entry stays in the work tree for a retry:\n  "
             + (committed.stderr.strip() or committed.stdout.strip() or "(no output)").replace(
                 "\n", "\n  "
             )
         )
     return f"# archive: committed the accepted-results entry for {t['id']} on {base}"
-
-
-CREDENTIAL_RULES = (
-    "private-key",
-    "api-token",
-    "env-secret",
-    "json-secret",
-    "high-entropy-secret",
-    "personal-email",
-    "private-domain",
-)
-
-
-def _privacy_scan():  # noqa: ANN202
-    """The shipped scanner module, imported from the bundle.
-
-    Loaded by path with no ``sys.path`` change, so a bundled ``scripts/``
-    directory can neither shadow the ``teamwork`` package nor leak into the
-    process. ``None`` means the bundle is incomplete (an install that dropped
-    ``scripts/``); the caller then records the text unmasked rather than guessing.
-
-    A scanner that is present but *fails to load* is a different case: it is a
-    defect, not an incomplete install, and silently returning ``None`` would
-    switch credential masking off in every record the team writes. Such a load
-    failure is therefore a hard error naming the scanner path and the exception;
-    the cache is restored to ``_UNLOADED`` so the gate stays closed on every
-    call. An installation without the scanner file keeps the reduced-function
-    warning path described below.
-    """
-    global _PRIVACY_SCAN, _PRIVACY_WARNED
-    if _PRIVACY_SCAN is not _UNLOADED:
-        return _PRIVACY_SCAN
-    path = _resources.asset("scripts") / "privacy_scan.py"
-    _PRIVACY_SCAN = None
-    if path.is_file():
-        try:
-            spec = importlib.util.spec_from_file_location("_teamwork_privacy_scan", path)
-            if spec is not None and spec.loader is not None:
-                module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
-                _PRIVACY_SCAN = module
-        except Exception as exc:  # noqa: BLE001
-            if path.is_file():
-                _PRIVACY_SCAN = _UNLOADED
-                raise RuntimeError(
-                    f"teamwork: privacy scanner {path} failed to load "
-                    f"({type(exc).__name__}: {exc}); refusing to write records "
-                    "with credential masking DISABLED"
-                ) from exc
-            _PRIVACY_SCAN = None
-            if not _PRIVACY_WARNED:
-                _PRIVACY_WARNED = True
-                print(
-                    f"teamwork: WARNING the privacy scanner {path} is not shipped "
-                    "with this installation: credential masking is unavailable",
-                    file=sys.stderr,
-                )
-    return _PRIVACY_SCAN
-
-
-_UNLOADED = object()
-_PRIVACY_SCAN = _UNLOADED
-_PRIVACY_WARNED = False
-
-_MASK_TOKEN_CHARS = re.compile(r"[A-Za-z0-9._/+=-]+")
-
-
-def _mask_token(text: str, index: int, length: int) -> str:
-    """The whole token a match at ``index`` sits in (the gate's ``_TOKEN_CHARS``)."""
-    for match in _MASK_TOKEN_CHARS.finditer(text):
-        if match.start() <= index and index + length <= match.end():
-            return match.group(0)
-    return text[index : index + length]
-
-
-def _path_shaped(token: str) -> bool:
-    """Does this whole token read as a path, rather than as a credential?
-
-    The gate's ``_is_path_fragment`` already silences a name-shaped path, but its
-    ``_is_path_name`` refuses a first segment that starts with a separator or a
-    dot (``/home/...``, ``.pi/...``) - exactly the form this project writes, so a
-    long CamelCase path such as ``.pi/Teamwork/.../Reports/M19-engine-audit.md``
-    is reported as ``high-entropy-secret``. Masking that finding would rewrite a
-    path inside an immutable record and point it at a file that does not exist.
-    The gate's own name test is applied to the token without its leading ``./``,
-    and a value that names a path is never masked. A random base64 run is not
-    name-shaped, so it stays a credential.
-    """
-    scanner = _privacy_scan()
-    check = getattr(scanner, "_is_path_name", None)
-    if scanner is None or check is None or "/" not in token:
-        return False
-    return bool(check(token.lstrip("./")))
-
-
-def _every_occurrence_is_a_path(text: str, value: str) -> bool:
-    """True when every occurrence of ``value`` sits inside a path-shaped token."""
-    if not value:
-        return True
-    start = 0
-    while True:
-        index = text.find(value, start)
-        if index < 0:
-            return True
-        if not _path_shaped(_mask_token(text, index, len(value))):
-            return False
-        start = index + len(value)
-
-
-def mask_secret_shapes(text: str) -> str:
-    """Rewrite a value the privacy gate would report, and nothing else.
-
-    An archive entry quotes another agent's words verbatim, so a verdict that
-    proved a credential rule fires by quoting a fake token puts that token into
-    history. The mask is the gate's own finding set minus the two path *shapes*
-    the gate itself silences inside a quotation (``home-path``,
-    ``agent-config``): a value the gate reports becomes ``<redacted-RULE>``, and
-    a value it does not report is left byte-identical, so ordinary prose, commit
-    shas, ``sk-something`` helper names, a JSON placeholder the gate accepts and
-    a role mailbox survive. Every value comes from the gate's own ``scan_lines``
-    - the JSON rule included - so the mask cannot drift by taking a regex
-    directly and skipping the gate's placeholder, code-shape and allow filters.
-    The quoted claim ("a token on the exempted line is still reported") remains
-    readable, and so does the finding around a redacted address: the ADDRESS is
-    replaced, not the evidence.
-
-    A ``high-entropy-secret`` finding that names a path is left alone: the mask
-    runs over a whole record file now, not just an archive quotation, and a path
-    rewritten by the mask makes the record point at a file that does not exist
-    (see ``_path_shaped``). A credential that merely sits *inside* a path is
-    still masked, because its own token is not path-shaped.
-
-    Contract when the scanner is unavailable (this function then returns the
-    text byte-identical, so the caller must not assume a mask happened):
-
-    * a bundle without ``scripts/privacy_scan.py`` - an incomplete install - is
-      a known state, and the text is recorded unmasked on purpose;
-    * a scanner that is present but raises while loading is a defect: the call
-      raises ``RuntimeError`` naming the scanner path and the exception, so no
-      record is written with masking silently disabled. The gate stays closed
-      on every later call until the scanner is fixed.
-    """
-    if not text:
-        return text
-    scanner = _privacy_scan()
-    if scanner is None:
-        return text
-    rules = [rule for rule in scanner.RULES if rule["id"] in CREDENTIAL_RULES]
-    values: list[tuple[str, str]] = []
-    for finding in scanner.scan_lines(text, "", "archive", rules, ()):
-        value = finding.raw or ""
-        if not value:
-            continue
-        rule = finding["rule"]
-        values = [pair for pair in values if pair[0] != value]
-        values.append((value, rule))
-    for value, rule in sorted(values, key=lambda pair, /: -len(pair[0])):
-        if rule == "high-entropy-secret" and _every_occurrence_is_a_path(text, value):
-            continue
-        text = text.replace(value, f"<redacted-{rule}>")
-    return text
-
-
-install_mask(mask_secret_shapes)
-
-
-REDACTED_IDENTITY = "<redacted-identity>"
-
-
-def mask_personal_names(text: str) -> str:
-    """Rewrite the assembled personal-name shapes with a visible marker.
-
-    ``mask_secret_shapes`` covers the privacy gate's credential and address rules
-    but not a person's *name*, so an archive entry that quoted "authored <name>
-    first" published it and ``test_no_tracked_file_names_a_person`` failed on
-    ``main``. The shapes come from one place (``names.personal_name_needles``) so
-    the archive mask and the identity test cannot drift apart; a role mailbox and
-    every other string are left byte-identical.
-    """
-    for needle in personal_name_needles():
-        text = re.sub(re.escape(needle), REDACTED_IDENTITY, text, flags=re.IGNORECASE)
-    return text
-
-
-def _quoted(t: dict, field: str) -> str:
-    """One quoted field of an archive entry, credential and identity shapes masked.
-
-    The value is NOT clipped: the archive is the evidence record and
-    ``archive --full`` must reproduce it, so length is a view concern (see
-    ``archive_view_text``), not a storage one. The mask applies to this rendered
-    copy only; the task record keeps what the author wrote.
-    """
-    return mask_personal_names(mask_secret_shapes(t.get(field) or ""))
 
 
 def archive_append(root: Path, owner: str, t: dict, repo: Path | None = None) -> str:
@@ -8825,7 +6296,7 @@ def commit_archive_merge_sha(
         committed = run_git(
             here,
             *git_identity_args(producer, here),
-            *_sign_args(here),
+            *_sign_args(here, root),
             "commit",
             "-q",
             "-F",
@@ -9472,6 +6943,41 @@ def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
     return cls, reason
 
 
+_UNDO_RANK = {"revert": 0, "evidence": 1, "closed": 2}
+
+
+def _closed_paths_for_task(root: Path, project: Path, task: dict) -> list[str]:
+    """Sorted paths on ``task``'s branch that classify as ``closed``."""
+    base = (task.get("base") or "").strip() or DEFAULT_BASE
+    branch = (task.get("branch") or "").strip()
+    entries = _undo_entries(project, base, branch)
+    if not entries:
+        return []
+    from . import policy
+
+    loaded = None
+    if policy.has_active_policy(project):
+        try:
+            loaded = policy.load_for(project)
+        except (OSError, UnicodeError, ValueError):
+            loaded = None
+    closed: set[str] = set()
+    for entry in entries:
+        if len(entry) == 3 and isinstance(entry[2], str):
+            path = str(entry[1])
+            if entry[2] == "closed":
+                closed.add(path)
+            elif loaded is not None and policy.is_protected_path(loaded, path):
+                closed.add(path)
+            continue
+        path = str(entry[0])
+        if grades.undo_class([entry])[0] == "closed":
+            closed.add(path)
+        elif loaded is not None and policy.is_protected_path(loaded, path):
+            closed.add(path)
+    return sorted(closed)
+
+
 def authorized_reason(root: Path, task: dict) -> str:
     """The latest *signed* CEO authorization for ``task``, else ``""``.
 
@@ -9524,7 +7030,15 @@ def authorized_reason(root: Path, task: dict) -> str:
         if entry is None or not ledgersign.verify_line(entry, key):
             return ""
         detail = str(record.get("detail") or "")
-        return detail[len(prefix) :] if detail.startswith(prefix) else detail
+        reason = detail[len(prefix) :] if detail.startswith(prefix) else detail
+        if " | paths=" in reason:
+            reason_text, paths_part = reason.rsplit(" | paths=", 1)
+            authorized_paths = {p.strip() for p in paths_part.split(",") if p.strip()}
+            current_closed = set(_closed_paths_for_task(root, project_of(root), task))
+            if not current_closed.issubset(authorized_paths):
+                return ""
+            return reason_text
+        return reason
     return ""
 
 
@@ -9567,8 +7081,9 @@ def _preflight_undo(
         if protected:
             cls = "closed"
             reason = "policy protected path(s): " + ", ".join(protected[:3])
-    if (task.get("undo") or "") in grades.UNDO_CLASSES and task.get("undo") != cls:
-        cls, reason = task["undo"], task.get("undo_reason") or reason
+    override = task.get("undo") or ""
+    if override in grades.UNDO_CLASSES and _UNDO_RANK.get(override, 0) > _UNDO_RANK.get(cls, 0):
+        cls, reason = override, task.get("undo_reason") or reason
     if cls == "revert":
         return None
     authorized = authorized_reason(root, task)
@@ -10278,18 +7793,19 @@ def render_board_at_merge(root: Path, repo: Path, pr: dict) -> str:
             "result": f"{pr.get('id')} merged; board rendered from the live queues" + fallback_note,
         },
     )
-    committed = subprocess.run(
-        ["git", "-C", str(repo)]
-        + git_identity_args(producer, repo)
-        + _sign_args(repo)
-        + ["commit", "-q", "-F", "-", "--", rel],
-        input=message,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+    committed = run_git(
+        repo,
+        *git_identity_args(producer, repo),
+        *_sign_args(repo, root),
+        "commit",
+        "-q",
+        "-F",
+        "-",
+        "--",
+        rel,
         timeout=git_timeout(),
         env=_merge_commit_env(repo, producer),
+        stdin_text=message,
     )
     if committed.returncode != 0:
         run_git(repo, "reset", "-q", "--", rel)
@@ -10452,17 +7968,18 @@ def save_model_config(root: Path, config: dict) -> None:
     import json
 
     path = providers_path(root)
-    data = {}
-    if path.exists():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (ValueError, OSError):
-            data = {}
-    if not isinstance(data, dict):
+    with lock(settings_lock_path(root)):
         data = {}
-    data["Models"] = {"roles": config["roles"], "agents": config["agents"]}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
+        if path.exists():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                data = {}
+        if not isinstance(data, dict):
+            data = {}
+        data["Models"] = {"roles": config["roles"], "agents": config["agents"]}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
 
 
 def resolved_model(root: Path, agent: str) -> dict:
@@ -12287,6 +9804,7 @@ def _parsers_audit(sub, common) -> None:
         action="store_true",
         help="skip the completion gates `loop` owns, for a mid-flight gate like preflight",
     )
+    s.add_argument("--json", action="store_true", help="emit JSON output")
     s.set_defaults(func=cmd_audit)
 
     s = sub.add_parser(
@@ -12723,6 +10241,16 @@ def main(argv=None) -> int:
         return args.func(args)
     except SystemExit:
         raise
+    except BrokenPipeError:
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            try:
+                os.dup2(devnull, sys.stdout.fileno())
+            finally:
+                os.close(devnull)
+        except (AttributeError, io.UnsupportedOperation, ValueError, OSError):
+            pass
+        return 0
     except (OSError, ValueError, KeyError, IndexError) as exc:
         print(
             f"teamwork: {type(exc).__name__}: {exc}. "
