@@ -45,6 +45,10 @@ from teamwork import (
 from teamwork import io as tw_io
 from teamwork.commands import engine_commands, merge, workspacecmd
 
+needs_symlinks = pytest.mark.skipif(
+    os.name == "nt", reason="symlinks require privileges on Windows"
+)
+
 
 def _init_project(project: Path, agents: str = "ceo,developer-1,reviewer-1") -> Path:
     assert engine.main(["--project", str(project), "init", "--agents", agents]) == 0
@@ -517,23 +521,6 @@ def test_lanes_urgent_resume_refresh_slot_lock_scratch_and_child_env(
     lanes.release_slot(root, "openai", "developer-1", time.time())
     assert "slots-openai.lock" in lock_events
 
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    victim = outside / "keep.txt"
-    victim.write_text("safe\n", encoding="utf-8")
-    scratch = engine.agent_dir(root, "developer-1") / "Scratch"
-    scratch.parent.mkdir(parents=True, exist_ok=True)
-    import shutil
-
-    if scratch.is_symlink():
-        scratch.unlink()
-    elif scratch.exists():
-        shutil.rmtree(scratch)
-    scratch.symlink_to(outside)
-    lanes.empty_lane_scratch(root, "developer-1")
-    assert victim.exists()
-    assert not scratch.exists() and not scratch.is_symlink()
-
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "super-secret")
     monkeypatch.setenv("TEAMWORK_LEDGER_KEY_ENV", "TW_REVIEW_SIGN")
     monkeypatch.setenv("TW_REVIEW_SIGN", "review-secret")
@@ -544,9 +531,56 @@ def test_lanes_urgent_resume_refresh_slot_lock_scratch_and_child_env(
     assert review_env.get("TW_REVIEW_SIGN") == "review-secret"
 
 
-def test_workspace_clean_skips_symlink_and_handles_external_root(
+@needs_symlinks
+def test_lanes_empty_lane_scratch_unlinks_symlink_without_descending(tmp_path: Path) -> None:
+    import shutil
+
+    root = _init_project(tmp_path / "proj")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    victim = outside / "keep.txt"
+    victim.write_text("safe\n", encoding="utf-8")
+    scratch = engine.agent_dir(root, "developer-1") / "Scratch"
+    scratch.parent.mkdir(parents=True, exist_ok=True)
+    if scratch.is_symlink():
+        scratch.unlink()
+    elif scratch.exists():
+        shutil.rmtree(scratch)
+    scratch.symlink_to(outside)
+    lanes.empty_lane_scratch(root, "developer-1")
+    assert victim.exists()
+    assert not scratch.exists() and not scratch.is_symlink()
+
+
+def test_workspace_clean_handles_external_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    ext = tmp_path / "ext_root"
+    ext.mkdir()
+    monkeypatch.setenv("TEAMWORK_ROOT", str(ext))
+    root = _init_project(proj)
+    stray = engine.agent_dir(root, "developer-1") / "Scratch" / "temp.tmp"
+    stray.parent.mkdir(parents=True, exist_ok=True)
+    stray.write_text("temp\n", encoding="utf-8")
+    args = SimpleNamespace(
+        project=str(proj),
+        team_wide=True,
+        agent="",
+        dry_run=False,
+        all=True,
+        worktrees=False,
+        no_worktrees=True,
+        stale_minutes=60,
+        limit=20,
+    )
+    assert workspacecmd.cmd_clean(args) == 0
+    assert not stray.exists()
+
+
+@needs_symlinks
+def test_workspace_clean_skips_symlink(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     proj = tmp_path / "proj"
     proj.mkdir()
     ext = tmp_path / "ext_root"
