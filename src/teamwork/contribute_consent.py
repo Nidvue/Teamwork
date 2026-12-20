@@ -292,7 +292,7 @@ def sha256_file(path: Path) -> str:
 
 def sign_file(key: Path, path: Path) -> Path:
     """Sign LF-normalised bytes so Windows and Linux sign the same content."""
-    payload = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    payload = re.sub(rb"\r+\n", b"\n", Path(path).read_bytes())
     Path(path).write_bytes(payload)
     done = subprocess.run(
         ["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", SIGN_NAMESPACE, str(path)],
@@ -302,7 +302,7 @@ def sign_file(key: Path, path: Path) -> Path:
     if done.returncode != 0 or not signature.is_file():
         reason = done.stderr.decode("utf-8", "replace").strip() or f"exit {done.returncode}"
         raise Refused("ssh-keygen signing failed: " + reason)
-    signature.write_bytes(signature.read_bytes().replace(b"\r\n", b"\n"))
+    signature.write_bytes(re.sub(rb"\r+\n", b"\n", signature.read_bytes()))
     return signature
 
 
@@ -320,8 +320,8 @@ def verify_file(public: Path, path: Path, signature: Path, principal: str) -> bo
         pub_text = public.read_text(encoding="utf-8").strip()
         if not pub_text or "\n" in pub_text or "\r" in pub_text:
             return False
-        payload = path.read_bytes().replace(b"\r\n", b"\n")
-        sig_bytes = signature.read_bytes().replace(b"\r\n", b"\n")
+        payload = re.sub(rb"\r+\n", b"\n", path.read_bytes())
+        sig_bytes = re.sub(rb"\r+\n", b"\n", signature.read_bytes())
     except (OSError, UnicodeError):
         return False
     line = f"{principal} {pub_text}\n"

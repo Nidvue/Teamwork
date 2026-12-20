@@ -651,6 +651,27 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                         "application/json",
                         b'{"error":"body_too_large"}',
                     )
+                    rfile = getattr(self, "rfile", None)
+                    if rfile is not None:
+                        conn = getattr(self, "connection", None)
+                        remaining = min(length, MAX_BODY_BYTES + 65536)
+                        deadline = time.monotonic() + 0.5
+                        while remaining > 0:
+                            left = deadline - time.monotonic()
+                            if left <= 0:
+                                break
+                            if conn is not None and hasattr(conn, "settimeout"):
+                                try:
+                                    conn.settimeout(left)
+                                except OSError:
+                                    pass
+                            try:
+                                chunk = rfile.read(min(remaining, 65536))
+                            except (TimeoutError, OSError):
+                                break
+                            if not chunk:
+                                break
+                            remaining -= len(chunk)
                     return
                 connection = getattr(self, "connection", None)
                 try:

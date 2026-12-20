@@ -101,9 +101,10 @@ def detach(argv: list[str], stdout, env: dict, cwd: str) -> int:
 
 
 def _signal_child(child: subprocess.Popen, sig: int) -> None:
-    if os.name == "nt":
+    run_fn = getattr(subprocess, "run", None)
+    if os.name == "nt" and callable(run_fn):
         try:
-            subprocess.run(
+            run_fn(
                 ["taskkill", "/F", "/T", "/PID", str(child.pid)],
                 capture_output=True,
                 check=False,

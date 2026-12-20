@@ -436,9 +436,19 @@ def _validated_extra_env(extra_env: Mapping[str, str] | None) -> dict[str, str]:
 
 def _validated_mount_path(label: str, path: str | Path, *, reject_colon: bool = False) -> str:
     text = str(path)
-    bad_chars = (",", "\n", "\r", ":") if reject_colon else (",", "\n", "\r")
-    if any(bad in text for bad in bad_chars):
+    if any(bad in text for bad in (",", "\n", "\r")):
         raise ValueError(f"invalid mount path for {label}: {text!r}")
+    if reject_colon:
+        has_drive = (
+            len(text) >= 3
+            and text[0].isascii()
+            and text[0].isalpha()
+            and text[1] == ":"
+            and text[2] in ("/", "\\")
+        )
+        tail = text[2:] if has_drive else text
+        if ":" in tail:
+            raise ValueError(f"invalid mount path for {label}: {text!r}")
     return text
 
 

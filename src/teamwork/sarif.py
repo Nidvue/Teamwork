@@ -52,6 +52,16 @@ def _integer(value: object) -> int:
     return 0
 
 
+def _is_windows_drive_path(text: str) -> bool:
+    return (
+        len(text) >= 3
+        and text[0].isascii()
+        and text[0].isalpha()
+        and text[1] == ":"
+        and text[2] == "/"
+    )
+
+
 def _normalize_uri(raw: str, repo_root: Path | None = None) -> str:
     text = raw.strip()
     if not text:
@@ -67,12 +77,27 @@ def _normalize_uri(raw: str, repo_root: Path | None = None) -> str:
         text = text[len("file://") :]
         has_file_scheme = True
     text = urllib.parse.unquote(text).replace("\\", "/")
+    if len(text) >= 4 and text[0] == "/" and _is_windows_drive_path(text[1:]):
+        text = text[1:]
+    if _is_windows_drive_path(text):
+        text = posixpath.normpath(text)
     if repo_root is not None:
         root_posix = repo_root.resolve().as_posix().rstrip("/")
-        candidate = (
-            "/" + text.lstrip("/") if has_file_scheme and not text.startswith("./") else text
-        )
-        if candidate.startswith(root_posix + "/"):
+        if len(root_posix) >= 4 and root_posix[0] == "/" and _is_windows_drive_path(root_posix[1:]):
+            root_posix = root_posix[1:]
+        if has_file_scheme and not text.startswith("./") and not _is_windows_drive_path(text):
+            candidate = "/" + text.lstrip("/")
+        else:
+            candidate = text
+        candidate = posixpath.normpath(candidate)
+        if _is_windows_drive_path(candidate) and _is_windows_drive_path(root_posix):
+            cand_cmp = candidate[0].lower() + candidate[1:]
+            root_cmp = root_posix[0].lower() + root_posix[1:]
+            if cand_cmp.startswith(root_cmp + "/"):
+                text = candidate[len(root_posix) + 1 :]
+            elif cand_cmp == root_cmp:
+                return ""
+        elif candidate.startswith(root_posix + "/"):
             text = candidate[len(root_posix) + 1 :]
         elif candidate == root_posix:
             return ""

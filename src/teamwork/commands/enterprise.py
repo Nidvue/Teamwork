@@ -545,7 +545,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
         print(f"teamwork: port must be between 0 and 65535, got {raw_port!r}", file=sys.stderr)
         return 2
     repo = engine.project_path(args)
-    root = engine.project_root(args)
+    env_root = os.environ.get("TEAMWORK_ROOT", "").strip()
+    root = Path(env_root).expanduser().resolve() if env_root else engine.project_root(args)
     ledger = root / configlib.F_LEDGER
     if not ledger.exists():
         root.mkdir(parents=True, exist_ok=True)

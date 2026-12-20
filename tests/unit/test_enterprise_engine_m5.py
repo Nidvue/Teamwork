@@ -124,23 +124,33 @@ def test_try_ledger_lock_cleans_up_on_write_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     lock_path = ledger._ledger_lock_path(tmp_path)
+    events: list[str] = []
     closed: list[int] = []
     real_close = os.close
+    real_unlink = Path.unlink
 
     def fail_write(_fd: int, _data: bytes) -> int:
         raise OSError("disk full")
 
     def track_close(fd: int) -> None:
+        events.append("close")
         closed.append(fd)
         real_close(fd)
 
+    def track_unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == lock_path:
+            events.append("unlink")
+        real_unlink(self, missing_ok=missing_ok)
+
     monkeypatch.setattr(os, "write", fail_write)
     monkeypatch.setattr(os, "close", track_close)
+    monkeypatch.setattr(Path, "unlink", track_unlink)
     with pytest.raises(OSError, match="disk full"):
         with ledger._try_ledger_lock(tmp_path, timeout=0.2):
             pass
     assert not lock_path.exists()
     assert closed
+    assert events == ["close", "unlink"]
 
 
 def test_ledger_cut_and_resign_guards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -440,7 +450,7 @@ def test_lanerun_lanes_messages_and_memorypack_finiteness_and_signals(
         captured_kwargs.update(kwargs)
         return _FakeChild()
 
-    monkeypatch.setattr(lanerun.os, "getpgrp", lambda: 4242)
+    monkeypatch.setattr(lanerun.os, "getpgrp", lambda: 4242, raising=False)
     monkeypatch.setattr(lanerun.os, "getpid", lambda: 4242)
     monkeypatch.setattr(lanerun.subprocess, "Popen", fake_popen)
     monkeypatch.setattr(lanerun, "_signal_child", lambda *_a: None)
