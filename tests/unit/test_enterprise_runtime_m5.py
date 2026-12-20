@@ -907,3 +907,31 @@ def test_logging_telemetry_events_slo_sarif_and_federation_hardening(
     ]
     deep_graph = federation.FederationGraph(deep_nodes)
     assert deep_graph.detect_cycles() == []
+
+
+def test_windows_sarif_uri_and_mount_path_validation() -> None:
+    from teamwork import sandbox
+
+    win_root = SimpleNamespace(
+        resolve=lambda: SimpleNamespace(as_posix=lambda: "c:/Users/runner/proj")
+    )
+    assert (
+        sarif._normalize_uri("file://C:/Users/runner/proj/src/../src/a.py", win_root) == "src/a.py"  # type: ignore[arg-type]
+    )
+    assert sarif._normalize_uri("file:///C:/Users/runner/proj/src/a.py", win_root) == "src/a.py"  # type: ignore[arg-type]
+    assert sarif._normalize_uri("/C:/Users/runner/proj/src/a.py", win_root) == "src/a.py"  # type: ignore[arg-type]
+
+    assert (
+        sandbox._validated_mount_path("worktree", r"C:\Users\runner\tree", reject_colon=True)
+        == r"C:\Users\runner\tree"
+    )
+    assert (
+        sandbox._validated_mount_path("worktree", "C:/Users/runner/tree", reject_colon=True)
+        == "C:/Users/runner/tree"
+    )
+    with pytest.raises(ValueError, match="invalid mount path"):
+        sandbox._validated_mount_path("worktree", r"C:\Users\runner\tree:ro", reject_colon=True)
+    with pytest.raises(ValueError, match="invalid mount path"):
+        sandbox._validated_mount_path("worktree", "/tmp/work:ro,exec", reject_colon=True)
+    with pytest.raises(ValueError, match="invalid mount path"):
+        sandbox._validated_mount_path("worktree", "rel:inject", reject_colon=True)

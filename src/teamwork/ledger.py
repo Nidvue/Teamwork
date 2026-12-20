@@ -683,16 +683,17 @@ def _try_ledger_lock(root: Path, timeout: float = LEDGER_SAMPLE_TIMEOUT) -> Iter
         except PermissionError:
             pass
         else:
+            wrote = False
             try:
                 os.write(fd, token.encode())
-            except BaseException:
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
-                raise
+                wrote = True
             finally:
                 os.close(fd)
+                if not wrote:
+                    try:
+                        path.unlink()
+                    except OSError:
+                        pass
             acquired = True
             break
         if time.monotonic() >= deadline:

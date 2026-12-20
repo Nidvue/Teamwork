@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -88,7 +89,7 @@ def make_patch(work: Path, steps: list, identity: tuple = ROLE) -> str:
             if content is None:
                 target.unlink()
             else:
-                target.write_text(content, encoding="utf-8")
+                target.write_text(content, encoding="utf-8", newline="\n")
         subprocess.run(
             ["git", "-C", str(repo), "add", "-A"], check=True, env=git_env(), capture_output=True
         )
@@ -119,7 +120,7 @@ def make_patch(work: Path, steps: list, identity: tuple = ROLE) -> str:
         capture_output=True,
         env=git_env(),
     )
-    return done.stdout.decode("utf-8")
+    return done.stdout.decode("utf-8").replace("\r\n", "\n")
 
 
 def _sign_bundle_patch(patch_bytes: bytes, bundle: Path) -> None:
@@ -146,7 +147,7 @@ def _sign_bundle_patch(patch_bytes: bytes, bundle: Path) -> None:
         pub_path = Path(str(key_path) + ".pub")
         (bundle / "public_key.pub").write_bytes(pub_path.read_bytes())
         scratch_patch = Path(key_dir) / "contribution.patch"
-        scratch_patch.write_bytes(patch_bytes.replace(b"\r\n", b"\n"))
+        scratch_patch.write_bytes(re.sub(rb"\r+\n", b"\n", patch_bytes))
         sig_path = contribute_consent.sign_file(key_path, scratch_patch)
         (bundle / "contribution.patch.sig").write_bytes(sig_path.read_bytes())
 
