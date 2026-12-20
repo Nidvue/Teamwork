@@ -236,9 +236,10 @@ local agent-host subprocess:
   in-memory HTTP and webhook counters (`teamwork_requests_total`,
   `teamwork_in_flight`, `teamwork_webhooks_total`).
 - **Workspace metrics (`teamwork metrics`):** run in a CronJob or CLI step to
-  export workspace gauges (`teamwork_open_tasks`,
+  export workspace gauges and counters (`teamwork_open_tasks`,
   `teamwork_review_queue_unclaimed`, `teamwork_reviewer_lanes`,
-  `teamwork_ledger_records_total`) via `--format otlp --export --endpoint URL`.
+  `teamwork_ledger_records_total`, `teamwork_lane_packet_bytes`,
+  `teamwork_lane_tokens_total`) via `--format otlp --export --endpoint URL`.
 - **SARIF ingestion:** `teamwork sarif import --file <scan.sarif> --json`
   parses SARIF 2.1.0 security output and maps changed paths to owner roles
   using `scan_route`.

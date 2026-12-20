@@ -15,7 +15,7 @@ below are frozen in `docs/Team/Architecture.md`, section 23.5.
 | Component | Runs where | State |
 |---|---|---|
 | `teamwork` CLI | operator host or lane process | one process per command |
-| Local daemon (`teamwork daemon`) | host background process (`--foreground` supported) | `Runtime/daemon.pid` and `Runtime/daemon.json` (`0600`: `pid`, `host`, `port`, `token`) plus on-disk workspace |
+| Local daemon (`teamwork daemon`) | host background process (`--foreground` supported) | `Runtime/Daemon/<Team>.pid` and `Runtime/Daemon/Daemon.json` (`0600`: `pid`, `host`, `port`, `token`, `team`) plus on-disk workspace |
 | Team workspace `.pi/Teamwork/Teams/<Team>/` | shared host or PVC | source of truth, gitignored, never committed |
 | `Ledger.jsonl` | inside the team workspace | append-only, hash-chained, optional HMAC sidecar |
 | Store (`SQLiteStore` / `PostgresStore`) | `--db` local SQLite or `TEAMWORK_POSTGRES_DSN` | WAL SQLite (`teamwork db`) or Postgres |
@@ -150,6 +150,8 @@ $ teamwork metrics --format otlp --export --endpoint URL
 | `teamwork_review_queue_unclaimed` | gauge | open review items |
 | `teamwork_reviewer_lanes` | gauge | reviewer instances |
 | `teamwork_ledger_records_total` | counter | non-empty ledger lines |
+| `teamwork_lane_packet_bytes` | gauge | lane packet bytes summed from `Runtime/Lanes/L-*.json` |
+| `teamwork_lane_tokens_total` | counter | lane total tokens summed from `Runtime/Lanes/L-*.json` |
 
 `GET /metrics` on the HTTP control plane exposes a separate in-memory runtime
 series for the running `serve` process (`teamwork_requests_total`,
