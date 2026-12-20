@@ -112,8 +112,8 @@ def probe_isolation() -> Isolation:
 
 
 def exported_verdict(record_path: Path) -> bool:
-    match = EXPORTABLE_RE.search(record_path.read_text(encoding="utf-8"))
-    return match is not None and match.group(1) == "true"
+    matches = EXPORTABLE_RE.findall(record_path.read_text(encoding="utf-8"))
+    return matches == ["true"]
 
 
 def child_command(root: Path, mechanism: str) -> list:

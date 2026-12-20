@@ -6,6 +6,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import os
 import subprocess
 import tempfile
 import threading
@@ -17,6 +18,7 @@ from typing import Any
 from . import io as io_util
 
 GENESIS_HASH = "0" * 64
+_TAIL_SEEK_BYTES = 65536
 
 
 def _canonical_json(payload: Mapping[str, Any]) -> bytes:
@@ -71,18 +73,47 @@ EventHandler = Callable[[dict[str, Any]], None]
 def _read_tail_sig(log_path: Path) -> str:
     if not log_path.is_file():
         return GENESIS_HASH
-    last_sig = GENESIS_HASH
-    lines = [line for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    for idx, line in enumerate(lines):
-        try:
-            event = json.loads(line)
-        except ValueError:
-            if idx == len(lines) - 1:
-                break
-            raise
-        if isinstance(event, dict) and event.get("sig"):
-            last_sig = str(event["sig"])
-    return last_sig
+    with log_path.open("rb") as handle:
+        size = handle.seek(0, os.SEEK_END)
+        if size == 0:
+            return GENESIS_HASH
+        offset = max(0, size - _TAIL_SEEK_BYTES)
+        trailing = b""
+        at_eof = True
+        while True:
+            handle.seek(offset, os.SEEK_SET)
+            chunk = handle.read(size - offset)
+            size = offset
+            buffer = chunk + trailing
+            if offset > 0:
+                newline = buffer.find(b"\n")
+                if newline == -1:
+                    trailing = buffer
+                    offset = max(0, size - _TAIL_SEEK_BYTES)
+                    continue
+                tail_bytes = buffer[newline + 1 :]
+                trailing = buffer[: newline + 1]
+            else:
+                tail_bytes = buffer
+            lines = [
+                line
+                for line in tail_bytes.decode("utf-8", errors="replace").splitlines()
+                if line.strip()
+            ]
+            for idx in range(len(lines) - 1, -1, -1):
+                try:
+                    event = json.loads(lines[idx])
+                except ValueError:
+                    if at_eof and idx == len(lines) - 1:
+                        at_eof = False
+                        continue
+                    raise
+                at_eof = False
+                if isinstance(event, dict) and event.get("sig"):
+                    return str(event["sig"])
+            if offset == 0:
+                return GENESIS_HASH
+            offset = max(0, size - _TAIL_SEEK_BYTES)
 
 
 class EventBus:
@@ -151,8 +182,13 @@ class EventBus:
                     raise ValueError(f"non-object event at line {idx + 1}")
                 out.append(event)
             if self._secret is not None:
-                signed = [event for event in out if event.get("sig")]
-                self._last_sig = str(signed[-1]["sig"]) if signed else GENESIS_HASH
+                if out:
+                    ok, reason = verify_chain(out, self._secret)
+                    if not ok:
+                        raise ValueError(f"event chain verification failed: {reason}")
+                    self._last_sig = str(out[-1]["sig"])
+                else:
+                    self._last_sig = GENESIS_HASH
             return out
 
 

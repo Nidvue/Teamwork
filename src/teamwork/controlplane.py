@@ -13,7 +13,7 @@ import socketserver
 import threading
 import time
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -94,6 +94,7 @@ class ControlPlaneState:
         bus: events.EventBus | None = None,
         signing_key: bytes | None = None,
         auth_token: str | None = None,
+        allow_unauthenticated_readyz: bool | None = None,
         trusted_proxies: str | Sequence[str] | None = None,
         max_seen_events: int = MAX_SEEN_EVENTS,
         max_rate_clients: int = MAX_RATE_CLIENTS,
@@ -114,6 +115,7 @@ class ControlPlaneState:
         self.bus = bus if bus is not None else events.EventBus(secret=secret)
         self.signing_key = signing_key
         self._auth_token = auth_token
+        self._allow_unauthenticated_readyz = allow_unauthenticated_readyz
         self._trusted_proxies = trusted_proxies
         self._max_seen_events = max(1, int(max_seen_events))
         self._max_rate_clients = max(1, int(max_rate_clients))
@@ -132,6 +134,13 @@ class ControlPlaneState:
         self._ready_inflight = False
         self._ready_cache: dict | None = None
         self._ready_cache_at = 0.0
+
+    @property
+    def allow_unauthenticated_readyz(self) -> bool:
+        """Return True when /readyz may bypass Bearer auth (never applies to /metrics)."""
+        if self._allow_unauthenticated_readyz is not None:
+            return bool(self._allow_unauthenticated_readyz)
+        return os.environ.get("TEAMWORK_READYZ_UNAUTHENTICATED", "").strip() == "1"
 
     def auth_token(self) -> str:
         """Return configured Bearer token for /metrics and /readyz, or empty when open."""
@@ -320,6 +329,9 @@ class _ControlPlaneHTTPServer(ThreadingHTTPServer):
         max_handlers: int = MAX_ACTIVE_HANDLERS,
     ) -> None:
         self._state = state
+        host = str(server_address[0] or "")
+        self._is_ipv6 = ":" in host
+        self.address_family = socket.AF_INET6 if self._is_ipv6 else socket.AF_INET
         self._handler_slots = threading.BoundedSemaphore(max(1, max_handlers))
         self._handlers_lock = threading.Lock()
         self._active_handlers: set[threading.Thread] = set()
@@ -356,6 +368,9 @@ class _ControlPlaneHTTPServer(ThreadingHTTPServer):
         exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
         if os.name == "nt" and exclusive is not None:
             self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
+        if self._is_ipv6 and str(self.server_address[0]) == "::" and hasattr(socket, "IPV6_V6ONLY"):
+            with suppress(OSError):
+                self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
         socketserver.TCPServer.server_bind(self)
         host, port = self.server_address[:2]
         self.server_name = str(host)
@@ -565,7 +580,7 @@ def make_handler(state: ControlPlaneState) -> type[BaseHTTPRequestHandler]:
                     self._send(int(HTTPStatus.OK), "application/json", b'{"status":"ok"}')
                     return
                 if route == "/readyz":
-                    if not _is_authorized(self, state):
+                    if not state.allow_unauthenticated_readyz and not _is_authorized(self, state):
                         self._send(
                             int(HTTPStatus.UNAUTHORIZED),
                             "application/json",

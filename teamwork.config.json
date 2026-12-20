@@ -9,6 +9,7 @@
     ["docs/guide/**", "technical-writer"],
     ["docs/Team/Architecture.md", "architect"],
     ["docs/Team/Release.md", "release-engineer"],
+    ["docs/Team/AuditManifest.md", "security-auditor"],
     ["docs/Team/AuditReport.md", "security-auditor"],
     ["docs/**", "technical-writer"],
     ["templates/**", "ceo"],

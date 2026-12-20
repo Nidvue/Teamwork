@@ -152,8 +152,25 @@ def _origin_owner_repo(repo: Path) -> str:
     return _extract_owner_repo(res.stdout or "")
 
 
-class GitHubForgeAdapter:
-    """ForgeAdapter backed by the `gh` CLI."""
+class _ForgeCapabilitiesMixin:
+    """Expose per-method implementation status across concrete ForgeAdapter classes."""
+
+    capabilities: dict[str, str] = {}
+
+    @property
+    def is_stub(self) -> bool:
+        """True when any adapter method is unimplemented or returns a placeholder stub."""
+        return any(state != "real" for state in self.capabilities.values())
+
+
+class GitHubForgeAdapter(_ForgeCapabilitiesMixin):
+    """ForgeAdapter backed by the `gh` CLI (all core methods implemented)."""
+
+    capabilities: dict[str, str] = {
+        "default_branch": "real",
+        "check_status": "real",
+        "list_open_prs": "real",
+    }
 
     def __init__(self, host: str = "") -> None:
         self.host = _normalize_host(host)
@@ -233,8 +250,14 @@ class GitHubForgeAdapter:
         return list(loaded) if isinstance(loaded, list) else []
 
 
-class GitLabForgeAdapter:
-    """ForgeAdapter backed by the `glab` CLI."""
+class GitLabForgeAdapter(_ForgeCapabilitiesMixin):
+    """ForgeAdapter backed by the `glab` CLI (all core methods implemented)."""
+
+    capabilities: dict[str, str] = {
+        "default_branch": "real",
+        "check_status": "real",
+        "list_open_prs": "real",
+    }
 
     def __init__(self, host: str = "") -> None:
         self.host = _normalize_host(host)
@@ -305,8 +328,14 @@ class GitLabForgeAdapter:
         return list(loaded) if isinstance(loaded, list) else []
 
 
-class GiteaForgeAdapter:
-    """ForgeAdapter backed by the `tea` CLI."""
+class GiteaForgeAdapter(_ForgeCapabilitiesMixin):
+    """ForgeAdapter backed by the `tea` CLI (check_status is a stub returning {})."""
+
+    capabilities: dict[str, str] = {
+        "default_branch": "real",
+        "check_status": "stub",
+        "list_open_prs": "real",
+    }
 
     def __init__(self, host: str = "") -> None:
         self.host = _normalize_host(host)
@@ -365,8 +394,14 @@ class GiteaForgeAdapter:
         return list(loaded) if isinstance(loaded, list) else []
 
 
-class BitbucketForgeAdapter:
-    """ForgeAdapter for Bitbucket remotes."""
+class BitbucketForgeAdapter(_ForgeCapabilitiesMixin):
+    """Stub ForgeAdapter for Bitbucket remotes (no CLI backing yet)."""
+
+    capabilities: dict[str, str] = {
+        "default_branch": "stub",
+        "check_status": "stub",
+        "list_open_prs": "stub",
+    }
 
     def __init__(self, host: str = "") -> None:
         self.host = _normalize_host(host)
@@ -384,8 +419,14 @@ class BitbucketForgeAdapter:
         return []
 
 
-class AzureDevOpsForgeAdapter:
-    """ForgeAdapter backed by the Azure DevOps CLI."""
+class AzureDevOpsForgeAdapter(_ForgeCapabilitiesMixin):
+    """ForgeAdapter backed by the Azure DevOps CLI (list_open_prs real; branch/checks stub)."""
+
+    capabilities: dict[str, str] = {
+        "default_branch": "stub",
+        "check_status": "stub",
+        "list_open_prs": "real",
+    }
 
     def __init__(self, host: str = "") -> None:
         self.host = _normalize_host(host)
