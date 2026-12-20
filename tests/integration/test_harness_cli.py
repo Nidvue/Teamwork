@@ -37,7 +37,7 @@ SPECS = [
     "references/*.md",
     "n/a - lane packet, no file",
     ".agents/skills/*/SKILL.md",
-    "scripts/*.py + src/teamwork/*.py",
+    "scripts/*.py + src/teamwork/**/*.py",
     "hook_dir(root)/{pre-commit,pre-push}",
 ]
 

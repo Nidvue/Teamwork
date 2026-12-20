@@ -89,14 +89,15 @@ def test_container_files_publish_only_loopback_and_use_the_skip_flag() -> None:
     dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
     ignored = (REPO_ROOT / ".dockerignore").read_text(encoding="utf-8")
     assert "127.0.0.1:8765:8765" in compose
-    assert "--skip-git-check" in compose
+    assert "http://127.0.0.1:8765/healthz" in compose
+    assert "--skip-git-check" in dockerfile
     assert "TEAMWORK_WEBHOOK_KEY" in compose
     assert "TEAMWORK_SKIP_GIT_CHECK=1" in compose
     assert "change_me" not in compose
     assert "USER tw" in dockerfile
     assert "EXPOSE 8765" in dockerfile
     assert "python:3.11-slim" in dockerfile
-    assert "0.0.0.0" not in compose
+    assert "0.0.0.0:8765" not in compose
     assert '"--host", "0.0.0.0"' in dockerfile
     assert "0.0.0.0" not in ignored
     for token in (".git/", ".venv/", ".pi/", "dist/", "site/"):

@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -306,7 +307,9 @@ def test_an_oversized_http_response_is_refused(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(checker, "HTTP_RESPONSE_MAX_BYTES", 4096)
     monkeypatch.setattr(checker, "_request_headers", lambda url: {})
     monkeypatch.setattr(
-        checker.urllib.request, "urlopen", lambda request, timeout: DripResponse(8192)
+        checker.urllib.request,
+        "build_opener",
+        lambda *_a, **_k: SimpleNamespace(open=lambda request, timeout: DripResponse(8192)),
     )
 
     with pytest.raises(checker.InputError, match="larger than 4096 bytes"):
@@ -331,7 +334,11 @@ def test_a_slow_drip_is_bounded_by_a_total_deadline(monkeypatch: pytest.MonkeyPa
             time.sleep(0.01)
             return b"x"
 
-    monkeypatch.setattr(checker.urllib.request, "urlopen", lambda request, timeout: Drip())
+    monkeypatch.setattr(
+        checker.urllib.request,
+        "build_opener",
+        lambda *_a, **_k: SimpleNamespace(open=lambda request, timeout: Drip()),
+    )
 
     with pytest.raises(checker.InputError, match="exceeded 0.05s"):
         checker._http_get("https://example.invalid/slow")
