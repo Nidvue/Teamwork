@@ -20,6 +20,7 @@ INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 MAX_MESSAGE_BYTES = 1024 * 1024
+MAX_HEADER_LINES = 64
 
 _HEADER_LINE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*\s*:")
 
@@ -151,6 +152,7 @@ def _iter_framed_text(stream_in: TextIO) -> Iterator[tuple[str, str | None, int 
         if not stripped.startswith(("{", "[")) and _HEADER_LINE_RE.match(stripped):
             headers: dict[str, str] = {}
             header_line = stripped
+            header_count = 1
             oversized = False
             while header_line:
                 if ":" in header_line:
@@ -168,6 +170,12 @@ def _iter_framed_text(stream_in: TextIO) -> Iterator[tuple[str, str | None, int 
                     _drain_text_headers(stream_in)
                     break
                 header_line = nxt.strip()
+                if header_line:
+                    header_count += 1
+                    if header_count > MAX_HEADER_LINES:
+                        oversized = True
+                        _drain_text_headers(stream_in)
+                        break
             if oversized:
                 yield ("content-length", None, INVALID_REQUEST)
                 continue
@@ -218,6 +226,7 @@ def _iter_framed_bytes(stream_in: io.TextIOWrapper) -> Iterator[tuple[str, str |
         if not text_head.startswith(("{", "[")) and _HEADER_LINE_RE.match(text_head):
             headers: dict[str, str] = {}
             header_line = text_head
+            header_count = 1
             oversized = False
             while header_line:
                 if ":" in header_line:
@@ -235,6 +244,12 @@ def _iter_framed_bytes(stream_in: io.TextIOWrapper) -> Iterator[tuple[str, str |
                     _drain_byte_headers(buf)
                     break
                 header_line = nxt.decode("utf-8", "replace").strip()
+                if header_line:
+                    header_count += 1
+                    if header_count > MAX_HEADER_LINES:
+                        oversized = True
+                        _drain_byte_headers(buf)
+                        break
             if oversized:
                 yield ("content-length", None, INVALID_REQUEST)
                 continue

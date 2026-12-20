@@ -368,7 +368,7 @@ class OTLPExporter:
                     return last
             except urllib.error.URLError as error:
                 last = {"ok": False, "status": 0, "reason": str(error.reason)}
-            except (OSError, TypeError, ValueError) as error:
+            except (OSError, TypeError, ValueError, http.client.HTTPException) as error:
                 last = {"ok": False, "status": 0, "reason": str(error)}
             else:
                 if 200 <= status < 300:

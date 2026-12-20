@@ -71,9 +71,15 @@ def new_correlation_id() -> str:
     return secrets.token_hex(8)
 
 
+def _redact_string(value: str) -> str:
+    return _URL_CRED_RE.sub(r"\1<redacted>@", value)
+
+
 def _redact_value(value: Any, seen: set[int]) -> Any:
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
     if isinstance(value, str):
-        return _URL_CRED_RE.sub(r"\1<redacted>@", value)
+        return _redact_string(value)
     if isinstance(value, Mapping):
         obj_id = id(value)
         if obj_id in seen:
@@ -104,7 +110,7 @@ def _redact_value(value: Any, seen: set[int]) -> Any:
             return tuple(_redact_value(item, seen) for item in value)
         finally:
             seen.discard(obj_id)
-    return value
+    return _redact_string(str(value))
 
 
 def _redact(fields: dict[str, Any]) -> dict[str, Any]:

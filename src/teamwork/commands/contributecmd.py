@@ -10,7 +10,14 @@ from ..config import DIR_RUNTIME
 
 
 def cmd_contribute(args: argparse.Namespace) -> int:
-    from .. import contribute_consent, contribute_export, contribute_gate, contribute_intake, engine
+    from .. import (
+        contribute_consent,
+        contribute_export,
+        contribute_gate,
+        contribute_intake,
+        engine,
+        io,
+    )
     from ..contribute import render
 
     root = engine.project_root(args)
@@ -57,7 +64,7 @@ def cmd_contribute(args: argparse.Namespace) -> int:
         print(line)
     target = root / DIR_RUNTIME / "Contributions" / f"{outcome['record']['mechanism_id']}.yaml"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render(outcome["record"], outcome["exportable"]), encoding="utf-8")
+    io.atomic_write(target, render(outcome["record"], outcome["exportable"]))
     marker = "true" if outcome["exportable"] else "false"
     print(f"contribute: wrote {outcome['path']} (exportable: {marker})")
     return 0

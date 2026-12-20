@@ -48,9 +48,23 @@ def consent_records(consent_dir: Path) -> list:
         return []
     records = []
     for path in sorted(consent_dir.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        deployment = data.get("deployment") if isinstance(data, dict) else None
-        records.append((str(deployment or path.stem), path.read_text(encoding="utf-8")))
+        if path.name.endswith(".revoked.json"):
+            continue
+        if (consent_dir / f"{path.stem}.revoked.json").is_file():
+            continue
+        body = path.read_text(encoding="utf-8")
+        data = json.loads(body)
+        if not isinstance(data, dict):
+            continue
+        raw_deployment = data.get("deployment")
+        if isinstance(raw_deployment, str) and raw_deployment.strip():
+            deployment = raw_deployment.strip()
+        else:
+            raw_key = data.get("deployment_public_key")
+            deployment = raw_key.strip() if isinstance(raw_key, str) and raw_key.strip() else ""
+        if not deployment:
+            continue
+        records.append((deployment, body))
     return records
 
 

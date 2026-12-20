@@ -129,7 +129,7 @@ def _config_report_with_errors() -> tuple[dict[str, Any], list[str]]:
                         f"TEAMWORK_SLO_REWORK_RATE must be at most 1.0, got {rework_val}",
                     )
 
-    arbiter_raw = os.environ.get("TEAMWORK_MEMORY_ARBITER", "").strip()
+    arbiter_raw = os.environ.get("TEAMWORK_MEMORY_ARBITER", "").strip().lower()
     if arbiter_raw and arbiter_raw not in config.TRIBUNAL:
         if "TEAMWORK_MEMORY_ARBITER" not in seen_invalid:
             _add_invalid(
@@ -544,6 +544,18 @@ def cmd_serve(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
+    if controlplane._is_placeholder_secret(secret):
+        print(
+            f"teamwork: signing key environment variable {name!r} must not be a placeholder value",
+            file=sys.stderr,
+        )
+        return 2
+    if controlplane._is_placeholder_secret(os.environ.get("TEAMWORK_CONTROLPLANE_TOKEN", "")):
+        print(
+            "teamwork: TEAMWORK_CONTROLPLANE_TOKEN must not be a placeholder value",
+            file=sys.stderr,
+        )
+        return 2
     host = str(getattr(args, "host", "127.0.0.1") or "127.0.0.1")
     raw_port = getattr(args, "port", None)
     port = 8765 if raw_port is None else int(raw_port)
@@ -638,7 +650,23 @@ def cmd_sarif_import(args: argparse.Namespace) -> int:
         )
         for item in parsed
     ]
-    routed = sarif.route_findings(findings, config.SCAN_ROUTE)
+    raw_repo_route = config.repo_config(repo_root).get("scan_route")
+    if (
+        isinstance(raw_repo_route, list)
+        and raw_repo_route
+        and all(
+            isinstance(pair, list)
+            and len(pair) == 2
+            and isinstance(pair[0], str)
+            and isinstance(pair[1], str)
+            for pair in raw_repo_route
+        )
+    ):
+        repo_route = tuple((pair[0], pair[1]) for pair in raw_repo_route)
+        route = tuple(dict.fromkeys((*repo_route, *config.SCAN_ROUTE)))
+    else:
+        route = config.SCAN_ROUTE
+    routed = sarif.route_findings(findings, route)
     if getattr(args, "as_json", False):
         payload = {
             "total": len(findings),
