@@ -74,12 +74,22 @@ def backup(db_path: Path, dest: Path) -> dict:
         }
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        with _connect(db_path) as source:
-            checkpoint = _checkpoint(source)
-            with _connect(dest) as target:
-                source.backup(target)
-                _checkpoint(target)
-        return {"ok": True, "bytes": dest.stat().st_size, "checkpoint": checkpoint}
+        fd, temp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".backup", dir=dest.parent)
+        os.close(fd)
+        temp_path = Path(temp_name)
+        try:
+            with _connect(db_path) as source:
+                checkpoint = _checkpoint(source)
+                with _connect(temp_path) as target:
+                    source.backup(target)
+                    _checkpoint(target)
+            _clear_wal_sidecars(temp_path)
+            _clear_wal_sidecars(dest)
+            io_util._replace_with_retry(temp_path, dest)
+            return {"ok": True, "bytes": dest.stat().st_size, "checkpoint": checkpoint}
+        finally:
+            temp_path.unlink(missing_ok=True)
+            _clear_wal_sidecars(temp_path)
     except (OSError, sqlite3.Error) as exc:
         return {
             "ok": False,

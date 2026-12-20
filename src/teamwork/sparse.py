@@ -159,26 +159,65 @@ def _render(lines: list, snippets: list, budget: int) -> tuple[str, list, int, i
         if kept and used + size > budget:
             omitted += 1
             continue
+        if not kept and budget > 0 and size > budget:
+            header = f"## {start}-{end} ({matched} match(es))\n"
+            notice = "# ... truncated to fit --budget; raise --budget, --lines A-B, or --full\n"
+            room = max(budget - len(header.encode()) - len(notice.encode()), 0)
+            clipped_lines: list[str] = []
+            spent = 0
+            for number in range(start, end + 1):
+                entry = f"{number}: {lines[number - 1]}\n"
+                entry_bytes = len(entry.encode())
+                if clipped_lines and spent + entry_bytes > room:
+                    omitted += 1
+                    break
+                if not clipped_lines and entry_bytes > room:
+                    raw_slice = entry.encode()[:room].decode("utf-8", "ignore")
+                    if raw_slice:
+                        clipped_lines.append(raw_slice.rstrip("\n") + "\n")
+                        spent += len(clipped_lines[-1].encode())
+                    omitted += 1
+                    break
+                clipped_lines.append(entry)
+                spent += entry_bytes
+            text = header + "".join(clipped_lines) + notice
+            size = len(text.encode())
         kept.append(Snippet(start, end, matched))
         out.append(text)
         used += size
     return "".join(out), kept, used, omitted
 
 
-def read_pack(project: Path, target: str, hint: Hint) -> Pack:
+def read_pack(project: Path, target: str, hint: Hint, *, root: Path | None = None) -> Pack:
     """Decide the mode for one file and return the pack (never the whole file by accident)."""
-    path = Path(target)
-    if not path.is_absolute():
-        path = (project / target).resolve()
+    base = project.resolve()
+    raw_path = Path(target)
+    path = raw_path.resolve() if raw_path.is_absolute() else (base / target).resolve()
+    allowed = [base]
+    if root is not None:
+        allowed.append(root.resolve())
+    if not any(path == anchor or path.is_relative_to(anchor) for anchor in allowed):
+        raise ValueError(f"path escapes project root: {target}")
     rel = _relative(path, project)
     if not path.is_file():
         raise FileNotFoundError(f"no file at {rel}")
-    text = _read_text(path)
-    if text is None:
-        size = path.stat().st_size
-        return Pack(rel, size, 0, "native", "binary or unsupported type: read it natively", body="")
-    raw = path.read_bytes()
+    total = path.stat().st_size
+    if path.suffix.lower() not in TEXT_SUFFIXES and path.suffix:
+        return Pack(
+            rel, total, 0, "native", "binary or unsupported type: read it natively", body=""
+        )
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return Pack(
+            rel, total, 0, "native", "binary or unsupported type: read it natively", body=""
+        )
+    if b"\x00" in raw[:4096]:
+        return Pack(
+            rel, total, 0, "native", "binary or unsupported type: read it natively", body=""
+        )
     total = len(raw)
+    text = raw.decode("utf-8", "replace")
     lines = text.splitlines()
 
     if hint.full:
@@ -304,7 +343,7 @@ def cmd_read(args) -> int:
         full=bool(args.full),
     )
     try:
-        pack = read_pack(project, args.path, hint)
+        pack = read_pack(project, args.path, hint, root=root)
     except (FileNotFoundError, ValueError) as exc:
         print(f"# {exc}")
         return 2

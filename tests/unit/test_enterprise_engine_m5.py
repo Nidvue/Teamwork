@@ -43,7 +43,7 @@ from teamwork import (
     store,
 )
 from teamwork import io as tw_io
-from teamwork.commands import engine_commands, merge, workspacecmd
+from teamwork.commands import merge, qualitycmd, workspacecmd
 
 needs_symlinks = pytest.mark.skipif(
     os.name == "nt", reason="symlinks require privileges on Windows"
@@ -64,6 +64,7 @@ def _init_project(project: Path, agents: str = "ceo,developer-1,reviewer-1") -> 
 
 
 def test_extracted_modules_import_without_engine() -> None:
+    src_dir = Path(__file__).resolve().parents[2] / "src"
     code = (
         "import sys\n"
         "from teamwork import privacy, commit_identity, ledger, memory_lease\n"
@@ -76,7 +77,7 @@ def test_extracted_modules_import_without_engine() -> None:
         capture_output=True,
         text=True,
         check=False,
-        env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+        env=dict(os.environ, PYTHONPATH=str(src_dir), PYTHONDONTWRITEBYTECODE="1"),
     )
     assert proc.returncode == 0, proc.stderr
     assert engine.LEGACY_IDENTITY_CUTOFF == commit_identity.LEGACY_IDENTITY_BEFORE
@@ -168,7 +169,7 @@ def test_ledger_cut_and_resign_guards(tmp_path: Path, monkeypatch: pytest.Monkey
         by="developer-1",
     )
     with pytest.raises(SystemExit):
-        engine_commands.cmd_ledger_resign(non_ceo_args)
+        qualitycmd.cmd_ledger_resign(non_ceo_args)
 
     lines = [
         ln for ln in ledger.ledger_path(root).read_text(encoding="utf-8").splitlines() if ln.strip()
@@ -181,7 +182,7 @@ def test_ledger_cut_and_resign_guards(tmp_path: Path, monkeypatch: pytest.Monkey
         by="ceo",
     )
     with pytest.raises(SystemExit):
-        engine_commands.cmd_ledger_resign(dup_args)
+        qualitycmd.cmd_ledger_resign(dup_args)
 
     monkeypatch.setenv("TW_OLD_RESIGN", "wrong-old-key")
     sig_file.write_text(dup_sig, encoding="utf-8")
@@ -191,7 +192,7 @@ def test_ledger_cut_and_resign_guards(tmp_path: Path, monkeypatch: pytest.Monkey
         by="ceo",
     )
     with pytest.raises(SystemExit):
-        engine_commands.cmd_ledger_resign(wrong_old_args)
+        qualitycmd.cmd_ledger_resign(wrong_old_args)
 
     monkeypatch.setenv("TW_M5_RESIGN", "old-key-value")
     cut_args = SimpleNamespace(
@@ -202,7 +203,7 @@ def test_ledger_cut_and_resign_guards(tmp_path: Path, monkeypatch: pytest.Monkey
         before="",
         keep=0,
     )
-    assert engine_commands.cmd_ledger_cut(cut_args) == 0
+    assert qualitycmd.cmd_ledger_cut(cut_args) == 0
     assert sig_file.is_file()
     rotated = list(root.glob("Ledger.signatures.*.jsonl"))
     assert len(rotated) == 1
@@ -246,13 +247,19 @@ class _AtomicFakeRedis:
     def get(self, key: str) -> str | None:
         return self.data.get(key)
 
-    def eval(self, script: str, numkeys: int, *args: object) -> int:
+    def eval(self, script: str, numkeys: int, *args: object) -> int | str | None:
         keys = tuple(str(a) for a in args[:numkeys])
         argv = tuple(args[numkeys:])
         self.calls.append((numkeys, keys))
+        holder = str(argv[0])
+        if script == backends._FENCE_SCRIPT:
+            assert numkeys == 2
+            lock_key, fence_key = keys
+            if self.data.get(lock_key) != holder:
+                return None
+            return self.data.get(fence_key)
         assert numkeys == 3
         lock_key, fence_key, active_key = keys
-        holder = str(argv[0])
         if script == backends._ACQUIRE_SCRIPT:
             if lock_key in self.data:
                 return 0
@@ -291,7 +298,8 @@ def test_redis_lock_backend_uses_three_key_atomic_scripts(
     assert backend.release("slot-1", "dev-2") is False
     assert backend.release("slot-1", "dev-1") is True
     assert backend.fence("slot-1", "dev-1") is None
-    assert all(numkeys == 3 for numkeys, _ in fake_client.calls)
+    assert all(numkeys in (2, 3) for numkeys, _ in fake_client.calls)
+    assert sum(1 for numkeys, _ in fake_client.calls if numkeys == 3) == 5
 
 
 class _FakePgConn:
@@ -721,8 +729,8 @@ def test_settings_lock_and_redline_monotonic_and_line_anchored(
         authorized="",
         force="",
     )
-    assert engine_commands.cmd_redline(rec1) == 0
-    assert engine_commands.cmd_redline(rec1) == 0
+    assert qualitycmd.cmd_redline(rec1) == 0
+    assert qualitycmd.cmd_redline(rec1) == 0
     day = engine.today_iso()
     rl1 = f"RL-{day}-0001"
     rl2 = f"RL-{day}-0002"
@@ -737,9 +745,9 @@ def test_settings_lock_and_redline_monotonic_and_line_anchored(
         reason="done",
         force="",
     )
-    assert engine_commands.cmd_redline(close1) == 0
+    assert qualitycmd.cmd_redline(close1) == 0
     with pytest.raises(SystemExit):
-        engine_commands.cmd_redline(close1)
+        qualitycmd.cmd_redline(close1)
     missing_close = SimpleNamespace(
         project=str(proj),
         by="ceo",
@@ -749,7 +757,7 @@ def test_settings_lock_and_redline_monotonic_and_line_anchored(
         force="",
     )
     with pytest.raises(SystemExit):
-        engine_commands.cmd_redline(missing_close)
+        qualitycmd.cmd_redline(missing_close)
 
 
 def test_decisions_shard_and_main_broken_pipe_and_security_gates(

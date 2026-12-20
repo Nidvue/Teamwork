@@ -218,13 +218,17 @@ def _audit_unsigned_commits_on_the_reviewed_range(
     catches what it exists for - a commit made unsigned while the repository asked
     for a signature.
     """
+    from .config import DEFAULT_BASE
+    from .layout import work_repo
+
     sign_args = _resolve_engine_attr("_sign_args", sign_args_fn)
     rev_exists = _resolve_engine_attr("_rev_commit_exists", rev_commit_exists_fn)
-    if not sign_args(root):
+    repo = work_repo(root)
+    if not sign_args(repo, root):
         return 0
-    if not rev_exists(root, "main"):
+    if not rev_exists(repo, DEFAULT_BASE):
         return 0
-    listing = run_git(root, "log", "--format=%G?", "main..HEAD")
+    listing = run_git(repo, "log", "--format=%G?", f"{DEFAULT_BASE}..HEAD")
     if listing.returncode != 0:
         return 0
     marks = [line.strip() for line in listing.stdout.splitlines() if line.strip()]
@@ -232,7 +236,7 @@ def _audit_unsigned_commits_on_the_reviewed_range(
     if not unsigned:
         return 0
     print(
-        f"- HIGH signing: {len(unsigned)} of {len(marks)} commit(s) on main..HEAD are "
+        f"- HIGH signing: {len(unsigned)} of {len(marks)} commit(s) on {DEFAULT_BASE}..HEAD are "
         "unsigned while this repository requires a signature (Settings.json "
         "SignCommits or git config commit.gpgsign); an engine commit is signed "
         "through sign_args, so an unsigned one was made outside the engine"

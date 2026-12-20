@@ -7,6 +7,8 @@ from pathlib import Path
 
 from ..engine import (
     DEFAULT_BASE,
+    DIR_LOCKS,
+    DIR_RUNTIME,
     F_INBOX,
     SKILL_NAME_RE,
     SKILL_PREFIX,
@@ -197,8 +199,17 @@ def cmd_skill(args) -> int:
                         "and follow it exactly",
                         "",
                     ]
-                    with inbox.open("a", encoding="utf-8", newline="\n") as fh:
-                        fh.write("\n".join(note))
+                    inbox_lock = root / DIR_RUNTIME / DIR_LOCKS / f"inbox-{pascal(inst)}.lock"
+                    with lock(inbox_lock):
+                        existing_inbox = (
+                            inbox.read_text(encoding="utf-8", errors="replace")
+                            if inbox.is_file()
+                            else ""
+                        )
+                        from ..privacy import mask_personal_names
+
+                        masked_note = mask_personal_names(mask_secret_shapes("\n".join(note)))
+                        atomic_write(inbox, existing_inbox + masked_note)
                     told.append(inst)
             s["status"] = "shared"
             s["shared_with"] = ", ".join(told) if told else s.get("shared_with", "")
@@ -235,10 +246,13 @@ def cmd_skill(args) -> int:
         )
         if not rows:
             print("- none yet: repetition shows up after a few tasks in the same area")
+        from ..names import slugify
+
         for role, area, n, titles in sorted(rows, key=lambda r: -r[2]):
+            area_slug = slugify(area, limit=32) or "area"
             print(f"- {role}/{area}: {n} task(s), e.g. {'; '.join(titles)}")
             print(
-                f"    teamwork.py skill create --name {SKILL_PREFIX}{role}-{area} "
+                f"    teamwork.py skill create --name {SKILL_PREFIX}{role}-{area_slug} "
                 f"--role {role} --by <instance> --for '<when to use>' "
                 "--body-file <steps.md>"
             )

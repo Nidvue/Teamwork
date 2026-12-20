@@ -56,6 +56,9 @@ _RELEASE_SCRIPT = (
     "redis.call('del', KEYS[3]) "
     "return deleted else return 0 end"
 )
+_FENCE_SCRIPT = (
+    "if redis.call('get', KEYS[1]) ~= ARGV[1] then return nil end return redis.call('get', KEYS[2])"
+)
 
 
 def available() -> dict:
@@ -209,7 +212,7 @@ class PostgresStore(StorageBackend):
                     f"stale fencing epoch {epoch} for ({kind}, {record_id}); "
                     f"current epoch is {int(row[0])}"
                 )
-            conn.execute(
+            cur = conn.execute(
                 "INSERT INTO teamwork_records (kind, record_id, payload_json, updated_at, epoch) "
                 "VALUES (%s, %s, %s, %s, %s) "
                 "ON CONFLICT (kind, record_id) DO UPDATE SET "
@@ -217,6 +220,8 @@ class PostgresStore(StorageBackend):
                 "epoch = EXCLUDED.epoch WHERE teamwork_records.epoch <= EXCLUDED.epoch",
                 (kind, record_id, encoded, _utc_now(), epoch),
             )
+            if cur is not None and getattr(cur, "rowcount", None) == 0:
+                raise ValueError(f"stale fencing epoch {epoch} for ({kind}, {record_id})")
 
     def get_record(self, kind: str, record_id: str) -> dict[str, Any] | None:
         with self._transaction() as conn:
@@ -325,15 +330,15 @@ class RedisLockBackend(LockBackend):
 
     @staticmethod
     def _key(key: str) -> str:
-        return f"teamwork:lock:{key}"
+        return f"teamwork:lock:{{{key}}}"
 
     @staticmethod
     def _fence_key(key: str) -> str:
-        return f"teamwork:fence:{key}"
+        return f"teamwork:fence:{{{key}}}"
 
     @staticmethod
     def _active_fence_key(key: str) -> str:
-        return f"teamwork:fence-active:{key}"
+        return f"teamwork:fence-active:{{{key}}}"
 
     def _milliseconds(self, ttl_seconds: float) -> int:
         raw = float(ttl_seconds)
@@ -385,9 +390,13 @@ class RedisLockBackend(LockBackend):
 
     def fence(self, key: str, holder: str) -> int | None:
         """Return the current monotonic fencing epoch when ``holder`` owns a live lease."""
-        if self.owner(key) != holder:
-            return None
-        raw = self._client.get(self._active_fence_key(key))
+        raw = self._client.eval(
+            _FENCE_SCRIPT,
+            2,
+            self._key(key),
+            self._active_fence_key(key),
+            holder,
+        )
         if raw is None:
             return None
         parts = str(raw).split("\n", 1)

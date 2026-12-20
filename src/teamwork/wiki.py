@@ -18,7 +18,8 @@ import datetime
 import re
 from pathlib import Path
 
-from .config import WIKI_BUDGET_BYTES, WIKI_MAX_PAGES
+from .config import DIR_LOCKS, DIR_RUNTIME, WIKI_BUDGET_BYTES, WIKI_MAX_PAGES
+from .io import atomic_write, lock
 from .memorypack import (
     DREAM_KINDS,
     PARKED_STATUSES,
@@ -29,16 +30,29 @@ from .memorypack import (
     tokenize,
 )
 from .names import one_line
+from .privacy import mask_personal_names, mask_secret_shapes
 
 DIR_WIKI = "Wiki"
 MIN_SOURCES = 2
 WIKI_KIND = "wiki"
-HEADING_RE = re.compile(r"^# (W-\d{4}) - (.+)$")
+HEADING_RE = re.compile(r"^# (W-\d{4,})(?=\s|$|:|·|-) - (.+)$")
 SOURCES_RE = re.compile(r"^- sources: (.+)$")
 UPDATED_RE = re.compile(r"^- updated: (.+)$")
-FACT_RE = re.compile(r"^- (.+?) -> (.+)$")
-RECORD_ID_RE = re.compile(r"^(?:K|L|M)-\d{4}$")
+FACT_RE = re.compile(r"^- (.+) -> (\S+)$")
+RECORD_ID_RE = re.compile(r"^(?:K|L|M)-\d{4,}$")
 SLUG_RE = re.compile(r"[^a-z0-9]+")
+
+
+def _masked_text(text: str) -> str:
+    return mask_personal_names(mask_secret_shapes(text))
+
+
+def _wiki_id_sort_key(page: dict) -> tuple[int, str]:
+    raw = str(page.get("id") or "")
+    parts = raw.split("-", 1)
+    if len(parts) == 2 and parts[1].isdigit():
+        return (int(parts[1]), raw)
+    return (0, raw)
 
 
 def pages_dir(root: Path) -> Path:
@@ -109,12 +123,12 @@ def parse_page(path: Path) -> dict | None:
 
 
 def pages(root: Path) -> list[dict]:
-    """Every page, id-ascending, so two runs are byte-identical."""
+    """Every page, id-ascending numerically, so two runs are byte-identical."""
     folder = pages_dir(root)
     if not folder.is_dir():
         return []
     found = [parse_page(path) for path in sorted(folder.glob("*.md"))]
-    return sorted((page for page in found if page), key=lambda page: page["id"])
+    return sorted((page for page in found if page), key=_wiki_id_sort_key)
 
 
 def allocate_id(existing: list[dict]) -> str:
@@ -140,6 +154,24 @@ def render_page(
     return "\n".join(lines)
 
 
+def _resolve_page_slug(existing: list[dict], subject: str) -> tuple[str, str]:
+    base_slug = slugify(subject)
+    clean_subject = one_line(subject).casefold()
+    taken_slugs = {page["slug"]: page for page in existing}
+    match = taken_slugs.get(base_slug)
+    if match is None:
+        return base_slug, ""
+    if one_line(match["subject"]).casefold() == clean_subject:
+        return base_slug, match["id"]
+    for page in existing:
+        if one_line(page["subject"]).casefold() == clean_subject:
+            return page["slug"], page["id"]
+    suffix = 2
+    while f"{base_slug}-{suffix}" in taken_slugs:
+        suffix += 1
+    return f"{base_slug}-{suffix}", ""
+
+
 def write_page(
     root: Path,
     subject: str,
@@ -148,31 +180,26 @@ def write_page(
     updated: str,
 ) -> dict:
     """Write one page, or raise ``ValueError`` when it breaks a 15.5 cap."""
-    existing = pages(root)
-    slug = slugify(subject)
-    page_id = ""
-    for page in existing:
-        if page["slug"] == slug:
-            page_id = page["id"]
-    if not page_id:
-        if len(existing) >= WIKI_MAX_PAGES:
-            raise ValueError(f"the wiki is at WIKI_MAX_PAGES ({WIKI_MAX_PAGES})")
-        page_id = allocate_id(existing)
-    if len(set(sources)) < MIN_SOURCES:
-        raise ValueError(f"a page needs {MIN_SOURCES} source records, got {len(set(sources))}")
-    text = render_page(page_id, subject, sorted(set(sources)), facts, updated)
-    size = len(text.encode("utf-8"))
-    if size > WIKI_BUDGET_BYTES:
-        raise ValueError(
-            f"page {page_id} is {size} bytes, over WIKI_BUDGET_BYTES ({WIKI_BUDGET_BYTES})"
-        )
-    target = page_path(root, slug)
-    if target.is_file() and target.read_text(encoding="utf-8") == text:
-        return {"id": page_id, "slug": slug, "bytes": size, "action": "unchanged"}
-    folder = pages_dir(root)
-    folder.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8", newline="\n")
-    return {"id": page_id, "slug": slug, "bytes": size, "action": "write"}
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "wiki.lock"):
+        existing = pages(root)
+        slug, page_id = _resolve_page_slug(existing, subject)
+        if not page_id:
+            if len(existing) >= WIKI_MAX_PAGES:
+                raise ValueError(f"the wiki is at WIKI_MAX_PAGES ({WIKI_MAX_PAGES})")
+            page_id = allocate_id(existing)
+        if len(set(sources)) < MIN_SOURCES:
+            raise ValueError(f"a page needs {MIN_SOURCES} source records, got {len(set(sources))}")
+        text = _masked_text(render_page(page_id, subject, sorted(set(sources)), facts, updated))
+        size = len(text.encode("utf-8"))
+        if size > WIKI_BUDGET_BYTES:
+            raise ValueError(
+                f"page {page_id} is {size} bytes, over WIKI_BUDGET_BYTES ({WIKI_BUDGET_BYTES})"
+            )
+        target = page_path(root, slug)
+        if target.is_file() and target.read_text(encoding="utf-8") == text:
+            return {"id": page_id, "slug": slug, "bytes": size, "action": "unchanged"}
+        atomic_write(target, text)
+        return {"id": page_id, "slug": slug, "bytes": size, "action": "write"}
 
 
 def fact_entries(page: dict) -> list[dict]:
@@ -284,20 +311,22 @@ def apply(root: Path, proposals: dict, by: str) -> dict:
         if target["slug"] in written_slugs:
             continue
         path = page_path(root, target["slug"])
-        if not path.is_file():
-            continue
-        before = path.stat().st_size
-        stored = parse_page(path) or {}
-        stub = (
-            f"# {target['id']} - stub\n\n"
-            f"- sources: {', '.join(stored.get('sources') or []) or '-'}\n"
-            "- updated: pruned\n\n"
-            "## Facts\n"
-            "- every source record is superseded, archived or drifted -> wiki.prune\n"
-        )
-        path.write_text(stub, encoding="utf-8", newline="\n")
+        with lock(root / DIR_RUNTIME / DIR_LOCKS / "wiki.lock"):
+            if not path.is_file():
+                continue
+            before = path.stat().st_size
+            stored = parse_page(path) or {}
+            stub = (
+                f"# {target['id']} - stub\n\n"
+                f"- sources: {', '.join(stored.get('sources') or []) or '-'}\n"
+                "- updated: pruned\n\n"
+                "## Facts\n"
+                "- every source record is superseded, archived or drifted -> wiki.prune\n"
+            )
+            atomic_write(path, _masked_text(stub))
+            after = path.stat().st_size
         counts["pruned"] += 1
-        counts["bytes"] += path.stat().st_size - before
+        counts["bytes"] += after - before
         ledger_append(
             root, "wiki.prune", by, target["id"], f"stubbed {DIR_WIKI}/{target['slug']}.md"
         )

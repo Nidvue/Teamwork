@@ -155,13 +155,15 @@ def _dispute_tribunal_notice(root: Path, d: dict) -> None:
 
 def cmd_dispute_open(args) -> int:
     root = project_root(args)
-    by, _r = validate_actor(root, args.by, "raiser")
-    against, _r2 = validate_actor(root, args.against, "opponent")
+    raw_against = (args.against or "").strip()
+    by, r1 = validate_actor(root, args.by, "raiser")
+    against, r2 = validate_actor(root, raw_against, "opponent")
     args.by, args.against = by, against
     path = disputes_path(root)
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "disputes.lock"):
         disputes = parse_disputes(path)
-        if args.against == args.by:
+        bare_self = r1 == r2 and pascal(raw_against) == pascal(r1)
+        if args.against == args.by or bare_self:
             die("a dispute must be raised against another agent")
         d = new_dispute(args.topic, args.by, args.against, args.evidence, args.position, args.task)
         if args.evidence:
@@ -201,8 +203,16 @@ def cmd_dispute_round(args) -> int:
         next_round = d["round"] + 1
         if next_round > MAX_ROUNDS:
             d["escalated"] = True
+            d["status"] = "escalated"
             d["updated"] = today_iso()
             write_disputes(path, disputes)
+            ledger_append(
+                root,
+                "dispute.escalate",
+                args.by,
+                d["id"],
+                f"auto-escalated after {MAX_ROUNDS} rounds: {d['topic']}",
+            )
             _dispute_tribunal_notice(root, d)
             return 2
         d["rounds"].append(
@@ -232,6 +242,8 @@ def cmd_dispute_escalate(args) -> int:
         if idx is None:
             die(f"no dispute '{args.id}'")
         d = disputes[idx]
+        if d["status"] == "resolved":
+            die(f"{d['id']} is resolved; open a new dispute if you disagree")
         d["escalated"] = True
         d["status"] = "escalated"
         d["updated"] = today_iso()
@@ -253,6 +265,8 @@ def cmd_dispute_sign(args) -> int:
         if idx is None:
             die(f"no dispute '{args.id}'")
         d = disputes[idx]
+        if d["status"] == "resolved":
+            die(f"{d['id']} is resolved; open a new dispute if you disagree")
         if not d["escalated"] and d["status"] != "escalated":
             die(f"{d['id']} is not escalated; the two agents resolve it themselves")
         who = arole
@@ -289,6 +303,8 @@ def cmd_dispute_resolve(args) -> int:
         if idx is None:
             die(f"no dispute '{args.id}'")
         d = disputes[idx]
+        if d["status"] == "resolved":
+            die(f"{d['id']} is already resolved; open a new dispute if you disagree")
         who = resolve_role(args.by)
         panel = required_tribunal(root, d)
         party_refusal = (

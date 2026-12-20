@@ -126,7 +126,14 @@ class _FakeRedisClient:
             return None
         return self.values.get(key)
 
-    def eval(self, script: str, numkeys: int, *args: Any) -> int:
+    def eval(self, script: str, numkeys: int, *args: Any) -> Any:
+        if numkeys == 2:
+            lock_key, active_key = (str(args[i]) for i in range(2))
+            holder = str(args[2])
+            now = self.clock()
+            if self._live(lock_key, now) != holder:
+                return None
+            return self._live(active_key, now)
         assert numkeys == 3
         lock_key, fence_key, active_key = (str(args[i]) for i in range(3))
         argv = args[3:]
@@ -314,7 +321,7 @@ def test_redis_lock_ttl_comes_from_lock_config_and_expires(monkeypatch) -> None:
     client.clock = lambda: now[0]
 
     assert backend.acquire("task:T-2", "Developer-1", 0.0) is True
-    assert client.expiries["teamwork:lock:task:T-2"] == pytest.approx(now[0] + LOCK_STALE_SECONDS)
+    assert client.expiries["teamwork:lock:{task:T-2}"] == pytest.approx(now[0] + LOCK_STALE_SECONDS)
     now[0] += LOCK_STALE_SECONDS + 0.01
     assert backend.owner("task:T-2") is None
     assert backend.acquire("task:T-2", "Developer-2", 5.0) is True

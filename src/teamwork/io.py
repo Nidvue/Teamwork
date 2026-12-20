@@ -180,8 +180,11 @@ def lock(path: Path, timeout: float | None = None):
         else:
             try:
                 os.write(fd, token.encode())
-            finally:
+            except BaseException:
                 os.close(fd)
+                _unlink_retry(path)
+                raise
+            os.close(fd)
             break
         if time.monotonic() > deadline:
             die(
@@ -204,6 +207,22 @@ def lock(path: Path, timeout: float | None = None):
                 time.sleep(0.01)
             except OSError:
                 break
+
+
+def _replace_with_retry(src: str | Path, dst: str | Path) -> None:
+    """Replace ``dst`` with ``src``, retrying briefly on Windows sharing violations."""
+    for attempt in range(5):
+        try:
+            os.replace(str(src), str(dst))
+            break
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.05 * (attempt + 1))
+        except OSError:
+            if os.name != "nt" or attempt == 4:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 def atomic_write(path: Path, text: str) -> None:
@@ -232,24 +251,105 @@ def atomic_write(path: Path, text: str) -> None:
             os.chmod(tmp, mode)
         except OSError:
             pass
-        for attempt in range(5):
-            try:
-                os.replace(tmp, str(path))
-                break
-            except PermissionError:
-                if attempt == 4:
-                    raise
-                time.sleep(0.05 * (attempt + 1))
-            except OSError:
-                if os.name != "nt" or attempt == 4:
-                    raise
-                time.sleep(0.05 * (attempt + 1))
+        _replace_with_retry(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)
         except OSError:
             pass
         raise
+
+
+def _kill_process_tree(process) -> None:
+    """Terminate a child process and its descendants, then reap it."""
+    import signal
+    import subprocess
+
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                capture_output=True,
+                check=False,
+                timeout=10,
+            )
+        except subprocess.TimeoutExpired:
+            pass
+    else:
+        killpg = getattr(os, "killpg", None)
+        getpgid = getattr(os, "getpgid", None)
+        sigkill = getattr(signal, "SIGKILL", None)
+        if killpg is not None and getpgid is not None and sigkill is not None:
+            try:
+                killpg(getpgid(process.pid), sigkill)
+            except (ProcessLookupError, PermissionError):
+                pass
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def killable_run(
+    argv: list[str] | str,
+    *,
+    cwd: Path | str | None = None,
+    timeout: float = 120.0,
+    shell: bool = False,
+    env: dict[str, str] | None = None,
+    stdin_text: str | None = None,
+):
+    """Run a command in its own process group with file-backed IO and tree kill on timeout."""
+    import subprocess
+
+    with (
+        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out,
+        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err,
+        contextlib.ExitStack() as stack,
+    ):
+        if stdin_text is not None:
+            inp = stack.enter_context(
+                tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
+            )
+            inp.write(stdin_text)
+            inp.flush()
+            inp.seek(0)
+        if stdin_text is not None:
+            process = subprocess.Popen(
+                argv,
+                cwd=str(cwd) if cwd is not None else None,
+                stdin=inp,
+                stdout=out,
+                stderr=err,
+                start_new_session=True,
+                shell=shell,
+                env=env,
+            )
+        else:
+            process = subprocess.Popen(
+                argv,
+                cwd=str(cwd) if cwd is not None else None,
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=err,
+                start_new_session=True,
+                shell=shell,
+                env=env,
+            )
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_process_tree(process)
+            out.flush()
+            out.seek(0)
+            err.flush()
+            err.seek(0)
+            raise subprocess.TimeoutExpired(argv, timeout, out.read(), err.read()) from None
+        out.flush()
+        out.seek(0)
+        err.flush()
+        err.seek(0)
+        return subprocess.CompletedProcess(argv, process.returncode, out.read(), err.read())
 
 
 def write_lf(path: Path, text: str, encoding: str = "utf-8") -> None:

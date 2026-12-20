@@ -4753,3 +4753,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: K-0027 @ Knowledge.md; [lieflat-less-ai-tone](https://github.com/larashero3-dotcom/lieflat-less-ai-tone) at fe77df00, README.en.md - accessed 2026-12-12
 - falsified by: A later controlled set shows the report-first step adds a round trip without better drafts, or the matched-pair design cannot be applied to our before/after evidence - then drop the step or the design line.
 - consequences: tw-writing gains 3-4 lines in the edit path and the Evidence design; the prose gate and the passes are unchanged.
+
+## D-20261220-Developer - Split engine and engine_commands into acyclic M6 Wave 1A modules
+
+- date: 2026-12-20
+- kind: technical
+- status: accepted
+- deciders: Developer (developer)
+- decided by: Developer
+- task: M6-Wave-1A
+- context: `src/teamwork/engine.py` held 10,288 lines and `src/teamwork/commands/engine_commands.py` held 3,567 lines, mixing roster scaffolding, slot/lease capacity, preflight evaluation, and unrelated CLI handlers.
+- options considered: keep monolithic modules; move with module-scope back-imports into `engine.py`; extract acyclic top-level modules (`roster.py`, `capacity.py`, `preflight.py`) plus lazy-import command modules (`integrationcmd.py`, `schedulingcmd.py`, `qualitycmd.py`) while re-exporting all moved symbols from `engine.py`.
+- decision: Extract `roster.py`, `capacity.py`, and `preflight.py` with zero module-scope imports of `engine` or `commands.*`, re-export preflight constants through `commands/review.py`, and split `commands/engine_commands.py` into `integrationcmd.py`, `schedulingcmd.py`, and `qualitycmd.py` using function-scope imports from `engine`.
+- why: Standalone module imports avoid import-time cycles, `test_all_exports.py` and `test_import_direction.py` stay exact, and existing monkeypatches against shared stdlib or leaf module objects keep working.
+- evidence: `src/teamwork/engine.py` shrank from 10,288 to 7,022 lines and `src/teamwork/commands/engine_commands.py` shrank from 3,567 to 878 lines; standalone import check passed for `teamwork.roster`, `teamwork.capacity`, and `teamwork.preflight` without loading `teamwork.engine`.
+- falsified by: Any import-time cycle reported by `tests/unit/test_import_direction.py` or missing symbol in `tests/unit/test_all_exports.py`.
+- consequences: Callers importing moved helpers from `teamwork.engine` or preflight constants from `teamwork.commands.review` see identical public names while new code imports directly from the domain modules.

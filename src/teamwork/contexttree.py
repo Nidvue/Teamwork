@@ -305,12 +305,25 @@ def _context_memory_fields(record: dict) -> list:
     ]
 
 
+_CONTEXT_CLIP_FIELDS = ("evidence", "self_note", "review_evidence", "findings")
+_CONTEXT_L1_CLIP = 160
+
+
 def _context_task_fields(record: dict) -> list:
     lines = [f"- title: {one_line(record.get('title', ''))}"]
     for field in _CONTEXT_TASK_FIELDS:
         value = record.get(field, "")
         if field == "review_fails":
             value = str(int(value or 0))
+            if value == "0":
+                continue
+        else:
+            text = one_line(value)
+            if not text and field != "tags":
+                continue
+            if field in _CONTEXT_CLIP_FIELDS and len(text) > _CONTEXT_L1_CLIP:
+                text = text[: _CONTEXT_L1_CLIP - 3] + "..."
+            value = text
         lines.append(f"- {field}: {one_line(value)}")
     return lines
 
@@ -451,7 +464,16 @@ def context_tree(root: Path) -> tuple:
                     lessons_path(root, role),
                 )
             )
-            for item in sorted(parse_lessons(lessons_path(root, role)), key=lambda i: i["id"])
+            for item in sorted(
+                parse_lessons(lessons_path(root, role)),
+                key=lambda i: (
+                    i["id"].split("-", 1)[0],
+                    int(i["id"].split("-", 1)[1])
+                    if "-" in i["id"] and i["id"].split("-", 1)[1].isdigit()
+                    else 0,
+                    i["id"],
+                ),
+            )
         ]
         tasks = [
             remember(
@@ -463,7 +485,16 @@ def context_tree(root: Path) -> tuple:
                     tags=normalise_tags(item.get("tags")),
                 )
             )
-            for item in sorted(parse_tasks(role_dir(root, role) / F_TASKS), key=lambda i: i["id"])
+            for item in sorted(
+                parse_tasks(role_dir(root, role) / F_TASKS),
+                key=lambda i: (
+                    i["id"].split("-", 1)[0],
+                    int(i["id"].split("-", 1)[1])
+                    if "-" in i["id"] and i["id"].split("-", 1)[1].isdigit()
+                    else 0,
+                    i["id"],
+                ),
+            )
         ]
         memory_stores = []
         for layer in CONTEXT_MEMORY_LAYERS:

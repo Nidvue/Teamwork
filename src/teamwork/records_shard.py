@@ -20,12 +20,26 @@ def is_shard_name(name: str) -> bool:
     return _SHARD_RE.fullmatch(name) is not None
 
 
+def shard_sort_key(name: str) -> tuple[int, int, int]:
+    """Return numeric ``(year, month, seq)`` ordering for a shard filename."""
+    stem = name[:-3] if name.endswith(".md") else name
+    parts = stem.split("-")
+    if len(parts) == 3 and all(part.isdigit() for part in parts):
+        return (int(parts[0]), int(parts[1]), int(parts[2]))
+    return (0, 0, 0)
+
+
 def shard_paths(root: Path) -> tuple[Path, ...]:
-    """Return shard files in a stable order, excluding the canonical file."""
+    """Return shard files in a stable numeric order, excluding the canonical file."""
     directory = root / "Archive"
     if not directory.is_dir():
         return ()
-    return tuple(sorted(path for path in directory.glob("*.md") if is_shard_name(path.name)))
+    return tuple(
+        sorted(
+            (path for path in directory.glob("*.md") if is_shard_name(path.name)),
+            key=lambda path: shard_sort_key(path.name),
+        )
+    )
 
 
 def record_paths(root: Path, canonical: str = "Archive.md") -> tuple[Path, ...]:

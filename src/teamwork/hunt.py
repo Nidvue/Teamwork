@@ -30,12 +30,13 @@ Owner: architect. Layer: system. Area: graph.
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 from pathlib import Path
 
-from .config import DIR_RUNTIME
-from .io import die, write_lf
+from .config import DIR_LOCKS, DIR_RUNTIME
+from .io import atomic_write, die, killable_run, lock
 from .layout import project_of, project_root
 from .names import safe_component, slugify
 
@@ -70,7 +71,7 @@ def load_state(path: Path, topic: str) -> dict:
 
 
 def save_state(path: Path, state: dict) -> None:
-    write_lf(path, json.dumps(state, indent=2, sort_keys=True) + "\n")
+    atomic_write(path, json.dumps(state, indent=2, sort_keys=True) + "\n")
 
 
 def key_of(line: str) -> str:
@@ -97,20 +98,11 @@ def fresh_keys(lines: list, seen: set, rejected: list) -> list:
 
 def run_round(command: str, cwd: Path, timeout: int) -> tuple:
     """``(lines, problem)``: what the round printed, or the one reason it did not run."""
-    argv = shlex.split(command)
+    argv = shlex.split(command, posix=(os.name != "nt"))
     if not argv:
         return [], "no command"
     try:
-        done = subprocess.run(
-            argv,
-            cwd=str(cwd),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            check=False,
-        )
+        done = killable_run(argv, cwd=cwd, timeout=timeout)
     except subprocess.TimeoutExpired:
         return [], f"timed out after {timeout}s"
     except OSError as exc:
@@ -130,9 +122,10 @@ def page(root: Path, actor: str, topic: str, reason: str, state_file: Path) -> s
 
     path = attention_path(root)
     text = f"discovery loop '{topic}' stalled: {reason} (state {state_file.name})"
-    items = parse_attention(path)
-    items.append(new_attention(text, "blocker", actor))
-    write_attention(path, items)
+    with lock(root / DIR_RUNTIME / DIR_LOCKS / "attention.lock"):
+        items = parse_attention(path)
+        items.append(new_attention(text, "blocker", actor))
+        write_attention(path, items)
     engine.ledger_append(root, "attention.add", actor, topic, f"[blocker] {text[:90]}")
     return text
 
@@ -150,17 +143,20 @@ def cmd_hunt(args) -> int:
     actor = ""
     if command:
         actor, _role = engine.validate_actor(root, getattr(args, "by", ""), "hunt author")
-    if getattr(args, "reset", False):
+    reset = bool(getattr(args, "reset", False))
+    rejects = list(getattr(args, "reject", []) or [])
+    if reset:
         state = {"topic": topic, "seen": [], "rejected": [], "rounds": 0, "dry": 0}
         save_state(path, state)
         print(f"# reset {path.name}: the loop forgets every finding and every dead end")
-    for item in getattr(args, "reject", []) or []:
+    for item in rejects:
         key = key_of(item)
         if key and key not in state["rejected"]:
             state["rejected"].append(key)
         if key and key not in state["seen"]:
             state["seen"].append(key)
-    save_state(path, state)
+    if command or rejects:
+        save_state(path, state)
 
     if not command:
         count = len(state["seen"])

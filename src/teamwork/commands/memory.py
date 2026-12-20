@@ -91,10 +91,26 @@ def cmd_remember(args) -> int:
 
 
 def cmd_global(args) -> int:
+    import os
+
+    from ..engine import bind_caller, caller_agent, die, validate_actor
+
     root = project_root(args)
     path = global_dir(root) / F_GLOBAL
     path.parent.mkdir(parents=True, exist_ok=True)
     author = args.by or "ceo"
+    env_actor = (
+        os.environ.get("TEAMWORK_AGENT") or os.environ.get("TEAMWORK_LANE_AGENT") or ""
+    ).strip()
+    wt_actor = caller_agent(root)
+    if env_actor or wt_actor:
+        bound = bind_caller(env_actor or wt_actor, "global memory writer")
+        author, arole = validate_actor(root, bound, "global memory writer")
+        if arole != "ceo":
+            die(
+                f"only the CEO may write GlobalMemory.md (you are {author}, {arole})",
+                2,
+            )
     with lock(root / DIR_RUNTIME / DIR_LOCKS / "global.lock"):
         entries = parse_memory(path)
         entry = new_entry(

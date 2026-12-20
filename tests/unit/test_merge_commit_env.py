@@ -132,13 +132,13 @@ def _pin_base_entry_commit(monkeypatch: pytest.MonkeyPatch, tmp_path, seen: list
     monkeypatch.setattr(engine, "current_branch", lambda repo: engine.DEFAULT_BASE)
     monkeypatch.setattr(engine, "merge_record_paths", lambda: ["docs/Team/Archive.md"])
     monkeypatch.setattr(engine, "_uncommitted_paths", lambda here, *paths: ["docs/Team/Archive.md"])
-    monkeypatch.setattr(engine, "run_git", lambda *a, **k: _Completed())
 
-    def fake_run(*args, **kwargs):
-        seen.append(kwargs)
+    def fake_run_git(*args, **kwargs):
+        if "commit" in args:
+            seen.append(kwargs)
         return _Completed()
 
-    monkeypatch.setattr(engine.subprocess, "run", fake_run)
+    monkeypatch.setattr(engine, "run_git", fake_run_git)
 
 
 def test_the_accepted_results_entry_commit_carries_the_override(

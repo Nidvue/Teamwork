@@ -125,7 +125,9 @@ class SQLiteStore:
             row = conn.execute("PRAGMA journal_mode").fetchone()
             return str(row[0]).lower() if row else ""
 
-    def put_record(self, kind: str, record_id: str, payload: Mapping[str, Any]) -> None:
+    def put_record(
+        self, kind: str, record_id: str, payload: Mapping[str, Any], epoch: int = 0
+    ) -> None:
         encoded = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False)
         with self._connect() as conn:
             conn.execute(
