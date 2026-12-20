@@ -110,6 +110,7 @@ COMMAND_FAMILIES: dict[str, tuple[str, ...]] = {
         "install",
         "release-check",
         "agents-md",
+        "orchestrator",
     ),
 }
 

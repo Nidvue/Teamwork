@@ -109,7 +109,7 @@ TERMINAL = (EXITED, FAILED, TIMEOUT, STOPPED, LOST)
 
 RESULT_MARKER = "LANE-RESULT:"
 RESULT_RE = re.compile(
-    r"^LANE-RESULT:[ \t]*(ok|blocked|failed)\b[:,\s-]*(.*)$", re.IGNORECASE | re.MULTILINE
+    r"^LANE-RESULT:[ \t]*(ok|replan|blocked|failed)\b[:,\s-]*(.*)$", re.IGNORECASE | re.MULTILINE
 )
 RUN_ID_RE = re.compile(r"^L-(\d{4,})$")
 LOG_TAIL_BYTES = 65536
@@ -158,6 +158,7 @@ HOST_BINARIES = {
     "opencode": "opencode",
     "gemini": "gemini",
     "cursor": "cursor-agent",
+    "antigravity": "agy",
 }
 
 
@@ -453,17 +454,11 @@ def cli_command() -> str:
     return "teamwork"
 
 
-def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> dict:
-    raw_env = dict(os.environ)
-    key_name = raw_env.get("TEAMWORK_LEDGER_KEY_ENV", "")
-    key_value = raw_env.get(key_name, "") if key_name else ""
-    env = sandbox.scrub_env(raw_env)
-    env["TEAMWORK_ROOT"] = str(root)
-    env["TEAMWORK_TEAM"] = root.name
-    env["TEAMWORK_LANE"] = run_id
-    env["TEAMWORK_LANE_AGENT"] = agent
-    env["TEAMWORK_AGENT"] = agent
-    for secret in (
+_HARD_DENIED_ENV = frozenset(
+    {
+        "AWS_SECRET_ACCESS_KEY",
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SESSION_TOKEN",
         "TEAMWORK_LEDGER_KEY_ENV",
         "TEAMWORK_WEBHOOK_KEY",
         "TEAMWORK_POSTGRES_DSN",
@@ -472,7 +467,70 @@ def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> d
         "TEAMWORK_CAPABILITY_KEY",
         "TEAMWORK_CAPABILITY_TOKEN",
         "TEAMWORK_CONTROLPLANE_TOKEN",
-    ):
+    }
+)
+
+
+def _lane_env_allowlist(root: Path, raw_env: dict[str, str]) -> list[str]:
+    entries: list[str] = []
+    env_raw = str(raw_env.get("TEAMWORK_LANE_ENV_ALLOWLIST") or "").strip()
+    if env_raw:
+        entries.extend(item.strip() for item in env_raw.split(",") if item.strip())
+    stored = _settings(root).get("LaneEnvAllowlist")
+    if isinstance(stored, list):
+        entries.extend(str(item).strip() for item in stored if str(item).strip())
+    elif isinstance(stored, str) and stored.strip():
+        entries.extend(item.strip() for item in stored.split(",") if item.strip())
+    return entries
+
+
+def _env_key_blocked(key: str, ledger_key_name: str) -> bool:
+    upper = key.upper()
+    if upper in _HARD_DENIED_ENV:
+        return True
+    if upper.startswith("TEAMWORK_CAPABILITY_"):
+        return True
+    if ledger_key_name and key == ledger_key_name:
+        return True
+    return False
+
+
+def _env_key_allowed(key: str, allowlist: list[str]) -> bool:
+    upper = key.upper()
+    for token in allowlist:
+        norm = token.strip().upper()
+        if not norm:
+            continue
+        if norm.endswith("*"):
+            if upper.startswith(norm[:-1]):
+                return True
+        elif norm.endswith("_"):
+            if upper.startswith(norm):
+                return True
+        elif upper == norm:
+            return True
+    return False
+
+
+def child_env(root: Path, agent: str, run_id: str, *, review: bool = False) -> dict:
+    raw_env = dict(os.environ)
+    key_name = raw_env.get("TEAMWORK_LEDGER_KEY_ENV", "")
+    key_value = raw_env.get(key_name, "") if key_name else ""
+    env = sandbox.scrub_env(raw_env)
+    if sandbox_mode(root) == "local":
+        allowlist = _lane_env_allowlist(root, raw_env)
+        if allowlist:
+            for key, value in raw_env.items():
+                if key in env or _env_key_blocked(key, key_name):
+                    continue
+                if _env_key_allowed(key, allowlist):
+                    env[key] = value
+    env["TEAMWORK_ROOT"] = str(root)
+    env["TEAMWORK_TEAM"] = root.name
+    env["TEAMWORK_LANE"] = run_id
+    env["TEAMWORK_LANE_AGENT"] = agent
+    env["TEAMWORK_AGENT"] = agent
+    for secret in _HARD_DENIED_ENV:
         env.pop(secret, None)
     if key_name:
         env.pop(key_name, None)
@@ -519,6 +577,8 @@ def _builtin_argv(
         if model:
             argv += ["--model", model]
         return argv + [prompt]
+    if host == "cursor":
+        return [binary, "-p", prompt]
     argv = [binary, "-p"]
     if model:
         argv += ["--model", model]
@@ -1134,6 +1194,41 @@ def containerize_packet(text: str, root: Path) -> str:
     return text
 
 
+def _owned_files_union(root: Path, assignments: list) -> list:
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in assignments:
+        if not item.task or item.review_owner:
+            continue
+        for path in _owned_files(root, item.role, item.task):
+            if path not in seen:
+                seen.add(path)
+                out.append(path)
+    return out
+
+
+def _open_lesson_ids(root: Path, role: str) -> set[str]:
+    lessons = engine.parse_lessons(engine.lessons_path(root, role))
+    return {
+        str(item.get("id") or "").strip()
+        for item in lessons
+        if item.get("status") == "open" and str(item.get("id") or "").strip()
+    }
+
+
+def _task_review_fails(root: Path, role: str, task_id: str) -> int:
+    if not task_id:
+        return 0
+    try:
+        tasks = parse_tasks(task_file(root, role))
+        index = find_task(tasks, task_id)
+        if index is None:
+            return 0
+        return int(tasks[index].get("review_fails") or 0)
+    except (OSError, ValueError):
+        return 0
+
+
 def build_packet(
     root: Path,
     assignments: list,
@@ -1145,13 +1240,112 @@ def build_packet(
     host: str,
     model: str,
     provider: str,
+    *,
+    phase: str = "",
+    tier: str = "",
+    plan_text: str = "",
+    touch_by: str | None = None,
+    print_only: bool = False,
+    replan_reason: str = "",
 ) -> str:
     """The prompt a lane actually executes: identity, work, commands, budget, result."""
+    from . import orchestrator as _orchestrator
+
     first = assignments[0]
     instance, role = first.instance, first.role
     cli, engine_note = _branch_engine_cli(root, first)
     project = project_of(root)
     task = first.task or "<T-id>"
+    owned = _owned_files_union(root, assignments)
+    returned = returned_lines(root, first)
+    retry_delta = retry_delta_lines(root, first)
+    if phase in ("plan", "replan") and not first.review_owner and first.task:
+        text = _orchestrator.build_planner_packet(
+            run_id=run_id,
+            instance=instance,
+            role=role,
+            task_id=first.task,
+            title=first.title,
+            cli=cli,
+            minutes=minutes,
+            tool_budget=tool_budget,
+            host=host,
+            model=model,
+            provider=provider,
+            phase=phase,
+            reason=replan_reason,
+        )
+        if sandbox_mode(root) == "agent-container":
+            text = containerize_packet(text, root)
+        return text
+    if phase == "execute" and plan_text and not first.review_owner and first.task:
+        text = _orchestrator.build_executor_packet(
+            run_id=run_id,
+            instance=instance,
+            role=role,
+            task_id=first.task,
+            title=first.title,
+            cli=cli,
+            minutes=minutes,
+            tool_budget=tool_budget,
+            host=host,
+            model=model,
+            provider=provider,
+            plan_text=plan_text,
+            owned_files=owned,
+            returned=returned,
+            retry_delta=retry_delta,
+        )
+        if sandbox_mode(root) == "agent-container":
+            text = containerize_packet(text, root)
+        return text
+    review_fails = 0 if first.review_owner else _task_review_fails(root, role, first.task)
+    is_delta = not first.review_owner and (attempt > 1 or review_fails > 0)
+    if is_delta:
+        out = [
+            f"# Lane packet (delta) · {run_id} · {instance} ({role})",
+            f"Workspace: `{shown_path(root)}`. Project: `{shown_path(project)}`.",
+            f"Host: `{host}`. Model: `{model or '(host default)'}`. Provider: `{provider}`.",
+            *_sandbox_packet_lines(root, run_id),
+            f"CLI: `{cli}`",
+            *(["", engine_note] if engine_note else []),
+            "",
+            f"## Assignments (attempt {attempt} of {attempts})",
+            *_assignment_lines(assignments),
+            "",
+            *returned,
+            *retry_delta,
+        ]
+        if owned:
+            out += [
+                "## Files you own (do not touch any other)",
+                "```text",
+                *[f"- {path}" for path in owned],
+                "```",
+                "",
+            ]
+        out += [
+            "## Re-submit",
+            "```sh",
+            f"teamwork commit --role {role} --task {task} --type fix --area <area> \\",
+            "    --goal '<fix scope>' --deliverable '<files>' --why '<finding>' \\",
+            "    --status '<now>' --result '<cmd @<sha> -> result>' --paths <p1>,<p2>",
+            f"teamwork selfcheck {role} {task} --by {instance} --note '<proof>' --test '<cmd @<sha> -> result>'",
+            f"teamwork pr open --agent {instance} --task {task} --title '<one line>'",
+            "```",
+            "",
+            "## Budget",
+            f"- at most {tool_budget} tool calls and {minutes} minutes.",
+            "",
+            "## Report back",
+            "End with one line, no leading space:",
+            f"`{RESULT_MARKER} <ok|replan|blocked|failed> <one sentence naming revision or blocker>`",
+            "",
+        ]
+        text = "\n".join(out)
+        if sandbox_mode(root) == "agent-container":
+            text = containerize_packet(text, root)
+        return text
     out = [
         f"# Lane packet · {run_id} · {instance} ({role})",
         engine.memory_dream_line(root),
@@ -1168,8 +1362,8 @@ def build_packet(
         f"## Assignments (attempt {attempt} of {attempts})",
         *_assignment_lines(assignments),
         "",
-        *(returned_lines(root, first)),
-        *(retry_delta_lines(root, first)),
+        *returned,
+        *retry_delta,
         *(
             [*messages.packet_lines(root, instance), ""]
             if messages.packet_lines(root, instance)
@@ -1181,7 +1375,6 @@ def build_packet(
         "  of the same static top-10 for every lane. Do not re-read them with `teamwork load`: run it",
         '  only when you need the full role memory, and `teamwork recall "<query>"` for long-term.',
         f"- `{shown_path(role_dir(root, role) / 'Role.md')}` - your charter (read it, do not skim it).",
-        f"- `{shown_path(agent_dir(root, instance) / 'StartHere.md')}` - your lane directory.",
         "- Sparse reading: `teamwork read <path> --query '<needle>'` returns only the matching",
         "  line ranges with `path:line` provenance, inside a byte budget; `--lines A-B`",
         "  verifies an exact range, `--full` is the native read. Never read a whole",
@@ -1211,7 +1404,6 @@ def build_packet(
             "",
         ]
     else:
-        owned = _owned_files(root, role, task)
         if owned:
             out += [
                 "## Files you own (do not touch any other)",
@@ -1245,8 +1437,24 @@ def build_packet(
             "and the exact scope you did and did not touch.",
             "",
         ]
+    lesson_ids = _open_lesson_ids(root, role)
+    short_items = engine.memorypack.short_entries(
+        root, role, task, engine.memorypack.SHORT_INJECT_BYTES
+    )
+    seen_ids = lesson_ids | {
+        str(entry.get("id") or "").strip()
+        for entry in short_items
+        if str(entry.get("id") or "").strip()
+    }
+    effective_touch = "" if print_only else (instance if touch_by is None else touch_by)
     short, pack = engine.memory_injected_layer(
-        root, role, task, engine.memorypack.injected_budget(root, role, task), instance
+        root,
+        role,
+        task,
+        engine.memorypack.injected_budget(root, role, task),
+        effective_touch,
+        exclude_ids=seen_ids,
+        filter_zero_overlap=True,
     )
     injected = [
         engine.memorypack.index_block(root, role, task),
@@ -1680,14 +1888,91 @@ def spawn(
                 f"wait for it (`lane wait {live['id']}`) or stop it first"
             )
             return {}
+    if not print_only and not engine._cost_gate(root):
+        print(engine.COST_REFUSAL)
+        return {}
+    from . import orchestrator as _orchestrator
+
     run_id = next_run_id(root, reserve=not print_only)
     packet = packet_path(root, agent, run_id)
     log = log_path(root, agent, run_id)
     host = lane_host(root, host)
     profile = first.profile if first.profile in PROFILE_WEIGHT else "standard"
-    minutes = minutes or unit_minutes(root, profile)
     attempts = attempts or lane_attempts(root)
-    tool_budget = tool_budget or unit_tool_budget(root, profile)
+    if not minutes:
+        minutes = (
+            sum(
+                unit_minutes(root, item.profile if item.profile in PROFILE_WEIGHT else "standard")
+                for item in assignments
+            )
+            if len(assignments) > 1
+            else unit_minutes(root, profile)
+        )
+    if not tool_budget:
+        tool_budget = (
+            sum(
+                unit_tool_budget(
+                    root, item.profile if item.profile in PROFILE_WEIGHT else "standard"
+                )
+                for item in assignments
+            )
+            if len(assignments) > 1
+            else unit_tool_budget(root, profile)
+        )
+    phase = ""
+    tier = ""
+    plan_text = ""
+    replan_reason = ""
+    orch_cfg = _orchestrator.load_orchestrator_config(root)
+    explicit_model = bool(model)
+    explicit_provider = bool(provider)
+    if orch_cfg["enabled"] and not first.review_owner and first.task:
+        task_row: dict = {}
+        try:
+            task_list = parse_tasks(task_file(root, first.role))
+            idx = find_task(task_list, first.task)
+            if idx is not None:
+                task_row = task_list[idx]
+        except OSError:
+            task_row = {}
+        if print_only:
+            orch_state = _orchestrator.load_state(root, first.role, first.task)
+            if not orch_state:
+                if orch_cfg["mode"] == "two-phase" and not _orchestrator.should_skip_plan(
+                    profile, task_row
+                ):
+                    orch_state = {"phase": "plan", "tier": "planner", "plan_path": ""}
+                else:
+                    orch_state = {"phase": "execute", "tier": "executor", "plan_path": ""}
+        else:
+            orch_state = _orchestrator.ensure_state(
+                root, first.role, task_row or {"id": first.task}, profile
+            )
+            if orch_state.get("phase") == "execute":
+                trigger, trigger_reason = _orchestrator.should_trigger_replan(
+                    root, task_row, orch_state
+                )
+                if trigger:
+                    orch_state = _orchestrator.transition_handoff(
+                        root, first.role, first.task, "replan", reason=trigger_reason
+                    )
+        phase = str(orch_state.get("phase") or "execute")
+        tier = str(
+            orch_state.get("tier")
+            or ("planner" if phase in ("plan", "replan", "escalated") else "executor")
+        )
+        replan_reason = str(orch_state.get("last_reason") or "")
+        if phase in ("plan", "replan"):
+            minutes = int(orch_cfg["plan_minutes"])
+            tool_budget = int(orch_cfg["plan_tool_budget"])
+        elif phase == "execute":
+            plan_text = _orchestrator.read_plan_text(orch_state)
+        if not explicit_model:
+            t_prov, t_model = _orchestrator.resolve_tier_model(root, tier, host=host)
+            if t_model:
+                model = t_model
+            if not explicit_provider and t_prov:
+                provider = t_prov
     resolved = engine.resolved_model(root, agent)
     model = model or str(resolved.get("model") or "")
     provider = (
@@ -1696,10 +1981,32 @@ def spawn(
         or os.environ.get("TEAMWORK_PROVIDER", "")
         or "default"
     )
+    if "/" in model and (orch_cfg["enabled"] or (not explicit_provider and provider == "default")):
+        split_prov, split_mod = _orchestrator.split_model_spec(
+            model, default_provider=provider, host=host
+        )
+        if split_prov and not explicit_provider and provider == "default":
+            provider = split_prov
+        model = split_mod
     session = f"teamwork-{root.name}-{agent}".lower() if resume else ""
     mode = sandbox_mode(root)
     text = prompt or build_packet(
-        root, assignments, run_id, attempt, attempts, minutes, tool_budget, host, model, provider
+        root,
+        assignments,
+        run_id,
+        attempt,
+        attempts,
+        minutes,
+        tool_budget,
+        host,
+        model,
+        provider,
+        phase=phase,
+        tier=tier,
+        plan_text=plan_text,
+        touch_by="" if print_only else None,
+        print_only=print_only,
+        replan_reason=replan_reason,
     )
     if prompt and mode == "agent-container":
         text = containerize_packet(prompt, root)
@@ -1707,9 +2014,11 @@ def spawn(
         shown_packet = container_path(root, packet) if mode == "agent-container" else packet
         text = (
             f"Read the lane packet at {shown_packet} and execute it exactly as written. "
-            f"End the run with a `{RESULT_MARKER} <ok|blocked|failed> <sentence>` line."
+            f"End the run with a `{RESULT_MARKER} <ok|replan|blocked|failed> <sentence>` line."
         )
-    write_lf(packet, text if text.endswith("\n") else text + "\n")
+    packet_payload = text if text.endswith("\n") else text + "\n"
+    packet_bytes = len(packet_payload.encode("utf-8"))
+    write_lf(packet, packet_payload)
     lane_cwd = _lane_cwd(root, agent, first.task, first.review_owner)
     if mode == "agent-container":
         argv = _builtin_argv("opencode", "opencode", text, model, provider, session)
@@ -1779,6 +2088,9 @@ def spawn(
         "host": host,
         "model": model,
         "provider": provider,
+        "phase": phase,
+        "tier": tier,
+        "packet_bytes": packet_bytes,
         "argv": argv,
         "packet": str(packet),
         "log": str(log),
@@ -2068,6 +2380,58 @@ def refresh(root: Path, run: dict) -> dict:
         if _has_lane_sandbox(run):
             _stop_lane_sandbox(root, run)
         run["result"] = read_result(Path(str(run.get("log") or "")))
+        for key in (
+            "packet_bytes",
+            "log_bytes",
+            "input_tokens",
+            "output_tokens",
+            "total_tokens",
+            "cost_usd",
+            "tokens_estimated",
+        ):
+            if outcome and key in outcome:
+                run[key] = outcome[key]
+        if "total_tokens" not in run:
+            from . import orchestrator as _orchestrator
+
+            pkt_bytes = int(run.get("packet_bytes") or 0)
+            pkt_path = Path(str(run.get("packet") or ""))
+            if not pkt_bytes and pkt_path.is_file():
+                try:
+                    pkt_bytes = pkt_path.stat().st_size
+                except OSError:
+                    pkt_bytes = 0
+            log_text = ""
+            log_file = Path(str(run.get("log") or ""))
+            if log_file.is_file():
+                try:
+                    with log_file.open("rb") as handle:
+                        handle.seek(0, os.SEEK_END)
+                        size = handle.tell()
+                        handle.seek(max(size - LOG_TAIL_BYTES, 0))
+                        log_text = handle.read().decode("utf-8", errors="replace")
+                except OSError:
+                    log_text = ""
+            run.update(_orchestrator.estimate_tokens_and_cost(pkt_bytes, log_text))
+        res_verdict = str((run.get("result") or {}).get("verdict") or "").lower()
+        res_note = str((run.get("result") or {}).get("note") or "")
+        if res_verdict == "replan" and run.get("task") and run.get("role"):
+            from . import orchestrator as _orchestrator
+
+            if _orchestrator.orchestrator_enabled(root) or _orchestrator.load_state(
+                root, str(run["role"]), str(run["task"])
+            ):
+                new_state = _orchestrator.transition_handoff(
+                    root,
+                    str(run["role"]),
+                    str(run["task"]),
+                    "replan",
+                    reason=res_note or "LANE-RESULT: replan",
+                )
+                run["replan_requested"] = True
+                run["next_phase"] = new_state.get("phase") or "replan"
+                if run.get("state") == FAILED:
+                    run["state"] = EXITED
         capture_short_layer(root, run)
         if release_slot(
             root, str(run.get("provider") or ""), str(run.get("agent") or ""), finished
@@ -2891,6 +3255,13 @@ def lane_status_payload(root: Path, live_only: bool = False) -> list:
                 "attempts": run.get("attempts"),
                 "profile": run.get("profile"),
                 "review_owner": run.get("review_owner") or "",
+                "model": run.get("model") or "",
+                "provider": run.get("provider") or "",
+                "phase": run.get("phase") or "",
+                "tier": run.get("tier") or "",
+                "packet_bytes": int(run.get("packet_bytes") or 0),
+                "total_tokens": int(run.get("total_tokens") or 0),
+                "cost_usd": float(run.get("cost_usd") or 0.0),
                 "verdict": result.get("verdict") or "",
                 "note": result.get("note") or "",
                 "error": run.get("error") or "",
@@ -3179,7 +3550,7 @@ def _swarm_dry_run(root: Path, measurement, cap: int, fixed: bool, attempts: int
     adopted = adopted_plan(root, attempts)
     planned = len(retries) + len(adopted)
     target = cap if fixed else max(measurement.lanes, min(planned, measurement.lane_max))
-    target = min(target, measurement.lane_max, measurement.free_slots or target)
+    target = max(min(target, measurement.lane_max, measurement.free_slots), 0)
     taken = {pascal(item.instance) for item in [*retries, *adopted]}
     fresh = dispatch_plan(root, max(target - planned, 0)) if target > planned else []
     next_wave = [*retries, *adopted] + [
@@ -3231,9 +3602,7 @@ def _wave_target(measurement, retries: int, cap: int, fixed: bool) -> int:
         target = cap
     else:
         target = max(measurement.lanes, min(retries, measurement.lane_max))
-    target = min(target, measurement.lane_max)
-    if measurement.free_slots:
-        target = min(target, measurement.free_slots)
+    target = min(target, measurement.lane_max, measurement.free_slots)
     return max(target, 0)
 
 
@@ -3247,23 +3616,35 @@ def cmd_swarm(args) -> int:
     attempts = lane_attempts(root)
     cap = max(int(args.lanes or 0), 0)
     fixed = bool(getattr(args, "fixed", False))
+    quiet_header = bool(getattr(args, "quiet_header", False))
     if fixed and not cap:
         die("--fixed needs --lanes N: it turns the complexity policy off", 2)
     measurement = measure(root, cap)
-    print(f"# Swarm ({root})")
-    print(
-        f"# accept mode: {mode} (from {source}) | attempts {attempts}"
-        f" | swarm budget {minutes or 'none'}m | sizing: " + ("fixed" if fixed else "complexity")
-    )
-    for line in measurement.lines():
-        print(line)
-    print(engine.memory_dream_line(root))
-    scale_plan = engine._scale_plan(root) if getattr(args, "scale", True) else []
-    if scale_plan:
-        print("## scale plan (" + ", ".join(f"{role} +{count}" for role, count in scale_plan) + ")")
-    print()
+    if not quiet_header:
+        print(f"# Swarm ({root})")
+        print(
+            f"# accept mode: {mode} (from {source}) | attempts {attempts}"
+            f" | swarm budget {minutes or 'none'}m | sizing: "
+            + ("fixed" if fixed else "complexity")
+        )
+        for line in measurement.lines():
+            print(line)
+        print(engine.memory_dream_line(root))
+        scale_plan = engine._scale_plan(root) if getattr(args, "scale", True) else []
+        if scale_plan:
+            print(
+                "## scale plan ("
+                + ", ".join(f"{role} +{count}" for role, count in scale_plan)
+                + ")"
+            )
+        print()
+    else:
+        scale_plan = engine._scale_plan(root) if getattr(args, "scale", True) else []
     if args.dry_run:
         return _swarm_dry_run(root, measurement, cap, fixed, attempts)
+    if not engine._cost_gate(root):
+        print(engine.COST_REFUSAL)
+        return 3
     if mode != "auto":
         die(
             f"swarm dispatch needs the accept mode auto, and it is {mode} (from {source}). "
@@ -3891,7 +4272,7 @@ def message_packet(root: Path, instance: str, minutes: int, bus_keys: tuple = ()
         f"`teamwork message done <id> --for {instance} --by {instance} --result '<what you did + evidence>'`",
         "",
         "If a message needs a code change, do it on a task branch as usual "
-        "(`teamwork branch start --agent {0} --task <T-id>`, commit, self-check, PR). "
+        f"(`teamwork branch start --agent {instance} --task <T-id>`, commit, self-check, PR). "
         "A message that asks for a fact is answered with `teamwork message send` back to its sender.",
         "",
         "When the mailbox is empty, print the result line and exit; the supervisor resumes the "

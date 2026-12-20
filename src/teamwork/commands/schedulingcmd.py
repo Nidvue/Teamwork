@@ -359,6 +359,16 @@ def cmd_pulse(args) -> int:
             print("# apply with `pulse --commit` (auto mode) or `instance add <role>`")
             print()
 
+    will_spawn = False
+    spawn_skip_why = ""
+    if args.commit and mode == "auto" and getattr(args, "spawn", True):
+        from .. import lanes as lane_runtime
+
+        ready_ok, spawn_skip_why = lane_runtime.launcher_ready(
+            root, getattr(args, "host", "") or ""
+        )
+        will_spawn = bool(ready_ok)
+
     claim_holders = {pascal(lane) for _own, t, lane, _age in claims if review_is_held(t)}
     capacity: dict[str, int] = {}
     for a in list_agents(root):
@@ -369,7 +379,8 @@ def cmd_pulse(args) -> int:
             if pascal(t.get("claimed_by") or "") == pascal(a)
             and t["status"] in ("doing", "selfcheck")
         )
-        limit = 1 if role_name == "reviewer" else LANE_WIP
+        per_lane = 1 if will_spawn else LANE_WIP
+        limit = 1 if role_name == "reviewer" else per_lane
         if role_name == "reviewer" and pascal(a) in claim_holders:
             limit = 0
         capacity[a] = max(limit - (0 if role_name == "reviewer" else held), 0)
@@ -489,6 +500,9 @@ def cmd_pulse(args) -> int:
                 f"reported {len(plan)} assignment(s), claimed 0"
                 + (" (the would-accept records above stand)" if mode == "observe" else "")
             )
+        elif spawn_skip_why:
+            print(f"# spawn skipped: {spawn_skip_why}.")
+            print("# tasks were left untouched (`todo`) because no launcher is ready to run them.")
         else:
             applied = []
             for role, inst, task, _title, review_owner in plan:
@@ -642,16 +656,13 @@ def cmd_pulse(args) -> int:
                 "nothing. Nothing was started."
             )
             return 0 if plan else 3
-        from .. import lanes as lane_runtime
-
-        ready, why = lane_runtime.launcher_ready(root, getattr(args, "host", "") or "")
-        if not ready:
-            print(f"# spawn skipped: {why}.")
+        if spawn_skip_why:
             print(
                 "# the plan above is the deliverable this wake owes; the protocol still "
                 "completes with one agent wearing the hats."
             )
             return 0
+        from .. import lanes as lane_runtime
 
         before = len(lane_runtime.load_runs(root))
         code = lane_runtime.cmd_swarm(
@@ -669,6 +680,7 @@ def cmd_pulse(args) -> int:
                 by=getattr(args, "agent", "") or "ceo",
                 dry_run=False,
                 scale=getattr(args, "scale", True),
+                quiet_header=True,
             )
         )
         if code:

@@ -143,6 +143,41 @@ def _stop(child: subprocess.Popen) -> int:
         return child.wait()
 
 
+def _usage_telemetry(run_path: Path) -> dict[str, object]:
+    packet_bytes = 0
+    log_text = ""
+    phase = ""
+    tier = ""
+    try:
+        if run_path.is_file():
+            data = json.loads(run_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                phase = str(data.get("phase") or "")
+                tier = str(data.get("tier") or "")
+                packet_val = str(data.get("packet") or "")
+                if packet_val and Path(packet_val).is_file():
+                    packet_bytes = Path(packet_val).stat().st_size
+                elif data.get("packet_bytes"):
+                    packet_bytes = int(data["packet_bytes"])
+                log_val = str(data.get("log") or "")
+                if log_val and Path(log_val).is_file():
+                    with Path(log_val).open("rb") as handle:
+                        handle.seek(0, os.SEEK_END)
+                        size = handle.tell()
+                        handle.seek(max(size - 65536, 0))
+                        log_text = handle.read().decode("utf-8", errors="replace")
+    except (OSError, ValueError):
+        return {}
+    from .orchestrator import estimate_tokens_and_cost
+
+    usage = estimate_tokens_and_cost(packet_bytes, log_text)
+    if phase:
+        usage["phase"] = phase
+    if tier:
+        usage["tier"] = tier
+    return usage
+
+
 def run(
     run_path: Path,
     timeout: float,
@@ -211,15 +246,14 @@ def run(
             code = _stop(child)
         if got_sigterm and state == "exited":
             state = "interrupted"
-        write_outcome_at(
-            target,
-            {
-                "state": state,
-                "exit": code,
-                "at": _stamp(),
-                "seconds": round(time.time() - started, 1),
-            },
-        )
+        payload: dict[str, object] = {
+            "state": state,
+            "exit": code,
+            "at": _stamp(),
+            "seconds": round(time.time() - started, 1),
+        }
+        payload.update(_usage_telemetry(run_path))
+        write_outcome_at(target, payload)
         if state == "timeout":
             return TIMEOUT_EXIT
         if state == "interrupted":

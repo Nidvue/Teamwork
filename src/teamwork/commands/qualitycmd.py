@@ -13,7 +13,9 @@ def cmd_archive(args) -> int:
     path = archive_path(root)
     paths = record_paths(path.parent, path.name)
     wanted_tasks = [
-        value.strip().upper() for value in (getattr(args, "task", None) or []) if value.strip()
+        value.strip().rsplit("/", 1)[-1].upper()
+        for value in (getattr(args, "task", None) or [])
+        if value.strip()
     ]
     if not paths:
         if wanted_tasks:
@@ -1178,11 +1180,20 @@ def cmd_trace(args) -> int:
     root = project_root(args)
     full = bool(getattr(args, "full", False))
     handle = args.handle.strip()
-    up = handle.upper()
+    role_filter = ""
+    match_handle = handle
+    if "/" in handle:
+        head, tail = handle.split("/", 1)
+        if head.strip() and tail.strip():
+            role_filter = head.strip().lower()
+            match_handle = tail.strip()
+    up = match_handle.upper()
     print(f"# Trace {handle} ({root})")
     found = False
 
     for role in list_roles(root):
+        if role_filter and role.lower() != role_filter:
+            continue
         for t in parse_tasks(task_file(root, role)):
             if up not in (t["id"].upper(), t["pr"].upper()):
                 continue

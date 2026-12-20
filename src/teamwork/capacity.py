@@ -549,18 +549,39 @@ def actor_role(root: Path, name: str) -> str:
     return resolve_role(name) if want else ""
 
 
-def creditable_tests(root: Path, role: str, task: dict) -> tuple:
-    """(credits, stale, context_stale): passing records another role ran at the
+def _credit_author_denied(
+    root: Path,
+    role: str,
+    task: dict,
+    record: dict,
+    *,
+    reviewer: str = "",
+) -> str:
+    by_raw = str(record.get("by") or record.get("owner") or "").strip()
+    by_role = actor_role(root, by_raw)
+    by_inst = pascal(by_raw) if by_raw else ""
+    claimant_raw = str(task.get("claimed_by") or "").strip()
+    claimant = pascal(claimant_raw) if claimant_raw else ""
+    author_role = actor_role(root, claimant_raw) or resolve_role(role)
+    if by_role == "reviewer":
+        return "reviewer"
+    if reviewer and by_inst and pascal(reviewer) == by_inst:
+        return "reviewer"
+    if not by_role:
+        return "unknown"
+    if claimant and by_inst == claimant:
+        return "author"
+    if by_role == author_role and not claimant:
+        return "author"
+    return ""
+
+
+def creditable_tests(root: Path, role: str, task: dict, *, reviewer: str = "") -> tuple:
+    """(credits, stale, context_stale): passing records another role or sibling ran at the
     revision under review.
 
-    A credit is a *result on a revision*, never an opinion: the record must be
-    passing, its evidence must grade above noise, its revision must be the one
-    under review, and the role that ran it must not be the author's role. A
-    record at another revision is stale and is counted as such - the tree moved
-    and the run has to follow it. A record at this revision written in an earlier
-    compaction of the *citing session* is counted as context_stale: the tree did
-    not move, but the model no longer holds the output it saw, so the citation is
-    a summary echo until it is re-run.
+    Reviewer runs are never creditable. A sibling instance in the author's role may
+    provide a credit when it is distinct from ``claimed_by``.
     """
     from . import engine as _engine
 
@@ -575,7 +596,6 @@ def creditable_tests(root: Path, role: str, task: dict) -> tuple:
         if branch and is_git_repo(project) and branch_exists(project, branch)
         else rev
     )
-    author_role = actor_role(root, task.get("claimed_by") or "") or resolve_role(role)
     live = ctxepoch.epoch()
     records = parse_tests(tests_path(root))
     candidate_revs = [
@@ -596,12 +616,14 @@ def creditable_tests(root: Path, role: str, task: dict) -> tuple:
             continue
         if grades.evidence_grade(record.get("evidence") or "") in ("noise", "none"):
             continue
-        by_role = actor_role(root, record.get("by") or record.get("owner") or "")
-        if not by_role or by_role == author_role:
+        denied = _credit_author_denied(root, role, task, record, reviewer=reviewer)
+        if denied == "author":
             continue
         rec_rev = record_revision(record)
         if not _same_revision(rec_rev, rev) and rec_rev not in same_patch:
             stale += 1
+            continue
+        if denied:
             continue
         if ctxepoch.stale(record.get("epoch", ""), live):
             context_stale += 1
@@ -643,10 +665,9 @@ def _credit_label(record: dict) -> str:
     )
 
 
-def credit_refusal(root: Path, role: str, task: dict, handle: str) -> str:
+def credit_refusal(root: Path, role: str, task: dict, handle: str, *, reviewer: str = "") -> str:
     """Why `--credit <handle>` is not allowed here, in the reviewer's own words."""
     rev = review_revision(root, task)
-    author_role = actor_role(root, task.get("claimed_by") or "") or resolve_role(role)
     want = (handle or "").strip().upper()
     record = next((r for r in parse_tests(tests_path(root)) if r["id"].upper() == want), None)
     if record is None:
@@ -659,11 +680,17 @@ def credit_refusal(root: Path, role: str, task: dict, handle: str) -> str:
             f"{record['id']} carries {grade} evidence: {record.get('evidence') or '-'} - "
             "an opinion is not a result; re-run the command and record what it produced"
         )
-    by_role = actor_role(root, record.get("by") or record.get("owner") or "")
-    if by_role and by_role == author_role:
+    denied = _credit_author_denied(root, role, task, record, reviewer=reviewer)
+    if denied == "reviewer":
         return (
-            f"{record['id']} was run by {by_role}, the author's own role - the author's "
-            "run is never a credit (that is the check the review exists to make)"
+            f"{record['id']} was run by a reviewer ({record.get('by') or record.get('owner')}) - "
+            "a reviewer's own run is never a credit"
+        )
+    if denied == "author":
+        by_role = actor_role(root, record.get("by") or record.get("owner") or "")
+        return (
+            f"{record['id']} was run by {record.get('by') or by_role}, the author - "
+            "the author's own run is never a credit (that is the check the review exists to make)"
         )
     rec_rev = record_revision(record)
     if ctxepoch.stale(record.get("epoch", ""), ctxepoch.epoch()):
@@ -714,12 +741,26 @@ def _review_tree_lines(root: Path, project: Path, task: dict, branch: str, base:
     ]
 
 
+def _preflight_summary_line(root: Path, role: str, task: dict) -> str:
+    import re
+
+    from . import preflight as _preflight
+
+    cached = _preflight.cached_preflight_line(root, role, str(task.get("id") or ""))
+    if cached:
+        return cached
+    note = str(task.get("self_note") or "")
+    match = re.search(r"preflight:\s*(PF-[0-9a-f]+\s*@[0-9a-f]+[^\n|]*)", note, re.IGNORECASE)
+    return match.group(1).strip() if match else ""
+
+
 def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
     """Everything a Reviewer needs to start, in one screen."""
     from . import engine as _engine
 
     profile, reason = review_profile_for(root, role, task)
     lease = review_lease_for_profile(root, profile)
+    fails = int(task.get("review_fails") or 0)
     lines = [
         f"# Review packet: {role}/{task['id']} - {task['title']}",
         f"- priority: {task['priority']} | status: {task['status']} | "
@@ -729,6 +770,9 @@ def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
         f"| base: {task.get('base') or DEFAULT_BASE} | pr: {task.get('pr') or '-'}",
         f"- gates: {review_gate_hint(profile)}",
     ]
+    pf_line = _preflight_summary_line(root, role, task)
+    if pf_line:
+        lines.append(f"- preflight: {pf_line}")
     project = project_of(root)
     branch = task.get("branch") or ""
     if branch and is_git_repo(project) and branch_exists(project, branch):
@@ -754,7 +798,6 @@ def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
             lines.append(f"- {label}: {_engine.view_text(value, full)}")
     rev = review_revision(root, task)
     credits, stale, context_stale = creditable_tests(root, role, task) if rev else ([], 0, 0)
-    fails = int(task.get("review_fails") or 0)
     if fails:
         lines.append(f"- review round: {fails + 1} ({fails} previous fail)")
         findings = (task.get("findings") or "").strip()
@@ -809,18 +852,24 @@ def review_packet(root: Path, role: str, task: dict, full: bool = False) -> str:
                 "written before this session compacted - re-run them, do not cite them "
                 "(`teamwork.py tests list` shows each record's `epoch:`)"
             )
-    lines += [
-        "- rule: one run per fact per revision - cite a credit instead of repeating its",
-        "  command; record your own run for the acceptance layer, the uncovered criteria",
-        "  and one sampled credit; a deterministic gate already green here is read, not",
-        "  re-executed",
-        "- checklist: delivery/conformance; fidelity; internal consistency; "
-        "operational fitness; finish; evidence reproduces",
-        f"- claim: review {role} {task['id']} --claim --by <lane>  "
-        f"({profile} profile, lease {lease}m; --renew to extend)",
-        f"- verdict: review {role} {task['id']} --by <lane> --result pass "
-        "--evidence '<cmd @rev -> result>' [--credit TS-nnnn]",
-    ]
+    if fails >= 1:
+        lines.append(
+            f"- verdict: review {role} {task['id']} --by <lane> --result pass|fail "
+            "--evidence '<cmd @rev -> result>' [--credit TS-nnnn]"
+        )
+    else:
+        lines += [
+            "- rule: one run per fact per revision - cite a credit instead of repeating its",
+            "  command; record your own run for the acceptance layer, the uncovered criteria",
+            "  and one sampled credit; a deterministic gate already green here is read, not",
+            "  re-executed",
+            "- checklist: delivery/conformance; fidelity; internal consistency; "
+            "operational fitness; finish; evidence reproduces",
+            f"- claim: review {role} {task['id']} --claim --by <lane>  "
+            f"({profile} profile, lease {lease}m; --renew to extend)",
+            f"- verdict: review {role} {task['id']} --by <lane> --result pass "
+            "--evidence '<cmd @rev -> result>' [--credit TS-nnnn]",
+        ]
     return "\n".join(lines)
 
 

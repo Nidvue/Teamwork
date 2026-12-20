@@ -508,7 +508,9 @@ def _lane_row(run: dict, now: float, config: dict) -> dict:
     """One lane as the feed and the widget print it."""
     instance = str(run.get("agent") or "")
     role = str(run.get("role") or resolve_role(instance)) if instance else ""
-    model, provider = _model_for(config, instance, role)
+    cfg_model, cfg_provider = _model_for(config, instance, role)
+    model = str(run.get("model") or cfg_model or "")
+    provider = str(run.get("provider") or cfg_provider or "")
     elapsed = max(int(now - float(run.get("created") or now)), 0)
     review = bool(str(run.get("review_owner") or ""))
     return {
@@ -520,6 +522,8 @@ def _lane_row(run: dict, now: float, config: dict) -> dict:
         "elapsed_text": _status_elapsed(elapsed),
         "model": model,
         "provider": provider,
+        "phase": str(run.get("phase") or ""),
+        "tier": str(run.get("tier") or ""),
         "attempt": f"{int(run.get('attempt') or 0)}/{int(run.get('attempts') or 0)}",
     }
 

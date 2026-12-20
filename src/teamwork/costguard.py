@@ -107,3 +107,20 @@ def evaluate_spend(
         _emit(bus, safe_tokens, safe_usd, reasons)
         return CostDecision(allowed=False, reasons=reasons, action="circuit_break")
     return CostDecision(allowed=False, reasons=reasons, action="deny")
+
+
+def effective_spend(
+    root: Any,
+    *,
+    env_tokens: int = 0,
+    env_usd: float = 0.0,
+) -> tuple[int, float]:
+    """Return effective ``(tokens, usd)``, using env overrides when non-zero else lane totals."""
+    from pathlib import Path
+
+    from . import orchestrator
+
+    totals = orchestrator.aggregate_lane_spend(Path(root))
+    tokens = int(_non_negative(env_tokens)) if env_tokens else int(totals["total_tokens"])
+    usd = _non_negative(env_usd) if env_usd else _non_negative(totals["cost_usd"])
+    return tokens, usd

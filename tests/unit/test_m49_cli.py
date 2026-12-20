@@ -16,7 +16,14 @@ from typing import Any
 import pytest
 
 from teamwork import daemon, engine, mcp
-from teamwork.commands import contributecmd, daemoncmd, deploycmd, mcpcmd, sandboxcmd
+from teamwork.commands import (
+    contributecmd,
+    daemoncmd,
+    deploycmd,
+    mcpcmd,
+    orchestratorcmd,
+    sandboxcmd,
+)
 
 NEW_LEAVES = frozenset(
     {
@@ -45,6 +52,11 @@ NEW_LEAVES = frozenset(
         "sandbox exec",
         "sandbox status",
         "sandbox stop",
+        "orchestrator status",
+        "orchestrator enable",
+        "orchestrator disable",
+        "orchestrator plan",
+        "orchestrator handoff",
     }
 )
 
@@ -286,6 +298,7 @@ def test_preexisting_cli_surface_is_byte_identical(monkeypatch: pytest.MonkeyPat
         scope.setattr(deploycmd, "add_parsers", noop)
         scope.setattr(sandboxcmd, "add_parsers", noop)
         scope.setattr(contributecmd, "add_parsers", noop)
+        scope.setattr(orchestratorcmd, "add_parsers", noop)
         scope.setattr(engine, "_parsers_authorize", noop)
         baseline = engine.build_parser()
 
@@ -319,6 +332,7 @@ def test_leaf_digest_changes_when_a_baseline_leaf_is_removed(
         scope.setattr(deploycmd, "add_parsers", noop)
         scope.setattr(sandboxcmd, "add_parsers", noop)
         scope.setattr(contributecmd, "add_parsers", noop)
+        scope.setattr(orchestratorcmd, "add_parsers", noop)
         scope.setattr(engine, "_parsers_authorize", noop)
         baseline = engine.build_parser()
 

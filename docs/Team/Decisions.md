@@ -4769,3 +4769,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: `src/teamwork/engine.py` shrank from 10,288 to 7,022 lines and `src/teamwork/commands/engine_commands.py` shrank from 3,567 to 878 lines; standalone import check passed for `teamwork.roster`, `teamwork.capacity`, and `teamwork.preflight` without loading `teamwork.engine`.
 - falsified by: Any import-time cycle reported by `tests/unit/test_import_direction.py` or missing symbol in `tests/unit/test_all_exports.py`.
 - consequences: Callers importing moved helpers from `teamwork.engine` or preflight constants from `teamwork.commands.review` see identical public names while new code imports directly from the domain modules.
+
+## D-20261220-Developer-2 - Add opt-in two-phase orchestrator and token economy layer
+
+- date: 2026-12-20
+- kind: technical
+- status: accepted
+- deciders: Developer (developer)
+- decided by: Developer
+- task: M6-Wave-2A
+- context: Multi-lane runs lacked an opt-in planner/executor split, re-sent static boilerplate on retry/rework packets, lacked cached preflight verdicts, and did not feed real lane byte/token usage into the cost circuit breaker.
+- options considered: enable two-phase routing globally; keep routing off by default behind `Settings.json["Orchestrator"]` and `TEAMWORK_ORCHESTRATOR` with a leaf-safe `orchestrator.py` module and compact delta packets.
+- decision: Add leaf-safe `src/teamwork/orchestrator.py` and `teamwork orchestrator {status,enable,disable,plan,handoff}` defaulting strictly to `off`, require `--allow-switch --reason` on `enable`, stamp `allow_premium` on explicitly authorized strong/planner/alt entries, emit compact delta retry/rework/executor packets, cache green `preflight --run` verdicts, trim `StartHere.md`, and feed lane telemetry into `_cost_gate` and `metrics`.
+- why: Existing single-model teams keep identical behavior when disabled, while opted-in teams get bounded read-only planning, verified plan handoffs, smaller packets, and real spend enforcement.
+- evidence: `tests/unit/test_orchestrator_m6.py`, `tests/unit/test_token_economy_m6.py`, `tests/integration/test_orchestrator_flow.py`.
+- falsified by: Any regression in `test_model_switch_guard.py`, `test_model_auto_origin.py`, `test_m49_cli.py`, or `test_import_direction.py`.
+- consequences: Operators opt in explicitly with recorded demand; `orchestrator` commands stay outside `engine` module-scope imports and default `load` output stays byte-identical.

@@ -342,6 +342,88 @@ def cmd_load(args) -> int:
     gcount = len(parse_memory(global_dir(root) / F_GLOBAL))
     inst = instances_of(root, role)
     task = getattr(args, "task", "") or ""
+    compact = bool(getattr(args, "compact", False))
+    since_epoch = bool(getattr(args, "since_epoch", False))
+    if since_epoch or compact:
+        import hashlib
+        import json
+
+        from .. import ctxepoch
+        from ..config import DIR_RUNTIME
+        from ..io import atomic_write
+        from ..ledger import ledger_read
+        from ..names import safe_component
+
+        live_epoch = ctxepoch.epoch()
+        lessons_all = parse_lessons(lessons_path(root, role))
+        open_lessons = [item for item in lessons_all if item["status"] == "open"]
+        knowledge_all = parse_knowledge(knowledge_path(root))
+        active_knowledge = [item for item in knowledge_all if item["status"] == "active"]
+        digest_src = json.dumps(
+            {
+                "short": keep,
+                "lessons": open_lessons,
+                "knowledge": active_knowledge,
+                "task": task,
+            },
+            sort_keys=True,
+            default=str,
+        )
+        state_hash = hashlib.sha256(digest_src.encode("utf-8")).hexdigest()[:16]
+        events = ledger_read(root)
+        seq = int(events[-1].get("n") or 0) if events else 0
+        wm_path = root / DIR_RUNTIME / "LoadState" / f"{safe_component(args.agent)}.json"
+        if since_epoch and wm_path.is_file():
+            try:
+                prev = json.loads(wm_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                prev = {}
+            if (
+                isinstance(prev, dict)
+                and str(prev.get("epoch") or "") == live_epoch
+                and str(prev.get("hash") or "") == state_hash
+                and str(prev.get("task") or "") == task
+            ):
+                print(
+                    f"# load {args.agent}: unchanged since seq {int(prev.get('seq') or 0)} "
+                    f"({live_epoch or 'no-epoch'})"
+                )
+                return 0
+        import json
+
+        wm_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(
+            wm_path,
+            json.dumps(
+                {
+                    "agent": args.agent,
+                    "role": role,
+                    "epoch": live_epoch,
+                    "seq": seq,
+                    "hash": state_hash,
+                    "task": task,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+        )
+        if compact:
+            print(
+                f"# {args.agent} ({role}): short={len(keep)}/{len(entries)} "
+                f"open_lessons={len(open_lessons)} knowledge={len(active_knowledge)} "
+                f"global={gcount} seq={seq} epoch={live_epoch or '-'}"
+            )
+            if task:
+                print(memorypack.index_block(root, role, task))
+            else:
+                for e in keep[:5]:
+                    print(f"- [{e['key'] or 'note'}] {one_line(e['body'])[:120]}")
+                for item in open_lessons[:5]:
+                    print(
+                        f"- [{item['id']}] {one_line(item.get('rule') or item.get('mistake') or '')[:120]}"
+                    )
+            return 0
     short, pack = "", ""
     if task:
         short, pack = memory_injected_layer(
@@ -683,7 +765,11 @@ def cmd_model_auto(args) -> int:
     config = load_model_config(root)
     for role, entry in plan["assignments"].items():
         target = config["agents"] if entry.get("scope") == "agent" else config["roles"]
-        target[role] = {"provider": entry["provider"], "model": entry["model"]}
+        record: dict = {"provider": entry["provider"], "model": entry["model"]}
+        if str(entry.get("tier") or "") in ("strong", "strong-alt"):
+            record["allow_premium"] = True
+            record["allow_reason"] = reason
+        target[role] = record
     save_model_config(root, config)
     ledger_append(
         root,
