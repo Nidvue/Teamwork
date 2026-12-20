@@ -9,8 +9,12 @@ team constitutions reference the engine.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
+
+if not os.environ.get("PYTHONPYCACHEPREFIX") and not os.environ.get("PYTHONDONTWRITEBYTECODE"):
+    sys.dont_write_bytecode = True
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
 if _SRC.is_dir():

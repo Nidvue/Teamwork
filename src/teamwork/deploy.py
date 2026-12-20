@@ -1272,5 +1272,31 @@ def write_helm(
     }
 
 
+def harness_sync(
+    project_root: Path,
+    *,
+    targets: Sequence[str] = ("auto",),
+    scope: str = "project",
+    home: Path | None = None,
+    dest: Path | None = None,
+    bridge_rules: bool = False,
+    apply: bool = False,
+    check: bool = False,
+) -> dict[str, Any]:
+    """Plan, apply, or verify skill bundles and instruction bridges across harnesses."""
+    from . import host_adapters
+
+    return host_adapters.sync_harnesses(
+        project_root,
+        targets=targets,
+        scope=scope,
+        home=home,
+        dest=dest,
+        bridge_rules=bridge_rules,
+        apply=apply,
+        check=check,
+    )
+
+
 def to_json(value: dict[str, Any]) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False)

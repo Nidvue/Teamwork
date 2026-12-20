@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from . import host_adapters
 from .capacity import settings_lock_path
 from .config import (
     DEFAULT_BASE,
@@ -54,6 +55,7 @@ EXPENSIVE_MODEL_TOKENS = (
     "o1-pro",
     "gpt-5-pro",
     "gpt-4.5",
+    "grok-4-heavy",
     "opus",
     "neon",
     "ultra",
@@ -61,6 +63,8 @@ EXPENSIVE_MODEL_TOKENS = (
 BALANCED_EXPLICIT_TOKENS = (
     "deepseek-reasoner",
     "gemini-2.5-pro",
+    "grok-4",
+    "qwen3-coder-plus",
     "o3-mini",
     "o4-mini",
 )
@@ -68,6 +72,9 @@ ECONOMY_MODEL_TOKENS = (
     "deepseek-v4.1-flash",
     "deepseek-chat",
     "deepseek-v3",
+    "grok-code-fast",
+    "grok-3-mini",
+    "coder-flash",
     "haiku",
     "flash",
     "mini",
@@ -88,6 +95,10 @@ MODEL_CATALOG: dict[str, dict[str, str]] = {
     "claude": {"balanced": "anthropic/claude-sonnet-4-6", "economy": "anthropic/claude-haiku-4-5"},
     "codex": {"balanced": "openai/gpt-4.1", "economy": "openai/gpt-4.1-mini"},
     "gemini": {"balanced": "google/gemini-2.5-pro", "economy": "google/gemini-2.5-flash"},
+    "grok": {"balanced": "xai/grok-4", "economy": "xai/grok-code-fast-1"},
+    "xai": {"balanced": "xai/grok-4", "economy": "xai/grok-code-fast-1"},
+    "dsh": {"balanced": "deepseek/deepseek-reasoner", "economy": "deepseek/deepseek-chat"},
+    "qwen": {"balanced": "qwen/qwen3-coder-plus", "economy": "qwen/qwen3-coder-flash"},
     "deepseek": {"balanced": "deepseek/deepseek-reasoner", "economy": "deepseek/deepseek-chat"},
     "anthropic": {
         "balanced": "anthropic/claude-sonnet-4-6",
@@ -97,27 +108,12 @@ MODEL_CATALOG: dict[str, dict[str, str]] = {
     "google": {"balanced": "google/gemini-2.5-pro", "economy": "google/gemini-2.5-flash"},
     "ollama": {"balanced": "ollama/qwen2.5-coder", "economy": "ollama/qwen2.5-coder"},
 }
-_HOST_BINARIES: dict[str, str] = {
-    "pi": "pi",
-    "claude": "claude",
-    "codex": "codex",
-    "opencode": "opencode",
-    "gemini": "gemini",
-    "cursor": "cursor-agent",
-    "antigravity": "agy",
-    "agy": "agy",
-    "aider": "aider",
-}
+_HOST_BINARIES: dict[str, str] = host_adapters.default_host_binaries()
 _HOST_SCOPED_ENV_VARS: dict[str, tuple[str, ...]] = {
-    "antigravity": ("AGY_MODEL", "AGY_EXECUTOR_MODEL"),
+    **host_adapters.host_scoped_model_vars(),
     "agy": ("AGY_MODEL", "AGY_EXECUTOR_MODEL"),
-    "claude": ("ANTHROPIC_MODEL",),
-    "codex": ("CODEX_MODEL", "OPENAI_MODEL"),
-    "gemini": ("GEMINI_MODEL",),
-    "opencode": ("OPENCODE_MODEL",),
-    "pi": ("PI_MODEL",),
-    "aider": ("AIDER_MODEL",),
-    "cursor": ("CURSOR_MODEL",),
+    "grok-build": ("GROK_MODEL", "GROK_EXECUTOR_MODEL"),
+    "deepseek-harness": ("DSH_MODEL", "DSH_EXECUTOR_MODEL"),
 }
 _ENV_KEY_TO_PROVIDER: tuple[tuple[str, str], ...] = (
     ("DEEPSEEK_API_KEY", "deepseek"),
@@ -125,6 +121,9 @@ _ENV_KEY_TO_PROVIDER: tuple[tuple[str, str], ...] = (
     ("OPENAI_API_KEY", "openai"),
     ("GEMINI_API_KEY", "google"),
     ("GOOGLE_API_KEY", "google"),
+    ("XAI_API_KEY", "xai"),
+    ("GROK_API_KEY", "xai"),
+    ("DASHSCOPE_API_KEY", "qwen"),
 )
 
 REQUIRED_PLAN_HEADINGS = (
@@ -327,10 +326,7 @@ def _read_json_dict(path: Path) -> dict[str, Any]:
 
 
 def _normalize_host(host: str) -> str:
-    norm = (host or "").strip().lower()
-    if norm == "agy":
-        return "antigravity"
-    return norm
+    return host_adapters.normalize_host(host)
 
 
 def _allow_candidate(spec: str, allow_expensive: bool) -> bool:
@@ -473,13 +469,14 @@ def discover_available_models(
             sources.append(f"env:{var}")
 
     if norm_host in ("opencode", "pi", "aider"):
-        oc_cfg_path = Path.home() / ".config" / "opencode" / "opencode.json"
-        oc_cfg = _read_json_dict(oc_cfg_path)
-        for key in ("model", "small_model"):
-            val = str(oc_cfg.get(key) or "").strip()
-            if val and _allow_candidate(val, allow_expensive):
-                host_candidates.append(val)
-                sources.append(f"config:opencode.json:{key}")
+        oc_dir = Path.home() / ".config" / "opencode"
+        for oc_name in ("opencode.json", "opencode.jsonc"):
+            oc_cfg = host_adapters.read_jsonc_dict(oc_dir / oc_name)
+            for key in ("model", "small_model"):
+                val = str(oc_cfg.get(key) or "").strip()
+                if val and _allow_candidate(val, allow_expensive) and val not in host_candidates:
+                    host_candidates.append(val)
+                    sources.append(f"config:{oc_name}:{key}")
         providers, key_sources = _local_provider_keys(root, environ)
         sources.extend(key_sources)
         for prov in providers:
@@ -489,8 +486,31 @@ def discover_available_models(
                     if _allow_candidate(spec, allow_expensive) and spec not in host_candidates:
                         host_candidates.append(spec)
     elif norm_host in MODEL_CATALOG:
-        binary = _HOST_BINARIES.get(norm_host, "")
-        if binary and shutil.which(binary):
+        if norm_host == "codex":
+            codex_home = Path(environ.get("CODEX_HOME") or (Path.home() / ".codex")).expanduser()
+            codex_cfg = host_adapters.read_toml_dict(codex_home / "config.toml")
+            codex_model = str(codex_cfg.get("model") or "").strip()
+            if codex_model and _allow_candidate(codex_model, allow_expensive):
+                host_candidates.append(codex_model)
+                sources.append("config:codex:config.toml:model")
+        elif norm_host == "grok":
+            grok_home = Path(environ.get("GROK_HOME") or (Path.home() / ".grok")).expanduser()
+            grok_cfg = host_adapters.read_toml_dict(grok_home / "config.toml")
+            grok_model = str(grok_cfg.get("model") or "").strip()
+            if grok_model and _allow_candidate(grok_model, allow_expensive):
+                host_candidates.append(grok_model)
+                sources.append("config:grok:config.toml:model")
+            providers, key_sources = _local_provider_keys(root, environ)
+            sources.extend(key_sources)
+            for prov in providers:
+                if prov == "xai":
+                    pairing = MODEL_CATALOG["xai"]
+                    for spec in (pairing["balanced"], pairing["economy"]):
+                        if _allow_candidate(spec, allow_expensive) and spec not in host_candidates:
+                            host_candidates.append(spec)
+        if host_adapters.resolve_host_binary(
+            norm_host, which=shutil.which, binary_map=_HOST_BINARIES
+        ):
             pairing = MODEL_CATALOG[norm_host]
             for spec in (pairing["balanced"], pairing["economy"]):
                 if _allow_candidate(spec, allow_expensive) and spec not in host_candidates:
@@ -569,9 +589,11 @@ def can_route_two_tier(
         return True
 
     norm_host = _normalize_host(host)
-    if norm_host not in _HOST_BINARIES or norm_host == "cursor":
+    if norm_host not in _HOST_BINARIES or not host_adapters.supports_cli_model(norm_host):
         return False
-    if not shutil.which(_HOST_BINARIES[norm_host]):
+    if not host_adapters.resolve_host_binary(
+        norm_host, which=shutil.which, binary_map=_HOST_BINARIES
+    ):
         return False
     discovered = discover_available_models(
         root,

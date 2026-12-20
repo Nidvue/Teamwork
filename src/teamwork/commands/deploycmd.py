@@ -57,11 +57,37 @@ def _deploy_k8s_or_helm(args: argparse.Namespace, verb: str, port: int) -> int:
     return 0
 
 
+def _deploy_harness(args: argparse.Namespace) -> int:
+    root = engine.project_path(args)
+    raw_targets = getattr(args, "target", None)
+    targets = tuple(raw_targets) if raw_targets else ("auto",)
+    scope = str(getattr(args, "scope", "project") or "project")
+    raw_dest = getattr(args, "dest", None)
+    dest = Path(raw_dest) if raw_dest else None
+    bridge_rules = bool(getattr(args, "bridge_rules", False))
+    apply_changes = bool(getattr(args, "apply", False))
+    check_only = bool(getattr(args, "check", False))
+    verdict = deploy.harness_sync(
+        root,
+        targets=targets,
+        scope=scope,
+        home=argparse_home(args),
+        dest=dest,
+        bridge_rules=bridge_rules,
+        apply=apply_changes,
+        check=check_only,
+    )
+    sys.stdout.write(deploy.to_json(verdict) + "\n")
+    return 0 if verdict["ok"] else 2
+
+
 def cmd_deploy(args: argparse.Namespace) -> int:
     verb = str(getattr(args, "deploy_command", "") or "")
     raw_port = getattr(args, "port", None)
     port = 8765 if raw_port is None else int(raw_port)
     try:
+        if verb == "harness":
+            return _deploy_harness(args)
         if verb in ("k8s", "helm"):
             return _deploy_k8s_or_helm(args, verb, port)
         root = engine.project_path(args)
@@ -177,6 +203,56 @@ def _add_container_flags(leaf: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_harness_flags(leaf: argparse.ArgumentParser) -> None:
+    leaf.add_argument(
+        "--target",
+        action="append",
+        default=None,
+        help="target harness id, comma list, auto, or all (default: auto)",
+    )
+    leaf.add_argument(
+        "--scope",
+        choices=("project", "user"),
+        default="project",
+        help="install into project or user skill directory (default: project)",
+    )
+    leaf.add_argument(
+        "--home",
+        default=argparse.SUPPRESS,
+        help="override the user home for user-scope skill directories",
+    )
+    leaf.add_argument(
+        "--dest",
+        default=None,
+        help="explicit skill parent directory for custom harnesses",
+    )
+    leaf.add_argument(
+        "--bridge-rules",
+        action="store_true",
+        default=False,
+        help="sync managed AGENTS.md pointer blocks into host rule files",
+    )
+    leaf.add_argument(
+        "--apply",
+        action="store_true",
+        default=False,
+        help="write synced skill files, remove stale bytecode, and update rule bridges",
+    )
+    leaf.add_argument(
+        "--check",
+        action="store_true",
+        default=False,
+        help="exit non-zero when drift, stale bytecode, or manifest errors are found",
+    )
+    leaf.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="emit JSON output (always enabled for deploy)",
+    )
+
+
 def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
     d = sub.add_parser(
         "deploy",
@@ -217,5 +293,11 @@ def add_parsers(sub: argparse._SubParsersAction, common: argparse.ArgumentParser
         help="generate a Helm v2 chart",
     )
     _add_container_flags(helm_leaf)
+    harness_leaf = leaves.add_parser(
+        "harness",
+        parents=[common],
+        help="plan, sync, or verify skill bundles and rule bridges across agent harnesses",
+    )
+    _add_harness_flags(harness_leaf)
     for leaf in leaves.choices.values():
         leaf.set_defaults(func=cmd_deploy)

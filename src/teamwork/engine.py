@@ -51,14 +51,17 @@ from pathlib import Path  # noqa: F401
 
 try:
     from . import board as boardlib  # noqa: F401
+    from . import host_adapters as _host_adapters  # noqa: F401
     from . import resources as _resources  # noqa: F401
     from .portable import pid_alive  # noqa: F401
     from .version import __version__ as VERSION
 except ImportError:  # pragma: no cover
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import board as boardlib_fallback
+    import host_adapters as host_adapters_fallback
 
     globals()["boardlib"] = boardlib_fallback
+    globals()["_host_adapters"] = host_adapters_fallback
     from portable import pid_alive as pid_alive_fallback
 
     globals()["pid_alive"] = pid_alive_fallback
@@ -2089,17 +2092,7 @@ def premium_lane_violations(root: Path) -> list:
     return violations
 
 
-AGENT_HOSTS = {
-    "pi": ("PI_SESSION_ID", "PI_PROVIDER", "PI_MODEL"),
-    "claude": ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "ANTHROPIC_MODEL"),
-    "opencode": ("OPENCODE_CONFIG", "OPENCODE_MODEL", "OPENCODE_SESSION"),
-    "codex": ("CODEX_HOME", "CODEX_MODEL", "OPENAI_MODEL"),
-    "cursor": ("CURSOR_TRACE_ID", "CURSOR_MODEL"),
-    "gemini": ("GEMINI_CLI", "GEMINI_MODEL"),
-    "antigravity": ("ANTIGRAVITY_APP_DATA_DIR", "ANTIGRAVITY_CLI", "AGY_MODEL"),
-    "aider": ("AIDER_MODEL", "AIDER_CONF"),
-    "unknown": (),
-}
+AGENT_HOSTS = _host_adapters.agent_host_markers()
 
 LANE_TIER = {
     "reviewer": "strong",
@@ -2131,36 +2124,16 @@ def detect_agent_host(env=None) -> str:
     env = os.environ if env is None else env
     override = (env.get("TEAMWORK_AGENT_HOST") or "").strip().lower()
     if override:
-        return "antigravity" if override == "agy" else override
+        return _host_adapters.normalize_host(override)
     for host, markers in AGENT_HOSTS.items():
         if any(env.get(marker) for marker in markers):
             return host
     return "unknown"
 
 
-HOST_MODEL_VARS = (
-    "TEAMWORK_MODEL_STRONG",
-    "AGY_MODEL",
-    "AIDER_MODEL",
-    "ANTHROPIC_MODEL",
-    "PI_MODEL",
-    "OPENCODE_MODEL",
-    "CODEX_MODEL",
-    "CURSOR_MODEL",
-    "GEMINI_MODEL",
-    "OPENAI_MODEL",
-)
+HOST_MODEL_VARS = _host_adapters.host_model_vars()
 
-HOST_SCOPED_MODEL_VARS = {
-    "pi": ("PI_MODEL",),
-    "claude": ("ANTHROPIC_MODEL",),
-    "opencode": ("OPENCODE_MODEL",),
-    "codex": ("CODEX_MODEL", "OPENAI_MODEL"),
-    "cursor": ("CURSOR_MODEL",),
-    "gemini": ("GEMINI_MODEL",),
-    "antigravity": ("AGY_MODEL",),
-    "aider": ("AIDER_MODEL",),
-}
+HOST_SCOPED_MODEL_VARS = _host_adapters.host_scoped_model_vars()
 
 NAMED_MODEL_VARS = (
     "TEAMWORK_MODEL_STRONG",

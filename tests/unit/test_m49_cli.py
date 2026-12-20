@@ -36,6 +36,7 @@ NEW_LEAVES = frozenset(
         "deploy status",
         "deploy k8s",
         "deploy helm",
+        "deploy harness",
         "contribute propose",
         "contribute export",
         "contribute keygen",

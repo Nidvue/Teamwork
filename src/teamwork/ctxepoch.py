@@ -41,12 +41,43 @@ def _compactions(path: Path) -> int:
     return count
 
 
+SESSION_ID_VARS = (
+    "PI_SESSION_ID",
+    "TEAMWORK_SESSION_ID",
+    "OPENCODE_SESSION",
+    "CLAUDE_SESSION_ID",
+    "CODEX_THREAD_ID",
+    "CURSOR_TRACE_ID",
+    "GROK_SESSION_ID",
+    "DSH_SESSION_ID",
+    "GOOSE_SESSION_ID",
+    "AMP_THREAD_ID",
+    "KIRO_SESSION_ID",
+)
+
+
+def _session_id() -> str:
+    for var in SESSION_ID_VARS:
+        value = (os.environ.get(var) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def _session_file() -> str:
+    for var in ("PI_SESSION_FILE", "TEAMWORK_SESSION_FILE"):
+        value = (os.environ.get(var) or "").strip()
+        if value:
+            return value
+    return ""
+
+
 def epoch() -> str:
     """``<session>@<compactions>``, ``<session>@?`` when the transcript is absent."""
-    session = (os.environ.get("PI_SESSION_ID") or "").strip()
+    session = _session_id()
     if not session:
         return ""
-    raw = (os.environ.get("PI_SESSION_FILE") or "").strip()
+    raw = _session_file()
     if not raw or not Path(raw).is_file():
         return f"{session}@?"
     return f"{session}@{_compactions(Path(raw))}"
