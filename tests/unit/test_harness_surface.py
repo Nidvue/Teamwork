@@ -152,7 +152,7 @@ def test_list_prints_exactly_eight_rows_in_component_order(cli, project, capsys)
         "references/*.md",
         "n/a - lane packet, no file",
         ".agents/skills/*/SKILL.md",
-        "scripts/*.py + src/teamwork/*.py",
+        "scripts/*.py + src/teamwork/**/*.py",
         "hook_dir(root)/{pre-commit,pre-push}",
     ]
     roles = [harness.parse_surface_row(line)[3] for line in table]

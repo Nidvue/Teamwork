@@ -26,17 +26,17 @@ Requirements: Python 3.11 or newer. The runtime has no third-party dependencies.
 
 | Target | Command | Purpose |
 |---|---|---|
-| `make lint` | `ruff check .` + `ruff format --check .` | Style, imports and formatting. |
-| `make ci-fast` | `make lint` + `teamwork links` + the docs-contract unit file | The one local gate the team preflight runs, in about two seconds. |
+| `make lint` | `ruff check .` + `ruff format --check .` + `check_comments.py` + `identity` | Style, imports, formatting, no-comment rule and commit identity. |
+| `make ci-fast` | `python-floor` + `lint` + `typecheck` + `prose` + `test-scope` + `links` + `test_docs_contracts.py` | Local preflight gate (plus `ledger verify` and `audit --no-gates` when a team tree exists). |
 | `make typecheck` | `mypy src/teamwork` | Type check (blocking gate in CI and `release-check`). |
 | `make test` | `pytest -q` | Unit, integration and acceptance tests. |
 | `make build` | `python -m build` | Build sdist and wheel. |
 | `make verify` | `python scripts/verify_release.py` | Install and smoke-test the wheel. |
-| `make privacy` | `python scripts/privacy_scan.py --tree --history --allow .github/privacy-allow.txt` | Privacy gate. |
+| `make privacy` | `python scripts/privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt` | Privacy gate. |
 | `make docs` | `python -m mkdocs build --strict` | Docs site. |
 | `make links` | `python scripts/teamwork.py links` | Link health. |
-| `make identity` | `python scripts/teamwork.py identity --audit` | Team commit identity. |
-| `make ci` | `make release-check` | Every local gate CI runs (including `typecheck`), plus the offline selftest and the skill-sync check. |
+| `make identity` | `python scripts/teamwork.py identity --audit --strict-authors` | Team commit identity. |
+| `make ci` | `make release-check` | Every local gate CI runs (`lint`, `typecheck`, `test`, `selftest`, `verify`, `release-consistency`, `privacy`, `docs`, `links`, `identity`). |
 
 The full pipeline is documented in [docs/guide/ci.md](docs/guide/ci.md).
 

@@ -4,7 +4,7 @@ Owner: CEO.
 
 Reference for the /tw skill. Loaded on demand.
 
-Related: [Engineering](Engineering.md) | [Evidence](Evidence.md) | [Docs](Docs.md) | [State](State.md) | [Concurrency](Concurrency.md) | [Testing](Testing.md) | [Audit](Audit.md) | [Coordination](Coordination.md)
+Related: [SKILL](../SKILL.md) | [Engineering](Engineering.md) | [Evidence](Evidence.md) | [Docs](Docs.md) | [State](State.md) | [Concurrency](Concurrency.md) | [Testing](Testing.md) | [Audit](Audit.md) | [Coordination](Coordination.md)
 
 ## Roster
 
@@ -67,9 +67,9 @@ ledger and the test matrix apply to every role wherever it sits.
 
 | Tier | Instances | Startup read |
 |---|---|---|
-| `slim` (default) | 6 | 271 kB |
-| `standard` | 10 | 435 kB |
-| `full` | 17 | 707 kB |
+| `slim` (default) | 6 | 243 kB |
+| `standard` | 10 | 407 kB |
+| `full` | 17 | 671 kB |
 
 Startup read = every instance's `AGENTS.md` plus its own role charter, summed
 (`engine.expand_roster(tier)` over `roles/*.md` and `templates/AGENTS.md`). A tier is a recipe, not a rule: add any role the brief
@@ -393,3 +393,212 @@ remember it for them.
 - The CEO reports the growth at close-out: active knowledge records, fixed
   lessons and the `tw-` skills they produced. A project whose agents never add or
   use a record is not accumulating experience, whatever its archive says.
+
+## Reference detail moved from SKILL.md and charters
+
+These tables and examples live on demand here so `SKILL.md` and the role
+charters stay well under the `AlwaysOnBudgetKb` (106496 B) cap.
+
+### Reviewer reference detail
+
+- **Queue and merge commands:**
+
+```sh
+teamwork.py review --queue
+teamwork.py review <owner> <T-id> --claim --by reviewer-1
+teamwork.py review <owner> <T-id> --by reviewer-1 --result pass --evidence "..." --credit TS-0006
+teamwork.py review <owner> <T-id> --by reviewer-1 --result fail --findings "..."
+teamwork.py review <owner> <T-id> --release --by reviewer-1
+teamwork.py pr list --open
+teamwork.py pr merge --pr P-0003 --by reviewer-2 [--squash] [--delete-branch]
+```
+
+- **Credit rules in detail:** a creditable record is a passing `tests run`
+  record at the revision under review, produced by a role other than the
+  author's, with the command recorded. Self-checks, stale revisions, failing or
+  pending runs, and peer opinions are refused by `--credit`. On code tasks,
+  Tester runs the full suite before Reviewer so the suite is paid once.
+- **Profile leases and budgets:** `ReviewLeaseMinutes` defaults to 20 (x1
+  `fast`, x2 `standard`, x4 `deep`). Reviewer work budgets are 10 / 20 / 40
+  minutes. Past the budget, fail naming the missing evidence or escalate
+  capacity.
+- **Per-artifact inspection checklist:**
+  - code: correctness, edge cases, error paths, concurrency, resource use,
+    contract conformance, dead code, unnecessary complexity, scope creep;
+  - unit tests: contract, boundaries and error paths rather than trivia;
+  - integration/E2E tests: real seams, determinism, no silent skips, criterion
+    coverage;
+  - docs: match merged behaviour, working commands, no invented output;
+  - design: flows, all component states, accessibility, spec vs UI;
+  - plans/research/costs/risks: consistency, evidence, sources and dates, no
+    fabricated numbers or missing dependencies.
+- **Delta re-review:** a fail stores the failed revision on the task. Re-review
+  the delta, previous findings, failed criterion and one fresh sampled credit.
+  Run a full review again only when a fix adds/removes a deliverable, changes a
+  frozen interface, touches security/release/data/workflow paths, or exceeds the
+  original diff size. The lane that raised a finding re-reviews it.
+- **Trust and monoculture checks:** `C-TRUST-NOFAIL` and `C-TRUST-MONOCULTURE`
+  flag runs of zero-finding passes or one lane holding most verdicts for a
+  sampled second review. `C-REVIEW-DUP` counts re-runs of green deterministic
+  records; `C-REVIEW-NOCREDIT` counts passes that ignore offered packet credits.
+
+### CEO reference detail
+
+- **Swarm and pulse:** `pulse --commit` writes `Runtime/Pulse.json`, adds an
+  instance per `LANE_WIP` (2) units of ready work and one Reviewer per unclaimed
+  deliverable within per-role, per-wake, `LaneMax` (default 8) and free-slot
+  limits (`--no-scale` opts out; `--no-spawn` prints the plan only; `observe`/`off`
+  modes make no changes). `instance prune` folds idle seats move-only to
+  `Runtime/Retired/<Instance>/` (never CEO).
+- **Coordination findings:** `C-DIV-BRANCH`, `C-DIV-TASK`, `C-DIV-SHARED`
+  (merge, re-scope or assign one owner); `C-DIV-MODEL` (ask user before setting
+  `TEAMWORK_MODEL_ALT` and running `model auto --apply --allow-switch --reason
+  '<who asked>'`); `C-TRUST-ECHO` / `C-TRUST-MONOCULTURE` (fan out and sample
+  reviews); `C-MERGE-RATE` / `C-MERGE-ABANDONED` (land, close or re-plan a
+  branch that conflicts twice); `C-CAP-STARVED` (release leases or shift to
+  slot-free work).
+- **Review queue sizing:** add a Reviewer lane when unclaimed deliverables
+  exceed twice the staffed Reviewer lanes. Direct Reviewers to `review <role>
+  <T-id> --packet` or `review --next --by <lane>`. Watch claim-to-verdict
+  p50/p90 in `coordination`; staff a lane before adding review depth.
+- **Tribunal duty:** chair CEO + CTO + CFO after 3 dispute rounds. Hear both
+  evidence chains, record CTO technical and CFO economic judgements, then enter
+  the binding ruling in `docs/Team/Decisions.md`.
+
+### Designer reference detail
+
+- **Medium decision table:**
+
+| Need | Medium | Why |
+|---|---|---|
+| Logo, icon, wordmark, banner, badge | SVG, authored by hand | scales, diffs, tiny, never garbles text |
+| Diagram, flow, architecture, sequence | SVG / diagram-as-code (Mermaid, Graphviz) | text stays real text, reviewable and accessible |
+| Illustration, hero art, texture, photo-like mock | raster, generated | the only case a diffusion model earns its place |
+| Social preview / OG image (1280x640) | SVG rendered to PNG, or raster | the one surface that must be a raster |
+| Chart, data figure | generated from the data by code | numbers must be exact and reproducible |
+
+- **Ranked image models (`teamwork.engine.IMAGE_MODEL_RANKING`, checked 2026-10-17):**
+
+| Provider | Ranked best to least |
+|---|---|
+| openai | `gpt-image-1` > `dall-e-3` |
+| google | `imagen-4.0-ultra-generate-001` > `imagen-4.0-generate-001` > `gemini-2.5-flash-image` |
+| black-forest-labs | `flux-1.1-pro` > `flux-1-dev` > `flux-1-schnell` |
+| stability | `stable-image-ultra` > `sd3.5-large` > `sd3.5-medium` |
+| replicate | `black-forest-labs/flux-1.1-pro` > `stability-ai/stable-diffusion-3.5-large` |
+| local | `qwen-image-2.1` > `sdxl` > `sd3.5-large` |
+| ollama-cloud | none - catalog is text/vision input only |
+
+- **Visual asset evidence shape:**
+
+```text
+teamwork.py imaging probe @<rev> -> provider=local model=qwen-image-2.1
+qimg t2i "<prompt>" --size 1280x640 -n 4 --seed 20261017 @<rev> -> 4 candidates,
+  reviewed 4/4, selected social-2.png, improved (1 round: palette + crop),
+  integrated assets/social-preview.png (1280x640)
+python3 scripts/privacy_scan.py --tree @<rev> -> 0 findings
+```
+
+### Bus scopes, mailbox, reference index, companion skill and quick reference
+
+- **Mailbox priorities:**
+
+| Priority | Recipient behaviour |
+|---|---|
+| `urgent` | supervisor stops the lane, marks the task `paused`, runs a mailbox lane; `lane resume <T-id>` restores it |
+| `high` | read before the next new task |
+| `normal` / `low` | read in order, at the next step or when idle |
+
+- **Bus address scopes (`message send --ttl-hours <hours>`):**
+
+| `--to` | Scope | Closable by |
+|---|---|---|
+| `*` | every session on the bus | sender, or `--ttl-hours` expiry |
+| `role:<role>` | every instance of that role | sender, or `--ttl-hours` expiry |
+| `team:<Name>` | every session of that team | sender, or `--ttl-hours` expiry |
+| `session:<PI_SESSION_ID>` | one session, take-able | recipient |
+
+`claim add --ttl <minutes>` defaults to 120 minutes; a live claim refuses a
+second claim on the same path, task or area and names the holder. The
+`teamwork-bus.ts` extension registers `session:<PI_SESSION_ID>` at
+`session_start`, delivers mail at `before_agent_start` and blocks writes to
+claimed paths (`docs/Team/Architecture.md` section 18).
+
+- **Loop and graph commands:**
+
+| Question | Command |
+|---|---|
+| parallel waves, critical path, edge cost | `graph` |
+| effect of cutting a dependency | `graph --cut '<dep> <- <task>'` |
+| cycle, dangling dep or duplicate id check | `graph --check` |
+| bounded open-ended discovery loop | `hunt '<topic>' --run '<cmd>'` |
+
+- **Reference files (read on demand):**
+
+| File | Read it for |
+|---|---|
+| `references/Bootstrap.md` | intake, workspace, plan, staffing, close |
+| `references/Evidence.md` | evidence shape, claim discipline, red lines, escalation |
+| `references/Dissent.md` | independent decisions, 3-round cap, tribunal |
+| `references/State.md` | memory, lessons, knowledge, context tree, queue, mailbox |
+| `references/Concurrency.md` | caps, slot leases, lanes, scale, model routing |
+| `references/Coordination.md` | multi-agent failure modes and mechanisms |
+| `references/Docs.md` | markdown structure, concision, bidirectional links |
+| `references/Engineering.md` | identity, commit style, LFS, branches/PRs/merges, worktrees |
+| `references/Roles.md` | roster, handoffs, decision rights, intern protocol |
+| `references/Testing.md` | role-owned test layers, dedupe, required coverage |
+| `references/Audit.md` | provenance, ledger, internal and external audit |
+| `references/Adapters.md` | host operations, installation, npm updates, degraded modes |
+| `references/Remotes.md` | git-host integrity: protection, checks, merge, tags |
+| `references/Loops.md` | loops, task graph, failure routing, sign-off |
+
+- **Companion skill `tw-learn`:** installed beside `tw` by the npm package
+  (source at `skills/tw-learn/SKILL.md`). Load it when asked to study an
+  external repo, article or block of code and adopt the mechanism without
+  copying the expression: pin the revision, record the licence, compare one axis
+  at a time and decide with a falsifier.
+
+- **CLI quick reference:**
+
+```sh
+S=<this skill dir>/scripts/teamwork.py
+
+python3 $S init --roster slim
+python3 $S agents-md && python3 $S repo && python3 $S map
+python3 $S prompt record --original "<user prompt verbatim>" \
+    --round "<research findings + evidence>" \
+    --enhanced "<improved prompt>" --by ceo
+python3 $S ask add --question "<ambiguity>" --option "<a>" --option "<b>" --recommend 1 --by ceo
+python3 $S ask answer Q-0001 --choice 2 --by user --note "<reason>"
+python3 $S criteria add --id AC-1 --text "<verifiable statement>" --owner developer --by ceo
+python3 $S tests require --area auth --layers unit,integration,acceptance --by ceo --reason "core"
+python3 $S tests add --layer unit --area auth --command "go test ./internal/auth"
+python3 $S tests run TS-0001 --by developer-1 --result pass --evidence "<cmd> @<rev> -> <result>"
+
+python3 $S task next developer-1
+python3 $S branch start --agent developer-1 --task T-0007 [--worktree]
+python3 $S commit --role developer --type feat --task T-0007 --area auth \
+    --goal "..." --deliverable "..." --why "..." --status "..." --result "<cmd> @<rev> -> result" --all
+python3 $S selfcheck developer T-0007 --by developer-1 --note "<what you re-read>" \
+    --test "<cmd> @<rev> -> <result>"
+python3 $S pr open --agent developer-1 --task T-0007
+python3 $S review developer T-0007 --by reviewer-1 --result pass --evidence "<verify cmd @<rev> -> result>"
+
+python3 $S graph && python3 $S graph --check
+python3 $S instance add architect --count 2 && python3 $S instance list
+python3 $S memory claim architect --by Architect-2 --reason "rewrite the contract" \
+    && python3 $S memory release architect --by Architect-2
+python3 $S message send --from <you> --to role:developer --subject '<one line>' --ttl-hours 1
+python3 $S skill create --name tw-<kebab-name> --role developer --by developer-1 --for "<when to use>"
+python3 $S skill share tw-<kebab-name> --by developer-1
+python3 $S dispute open --by developer-1 --against architect --topic "..." --evidence "..."
+python3 $S slot acquire --agent developer-3 --provider deepseek --task T-0012
+
+python3 $S swarm run --dry-run && python3 $S swarm run && python3 $S lane status --live
+python3 $S lane stop L-0001 --reason "<why>" && python3 $S lane reap
+
+python3 $S board && python3 $S pulse --commit && python3 $S parallel
+python3 $S coordination --strict && python3 $S audit && python3 $S links && python3 $S loop
+python3 $S ledger verify && python3 $S ledger export && python3 $S trace T-0007
+```
+

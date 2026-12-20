@@ -54,13 +54,14 @@ Write an externally verifiable audit manifest (`docs/Team/AuditManifest.json`).
 #### `ledger resign`
 
 ```text
-teamwork ledger resign [--by BY]
+teamwork ledger resign [--old-key-env NAME] [--by BY]
 ```
 
 Re-sign every signature in `Ledger.signatures.jsonl` under the key named by
 `TEAMWORK_LEDGER_KEY_ENV`, preserving each payload and its order, then append a
-`ledger.resign` event and verify. Use it after rotating the key: run it with the
-new key exported, delete the old key from the shell, and run `ledger verify`. The
+`ledger.resign` event and verify. Pass `--old-key-env` to verify previous
+signatures before rotating. Use it after rotating the key: run it with the new
+key exported, delete the old key from the shell, and run `ledger verify`. The
 command refuses without a configured key and leaves the sidecar byte-identical on
 an unreadable line.
 
@@ -114,11 +115,12 @@ skips the bidirectional back-link requirement. Exit code `1` when issues exist.
 ### `audit`
 
 ```text
-teamwork audit [--stale-days STALE_DAYS]
+teamwork audit [--stale-days STALE_DAYS] [--no-gates] [--json]
 ```
 
 Find fabricated completions, stale work, duplicates, LFS problems and link
-health.
+health. `--no-gates` skips the completion gates `loop` owns (used mid-flight by
+`preflight`). `--json` emits `{"ok": bool, "problems": int, "lines": [...]}`.
 
 ### `code-scanning`
 

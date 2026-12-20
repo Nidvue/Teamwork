@@ -59,8 +59,8 @@ Read those two commands instead of trusting a sentence about what has landed.
 ### The `release` layer's changelog record (R7)
 
 R7 - every tagged version has exactly one `CHANGELOG.md` section - carries a
-`release`-layer record, `TS-0141` (`teamwork.py tests list --layer release --area
-changelog`). The record scopes the checker to that one rule, so drift in another
+`release`-layer record, `TS-0141` (`teamwork.py tests list --layer release`).
+The record scopes the checker to that one rule, so drift in another
 rule cannot be read as a changelog defect and a changelog defect cannot hide
 behind one:
 
@@ -156,13 +156,14 @@ is the run the table above records.
 
 ### The Windows shard map covers every test file
 
-The Windows cell runs 13 path shards, and a shard's `paths` glob is the only
-thing that decides which files run there. The check is the same expansion CI
-uses: every token in every Windows row is globbed over the tree, a directory
-resolves to its `test_*.py` files, and the union is compared with every
-`test_*.py` under `tests/` (`tests/unit/test_ci_contracts.py::shard_file_problems`).
+At `ab1b6bbb` the Windows cell ran 13 path shards; current
+`.github/workflows/ci.yml` defines 15 Windows `py3.13` shards (19 test cells
+total with ubuntu `3.11`/`3.12`/`3.13` and macOS `3.13`), adding
+`unit-a-c-heavy` and `unit-p-preflight`. A shard's `paths` glob decides which
+files run there, and `tests/unit/test_ci_contracts.py::shard_file_problems`
+checks that the union matches every `test_*.py` under `tests/`.
 
-At `ab1b6bbb` the expansion names **324 test files, 324 reachable, 0 in no
+At `ab1b6bbb` the expansion named **324 test files, 324 reachable, 0 in no
 shard and 0 in two shards**:
 
 | shard | files | shard | files |
@@ -191,14 +192,9 @@ the developer and tester queues at `ab1b6bbb` are real test failures in the same
 files (sandbox suite 15 failed / 78 passed, unit portability 32 failed / 27
 errors), so the lanes need the fixes, not another path in the matrix.
 
-Local parity for the typecheck gate is a known gap, not a shipped one. CI's
-`typecheck` job runs `python -m mypy src/teamwork` on `ubuntu-latest`, while
-`make release-check` does not run mypy, so a Windows-only mypy error can pass the
-one-shot local gate. The one-line fix is to add the existing `typecheck` target
-to `release-check`; `Makefile` is a closed path, and this environment has no
-`TEAMWORK_LEDGER_KEY_ENV`, so `teamwork.py authorize release-engineer T-0001`
-cannot sign a record. No authorization was fabricated and the change is not in
-the tree; the parity gap stays open until a signed authorization exists.
+Local parity for the typecheck gate is closed in `Makefile`:
+`release-check` runs `lint typecheck test selftest verify release-consistency
+privacy docs links identity`, matching CI's blocking `mypy src/teamwork` job.
 
 ### Trigger policy - code in, prose and media out
 

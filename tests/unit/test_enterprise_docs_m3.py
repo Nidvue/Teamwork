@@ -99,8 +99,8 @@ def test_container_guide_fixes() -> None:
     assert "${TEAMWORK_IMAGE:-teamwork-agents:local}" in text
     assert "/healthz" in text
     assert "Dockerfile.agent" in text
-    assert "USER agent" in text
-    assert "--ignore-scripts" in text
+    assert "USER tw" in text
+    assert "--no-fund --no-audit" in text
     assert "(kubernetes.md)" in text
 
 

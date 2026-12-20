@@ -57,8 +57,12 @@ enterprise runtime is listed here with its default.
 | `TEAMWORK_SLO_REWORK_RATE` | `0.30` | rework ratio SLO threshold (`0.0` to `1.0`) |
 | `TEAMWORK_ENFORCE_CAPABILITIES` | unset (`0`) | set to `1` to enforce RBAC capability scopes |
 | `TEAMWORK_TRUSTED_PROXIES` | unset | comma-separated trusted proxy IPs or CIDRs for `X-Forwarded-For` |
+| `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP` | unset (`0`) | set to `1` to require fresh `X-Teamwork-Timestamp` headers on `POST /webhook` |
+| `TEAMWORK_ROOT` | unset | explicit workspace override pointing at `<project>/.pi/Teamwork/Teams/<Team>` |
 
-- Integer knobs are read once at import into module constants.
+- Integer knobs are read once at import into module constants; `config check`
+  and `doctor` defer env validation errors so they report malformed values
+  instead of aborting at import.
 - `TEAMWORK_IDENTITY_DOMAIN` wins over the committed `identity_domain` value.
 - Leave a knob unset to keep the shipped default; override it per process for a
   drill, not by editing source code.
@@ -230,14 +234,14 @@ only for a deliverable.
 ```console
 $ teamwork config show [--effective] [--json]
 $ teamwork config check [--json]
-$ teamwork doctor [--json]
+$ teamwork doctor [--db PATH] [--json]
 ```
 
 | Command / Flag | Meaning |
 |---|---|
 | `config show --effective` | resolve environment, repo config, defaults and policy into one view |
-| `config check` | flag unknown or renamed `TEAMWORK_*` keys (such as `TEAMWORK_CAPABILITY_KEY` -> `TEAMWORK_CAPABILITY_SECRET`), validate integer knobs, and mask secrets as `<set>` |
-| `doctor` | run host diagnostics across workspace, git, config, providers, ledger, store, and host integration |
+| `config check` | flag unknown or renamed `TEAMWORK_*` keys (such as `TEAMWORK_CAPABILITY_KEY` -> `TEAMWORK_CAPABILITY_SECRET`), validate integer/float/enum knobs, and mask secrets as `<set>` (or `<empty>` when blank) |
+| `doctor` | run host diagnostics across workspace, git, config, providers, ledger, store (`--db PATH`), and host integration |
 | `--json` | one machine-readable object |
 
 - Exit `0` on success, `2` on invalid configuration or failed diagnostics.

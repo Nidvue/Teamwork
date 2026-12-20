@@ -13,11 +13,13 @@ what is already on the host:
 | **Kubernetes and Helm** | Cluster with `kubectl` or `helm` | You run HA replicas with Postgres, Redis, `NetworkPolicy` and Ingress ([Kubernetes deployment](kubernetes.md)). |
 | **Zero-install bootstrap** | Only the Python interpreter the product already requires | You want no extra software, and teamwork generates its own service definition. |
 
-Both `Dockerfile` (control plane) and `Dockerfile.agent` (isolated lane image,
-hardened with non-root `USER agent` and `npm install --ignore-scripts`) ship
-the full engine: `SKILL.md`, `roles/`, `references/`, `templates/`,
-`scripts/privacy_scan.py` and `git`. Nothing is published from a developer push;
-the GHCR workflow runs only on `v*` tags.
+Both `Dockerfile` (control plane) and `Dockerfile.agent` (isolated lane image)
+run as non-root `USER tw` (UID/GID `10001`), ship the full engine (`SKILL.md`,
+`roles/`, `references/`, `templates/`, `scripts/privacy_scan.py` and `git`), and
+pin base images by digest. `Dockerfile.agent` installs `opencode-ai@1.19.6` with
+`npm install -g --no-fund --no-audit` and copies only the self-contained binary.
+Nothing is published from a developer push; the GHCR workflow runs only on `v*`
+tags.
 
 ## Path A: the OCI image
 
@@ -53,9 +55,14 @@ $ TEAMWORK_IMAGE=teamwork-agents:local docker compose up --detach
 Inside the container, `Dockerfile` binds `0.0.0.0:8765` (`--host 0.0.0.0 --port 8765`)
 so container port forwarding works across the bridge, while `docker-compose.yml`
 publishes `"127.0.0.1:8765:8765"` so only the host loopback interface is exposed.
-State lives in the named volume `teamwork-pi`, the signed key comes from
-`TEAMWORK_WEBHOOK_KEY` (never baked into the image), and the active Compose
-healthcheck probes `GET http://127.0.0.1:8765/healthz`.
+State lives in the named volume `teamwork-pi`, `read_only: true` pairs with
+`tmpfs` mounts at `/tmp`, `/var/tmp` and `/home/tw` (`rw,noexec,nosuid,size=64m`),
+and the signing key comes from `TEAMWORK_WEBHOOK_KEY` (never baked into the
+image). `Dockerfile` `HEALTHCHECK` probes `GET http://127.0.0.1:8765/healthz`
+and runs `teamwork health --skip-git-check`; Compose sets
+`TEAMWORK_SKIP_GIT_CHECK=1`, `cap_drop: [ALL]`, `no-new-privileges:true`,
+`mem_limit: 512m`, `cpus: 1.0`, `pids_limit: 256`, and runs
+`teamwork health --skip-git-check` as its healthcheck.
 
 ## Path B: zero-install bootstrap
 
