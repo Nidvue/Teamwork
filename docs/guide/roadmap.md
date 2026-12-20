@@ -28,8 +28,9 @@ $ npm view @nidvue/teamwork version
 A version is bumped in `src/teamwork/version.py` before it is tagged, so the
 checkout can be ahead of the newest release. That is deliberate: the tag is the
 publication event, not the commit that starts the work. [Releases](../releases.md)
-describes the four faces of a release - the tag, the GitHub Release, the npm
-package and the site - and what none of them publishes.
+describes the five faces of a release - the tag, the GitHub Release, the npm
+package, the GHCR container image (`ghcr.io/nidvue/teamwork`) and the site - and
+what none of them publishes.
 
 ## 3. How a roadmap item becomes shipped work
 

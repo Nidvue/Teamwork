@@ -17,8 +17,8 @@ COPY extensions ./extensions
 COPY plugins/tw-status/index.ts plugins/tw-status/package.json plugins/tw-status/tui.tsx ./plugins/tw-status/
 COPY .agents/skills ./.agents/skills
 COPY skills ./skills
-RUN python -m pip install --no-cache-dir pip==24.0 build==1.6.1 && \
-    python -m build --wheel --outdir /wheels
+RUN python -m pip install --no-cache-dir pip==24.0 build==1.6.1 hatchling==1.25.0 packaging==24.1 pathspec==0.12.1 pluggy==1.5.0 trove-classifiers==2024.7.2 && \
+    python -m build --wheel --no-isolation --outdir /wheels
 
 FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 

@@ -63,6 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AUDIT_DAYS: ${{ inputs.days || '14' }}
         run: |
+          [[ "${AUDIT_DAYS}" =~ ^[1-9][0-9]*$ ]] || { echo "invalid days"; exit 2; }
           since="$(date -u -d "${AUDIT_DAYS} days ago" +%Y-%m-%dT%H:%M:%SZ)"
           python scripts/ci_history.py \
             --input gh \

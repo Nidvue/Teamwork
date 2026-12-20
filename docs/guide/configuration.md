@@ -58,6 +58,14 @@ enterprise runtime is listed here with its default.
 | `TEAMWORK_ENFORCE_CAPABILITIES` | unset (`0`) | set to `1` to enforce RBAC capability scopes |
 | `TEAMWORK_TRUSTED_PROXIES` | unset | comma-separated trusted proxy IPs or CIDRs for `X-Forwarded-For` |
 | `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP` | unset (`0`) | set to `1` to require fresh `X-Teamwork-Timestamp` headers on `POST /webhook` |
+| `TEAMWORK_READYZ_UNAUTHENTICATED` | unset (`0`) | set to `1` to allow unauthenticated `GET /readyz` probes when `TEAMWORK_CONTROLPLANE_TOKEN` is set |
+| `TEAMWORK_ORCHESTRATOR` | unset | optional orchestrator mode override for planned lane dispatch |
+| `TEAMWORK_MODEL_PLANNER` | unset | model override for planner lanes |
+| `TEAMWORK_MODEL_EXECUTOR` | unset | model override for executor lanes |
+| `TEAMWORK_PLAN_MINUTES` | unset | wall-clock planning budget in minutes |
+| `TEAMWORK_PLAN_TOOL_BUDGET` | unset | maximum tool calls permitted during planning |
+| `TEAMWORK_MAX_REPLANS` | unset | maximum replanning cycles allowed per task |
+| `TEAMWORK_LANE_ENV_ALLOWLIST` | unset | comma-separated extra environment variable names passed into lanes |
 | `TEAMWORK_ROOT` | unset | explicit workspace override pointing at `<project>/.pi/Teamwork/Teams/<Team>` |
 
 - Integer knobs are read once at import into module constants; `config check`
@@ -150,11 +158,19 @@ signing key named by `TEAMWORK_LEDGER_KEY_ENV` and the signature sidecar.
 | `budget.max_tokens_per_task` | `250000` | token cap per task |
 | `budget.max_usd_per_milestone` | `25.0` | USD cap per milestone |
 | `budget.hard_stop` | `true` | whether a breach is refused |
+| `budget.enforce_org_ceilings` | `false` | org-only flag; caps repo budget overrides at org `max_tokens_per_task` and `max_usd_per_milestone` |
 | `security.require_signed_ledger` | `false` | require ledger signatures |
+| `security.lock_baseline` | `false` | org-only flag; locks org `review_profiles.fast` and enforces org budget ceilings over repo `policy.toml` |
 | `security.sandbox_mode` | `local` | one of `local`, `container`, `agent-container`, `readonly`, `bwrap` |
 
 - Profile rule: `deep` if any path is deep, else `fast` if every path is fast,
   else `standard`.
+- When org `policy.toml` sets `security.lock_baseline = true`, repo overrides
+  cannot expand `review_profiles.fast`, and org budget ceilings override higher
+  repo `max_tokens_per_task` or `max_usd_per_milestone` values (including repo
+  `0` disabling a non-zero org cap). Setting `budget.enforce_org_ceilings = true`
+  in the org file applies the same budget ceiling rule without locking `fast`
+  paths.
 - Any protected path makes `policy --check-path` exit `2`.
 - A budget breach with `hard_stop=true` makes `policy --tokens/--usd` exit `2`;
   reasons are printed as `budget_reason` lines.

@@ -36,7 +36,9 @@ and apply a hardened pod and container `SecurityContext`:
 
 Because `readOnlyRootFilesystem` is `true`, both generators mount an `emptyDir`
 at `/tmp` (`64Mi`), an `emptyDir` at `/home/tw` (`16Mi`), and a
-PersistentVolumeClaim at `/srv/teamwork/.pi`. Add a dedicated writable mount
+PersistentVolumeClaim at `/srv/teamwork/.pi` (`ReadWriteOnce` for `replicas=1`;
+switch to `ReadWriteMany` when `replicas > 1` or share state via `PostgresStore`
+and `RedisLockBackend`). Add a dedicated writable mount
 when `--db` uses a local SQLite file. Keep every secret (`TEAMWORK_WEBHOOK_KEY`,
 `TEAMWORK_CAPABILITY_SECRET`, `TEAMWORK_CONTROLPLANE_TOKEN`, ledger HMAC keys,
 and backend DSNs) in a Kubernetes `Secret` injected through environment
@@ -112,14 +114,20 @@ through an Ingress or service mesh, configure both variables below:
 | Variable | Meaning |
 |---|---|
 | `TEAMWORK_CONTROLPLANE_TOKEN` | Bearer token required on `/readyz` and `/metrics` (optional secretKeyRef) |
+| `TEAMWORK_READYZ_UNAUTHENTICATED` | set to `1` to leave `/readyz` unauthenticated for Kubernetes probes while keeping `/metrics` Bearer-protected |
 | `TEAMWORK_TRUSTED_PROXIES` | Comma-separated proxy IPs or CIDRs allowed to supply `X-Forwarded-For` |
 
 Set `TEAMWORK_TRUSTED_PROXIES` strictly to your Ingress or load-balancer CIDRs
 so external callers cannot spoof client IPs to bypass the control-plane rate
-limiter (`429 {"error":"rate_limited"}`). Keep `X-Teamwork-Signature` HMAC
-verification active on `POST /webhook` in addition to TLS and bearer checks.
-Set `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP=1` to require `X-Teamwork-Timestamp`
-replay protection on every webhook request.
+limiter (`429 {"error":"rate_limited"}`). Rate-limit buckets and in-memory
+`/metrics` counters (`teamwork_requests_total`, `teamwork_in_flight`,
+`teamwork_webhooks_total`) are per-pod when running multiple replicas. Keep
+`X-Teamwork-Signature` HMAC verification active on `POST /webhook` in addition
+to TLS and bearer checks. Set `TEAMWORK_REQUIRE_WEBHOOK_TIMESTAMP=1` to require
+`X-Teamwork-Timestamp` replay protection on every webhook request. For direct
+`/readyz` checks when `TEAMWORK_CONTROLPLANE_TOKEN` is set (and
+`TEAMWORK_READYZ_UNAUTHENTICATED` is unset), pass
+`-H "Authorization: Bearer $TEAMWORK_CONTROLPLANE_TOKEN"`.
 
 ## 3. HA coordination backends and monotonic fencing
 
@@ -235,7 +243,7 @@ local agent-host subprocess:
   parses SARIF 2.1.0 security output and maps changed paths to owner roles
   using `scan_route`.
 - **FinOps `costguard` and SLO gates:** `costguard` enforces
-  `budget.max_tokens_per_milestone` and `budget.max_usd_per_milestone` from
+  `budget.max_tokens_per_task` and `budget.max_usd_per_milestone` from
   `policy.toml` (with `budget.hard_stop = true` refusing over-budget runs), and
   `teamwork slo evaluate --json` exits `2` on any high-severity SLO breach and
   `0` otherwise.
@@ -266,10 +274,10 @@ $ teamwork db --path ./backups/pre-upgrade.db verify
 
 ### Rolling upgrade procedure
 
-1. Confirm image digest provenance (`gh attestation verify` on release images)
-   and check configuration before deploying:
+1. Confirm image digest provenance and check configuration before deploying:
 
 ```console
+$ gh attestation verify oci://ghcr.io/nidvue/teamwork:<tag> --repo Nidvue/Teamwork
 $ teamwork config check --json
 $ teamwork health --json --skip-git-check
 ```
@@ -307,4 +315,6 @@ $ teamwork db --path ./state/teamwork.db verify
 ```
 
 3. Run `teamwork ledger verify`, `teamwork health --json --skip-git-check`, and
-   `curl -fsS http://127.0.0.1:8765/readyz` before resuming dispatches.
+   `curl -fsS -H "Authorization: Bearer $TEAMWORK_CONTROLPLANE_TOKEN" http://127.0.0.1:8765/readyz`
+   (omit the header only when `TEAMWORK_CONTROLPLANE_TOKEN` is unset or
+   `TEAMWORK_READYZ_UNAUTHENTICATED=1`) before resuming dispatches.

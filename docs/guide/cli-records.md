@@ -65,15 +65,17 @@ Print one lesson, every field in record order, then its file. An unknown id exit
 #### `lesson fix`
 
 ```text
-teamwork lesson fix L_ID --by BY [--rule RULE] [--skill TW_NAME] [--evidence EVIDENCE]
+teamwork lesson fix L_ID --by BY [--rule RULE] [--skill TW_NAME] [--check CMD | --no-check WHY] [--evidence EVIDENCE]
 ```
 
 Close a lesson. On an `open` lesson it sets `status: fixed` and updates the date;
 `--rule` replaces the rule, `--skill` must name a registered `tw-` skill of kind
-`mistake` (exit `1` otherwise), and the evidence stays unless `--evidence` is
-given. On an already `fixed` lesson the command is allowed only with new
-`--evidence` - a re-proof of the fix - and otherwise exits `1` naming the skill
-that fixed it, changing nothing.
+`mistake` (exit `1` otherwise), `--check CMD` runs the regression check command
+(must exit `0`), `--no-check WHY` records why no automated check can exist
+(`--check` and `--no-check` are mutually exclusive), and the evidence stays
+unless `--evidence` is given. On an already `fixed` lesson the command is
+allowed only with new `--evidence` - a re-proof of the fix - and otherwise exits
+`1` naming the skill that fixed it, changing nothing.
 
 The other order is equally valid: `skill create --from-lesson L-0001` creates the
 mistake skill and marks the lesson `fixed` in the same command. Either way the two

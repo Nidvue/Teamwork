@@ -1292,8 +1292,9 @@ teamwork [--project PATH] [--team NAME] daemon status [--json]
 ```
 
 Report `running=true|false` and `pid` as sorted `key=value` lines (or JSON with
-`--json`); a stopped daemon is a normal result and always exits `0`. The pid
-file holds only the pid, never a token, key, DSN or URL.
+`--json`); a stopped daemon is a normal result and always exits `0`.
+`Runtime/daemon.pid` holds only the pid, while `Runtime/daemon.json` (`0600`)
+holds `pid`, `host`, `port` and `token`.
 
 ```text
 $ teamwork --project . daemon status

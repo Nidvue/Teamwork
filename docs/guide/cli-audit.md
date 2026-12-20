@@ -49,7 +49,7 @@ Drop a torn tail and record the repair.
 teamwork ledger export [--dry-run] [--by BY]
 ```
 
-Write an externally verifiable audit manifest (`docs/Team/AuditManifest.json`).
+Write an externally verifiable audit manifest (`docs/Team/AuditManifest.json` and `docs/Team/AuditManifest.md`).
 
 #### `ledger resign`
 
@@ -145,14 +145,16 @@ Exit codes:
 | `1` | a blocking alert is open - with or without `--commit`, filing a fix does not close the gate |
 | `2` | the alerts could not be read: no origin, no `gh`, no auth, no scanner, non-JSON output |
 
-Routing follows file ownership (`SCAN_ROUTE` in `src/teamwork/config.py`):
-`scripts/privacy_scan.py` and `docs/Team/AuditReport.md` to the Security
-Auditor, `src/**`, `scripts/**` and `tests/**` to the Developer, `.github/**`
-and `docs/Team/Release.md` to the Release Engineer, `docs/Team/Architecture.md`
-to the Architect, `docs/**` to the Technical Writer, `roles/**`,
-`references/**` and `templates/**` to the CEO, `README.md` and `assets/**` to the
-Designer. An alert with no file, or a file no pattern covers, goes to the
-Release Engineer.
+Routing follows `SCAN_ROUTE` (loaded from `teamwork.config.json`, falling back
+to `DEFAULT_SCAN_ROUTE` in `src/teamwork/config.py`). `DEFAULT_SCAN_ROUTE` maps
+`.github/**` to the Release Engineer, `scripts/**`, `src/**` and `tests/**` to
+the Developer, `docs/**` to the Technical Writer, `templates/**`, `roles/**`
+and `references/**` to the CEO, and `README.md` and `assets/**` to the Designer.
+This repository's `teamwork.config.json` adds more specific rules ahead of
+those defaults: `scripts/privacy_scan.py` and `docs/Team/AuditReport.md` to the
+Security Auditor, `docs/Team/Architecture.md` to the Architect, and
+`docs/Team/Release.md` to the Release Engineer. An alert with no file, or a file
+no pattern covers, goes to the Release Engineer.
 
 Exit `2` is the honest degraded mode: a host that is not a forge, has no `gh`,
 is unauthenticated, or has code scanning disabled prints
@@ -329,16 +331,18 @@ compared. Both are read-only.
 ### `scripts/privacy_scan.py`
 
 ```text
-python3 scripts/privacy_scan.py [--tree] [--staged] [--history] [--all]
+python3 scripts/privacy_scan.py [--tree] [--staged] [--history] [--stores] [--all]
                                 [--allow FILE] [--root DIR] [--json]
                                 [--reveal] [--reveal-to PATH] [--quiet]
 ```
 
 The privacy gate. It fails (exit `1`) on personal data, credentials, private
 domains, absolute home paths and agent-host configuration in the tracked tree,
-the index and the full git history. `--tree`, `--staged` and `--history` combine;
-`--all` sets all three; the default is `--tree`. Exit `2` is a usage or git
-error. CI runs `--tree --history --allow .github/privacy-allow.txt`.
+the index, the full git history, and local team memory stores (`--stores`,
+never committed). `--tree`, `--staged`, `--history` and `--stores` combine;
+`--all` sets `--tree`, `--staged` and `--history`; the default is `--tree`.
+Exit `2` is a usage or git error. CI runs `--tree --history --allow
+.github/privacy-allow.txt`, and local `make privacy` adds `--stores`.
 
 **No character of a matched value reaches stdout or stderr.** There is
 deliberately no flag that sends a secret to a log: a log line survives the session

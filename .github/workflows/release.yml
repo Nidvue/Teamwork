@@ -860,56 +860,60 @@ jobs:
           # 'newline'` (CI run 40728749217). The build job above writes its
           # manifest the same way. tests/unit/test_portability.py now scans the
           # embedded python of every workflow, so the trap cannot come back.
-          with userconfig.open("w", encoding="utf-8", newline="\n") as handle:
-              handle.write("\n".join(lines) + "\n")
-          print(f"credential mechanism: {mechanism}")
+          try:
+              fd = os.open(userconfig, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+              with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+                  handle.write("\n".join(lines) + "\n")
+              print(f"credential mechanism: {mechanism}")
 
-          env = dict(os.environ)
-          env["NPM_CONFIG_USERCONFIG"] = str(userconfig.resolve())
-          # `env` is exactly what every npm child process receives. The secret is
-          # in the userconfig above, so both of its possible names are removed here:
-          # a token that is not in a child's environment cannot be printed by that
-          # child, captured in a crash dump or inherited by a lifecycle script.
-          # NODE_AUTH_TOKEN is not set by this workflow today - the pop keeps the
-          # child environment clean if an `env:` line ever adds it, which is the
-          # mistake this step made once and
-          # tests/integration/test_release_workflow_flow.py now pins.
-          env.pop("NPM_TOKEN", None)
-          env.pop("NODE_AUTH_TOKEN", None)
+              env = dict(os.environ)
+              env["NPM_CONFIG_USERCONFIG"] = str(userconfig.resolve())
+              # `env` is exactly what every npm child process receives. The secret is
+              # in the userconfig above, so both of its possible names are removed here:
+              # a token that is not in a child's environment cannot be printed by that
+              # child, captured in a crash dump or inherited by a lifecycle script.
+              # NODE_AUTH_TOKEN is not set by this workflow today - the pop keeps the
+              # child environment clean if an `env:` line ever adds it, which is the
+              # mistake this step made once and
+              # tests/integration/test_release_workflow_flow.py now pins.
+              env.pop("NPM_TOKEN", None)
+              env.pop("NODE_AUTH_TOKEN", None)
 
-          def npm(*args: str) -> subprocess.CompletedProcess:
-              print("+ npm " + " ".join(args))
-              result = subprocess.run(
-                  ["npm", *args],
-                  cwd=str(package_dir),
-                  env=env,
-                  text=True,
-                  capture_output=True,
-              )
-              for stream in (result.stdout, result.stderr):
-                  if stream.strip():
-                      print(stream.strip())
-              return result
+              def npm(*args: str) -> subprocess.CompletedProcess:
+                  print("+ npm " + " ".join(args))
+                  result = subprocess.run(
+                      ["npm", *args],
+                      cwd=str(package_dir),
+                      env=env,
+                      text=True,
+                      capture_output=True,
+                  )
+                  for stream in (result.stdout, result.stderr):
+                      if stream.strip():
+                          print(stream.strip())
+                  return result
 
-          existing = npm("view", f"{PACKAGE}@{version}", "version", "--json", "--prefer-online")
-          if existing.returncode == 0 and existing.stdout.strip() not in ("", "null"):
-              # Idempotent re-run: the version is already on the registry, so the
-              # job verifies it in the next step instead of failing here.
-              print(f"{PACKAGE}@{version} is already on the registry: verifying it instead of publishing")
-              raise SystemExit(0)
+              existing = npm("view", f"{PACKAGE}@{version}", "version", "--json", "--prefer-online")
+              if existing.returncode == 0 and existing.stdout.strip() not in ("", "null"):
+                  # Idempotent re-run: the version is already on the registry, so the
+                  # job verifies it in the next step instead of failing here.
+                  print(f"{PACKAGE}@{version} is already on the registry: verifying it instead of publishing")
+                  raise SystemExit(0)
 
-          published = npm("publish", "--access", "public", "--provenance")
-          if published.returncode != 0:
-              print(
-                  f"::error::{PACKAGE}@{tag} could not be published (npm exit {published.returncode}). "
-                  "Authorise it with one of: (a) npm Trusted Publishing - npmjs.com -> the package -> "
-                  "Settings -> Trusted Publisher -> GitHub Actions, repository Nidvue/Teamwork, workflow "
-                  "release.yml; or (b) a repository secret NPM_TOKEN. This run is red on purpose: a "
-                  "release that cannot publish is never a green skip.",
-                  file=sys.stderr,
-              )
-              raise SystemExit(1)
-          print(f"published {PACKAGE}@{version}")
+              published = npm("publish", "--access", "public", "--provenance")
+              if published.returncode != 0:
+                  print(
+                      f"::error::{PACKAGE}@{tag} could not be published (npm exit {published.returncode}). "
+                      "Authorise it with one of: (a) npm Trusted Publishing - npmjs.com -> the package -> "
+                      "Settings -> Trusted Publisher -> GitHub Actions, repository Nidvue/Teamwork, workflow "
+                      "release.yml; or (b) a repository secret NPM_TOKEN. This run is red on purpose: a "
+                      "release that cannot publish is never a green skip.",
+                      file=sys.stderr,
+                  )
+                  raise SystemExit(1)
+              print(f"published {PACKAGE}@{version}")
+          finally:
+              userconfig.unlink(missing_ok=True)
           PY
       - name: "Verify the published version (version, dist.integrity, gitHead)"
         shell: bash
