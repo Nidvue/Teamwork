@@ -25,7 +25,7 @@ def test_no_mypy_override_exempts_a_runtime_module() -> None:
 
 
 def test_the_command_layer_is_inside_the_checked_file_set() -> None:
-    assert _pyproject()["tool"]["mypy"]["files"] == ["src/teamwork"]
+    assert _pyproject()["tool"]["mypy"]["files"] == ["src/teamwork", "scripts"]
     assert (ROOT / "src/teamwork/engine.py").is_file()
     assert (ROOT / "src/teamwork/engine.py").stat().st_size > 0
 
@@ -34,4 +34,4 @@ def test_the_second_checker_excludes_no_module() -> None:
     pyright = _pyproject()["tool"]["pyright"]
     assert pyright.get("exclude", []) == []
     assert pyright.get("ignore", []) == []
-    assert pyright["include"] == ["src/teamwork"]
+    assert pyright["include"] == ["src/teamwork", "scripts"]

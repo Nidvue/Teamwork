@@ -14,6 +14,9 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
+
+_REPO_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
 
 SCHEMA_VERSION = 2
 
@@ -270,7 +273,7 @@ def _load_dir(path, fetch_logs=True):
                 payload = payload.get("jobs", [])
             jobs_by_run[int(job_path.stem)] = [_normalise_job(raw) for raw in payload]
 
-    logs = {}
+    logs: dict[tuple[int, int], str | None] = {}
     log_errors = {}
     for run_id, jobs in jobs_by_run.items():
         for job in jobs:
@@ -390,9 +393,19 @@ def _gh_commit(raw):
     }
 
 
+def _validate_repo(repo: str) -> str:
+    if not repo or not _REPO_RE.fullmatch(repo):
+        raise ValueError("--repo must match OWNER/REPO")
+    owner, name = repo.split("/", 1)
+    if owner in (".", "..") or name in (".", ".."):
+        raise ValueError("--repo must match OWNER/REPO")
+    return repo
+
+
 def _gh_version(repo, tag):
     try:
-        payload = _gh_json(f"repos/{repo}/contents/src/teamwork/version.py?ref={tag}")
+        encoded = urllib.parse.quote(str(tag), safe="")
+        payload = _gh_json(f"repos/{repo}/contents/src/teamwork/version.py?ref={encoded}")
         content = base64.b64decode(payload.get("content") or "").decode("utf-8", "replace")
     except (ValueError, json.JSONDecodeError, AttributeError, KeyError):
         return None
@@ -406,6 +419,7 @@ NO_LOG_REASON = "log unavailable: --no-logs (log fetch skipped)"
 def _load_gh(repo, since, until, fetch_logs=True):
     if not repo:
         raise ValueError("--input gh requires --repo OWNER/REPO")
+    _validate_repo(repo)
     since_utc = _utc(since)
     until_utc = _utc(until)
     commits_query = "per_page=100"
@@ -420,7 +434,7 @@ def _load_gh(repo, since, until, fetch_logs=True):
         runs_query += "&created=" + urllib.parse.quote(f">={since_utc}", safe="")
     elif until_utc:
         runs_query += "&created=" + urllib.parse.quote(f"<={until_utc}", safe="")
-    runs_raw = []
+    runs_raw: list[dict[str, Any]] = []
     for page in _gh_pages(f"repos/{repo}/actions/runs?{runs_query}"):
         runs_raw.extend(page.get("workflow_runs") or [])
     runs = []
@@ -494,7 +508,7 @@ def _load_gh(repo, since, until, fetch_logs=True):
         job_results = [_fetch_jobs(run) for run in runs]
 
     jobs_by_run = {}
-    logs = {}
+    logs: dict[tuple[int, int], str | None] = {}
     log_errors = {}
     pending_logs = []
     for run, (jobs, error) in zip(runs, job_results, strict=True):
@@ -772,7 +786,7 @@ def _episodes_for_class(name, records, ordered_runs):
     by_run = defaultdict(list)
     for record in records:
         by_run[record["run_id"]].append(record)
-    episodes = []
+    episodes: list[dict[str, Any]] = []
     current = None
     for run in ordered_runs:
         run_records = by_run.get(run["run_id"])
@@ -928,9 +942,11 @@ def build_document(
         if failure["class"] == "unknown" and failure["evidence"].startswith("log unavailable")
     )
 
-    month_stats = defaultdict(lambda: {"runs": 0, "failed": 0})
-    workflow_stats = defaultdict(lambda: {"runs": 0, "failed": 0})
-    job_stats = defaultdict(lambda: {"executions": 0, "failed": 0})
+    month_stats: dict[str, dict[str, int]] = defaultdict(lambda: {"runs": 0, "failed": 0})
+    workflow_stats: dict[str, dict[str, int]] = defaultdict(lambda: {"runs": 0, "failed": 0})
+    job_stats: dict[tuple[str, str], dict[str, int]] = defaultdict(
+        lambda: {"executions": 0, "failed": 0}
+    )
     for run in selected:
         month_stats[run["created_at"][:7]]["runs"] += 1
         workflow_stats[run["workflow"]]["runs"] += 1
@@ -1038,9 +1054,9 @@ def build_document(
 
     backlog.sort(key=lambda item: (-item["open"], item["class"]))
 
-    kind_counts = Counter()
+    kind_counts: Counter[tuple[str, str]] = Counter()
     fix_commits = 0
-    identity_counts = Counter()
+    identity_counts: Counter[tuple[str, str]] = Counter()
     for commit in commits:
         parsed = SUBJECT_RE.match(commit["subject"])
         if parsed and parsed.group("kind").lower() in {"fix", "test", "revert"}:
@@ -1119,9 +1135,17 @@ def build_document(
     }
 
 
+def _md_cell(value: object) -> str:
+    text = str(value).replace("\r\n", "\n").replace("\r", "\n")
+    return text.replace("\n", "<br>").replace("|", "\\|")
+
+
 def _table(headers, rows):
-    lines = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
-    lines.extend("| " + " | ".join(str(cell) for cell in row) + " |" for row in rows)
+    lines = [
+        "| " + " | ".join(_md_cell(h) for h in headers) + " |",
+        "|" + "|".join("---" for _ in headers) + "|",
+    ]
+    lines.extend("| " + " | ".join(_md_cell(cell) for cell in row) + " |" for row in rows)
     return lines
 
 
@@ -1358,6 +1382,7 @@ def _parse_args(argv):
 def main(argv=None):
     args = _parse_args(argv)
     try:
+        _validate_repo(args.repo)
         if args.input == "dir":
             if not args.dir:
                 raise ValueError("--input dir requires --dir")

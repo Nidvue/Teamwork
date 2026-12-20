@@ -61,7 +61,7 @@ TEAM_ENV = (
     "TEAMWORK_LANE_AGENT",
 )
 LAUNCHER_ENV = "TEAMWORK_LANE_CMD"
-SAFE_LAUNCHER = "/bin/true"
+SAFE_LAUNCHER = f'"{sys.executable}" -c pass'
 LEDGER_KEY_ENV = "TEAMWORK_LEDGER_KEY_ENV"
 TEST_LEDGER_KEY_NAME = "TEAMWORK_TEST_LEDGER_KEY"
 TEST_LEDGER_KEY = "test-ledger-key"
@@ -166,7 +166,7 @@ def hang_watchdog(request: pytest.FixtureRequest) -> Iterator[None]:
     log = (
         Path(os.environ.get(HANG_LOG_ENV, ""))
         if os.environ.get(HANG_LOG_ENV)
-        else (Path(tempfile.gettempdir()) / "teamwork-test-hang.log")
+        else (Path(tempfile.gettempdir()) / f"teamwork-test-hang-{os.getpid()}.log")
     )
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "a", encoding="utf-8") as handle:

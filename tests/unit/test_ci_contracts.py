@@ -154,9 +154,11 @@ SUBSET_PATHS = "tests/unit tests/acceptance"
 
 PORTABILITY_FLOW = "tests/integration/test_portability_flow.py"
 
+CONTROLPLANE_INTEGRATION = "tests/integration/test_p19_controlplane.py"
+
 SUBSET_CELLS = {
     ("ubuntu-latest", "3.12"): SUBSET_PATHS,
-    ("macos-latest", "3.13"): f"{SUBSET_PATHS} {PORTABILITY_FLOW}",
+    ("macos-latest", "3.13"): f"{SUBSET_PATHS} {PORTABILITY_FLOW} {CONTROLPLANE_INTEGRATION}",
 }
 
 FULL_SUITE_CELLS = (("ubuntu-latest", "3.11"), ("ubuntu-latest", "3.13"))
@@ -179,7 +181,8 @@ def subset_problems(document: dict, repo_root: Path = REPO_ROOT) -> list[str]:
     is sized to the portability question, and the question is answered by the two
     boundary interpreters. macOS is one of the hosts the portability contract
     exists for, so its subset keeps `tests/integration/test_portability_flow.py`
-    (the spaced-path, symlink and GNU-make guards) beside the unit tree's
+    (the spaced-path, symlink and GNU-make guards) and
+    `tests/integration/test_p19_controlplane.py` beside the unit tree's
     `tests/unit/test_portability.py`.
     """
     problems: list[str] = []
@@ -188,7 +191,7 @@ def subset_problems(document: dict, repo_root: Path = REPO_ROOT) -> list[str]:
         for entry in matrix_entries(document)
     }
     required = {
-        ("macos-latest", "3.13"): (PLATFORM_TEST, PORTABILITY_FLOW),
+        ("macos-latest", "3.13"): (PLATFORM_TEST, PORTABILITY_FLOW, CONTROLPLANE_INTEGRATION),
     }
     for cell, expected in sorted(SUBSET_CELLS.items()):
         paths = rows.get(cell)
@@ -707,7 +710,7 @@ def test_mutant_a_header_that_drops_the_portability_flow_is_reported():
     """A header naming the subset without the portability module is the refuted premise."""
     text = workflow_text()
     mutant = text.replace(
-        "tests/integration/test_portability_flow.py` in full",
+        "tests/integration/test_portability_flow.py\n# tests/integration/test_p19_controlplane.py` in full",
         "tests/acceptance` in full",
         1,
     )

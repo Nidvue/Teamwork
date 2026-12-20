@@ -128,6 +128,7 @@ import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 SCANNER_VERSION = "1.5.0"
 
@@ -541,7 +542,7 @@ _QUOTED_EVIDENCE = re.compile(
 _QUOTED_STORE_FIELD = re.compile(r"^- (?:statement|evidence): ")
 _QUOTED_PATH_RULES = frozenset({"home-path", "agent-config"})
 
-RULES = (
+RULES: tuple[dict[str, Any], ...] = (
     {"id": "private-key", "severity": "critical", "regex": _RE_PRIVATE_KEY},
     {"id": "api-token", "severity": "critical", "regex": _RE_TOKEN},
     {"id": "env-secret", "severity": "critical", "regex": _env_secret_pattern()},
@@ -669,10 +670,10 @@ def _looks_like_secret(value: str, line: str = "", index: int = 0) -> bool:
         return False
     if _is_revision_path(line, index, len(value)):
         return False
-    scheme = line.find("://")
-    if scheme != -1 and index > scheme:
+    scheme = line.rfind("://", 0, index)
+    if scheme != -1:
         between = line[scheme + 3 : index]
-        if not re.search(r"[\s\"']", between):
+        if not re.search(r"[\s\"'?#]", between):
             return False
     if _is_path_fragment(line, index, len(value)):
         return False
@@ -867,10 +868,14 @@ def save_watermark(path: Path, state: dict) -> None:
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            os.fchmod(handle.fileno(), 0o600)
+            fchmod = getattr(os, "fchmod", None)
+            if fchmod is not None:
+                fchmod(handle.fileno(), 0o600)
             json.dump(state, handle, sort_keys=True, separators=(",", ":"))
             handle.flush()
             os.fsync(handle.fileno())
+        if getattr(os, "fchmod", None) is None:
+            os.chmod(temporary, 0o600)
         os.replace(temporary, target)
     finally:
         if os.path.exists(temporary):
@@ -1200,6 +1205,10 @@ def scan_tree(root, allow, stats=None, watermark=None):
         if entries is not None:
             seen.add(rel)
         full = root / rel
+        if full.is_symlink():
+            if entries is not None:
+                entries.pop(rel, None)
+            continue
         fingerprint = None
         if entries is not None:
             try:
@@ -1266,7 +1275,7 @@ def store_paths(root):
     workspace = Path(root) / _TEAM_WORKSPACE
     if not workspace.is_dir():
         return []
-    found = []
+    found: list[Path] = []
     for team in sorted(p for p in workspace.iterdir() if p.is_dir()):
         candidates = [team / "Knowledge.md", team / "Global" / "GlobalMemory.md"]
         for role in sorted(p for p in (team / "Roles").glob("*") if p.is_dir()):
@@ -1317,7 +1326,7 @@ def scan_staged(root, allow, stats=None):
         raise RuntimeError(
             "git ls-files -s failed: " + proc.stderr.decode("utf-8", "replace").strip()
         )
-    entries = {}
+    entries: dict[str, list[str]] = {}
     for record in proc.stdout.split(b"\x00"):
         if not record:
             continue
@@ -1349,7 +1358,7 @@ def scan_history(root, allow, stats=None):
     proc = _run(["git", "-C", str(root), "rev-list", "--objects", *_HISTORY_REVISIONS])
     if proc.returncode != 0:
         raise RuntimeError("git rev-list failed: " + proc.stderr.decode("utf-8", "replace").strip())
-    sha_to_paths = {}
+    sha_to_paths: dict[str, set[str]] = {}
     order = []
     for line in proc.stdout.decode("utf-8", "replace").splitlines():
         parts = line.split(" ", 1)
@@ -1502,7 +1511,7 @@ def _ends_mid_escape(expression):
 
 
 def load_allow(path):
-    patterns = []
+    patterns: list[AllowEntry] = []
     if not path:
         return patterns
     text = Path(path).read_text(encoding="utf-8")
@@ -1696,7 +1705,7 @@ def main(argv=None):
         print(f"privacy_scan: {exc}", file=sys.stderr)
         return 2
 
-    if watermark_path is not None:
+    if watermark_path is not None and watermark is not None:
         try:
             save_watermark(watermark_path, watermark)
         except OSError as exc:

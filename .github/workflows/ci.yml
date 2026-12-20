@@ -18,9 +18,10 @@
 # the boundaries - 3.11 (`requires-python`'s floor) and 3.13 (the newest
 # classifier) - so those two Linux cells run every test, 3.11 with the coverage
 # gate. The interior Linux interpreter (3.12) runs the subset `tests/unit
-# tests/acceptance`. macOS runs that same subset plus one integration module, so
+# tests/acceptance`. macOS runs that same subset plus two integration modules, so
 # its matrix row names `tests/unit tests/acceptance
-# tests/integration/test_portability_flow.py` in full: that module drives the
+# tests/integration/test_portability_flow.py
+# tests/integration/test_p19_controlplane.py` in full: that module drives the
 # spaced-path CLI invocation, the symlink/WinError-1314 guard and the GNU-make
 # guard as real subprocesses on a host other than the one the code was written on.
 # `tests/unit/test_portability.py` (over `src/teamwork/portable.py`) and
@@ -269,7 +270,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e '.[dev]'
       - name: mypy
-        run: mypy src/teamwork
+        run: mypy src/teamwork scripts
 
   test:
     name: test (${{ matrix.os }} / py${{ matrix.python-version }}${{ matrix.shard && format(' / {0}', matrix.shard) || '' }})
@@ -316,7 +317,7 @@ jobs:
             python-version: "3.13"
             coverage: false
             xdist: "--numprocesses=auto"
-            paths: "tests/unit tests/acceptance tests/integration/test_portability_flow.py"
+            paths: "tests/unit tests/acceptance tests/integration/test_portability_flow.py tests/integration/test_p19_controlplane.py"
           # Windows spawns processes several times slower than the POSIX runners and
           # this suite spawns hundreds of them, so one Windows job exceeded the
           # 90-minute cap even after the traceability guard stopped re-running the
@@ -690,7 +691,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: docs/requirements.txt
+          cache-dependency-path: |
+            pyproject.toml
+            docs/requirements.txt
       - name: Install docs tooling
         run: |
           python -m pip install --upgrade pip
@@ -759,15 +762,34 @@ jobs:
         run: docker buildx build --platform linux/amd64,linux/arm64 --output type=oci,dest=/tmp/teamwork-oci.tar --tag teamwork-agents:ci .
       - name: Build local image for scan and smoke
         run: docker buildx build --platform linux/amd64 --load --tag teamwork-agents:ci .
-      - name: Lint Dockerfile
-        run: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
-      - name: Scan image for HIGH and CRITICAL findings
+      - name: Build local agent image for scan and smoke
+        run: docker buildx build --platform linux/amd64 --load -f Dockerfile.agent --tag teamwork-agent:ci .
+      - name: Smoke-test container CLIs
         run: |
+          docker run --rm teamwork-agents:ci teamwork --version
+          docker run --rm teamwork-agent:ci teamwork --version
+          docker run --rm teamwork-agent:ci opencode --version
+      - name: Lint Dockerfiles
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
+          docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile.agent
+      - name: Scan images for HIGH and CRITICAL findings
+        run: |
+          set -euo pipefail
+          SCAN_DIR="$(mktemp -d)"
+          trap 'rm -rf "${SCAN_DIR}"' EXIT
+          docker save -o "${SCAN_DIR}/teamwork-agents.tar" teamwork-agents:ci
+          docker save -o "${SCAN_DIR}/teamwork-agent.tar" teamwork-agent:ci
           docker run --rm \
-            --volume /var/run/docker.sock:/var/run/docker.sock \
+            --volume "${SCAN_DIR}:/scan:ro" \
             aquasec/trivy:0.58.1 image \
             --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-            teamwork-agents:ci
+            --input /scan/teamwork-agents.tar
+          docker run --rm \
+            --volume "${SCAN_DIR}:/scan:ro" \
+            aquasec/trivy:0.58.1 image \
+            --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+            --input /scan/teamwork-agent.tar
       - name: Seed the smoke team ledger
         run: |
           docker volume create teamwork_teamwork-pi

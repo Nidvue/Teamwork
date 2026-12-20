@@ -2,16 +2,28 @@ services:
   teamwork:
     build: .
     image: ${TEAMWORK_IMAGE:-teamwork-agents:local}
+    command:
+      - teamwork
+      - --project
+      - /srv/teamwork/project
+      - serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8765"
+      - --signing-key-env
+      - TEAMWORK_WEBHOOK_KEY
     ports:
       - "127.0.0.1:8765:8765"
     environment:
       - TEAMWORK_WEBHOOK_KEY
       - TEAMWORK_SKIP_GIT_CHECK=1
+      - TEAMWORK_ROOT=/srv/teamwork/.pi/Teamwork/Teams/Teamwork
     volumes:
       - teamwork-pi:/srv/teamwork/.pi
       - ${TEAMWORK_PROJECT_REPO:-.}:/srv/teamwork/project:ro
     healthcheck:
-      test: ["CMD", "teamwork", "health", "--skip-git-check"]
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).status == 200 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 3

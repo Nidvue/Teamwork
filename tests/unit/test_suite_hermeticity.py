@@ -19,12 +19,13 @@ ran a whole team run and left the checkout detached at ``main``.
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 
 TEAM_ENV = ("TEAMWORK_ROOT", "TEAMWORK_TEAM")
 LAUNCHER_ENV = "TEAMWORK_LANE_CMD"
-SAFE_LAUNCHER = "/bin/true"
+SAFE_LAUNCHER = f'"{sys.executable}" -c pass'
 
 
 @pytest.fixture(scope="module")
