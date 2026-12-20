@@ -47,6 +47,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CLI_SCRIPT = REPO_ROOT / "scripts" / "teamwork.py"
 SRC_DIR = REPO_ROOT / "src"
 
+needs_symlinks = pytest.mark.skipif(
+    os.name == "nt", reason="symlinks require privileges on Windows"
+)
+
 
 def _sign(body: bytes, secret: bytes, timestamp: str | None = None) -> str:
     payload = body if timestamp is None else f"{timestamp}.".encode("ascii") + body
@@ -574,17 +578,7 @@ def test_mcp_layout_symlink_batch_headers_float_id_and_skip_git(
 
     repo = tmp_path / "proj"
     team_root = _init_team(repo, "ops")
-    outside = tmp_path / "secret.md"
-    outside.write_text("TOP-SECRET", encoding="utf-8")
-    board_path = repo / "docs" / "Team" / "Board.md"
-    board_path.unlink()
-    board_path.symlink_to(outside)
     srv = mcp.MCPServer(repo, "ops")
-    res_board = srv.handle(
-        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "team_board"}}
-    )
-    assert res_board["result"]["isError"] is True
-    assert "TOP-SECRET" not in json.dumps(res_board)
 
     assert srv.handle([])["error"]["code"] == mcp.INVALID_REQUEST
     assert srv.handle([{"jsonrpc": "2.0", "method": "notifications/initialized"}]) is None
@@ -624,6 +618,23 @@ def test_mcp_layout_symlink_batch_headers_float_id_and_skip_git(
     hc = srv._health_check()
     assert all(c["name"] != "git" for c in hc["checks"])
     assert team_root.is_dir()
+
+
+@needs_symlinks
+def test_mcp_board_rejects_symlink(tmp_path: Path) -> None:
+    repo = tmp_path / "proj"
+    _init_team(repo, "ops")
+    outside = tmp_path / "secret.md"
+    outside.write_text("TOP-SECRET", encoding="utf-8")
+    board_path = repo / "docs" / "Team" / "Board.md"
+    board_path.unlink()
+    board_path.symlink_to(outside)
+    srv = mcp.MCPServer(repo, "ops")
+    res_board = srv.handle(
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "team_board"}}
+    )
+    assert res_board["result"]["isError"] is True
+    assert "TOP-SECRET" not in json.dumps(res_board)
 
 
 def test_deploy_m5_hardening_and_cli_leaf_flags(
