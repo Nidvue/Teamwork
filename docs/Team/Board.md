@@ -84,7 +84,7 @@ under two roles is two tasks.
 | architect | T-0001 | architecture | done | P-0002 | 3507b339 |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
-| developer | T-0002 | workspace-layout | doing | - | - |
+| developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | technical-writer | T-0001 | - | todo | - | - |
 | tester | T-0001 | - | todo | - | - |
 
@@ -104,7 +104,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0002 · Update TS adapters, container/CI state mounts, and unit tests for .tw | P0 | doing | - |
 | technical-writer | T-0001 · Update active templates, constitution, skill docs, and guides for .tw | P0 | todo | - |
 | tester | T-0001 · Update integration/acceptance suites for .tw and certify full gates | P0 | todo | - |
 
