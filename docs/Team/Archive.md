@@ -5580,4 +5580,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 2b4e44f3
 - reviewer evidence: AuditManifest.json field check && git merge-base --is-ancestor && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @2b4e44f327b9 -> git.head=3aef4467651b8ff48772ec0e97bc6a91832568e3 (ancestor=true), git.dirty=false, ledger.verified=true, problems=[], 30/30 local_state paths start with .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 148 records intact
 - findings history: 
-- branch / merge: ceo/t-0002-export-m51-audit-manifest / pending
+- branch / merge: ceo/t-0002-export-m51-audit-manifest / 4aa704cc
