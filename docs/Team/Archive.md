@@ -5723,4 +5723,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 1f222f5a
 - reviewer evidence: AuditManifest.json parse+assert, artifact sha256, checkpoint #309, ancestor bb500709, ledger verify, links, privacy_scan (AuditManifest) @1f222f5a -> dirty=False verified=True records=309 artifacts=4/4 checkpoint=309 match ledger=313 intact links=0 issues privacy=0 hits on AuditManifest
 - findings history: 
-- branch / merge: ceo/t-0006-refresh-auditmanifest-for-v1-9-1-release / pending
+- branch / merge: ceo/t-0006-refresh-auditmanifest-for-v1-9-1-release / aaaf29fa
