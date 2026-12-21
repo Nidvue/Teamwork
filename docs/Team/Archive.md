@@ -5477,3 +5477,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_prose.py --diff main @078dc9b0 -> exit 0 (0 findings in 5 added prose lines); privacy_scan.py --tree --allow .github/privacy-allow.txt @078dc9b0 -> exit 0 (PASS - 0 finding(s)); teamwork.py links @078dc9b0 -> exit 0 (0 issues across 137 markdown files, 657 internal links); criteria list -> 6 open criteria AC-TW-1..AC-TW-6 singly owned; ask list --all -> Q-0001 choice 2 and Q-0002 choice 1 answered
 - findings history: 
 - branch / merge: ceo/t-0001-record-m9-brief-for-generalized-tw-hidde / 94175233
+
+## T-0001 · Freeze M9 .tw workspace layout ADR, Architecture contract, and Plan  (architect)
+- date: 2026-12-21
+- priority: P0
+- owner: architect role (work by: architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: architecture
+- self-check: [pass] Re-read ADR D-20261221-Architect, Architecture section 29, and Plan M9 (current) @55538977d583. Verified exact repo paths/symbols (scripts/lane_proof.py, not src/teamwork/lane_proof.py; deploy.py pvc_name/pi-state/mountPath; privacy_scan.py store_paths; worktrees.py _worktree_reclaimable; config/layout/mcp/ledger/messages/hooks; TS extensions and plugin). Strong evidence: TS-0001 system/workspace-layout passing, PF-0f06cefbd190 @55538977d583 (12 checks, 0 failed), check_prose 0/36, privacy_scan PASS 0, links issues: 0. Only 3 owned files touched; zero Pi host paths renamed. | test: teamwork.py links @55538977d583 -> # issues: 0 (137 markdown files, 657 internal links) | baseline: main had no M9 .tw ADR, Architecture section 29, or Plan M9 (current) wave table | replay: .venv/bin/python scripts/check_prose.py --diff main && .venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && .venv/bin/python scripts/teamwork.py links | preflight: PF-0f06cefbd190 @55538977d583 (12 checks, 0 failed)
+- author evidence: commit 55538977
+- reviewer evidence: check_prose.py --diff main && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py links @55538977d583 -> prose: 0 finding(s) in 36 added line(s); privacy_scan: PASS - 0 finding(s); links: # issues: 0 (137 files, 657 links)
+- findings history: 
+- branch / merge: architect/t-0001-freeze-m9-tw-workspace-layout-adr-archit / pending
