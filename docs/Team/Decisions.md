@@ -4801,3 +4801,19 @@ worktree until the slot expires - the safe direction to fail.
 - evidence: `src/teamwork/engine.py` dropped from 7,064 to 4,367 lines; `mypy --platform {linux,darwin,win32} src/teamwork scripts` passed with 0 issues in 120 files; `ruff check --no-cache .`, `check_comments.py`, and `privacy_scan.py --tree` passed.
 - falsified by: Any new import cycle in `tests/unit/test_import_direction.py`, missing re-export in `tests/unit/test_all_exports.py`, or standalone import loading `teamwork.engine`.
 - consequences: Existing callers keep importing moved names from `teamwork.engine` unchanged; `engine.py` retains `_parsers_*` and `__all__`.
+
+## D-20261221-Architect - Move team workspace default to .tw with .pi/Teamwork auto-fallback
+
+- date: 2026-12-21
+- kind: architecture
+- status: accepted
+- deciders: Architect (architect), CEO (user answers Q-0001 option 2 and Q-0002 option 1)
+- decided by: Architect
+- task: architect T-0001
+- context: Teamwork is a universal multi-agent harness, yet its default local workspace lived under `.pi/Teamwork/Teams/<Team>/` and its cross-team bus lived under `.pi/Teamwork/Bus/`. Non-Pi hosts saw a Pi-named state directory in repos, containers, Compose files, Kubernetes/Helm manifests, CI, and TypeScript adapters.
+- options considered: keep `.pi/Teamwork` as the permanent default; hard cutover to `.tw` with no fallback (breaks existing checkouts immediately); move the default to `.tw` (`<project>/.tw/Teams/<Team>/` and `<project>/.tw/Bus/`) with read/resolve auto-fallback to legacy `.pi/Teamwork` while keeping Pi host-specific paths intact.
+- decision: Adopt `TEAM_ROOT_DIR = ".tw"` and `BUS_PATH = (".tw", "Bus")`, with `LEGACY_TEAM_ROOT_DIR = ".pi/Teamwork"` and `LEGACY_BUS_PATH = (".pi", "Teamwork", "Bus")`. New `init` runs always create `.tw/Teams/<Team>/`. Resolution prefers `.tw/Teams/<Team>` when present and falls back to `.pi/Teamwork/Teams/<Team>` when `.tw` does not hold the team (or is absent). For the bus, `$TEAMWORK_BUS` wins; otherwise `.pi/Teamwork/Bus` is selected only when `.tw` is absent and `.pi/Teamwork` exists; else `.tw/Bus`. Move container/Compose/CI/Kubernetes/Helm mounts to `/srv/teamwork/.tw`, volume `teamwork-tw`, volume mount name `tw-state`, and PVC `<app>-tw`. Keep Pi host paths untouched (`~/.pi/agent/*`, `.pi/skills`, `host_adapters.py`, `lanedisplay.py`, `.pi/agent` rules in `privacy_scan.py`, `build_pi_package.py`, `.github/privacy-allow.txt`).
+- why: Removes Pi naming from host-neutral project state and deployments while keeping existing `.pi/Teamwork` workspaces readable without a flag day.
+- evidence: Settled by user answers Q-0001 (option 2) and Q-0002 (option 1); frozen in Architecture section 29 and sequenced in Plan `M9 (current)`.
+- falsified by: Any depth error in `project_of()` / `team_root_or_die()`, dual-tree precedence drift, missed legacy scan in `scripts/privacy_scan.py`, sibling-prefix escape in `worktrees._worktree_reclaimable()`, or accidental rewrite of Pi host-specific paths.
+- consequences: Python resolvers, TypeScript adapters, deployment manifests, CI, ignore files, and `privacy_scan.py` handle both workspace depths (`parents[2]` for `.tw`, `parents[3]` for `.pi/Teamwork`) cleanly. Live self-hosting migrates `.pi/Teamwork` to `.tw` after Wave 1 merges.

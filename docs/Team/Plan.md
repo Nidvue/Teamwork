@@ -1168,3 +1168,25 @@ Baseline measured at intake: 300 runs, Nov 5/54 failures (9.3%), Dec 54/246 (22.
 20 of 59 failing runs are Dependabot branches, 17 privacy reds are personal committer
 emails, 58 `fix(release)` and 36 `fix(identity)` commits in 5,146. The audit tool is
 the source of the report tables; no lane hand-counts them.
+
+## M9 (current) - .tw workspace layout and .pi/Teamwork auto-fallback (live)
+
+Owner: CEO. Source: Q-0001 option 2, Q-0002 option 1. Distinct from the closed historical
+`M9 - release truth` section above. Interfaces: Architecture section 29 and ADR
+`D-20261221-Architect`, frozen before Wave 1 starts.
+
+| Wave | Task | Role | Owns | Depends on |
+|---|---|---|---|---|
+| 0 | `ceo:T-0001` | CEO | `docs/Team/Project.md` brief | - |
+| 0 | `architect:T-0001` | Architect | `docs/Team/Decisions.md`, `docs/Team/Architecture.md`, `docs/Team/Plan.md`, `system` layer | - |
+| 1 | `developer:T-0001` | Developer | Python engine (`config`, `layout`, `mcp`, `ledger`, `messages`, `hooks`, `worktrees`, `deploy`, `commands/engine_commands`), `scripts/lane_proof.py`, `scripts/privacy_scan.py`, `Makefile`, `pyproject.toml`, `.gitignore` | `architect:T-0001` |
+| 1 | `developer:T-0002` | Developer | `extensions/tw-status.ts`, `extensions/teamwork-bus.ts`, `plugins/tw-status/index.ts`, `.dockerignore`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, unit tests incl. `tests/unit/test_tw_workspace_layout.py`, `unit` layer | `architect:T-0001` |
+| cutover | self-hosting | CEO / ops | Move live `.pi/Teamwork` -> `.tw` and re-render scaffolds via `init --force --no-git --no-ui --no-star` | Wave 1 merged |
+| 2 | `technical-writer:T-0001` | Technical Writer | Active templates, `AGENTS.md`, `SKILL.md`, `README.md`, `references/`, `docs/guide/`, `docs` layer | cutover |
+| 2 | `tester:T-0001` | Tester | Integration/acceptance suites + full gate battery, `integration` layer | Wave 1 merged, cutover |
+| 3 | close | Reviewer / CEO | Reviewer `acceptance` layer + criteria verification, CEO `goal` layer, `tw-ceo-audit-close` (`AuditManifest.json/.md`) | Wave 2 merged |
+
+Exit: `.tw/Teams/<Team>/` and `.tw/Bus/` are the defaults for new checkouts, containers,
+CI, Kubernetes, and Helm; `.pi/Teamwork` auto-fallback, `store_paths`, and reclaim guards
+pass tests; Pi host paths stay untouched; live repo runs from `.tw/`; all test layers and
+`AuditManifest.json/.md` pass.

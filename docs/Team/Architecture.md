@@ -5195,3 +5195,51 @@ Key hardening in the same wave:
 - `roster.py`: unifies `_instance_busy_reasons()` across task claims, review claims, memory pens, slots, and live lane runs; hoists `live_runs`/`iter_tasks` in `_foldable_instances()`; adds `refresh_unmodified_scaffolds()`, `LEGACY_CHARTER_SHA256`, and `starthere-sha256` footers while keeping `start_here()` under 1,600 bytes.
 - `archive_board.py`, `decisions_shard.py`, `features.py`, `commands/governancecmd.py`: shard-aware `Archive/*.md` and `Decisions/*.md` lookups and lock-scoped archive idempotency.
 - `capacity.py`, `memverify.py`, `health.py`, `claimbase.py`, `contexttree.py`, `sparse.py`, `analytics.py`: `DreamLineCache.json` and fixed `DREAM_BUDGET_SECONDS` interpolation, batched `git cat-file --batch-check`, `HealthCache.json` identity pass cache, lazy single-URI context lookup, byte-budgeted `sparse.read_lines()`, tail-clipped delta `review_packet()` (`<= 4` git calls), and `analytics._lane_row()` run-first model/provider selection (ignoring `"default"` sentinel).
+
+## 29. M9 .tw workspace layout and .pi/Teamwork auto-fallback (frozen)
+
+Frozen under ADR `D-20261221-Architect` (user answers Q-0001 option 2, Q-0002 option 1).
+
+### 29.1 Constants and paths
+
+| Constant | Value | Layout | Depth to `<project>` |
+|---|---|---|---|
+| `TEAM_ROOT_DIR` | `".tw"` | `<project>/.tw/Teams/<Team>/` | 3 levels (`parents[2]`) |
+| `LEGACY_TEAM_ROOT_DIR` | `".pi/Teamwork"` | `<project>/.pi/Teamwork/Teams/<Team>/` | 4 levels (`parents[3]`) |
+| `BUS_PATH` | `(".tw", "Bus")` | `<project>/.tw/Bus/` | 2 levels (`parents[1]`) |
+| `LEGACY_BUS_PATH` | `(".pi", "Teamwork", "Bus")` | `<project>/.pi/Teamwork/Bus/` | 3 levels (`parents[2]`) |
+
+### 29.2 Precedence rules
+
+1. **Explicit flags and env vars win**: `--project` beats `TEAMWORK_ROOT`, and `$TEAMWORK_BUS` beats both default bus paths.
+2. **Team workspace resolution**: `.tw/Teams/<Team>` wins when present. When `.tw` does not hold `<Team>` (or `.tw` is absent) and `.pi/Teamwork/Teams/<Team>` exists, resolvers fall back to the legacy path.
+3. **New workspace creation**: `init` always creates `<project>/.tw/Teams/<Team>/`.
+4. **Bus resolution**: `$TEAMWORK_BUS` overrides both defaults. Without it, `.pi/Teamwork/Bus` is selected only when `<project>/.tw` is absent and `<project>/.pi/Teamwork` exists. Otherwise `.tw/Bus` is returned.
+
+### 29.3 Depth-aware resolution contract
+
+| Surface | Files | Required behavior |
+|---|---|---|
+| Python core | `src/teamwork/config.py`, `src/teamwork/layout.py`, `src/teamwork/mcp.py`, `src/teamwork/ledger.py`, `src/teamwork/messages.py`, `src/teamwork/hooks.py`, `src/teamwork/commands/engine_commands.py` | Define `.tw` and legacy constants. Implement depth-aware `project_of(root)` and `team_root_or_die(root)` supporting `.tw/Teams/<Team>` (`parents[2]`) and `.pi/Teamwork/Teams/<Team>` (`parents[3]`). Reject shallow or unrecognized roots via `die()` without `IndexError`. |
+| Proof script | `scripts/lane_proof.py` | Detect both `.tw` (`parents[1].name == ".tw"` -> `parents[2]`) and `.pi/Teamwork` (`parents[2].name == ".pi"` -> `parents[3]`) when resolving `default_project()`. |
+| TypeScript adapters | `extensions/tw-status.ts`, `extensions/teamwork-bus.ts`, `plugins/tw-status/index.ts` | Match the Python depth and precedence rules for `TEAMWORK_ROOT`, cwd discovery, `BUS`, and `rootFromBus()`. |
+| Worktree guard | `src/teamwork/worktrees.py` (`_worktree_reclaimable`) | Accept worktrees relative to `(project / ".tw").resolve()` or `(project / ".pi").resolve()`. Reject sibling prefixes such as `.tw-evil` or `.pi-evil`. |
+| Privacy scan | `scripts/privacy_scan.py` (`store_paths`) | Scan both `.tw/Teams/` and `.pi/Teamwork/Teams/` memory stores. |
+
+### 29.4 Containers, CI, Kubernetes, Helm, and ignore files
+
+- Container/Compose/CI state mount: `/srv/teamwork/.tw` (replacing `/srv/teamwork/.pi`).
+- Docker Compose volume name: `teamwork-tw` (replacing `teamwork-pi`).
+- Kubernetes/Helm (`src/teamwork/deploy.py`): volume mount name `tw-state` (replacing `pi-state`), mountPath `/srv/teamwork/.tw`, PVC `<app>-tw` (replacing `<app>-pi`).
+- `.dockerignore` and `.gitignore`: ignore both `.tw/` and `.pi/`.
+- `Makefile` and `pyproject.toml`: prune/exclude both `.tw` and `.pi`, and check `.tw/Teams` alongside legacy `.pi/Teamwork/Teams` where applicable.
+
+### 29.5 Preserved Pi host-specific paths (out of scope)
+
+These paths belong to the Pi agent host itself and must not be renamed to `.tw`:
+
+- `~/.pi/agent/*` and `.pi/skills`
+- `src/teamwork/host_adapters.py` and `src/teamwork/lanedisplay.py`
+- `.pi/agent` host-state rules in `scripts/privacy_scan.py`
+- `scripts/build_pi_package.py`
+- `.github/privacy-allow.txt`
