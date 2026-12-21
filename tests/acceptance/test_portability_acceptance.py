@@ -88,7 +88,7 @@ def test_a_fresh_host_boots_a_team_and_reads_it_back(shipped_copy: Path, tmp_pat
         "--no-git",
     )
     assert init.returncode == 0, init.stdout + init.stderr
-    teams = project / ".pi" / "Teamwork" / "Teams"
+    teams = project / ".tw" / "Teams"
     assert teams.is_dir(), f"init wrote no team tree under {project}"
     team_root = next(path for path in teams.iterdir() if path.is_dir())
     assert (team_root / "Ledger.jsonl").is_file(), f"init wrote no ledger under {team_root}"

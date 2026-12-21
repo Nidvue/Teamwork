@@ -57,7 +57,7 @@ assert len(FINDINGS_LONG) > LIMIT
 
 
 def team_root(project: Path) -> Path:
-    """The hidden team tree ``<project>/.pi/Teamwork/Teams/<Team>/``."""
+    """The hidden team tree ``<project>/.tw/Teams/<Team>/``."""
     return (
         project / engine.TEAM_ROOT_DIR / engine.TEAMS_SUBDIR / engine.team_slug(project)
     ).resolve()

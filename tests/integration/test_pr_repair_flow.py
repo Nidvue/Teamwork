@@ -75,7 +75,7 @@ def team_root(project: Path) -> Path:
 
 
 def landed_revision(project: Path) -> str:
-    (project / ".gitignore").write_text(".pi/\nAGENTS.md\ndocs/\n", encoding="utf-8")
+    (project / ".gitignore").write_text(".tw/\n.pi/\nAGENTS.md\ndocs/\n", encoding="utf-8")
     (project / "README.md").write_text("base\n", encoding="utf-8")
     git(project, "init", "-q", "-b", "main")
     git(project, "add", ".")

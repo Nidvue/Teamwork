@@ -109,7 +109,7 @@ def plan_output(project: Path) -> str:
 
 
 def task_area(project: Path, role: str, task: str) -> str:
-    queue = project / ".pi" / "Teamwork" / "Teams" / TEAM / "Roles" / role.title() / "TaskQueue.md"
+    queue = project / ".tw" / "Teams" / TEAM / "Roles" / role.title() / "TaskQueue.md"
     text = queue.read_text(encoding="utf-8")
     block = re.search(rf"^## {re.escape(task)} .*?(?=^## |\Z)", text, flags=re.M | re.S)
     assert block is not None, f"{task} is not on the {role} queue"
