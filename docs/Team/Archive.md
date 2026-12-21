@@ -5619,4 +5619,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 7facdc01
 - reviewer evidence: AuditManifest.json assertions @7facdc01 -> MANIFEST_OK (git.head=ded5dcac7721ebdc7cf9cd3288f6cf995c6d2560, dirty=False, ledger.records=197, verified=True, problems=[], 34 local_state entries all under .tw/); only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md changed (2 files, +51/-31); privacy_scan.py --tree --allow .github/privacy-allow.txt @7facdc01 -> exit 0 (PASS - 0 finding(s))
 - findings history: 
-- branch / merge: ceo/t-0003-export-pre-pr-audit-manifest-for-1-9-0-r / pending
+- branch / merge: ceo/t-0003-export-pre-pr-audit-manifest-for-1-9-0-r / 365c1297
