@@ -5568,3 +5568,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src pytest -q tests/integration/test_bus_flow.py tests/acceptance/test_p19_enterprise.py tests/unit/test_readme_layout.py tests/unit/test_roster_tiers.py @e3c6d205 -> exit 0 (34 passed in 7.85s); check_comments.py tests/integration tests/acceptance @e3c6d205 -> exit 0 (95 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @e3c6d205 -> exit 0 (PASS - 0 finding(s)); 38/38 changed files strictly under tests/integration/** and tests/acceptance/**; .pi worktree link regressions preserved
 - findings history: 
 - branch / merge: tester-1/t-0001-update-integration-acceptance-suites-for / 111affa9
+
+## T-0002 · Export M51 audit manifest  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md on clean worktree anchored at main @3aef4467; verified at HEAD @2b4e44f3 that dirty=false, verified=true, problems=[], and all local_state paths start with .tw/. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @2b4e44f3 -> HEAD_MANIFEST_OK 144 (head=3aef4467, dirty=false, verified=true, local_state under .tw/) | preflight: PF-45b246f15422 @2b4e44f327b9 (11 checks, 0 failed)
+- author evidence: commit 2b4e44f3
+- reviewer evidence: AuditManifest.json field check && git merge-base --is-ancestor && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @2b4e44f327b9 -> git.head=3aef4467651b8ff48772ec0e97bc6a91832568e3 (ancestor=true), git.dirty=false, ledger.verified=true, problems=[], 30/30 local_state paths start with .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 148 records intact
+- findings history: 
+- branch / merge: ceo/t-0002-export-m51-audit-manifest / pending
