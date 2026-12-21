@@ -5529,3 +5529,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a -> exit 0 (25 passed, 1 skipped in 0.80s); check_prose.py --diff main @c148af0a -> exit 0 (0 finding(s) in 2 added prose line(s)); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a -> exit 0 (PASS - 0 finding(s)); diff confirms only the 4 newly added M9 sections renamed to M51, no historical M9 or M9Acceptance link touched
 - findings history: 
 - branch / merge: architect/t-0002-rename-duplicate-m9-milestone-heading-to / 9228230a
+
+## T-0001 · Update active templates, constitution, skill docs, and guides for .tw  (technical-writer)
+- date: 2026-12-21
+- priority: P0
+- owner: technical-writer role (work by: technical-writer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated all 22 owned active doc/template/constitution/guide files from .pi/Teamwork, .pi/, teamwork-pi, and /srv/teamwork/.pi to .tw, teamwork-tw, and /srv/teamwork/.tw. Regenerated AGENTS.md from templates/AGENTS.md via worktree scripts/teamwork.py agents-md (matches byte-for-byte per test_root_managed_block_matches_template). Documented automatic .pi/Teamwork fallback and TEAMWORK_BUS override in docs/guide/configuration.md (only remaining .pi hit in rg across active doc trees). Left historical records (docs/Team/**, CHANGELOG.md, tw-ceo-audit-close/SKILL.md) and Pi host-specific config untouched. All 22 files are within task scope; empty/legacy fallback and bus override verified against src/teamwork/layout.py and src/teamwork/messages.py. | test: TS-0003 @5b13dc1f -> check_prose 0 findings in 34 added lines; links 0 issues (137 files, 657 links); harness budget 408657/851968 ok; harness lint 0 problems; mkdocs --strict exit 0; pytest 6 suites 149 passed, 1 skipped; privacy_scan PASS 0 findings | preflight: PF-6f386af56260 @5b13dc1f27dd (12 checks, 0 failed)
+- author evidence: commit 5b13dc1f
+- reviewer evidence: check_prose.py --diff main && teamwork.py links && privacy_scan.py --tree --allow .github/privacy-allow.txt && pytest tests/unit/{test_agents_md_template,test_docs_contracts,test_skill_contracts,test_readme_layout}.py @5b13dc1f27dd -> prose: 0 finding(s) in 34 added line(s); links: # issues: 0 (137 files, 657 links); privacy_scan: PASS - 0 finding(s); pytest: 143 passed in 1.58s
+- findings history: 
+- branch / merge: technicalwriter/t-0001-update-active-templates-constitution-ski / pending
