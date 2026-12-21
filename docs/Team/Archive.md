@@ -5607,3 +5607,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_release_consistency.py && check_prose.py --diff main && privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt && pytest tests/unit/{test_task_graph_integrity,test_release_consistency}.py @79b52786a173 -> release consistency: 0 problem(s); prose: 0 finding(s) in 10 added line(s); privacy_scan: PASS - 0 finding(s) refs=41 scope=all+reflog; pytest: 154 passed, 1 skipped in 5.38s
 - findings history: 
 - branch / merge: releaseengineer/t-0001-prepare-nidvue-teamwork-1-9-0-release-fi / 0af410ff
+
+## T-0003 · Export pre-PR audit manifest for 1.9.0 release candidate  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md on clean worktree anchored at main @ded5dcac; dirty=false, verified=true, problems=[]. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @7facdc01 -> MANIFEST_OK (dirty=false, verified=true) | preflight: PF-9bb111edcb10 @7facdc01a904 (11 checks, 0 failed)
+- author evidence: commit 7facdc01
+- reviewer evidence: AuditManifest.json assertions @7facdc01 -> MANIFEST_OK (git.head=ded5dcac7721ebdc7cf9cd3288f6cf995c6d2560, dirty=False, ledger.records=197, verified=True, problems=[], 34 local_state entries all under .tw/); only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md changed (2 files, +51/-31); privacy_scan.py --tree --allow .github/privacy-allow.txt @7facdc01 -> exit 0 (PASS - 0 finding(s))
+- findings history: 
+- branch / merge: ceo/t-0003-export-pre-pr-audit-manifest-for-1-9-0-r / pending
