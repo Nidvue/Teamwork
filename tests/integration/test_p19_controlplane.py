@@ -19,7 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
-TEAM_TREE = Path(".pi/Teamwork/Teams/Teamwork")
+TEAM_TREE = Path(".tw/Teams/Teamwork")
 
 
 @pytest.fixture

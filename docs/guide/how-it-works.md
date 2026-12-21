@@ -118,7 +118,7 @@ order are on [Architecture](architecture.md).
 <project>/
 ├── AGENTS.md                        # team constitution (managed block)
 ├── docs/Team/                       # committed project output
-└── .pi/Teamwork/Teams/<Team>/       # hidden, gitignored
+└── .tw/Teams/<Team>/                # hidden, gitignored
     ├── TeamMap.md  Settings.json
     ├── Criteria.md  Tests.md  TestPlan.md
     ├── Reviews.md  Disputes.md  Skills.md

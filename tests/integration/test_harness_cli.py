@@ -253,7 +253,7 @@ def test_harness_lint_fails_a_shared_skill_with_no_evidence_row(tmp_path: Path) 
     project = scaffold(tmp_path)
     write(project / "AGENTS.md", (project / "AGENTS.md").read_text() + "\ntw-demo\n")
     skill(project, "tw-demo", "# demo\n")
-    skills_md = next(project.glob(".pi/Teamwork/Teams/*/Skills.md"))
+    skills_md = next(project.glob(".tw/Teams/*/Skills.md"))
     write(
         skills_md,
         skills_md.read_text(encoding="utf-8") + "\n## S-0001 · tw-demo\n- name: tw-demo\n"

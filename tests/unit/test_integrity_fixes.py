@@ -256,7 +256,7 @@ def test_decision_ids_are_unique_per_day_and_actor(cli, project: Path) -> None:
             )
             == 0
         )
-    body = (root.parents[3] / "docs" / "Team" / "Decisions.md").read_text(encoding="utf-8")
+    body = (engine.project_of(root) / "docs" / "Team" / "Decisions.md").read_text(encoding="utf-8")
     ids = [line.split(" ", 2)[1] for line in body.splitlines() if line.startswith("## D-")]
     assert len(ids) == len(set(ids))
     today = engine.today_iso().replace("-", "")
@@ -325,12 +325,15 @@ def test_links_skips_local_state_and_detects_bare_urls(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text(
         "[site](https://example.org) and https://example.org\n", encoding="utf-8"
     )
-    local = tmp_path / ".pi" / "Teamwork" / "Teams" / "X"
+    local = tmp_path / ".tw" / "Teams" / "Y"
     local.mkdir(parents=True)
     (local / "Notes.md").write_text("[broken](missing.md)\n", encoding="utf-8")
+    legacy = tmp_path / ".pi" / "Teamwork" / "Teams" / "X"
+    legacy.mkdir(parents=True)
+    (legacy / "Notes.md").write_text("[broken](missing.md)\n", encoding="utf-8")
 
     report = engine.link_report(tmp_path, tmp_path)
-    assert all(not path.startswith(".pi/") for path in report["files"])
+    assert all(not path.startswith((".tw/", ".pi/")) for path in report["files"])
     assert report["bare"] == [("README.md", "https://example.org")]
 
 
@@ -422,12 +425,14 @@ def test_init_force_preserves_records_and_team_documents(cli, project: Path) -> 
     root = init(cli, project)
     assert cli("--project", project, "task", "add", "developer", "keep me") == 0
     assert cli("--project", project, "global", "shared fact", "--key", "fact") == 0
-    project_doc = (root.parents[3] / "docs" / "Team" / "Project.md").read_text(encoding="utf-8")
+    project_doc = (engine.project_of(root) / "docs" / "Team" / "Project.md").read_text(
+        encoding="utf-8"
+    )
 
     assert cli("--project", project, "init", "--agents", ROSTER, "--no-git", "--force") == 0
     assert engine.parse_tasks(task_path(root))[0]["title"] == "keep me"
     assert engine.parse_memory(root / "Global" / engine.F_GLOBAL)[0]["key"] == "fact"
-    assert (root.parents[3] / "docs" / "Team" / "Project.md").read_text(
+    assert (engine.project_of(root) / "docs" / "Team" / "Project.md").read_text(
         encoding="utf-8"
     ) == project_doc
 
@@ -832,6 +837,26 @@ def test_links_scans_a_worktree_that_lives_under_a_dot_pi_directory(
     )
 
 
+def test_links_scans_a_worktree_that_lives_under_a_dot_tw_directory(
+    tmp_path: Path,
+) -> None:
+    """A per-instance worktree sits at <.tw>/Teams/<T>/Runtime/Worktrees/<I>."""
+    worktree = tmp_path / ".tw" / "Teams" / "X" / "Runtime" / "Worktrees" / "Dev"
+    worktree.mkdir(parents=True)
+    (worktree / "README.md").write_text("[gone](missing.md)\n", encoding="utf-8")
+    inner = worktree / ".tw" / "Scratch"
+    inner.mkdir(parents=True)
+    (inner / "Note.md").write_text("[also gone](missing2.md)\n", encoding="utf-8")
+
+    report = engine.link_report(worktree, worktree)
+
+    assert report["files"] == ["README.md"], "a worktree document must be scanned"
+    assert [entry[0] for entry in report["broken"]] == ["README.md"]
+    assert all("Scratch" not in path for path in report["files"]), (
+        "the worktree's own .tw/ state is still skipped"
+    )
+
+
 def test_links_command_measures_the_worktree_it_runs_in(cli, project: Path, capsys) -> None:
     """`links` must answer for the tree under the caller, not the main checkout.
 
@@ -898,7 +923,7 @@ def test_a_shallow_teamwork_root_dies_with_one_readable_line(
     for argv in (("links",), ("map",), ("pr", "list"), ("ledger", "verify"), ("branch", "list")):
         assert cli(*argv) == 1, argv
         err = capsys.readouterr().err
-        assert "TEAMWORK_ROOT must point at <project>/.pi/Teamwork/Teams/<Team>" in err, argv
+        assert "TEAMWORK_ROOT must point at <project>/.tw/Teams/<Team>" in err, argv
         assert "IndexError" not in err and "Traceback" not in err, argv
 
 

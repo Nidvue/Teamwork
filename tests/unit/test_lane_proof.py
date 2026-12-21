@@ -45,7 +45,7 @@ def team(project: Path, agents: str, lane_max: int = 3, caps: dict | None = None
         cwd=str(project),
     )
     assert init.returncode == 0, init.stdout + init.stderr
-    teams = project / ".pi" / "Teamwork" / "Teams"
+    teams = project / ".tw" / "Teams"
     root = sorted(path for path in teams.iterdir() if path.is_dir())[0]
     path = root / "Settings.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
@@ -158,7 +158,7 @@ def test_the_proof_repeats_at_the_lane_maximum(tmp_path: Path) -> None:
     assert f"provider_free={factors} idle_instances=6 -> lanes=6" in first.stdout
     assert "idle_instances=6 -> lanes=6" in first.stdout
     assert "peak: records=6 pids=6 required=6" in first.stdout
-    root = sorted(path for path in (project / ".pi" / "Teamwork" / "Teams").iterdir())[0]
+    root = sorted(path for path in (project / ".tw" / "Teams").iterdir())[0]
     assert not list((root / "Runtime" / "Slots" / "default").glob("*.slot"))
     agents = sorted(path.name for path in (root / "Agents").iterdir())
     second = proof(project, env)
@@ -186,7 +186,7 @@ def test_the_proof_repeats_on_the_same_project(tmp_path: Path) -> None:
     assert "idle_instances=3 -> lanes=3" in second.stdout
     assert "peak: records=3 pids=3 required=3" in second.stdout
     assert "PASS 3 lanes ran at once" in second.stdout
-    root = sorted(path for path in (project / ".pi" / "Teamwork" / "Teams").iterdir())[0]
+    root = sorted(path for path in (project / ".tw" / "Teams").iterdir())[0]
     assert not list((root / "Runtime" / "Slots" / "default").glob("*.slot"))
 
 

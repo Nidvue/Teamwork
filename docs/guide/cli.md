@@ -136,7 +136,7 @@ way.
 | `--stale-minutes` | Age before a merged, clean worktree is reclaimed (default 60). |
 
 A worktree is reclaimed only when all of these hold: it resolves inside the
-project's own `.pi/`, `git status --porcelain --ignored` is empty (a lane's build
+project's own `.tw/`, `git status --porcelain --ignored` is empty (a lane's build
 cache counts as work), its HEAD is already an ancestor of the base branch, no
 `doing`/`selfcheck` task or live slot lease names its lane, it is not
 `git worktree lock`ed, and nothing in the tree was written within the stale
@@ -583,7 +583,7 @@ nothing. `--lanes N` caps the policy, `--fixed --lanes N` turns it off. Dispatch
 requires the `auto` accept mode (`PulseMode`), like `pulse --commit`.
 
 ```text
-# Swarm (/project/.pi/Teamwork/Teams/Project)
+# Swarm (/project/.tw/Teams/Project)
 # accept mode: auto (from default: no PulseMode in Settings.json) | attempts 2
 # | swarm budget 60m | sizing: complexity
 ## complexity (score 6 -> moderate)
@@ -768,7 +768,7 @@ The claim register is the live, expiring record of who is touching what: a
 second session that tries to claim the same value is refused before it writes,
 not warned after. Claims live in `<bus_root>/claims/C-nnnn.json`, mutated under
 `<bus_root>/.lock`, where `bus_root` is `$TEAMWORK_BUS` or
-`<project>/.pi/Teamwork/Bus`.
+`<project>/.tw/Bus`.
 
 | Verb | What it does |
 |---|---|
@@ -1408,7 +1408,7 @@ never a silent local fallback. The Phase 2/3 lane session is narrower: Podman
 first, Docker second, on all three hosts, and no other backend.
 
 `run` mounts only the task worktree at `/workspace` and a lane state directory at
-`/state`; it never mounts the project root, `.pi`, `HOME`, SSH or the container
+`/state`; it never mounts the project root, `.tw`, `HOME`, SSH or the container
 socket. The container plan is read-only-root, cap-drop-all, no-new-privileges,
 with CPU, memory and PID limits and `--network=none` by default. `--dry-run`
 prints the exact argv and starts nothing.

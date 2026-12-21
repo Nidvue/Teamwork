@@ -14,7 +14,7 @@ package and runtime.
 |---|---|---|
 | Skill | `SKILL.md` at the repository root | `SKILL.md`, `roles/*.md`, `references/*.md`, `templates/` |
 | Python package | `python -m teamwork` / `teamwork` console script | `src/teamwork/` |
-| Workspace format | `<project>/.pi/Teamwork/Teams/<Team>/` | Markdown + JSON |
+| Workspace format | `<project>/.tw/Teams/<Team>/` | Markdown + JSON |
 
 The engine is a port of the original skill monolith with behaviour unchanged; the
 three faces share it.
@@ -91,7 +91,7 @@ has_asset(name: str) -> bool
 `self_invocation()` prefers the `teamwork` console script, then
 `<sys.executable> <repo>/scripts/teamwork.py` from a checkout, then
 `<sys.executable> -m teamwork` - an absolute interpreter path, so it belongs in
-`.pi/` state and never in a committed file. `portable_invocation()` returns the
+`.tw/` state and never in a committed file. `portable_invocation()` returns the
 bare `teamwork` for anything that lands in the repository, because a committed
 `AGENTS.md` must not embed a home path.
 
@@ -103,7 +103,7 @@ A team's own tree is hidden and gitignored; project output is committed.
 <project>/
 ├── AGENTS.md                        # team constitution (managed block)
 ├── docs/Team/                       # committed project output
-└── .pi/Teamwork/Teams/<Team>/       # hidden, gitignored
+└── .tw/Teams/<Team>/                # hidden, gitignored
     ├── TeamMap.md  Settings.json
     ├── Criteria.md  Tests.md  TestPlan.md
     ├── Reviews.md  Disputes.md  Skills.md

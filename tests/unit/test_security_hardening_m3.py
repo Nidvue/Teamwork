@@ -363,10 +363,10 @@ def test_agent_container_protects_git_hooks_config_and_agent_auth(tmp_path: Path
     proj = tmp_path / "proj"
     (proj / ".git" / "hooks").mkdir(parents=True)
     (proj / ".git" / "config").write_text("[core]\n", encoding="utf-8")
-    root = proj / ".pi" / "Teamwork" / "Teams" / "Proj"
+    root = proj / ".tw" / "Teams" / "Proj"
     (root / "Runtime" / "AgentAuth").mkdir(parents=True)
     (root / "Runtime" / "AgentAuth" / "auth.json").write_text("{}", encoding="utf-8")
-    wt = proj / ".pi" / "Runtime" / "Worktrees" / "Developer" / "T-0001"
+    wt = proj / ".tw" / "Runtime" / "Worktrees" / "Developer" / "T-0001"
     wt.mkdir(parents=True)
     st = root / "Runtime" / "Lanes" / "L-0001" / "state"
     st.mkdir(parents=True)
@@ -378,7 +378,7 @@ def test_agent_container_protects_git_hooks_config_and_agent_auth(tmp_path: Path
     joined = " ".join(argv)
     assert "target=/project/.git/hooks,readonly" in joined
     assert "target=/project/.git/config,readonly" in joined
-    assert "target=/project/.pi/Teamwork/Teams/Proj/Runtime/AgentAuth,readonly" in joined
+    assert "target=/project/.tw/Teams/Proj/Runtime/AgentAuth,readonly" in joined
 
 
 def test_preempt_urgent_stops_container_and_terminate_escalates(

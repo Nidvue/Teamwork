@@ -17,8 +17,8 @@ from teamwork import engine
 
 
 def make_root(project: Path) -> Path:
-    """Build the ``.pi/Teamwork/Teams/<Team>`` shape ``project_of`` expects."""
-    root = project / ".pi" / "Teamwork" / "Teams" / "Sample"
+    """Build the ``.tw/Teams/<Team>`` shape ``project_of`` expects."""
+    root = project / ".tw" / "Teams" / "Sample"
     root.mkdir(parents=True)
     return root
 
@@ -256,7 +256,7 @@ def test_an_absolute_path_another_tree_holds_is_refused_when_yours_has_it(
 
 
 def test_a_copy_only_one_checkout_holds_still_binds(tmp_path: Path) -> None:
-    """Shared ``.pi`` state and a lane-only file are unambiguous, so they stay usable."""
+    """Shared ``.tw`` state and a lane-only file are unambiguous, so they stay usable."""
     project = tmp_path / "SampleProject"
     root = make_root(project)
     lane = make_lane(root)
@@ -267,7 +267,7 @@ def test_a_copy_only_one_checkout_holds_still_binds(tmp_path: Path) -> None:
     (lane / "Reports" / "new.log").write_bytes(b"only this lane has it\n")
 
     assert engine.artifact_digest(root, str(shared), cwd=lane) == digest_of(
-        ".pi/Teamwork/Teams/Sample/Agents/Developer/Artifacts/run.log",
+        ".tw/Teams/Sample/Agents/Developer/Artifacts/run.log",
         b"team-local proof\n",
     )
     assert engine.artifact_digest(

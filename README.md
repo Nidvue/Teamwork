@@ -94,7 +94,7 @@ $ mkdir -p .agents/skills && git clone --depth 1 https://github.com/Nidvue/Teamw
 
 The CEO writes `AGENTS.md`, staffs the roster, freezes the interfaces, records
 the acceptance criteria and opens the lanes. The hidden, gitignored workspace
-appears at `.pi/Teamwork/Teams/<Team>/`; project output is committed. Read the full
+appears at `.tw/Teams/<Team>/`; project output is committed. Read the full
 walkthrough in [Quickstart](docs/guide/quickstart.md).
 
 ## What you get

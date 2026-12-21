@@ -41,7 +41,7 @@ ARCHIVE = """# ARCHIVE - reviewed results
 
 
 def team_root(project: Path) -> Path:
-    return project / ".pi" / "Teamwork" / "Teams" / TEAM
+    return project / ".tw" / "Teams" / TEAM
 
 
 def startup_row(output: str, instance: str) -> int:

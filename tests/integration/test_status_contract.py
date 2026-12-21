@@ -103,12 +103,13 @@ def live_team() -> tuple[Path, str]:
     if env_root:
         candidates.append(Path(env_root))
     for candidate in candidates:
-        teams = candidate / ".pi" / "Teamwork" / "Teams"
-        if teams.is_dir() and any(teams.iterdir()):
-            names = sorted(p.name for p in teams.iterdir() if p.is_dir())
-            return candidate, ("Teamwork" if "Teamwork" in names else names[0])
+        for rel in (".tw/Teams", ".pi/Teamwork/Teams"):
+            teams = candidate / rel
+            if teams.is_dir() and any(teams.iterdir()):
+                names = sorted(p.name for p in teams.iterdir() if p.is_dir())
+                return candidate, ("Teamwork" if "Teamwork" in names else names[0])
     raise AssertionError(
-        "no team tree found: neither the checkout nor TEAMWORK_ROOT holds .pi/Teamwork/Teams"
+        "no team tree found: neither the checkout nor TEAMWORK_ROOT holds .tw/Teams"
     )
 
 
@@ -206,7 +207,7 @@ def test_status_json_exits_zero_with_no_instances(tmp_path: Path) -> None:
 
 
 def test_this_teams_feed_matches_the_same_contract() -> None:
-    """The live tree, when the run has one: `.pi` is local state, so a CI checkout
+    """The live tree, when the run has one: `.tw` is local state, so a CI checkout
     has no team at all - a skip that names that, never a silent pass."""
     try:
         project, team = live_team()

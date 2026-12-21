@@ -68,7 +68,7 @@ ledger and the test matrix apply to every role wherever it sits.
 | Tier | Instances | Startup read |
 |---|---|---|
 | `slim` (default) | 6 | 175 kB |
-| `standard` | 10 | 286 kB |
+| `standard` | 10 | 285 kB |
 | `full` | 17 | 471 kB |
 
 Startup read = every instance's `AGENTS.md` plus its own role charter, summed

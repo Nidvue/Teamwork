@@ -76,7 +76,9 @@ def committed_generators(repo: Path, root: Path | None, rev: str) -> list[str]:
         candidates = [
             str(path.relative_to(repo)).replace("\\", "/")
             for path in repo.rglob("*.py")
-            if not any(part in (".git", ".pi", ".venv", "venv", "site") for part in path.parts)
+            if not any(
+                part in (".git", ".tw", ".pi", ".venv", "venv", "site") for part in path.parts
+            )
         ]
     else:
         listed = git(root, "ls-tree", "-r", "--name-only", rev)

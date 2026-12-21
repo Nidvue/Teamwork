@@ -191,10 +191,10 @@ def test_render_k8s_hardened_manifests_and_optional_ingress() -> None:
         assert "limits" in container["resources"]
         mounts = {m["mountPath"]: m["name"] for m in container["volumeMounts"]}
         assert "/tmp" in mounts
-        assert "/srv/teamwork/.pi" in mounts
+        assert "/srv/teamwork/.tw" in mounts
         vols = {v["name"]: v for v in pod_spec["volumes"]}
         assert "emptyDir" in vols[mounts["/tmp"]]
-        assert "persistentVolumeClaim" in vols[mounts["/srv/teamwork/.pi"]]
+        assert "persistentVolumeClaim" in vols[mounts["/srv/teamwork/.tw"]]
     else:
         assert "runAsNonRoot: true" in dep_text
         assert "readOnlyRootFilesystem: true" in dep_text

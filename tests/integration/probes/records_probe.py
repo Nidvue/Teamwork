@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Integration probe (area records): every record survives a round trip.
 
-The team tree under `.pi/Teamwork/Teams/<Team>/` is the team's only memory of what
+The team tree under `.tw/Teams/<Team>/` (or legacy `.pi/Teamwork/Teams/<Team>/`)
+is the team's only memory of what
 was decided, done and verified. This probe reads each record family with the
 engine's own reader and writes it back with the engine's own renderer, then reads
 the result again: a field the renderer drops is a fact the team loses on the next
@@ -64,11 +65,12 @@ def engine_team_root(repo: Path) -> Path | None:
 
 
 def find_team(repo: Path, team: str, explicit: str | None) -> Path:
-    """The live team tree: `<root>/.pi/Teamwork/Teams/<team>`, from any checkout.
+    """The live team tree: `<root>/.tw/Teams/<team>` (or legacy `.pi/Teamwork/Teams/<team>`).
 
     Resolution order: an explicit `--team-root`, then the engine's own worktree
-    mapping, then the `.pi/Teamwork/Teams/<team>` ancestor. The last rule is what
-    reaches the owning checkout from a checkout the engine does not know about.
+    mapping, then `.tw/Teams/<team>`, then legacy `.pi/Teamwork/Teams/<team>` ancestor.
+    The last rule is what reaches the owning checkout from a checkout the engine does
+    not know about.
     """
     if explicit:
         root = Path(explicit).expanduser().resolve()
@@ -79,9 +81,12 @@ def find_team(repo: Path, team: str, explicit: str | None) -> Path:
     if found is not None:
         return found
     for base in (repo, *repo.parents):
-        candidate = base / ".pi" / "Teamwork" / "Teams" / team
-        if (candidate / "Ledger.jsonl").is_file():
-            return candidate
+        for candidate in (
+            base / ".tw" / "Teams" / team,
+            base / ".pi" / "Teamwork" / "Teams" / team,
+        ):
+            if (candidate / "Ledger.jsonl").is_file():
+                return candidate
         if (base / "Ledger.jsonl").is_file() and (base / "Roles").is_dir():
             return base
     raise SystemExit(f"no team tree for {team} above {repo}")

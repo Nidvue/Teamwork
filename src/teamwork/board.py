@@ -66,11 +66,12 @@ TASK_RE = re.compile(r"^##\s+(T-\d{4,})(?=\s|$|:|·|-)\s*(.*)$")
 FIELD_RE = re.compile(r"^- ([a-z_]+):[ \t]*([^\n]*)$")
 OPEN = {"todo", "doing", "selfcheck", "review", "blocked"}
 BOARD_ROW = re.compile(
-    r"^\| ([a-z-]+) \| (T-\d{4,}) \| ((?:\\.|[^|])*) \| ([a-z]+) \| ((?:\\.|[^|])*) \| ((?:\\.|[^|])*) \|$",
+    r"^\| ([a-z-]+) \| (T-\d{4,}) \| ((?:\\.|[^\\|\n])*) \| ([a-z]+) \| ((?:\\.|[^\\|\n])*) \| ((?:\\.|[^\\|\n])*) \|$",
     re.M,
 )
 FLIGHT_ROW = re.compile(
-    r"^\| ([a-z-]+) \| (T-\d{4,})(?: (.*?))? \| (P\d) \| ([a-z]+) \| ((?:\\.|[^|])*) \|$", re.M
+    r"^\| ([a-z-]+) \| (T-\d{4,})(?: (.*?))? \| (P\d) \| ([a-z]+) \| ((?:\\.|[^\\|\n])*) \|$",
+    re.M,
 )
 TABLE_HEAD = "| role | id | area | state | pr | merged revision |"
 IN_FLIGHT_HEAD = "## In flight"

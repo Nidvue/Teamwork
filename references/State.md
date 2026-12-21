@@ -279,7 +279,7 @@ teamwork knowledge touch K_ID --by <you>
   whole `load` output does not grow by the index's bytes (AC-M22-4, T-0057).
 
 Measured back to back on one store at `8a34759`: the `c34391f` renderer in
-`.pi/Scratch/ceo/baseline` and the merged one, run one after the other.
+`.tw/Scratch/ceo/baseline` and the merged one, run one after the other.
 
 | surface | before `c34391f` | after `8a34759` | delta |
 |---|---|---|---|
@@ -484,7 +484,7 @@ Ledger actions: `message.send`, `message.take`, `message.done`, `lane.preempt`.
 
 The mailbox above is one team in one checkout. The bus is the same record shape at a
 project-rooted path, so two sessions in two worktrees see one another:
-`bus_root = $TEAMWORK_BUS` if set, else `<project>/.pi/Teamwork/Bus`, one file per
+`bus_root = $TEAMWORK_BUS` if set, else `<project>/.tw/Bus`, one file per
 message at `<bus_root>/<key>/M-nnnn.json`, every mutation under `<bus_root>/.lock`.
 
 ```sh

@@ -199,7 +199,7 @@ def test_task_set_repairs_an_area_but_refuses_a_test_file_path(cli, tmp_path: Pa
     )
 
     assert cli("task", "set", "developer-1", "a task with no area", "--area", "ci-contracts") == 0
-    queue = next((tmp_path / ".pi" / "Teamwork" / "Teams").glob("*/Roles/Developer/TaskQueue.md"))
+    queue = next((tmp_path / ".tw" / "Teams").glob("*/Roles/Developer/TaskQueue.md"))
     assert "- area: ci-contracts" in queue.read_text(encoding="utf-8")
 
 
@@ -221,7 +221,7 @@ def test_commit_refuses_a_path_shaped_area_on_the_task_field(cli, tmp_path: Path
 
     assert cli("init", "--agents", "ceo,developer-1") == 0
     assert cli("task", "add", "developer-1", "a task with no area") == 0
-    queue = next((tmp_path / ".pi" / "Teamwork" / "Teams").glob("*/Roles/Developer/TaskQueue.md"))
+    queue = next((tmp_path / ".tw" / "Teams").glob("*/Roles/Developer/TaskQueue.md"))
     task_id = engine.parse_tasks(queue)[0]["id"]
 
     (tmp_path / "b.txt").write_text("y", encoding="utf-8")

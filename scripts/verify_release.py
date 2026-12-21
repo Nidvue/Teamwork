@@ -286,7 +286,7 @@ def smoke_test(wheel: Path, workdir: Path) -> None:
         cwd=project,
         env=env,
     )
-    teams = project / ".pi" / "Teamwork" / "Teams"
+    teams = project / ".tw" / "Teams"
     if not teams.is_dir() or not any(teams.iterdir()):
         raise VerificationError(f"`teamwork init` created no workspace under {teams}")
     log("installed-wheel smoke test ok (--version, selftest, init)")

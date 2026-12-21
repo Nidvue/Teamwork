@@ -125,7 +125,7 @@ def test_review_queue_and_packet_cli_are_unchanged(review_project: Path) -> None
 
 def test_criteria_list_contract_holds() -> None:
     """No criterion shipped by this checkout may be left unverified."""
-    criteria = REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
+    criteria = REPO_ROOT / ".tw" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(REPO_ROOT, "criteria", "list")

@@ -454,8 +454,9 @@ def test_agent_host_config_path_in_a_line_is_reported():
 
 
 def test_team_workspace_path_is_not_host_config():
-    line = "workspace: .pi/" + "Teamwork/Teams/Demo\n"
-    assert "agent-config" not in rules_hit(line)
+    for path in (".tw/Teams/Demo", ".pi/Teamwork/Teams/Demo"):
+        line = f"workspace: {path}\n"
+        assert "agent-config" not in rules_hit(line), path
 
 
 def test_other_agent_hosts_config_paths_are_reported():
@@ -528,6 +529,7 @@ def test_sensitive_tracked_paths_are_recognised():
         "certs/server.pem",
         ".netrc",
         "docs/.bash_history",
+        ".tw/Teams/Demo/Ledger.jsonl",
         ".pi/Teamwork/Teams/Demo/Ledger.jsonl",
         ".venv/lib/python3.12/site-packages/x.py",
         "node_modules/pkg/index.js",
@@ -1707,9 +1709,14 @@ def test_a_shape_the_gate_already_caught_is_still_caught(rule, line):
     assert rule in rules_hit(line + "\n")
 
 
-def store_tree(root: Path, team: str = "Teamwork", role: str = "Developer") -> Path:
+def store_tree(
+    root: Path,
+    team: str = "Teamwork",
+    role: str = "Developer",
+    base: tuple[str, ...] = (".tw", "Teams"),
+) -> Path:
     """A minimal team workspace: the layout ``--stores`` discovers by."""
-    workspace = root / ".pi" / "Teamwork" / "Teams" / team
+    workspace = root.joinpath(*base) / team
     (workspace / "Global").mkdir(parents=True)
     (workspace / "Roles" / role).mkdir(parents=True)
     return workspace
@@ -1717,6 +1724,7 @@ def store_tree(root: Path, team: str = "Teamwork", role: str = "Developer") -> P
 
 def test_store_paths_cover_every_named_store(tmp_path: Path) -> None:
     workspace = store_tree(tmp_path)
+    legacy = store_tree(tmp_path, base=(".pi", "Teamwork", "Teams"))
     written = {
         "Knowledge.md",
         "Global/GlobalMemory.md",
@@ -1727,7 +1735,8 @@ def test_store_paths_cover_every_named_store(tmp_path: Path) -> None:
     }
     for rel in written:
         (workspace / rel).write_text("# store\n")
-    assert set(ps.store_paths(tmp_path)) == {
+        (legacy / rel).write_text("# store\n")
+    assert set(ps.store_paths(tmp_path)) == {f".tw/Teams/Teamwork/{rel}" for rel in written} | {
         f".pi/Teamwork/Teams/Teamwork/{rel}" for rel in written
     }
 

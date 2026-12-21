@@ -92,7 +92,7 @@ def project(tmp_path: Path) -> Path:
 
 
 def team_root(project: Path) -> Path:
-    return project / ".pi" / "Teamwork" / "Teams" / TEAM
+    return project / ".tw" / "Teams" / TEAM
 
 
 def add_task(project: Path, role: str, title: str, priority: str = "P0") -> str:

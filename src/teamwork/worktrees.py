@@ -18,6 +18,7 @@ from .config import (
     EVIDENCE_DIRS,
     F_TASKS,
     GITIGNORE_LINES,
+    LEGACY_TEAM_ROOT_DIR,
     TEAM_ROOT_DIR,
 )
 from .gitutil import (
@@ -573,7 +574,7 @@ def _worktree_branch(root: Path, path: str) -> str:
 def reclaimable_worktrees(root: Path, stale_minutes: int) -> list:
     """Worktrees under our own runtime/scratch dirs that hold nothing anyone needs.
 
-    A worktree is reclaimable when it is ours (under `.pi/`), NOT the main checkout,
+    A worktree is reclaimable when it is ours (under `.tw/` or legacy `.pi/`), NOT the main checkout,
     has a clean `git status`, and its HEAD is already reachable from main - so
     removing it cannot lose a commit. Age only decides when we look; reachability
     and a clean tree are what make the removal safe.
@@ -607,9 +608,13 @@ def _worktree_reclaimable(
     here = Path(path)
     if not here.is_dir() or here.resolve() == project.resolve():
         return False
-    pi_root = (project / TEAM_ROOT_DIR.split("/")[0]).resolve()
+    allowed_roots = (
+        (project / TEAM_ROOT_DIR.split("/")[0]).resolve(),
+        (project / LEGACY_TEAM_ROOT_DIR.split("/")[0]).resolve(),
+    )
     try:
-        if not here.resolve().is_relative_to(pi_root):
+        resolved = here.resolve()
+        if not any(resolved.is_relative_to(base) for base in allowed_roots):
             return False
     except OSError:
         return False

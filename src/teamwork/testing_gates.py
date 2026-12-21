@@ -446,7 +446,7 @@ def artifact_digest(root: Path, raw: str, cwd: Path | None = None) -> str:
     tree's copy is the defect this rule closes. An absolute path is refused when
     your own tree has the same name - two candidate copies are exactly the silent
     choice this rule removes. A copy only one checkout has is unambiguous, so it
-    binds: the team's shared ``.pi`` state and a lane's own new file are readable
+    binds: the team's shared ``.tw`` state and a lane's own new file are readable
     from anywhere.
     """
     project = _eng().project_of(root).resolve()
@@ -913,7 +913,7 @@ def iter_markdown(project: Path) -> list:
     """Every markdown file a human might read, excluding caches and dependencies.
 
     The skip test is relative to ``project``. Testing the absolute parts instead
-    silently skipped every file when the project itself lives under ``.pi`` (a
+    silently skipped every file when the project itself lives under ``.tw`` (a
     per-instance worktree), which made ``links`` pass vacuously there.
     """
     out = []

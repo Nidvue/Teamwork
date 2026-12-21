@@ -2,7 +2,8 @@
 
 Layer ``integration``, area ``bus``, owner Tester (T-0016). The frozen interface
 (D-20261117-CEO) puts the bus outside any one team tree: ``$TEAMWORK_BUS`` or
-``<project>/.pi/Teamwork/Bus``, one file per ``<key>/M-nnnn.json`` under one
+``<project>/.tw/Bus`` (with automatic fallback to legacy ``.pi/Teamwork/Bus``),
+one file per ``<key>/M-nnnn.json`` under one
 ``.lock``, matched at read time by the keys a reader holds.
 
 The unit layer proves the shapes in one interpreter. This layer proves the thing
@@ -54,7 +55,7 @@ def tree(tmp_path: Path, name: str, bus: Path | None) -> Path:
     project.mkdir()
     _git(project)
     run(project, name, bus, "init", "--agents", "tester,developer")
-    assert (project / ".pi" / "Teamwork" / "Teams" / name).is_dir()
+    assert (project / ".tw" / "Teams" / name).is_dir()
     return project
 
 
@@ -65,7 +66,7 @@ def two_teams(tmp_path: Path) -> Path:
     _git(project)
     for name in (ALPHA, BETA):
         cli(project, name, None, "init", "--agents", "tester,developer")
-        assert (project / ".pi" / "Teamwork" / "Teams" / name).is_dir()
+        assert (project / ".tw" / "Teams" / name).is_dir()
     return project
 
 
@@ -277,7 +278,7 @@ def test_the_bus_override_moves_the_store_off_the_project(tmp_path: Path, bus: P
         "moved",
     )
     assert bus_file(bus, f"team-{BETA}").is_file()
-    default = plain / ".pi" / "Teamwork" / "Bus"
+    default = plain / ".tw" / "Bus"
     assert not default.is_dir() or not any(default.rglob("M-*.json"))
 
 
@@ -296,7 +297,7 @@ def test_the_default_bus_is_repo_rooted(tmp_path: Path) -> None:
         "--subject",
         "rooted",
     )
-    assert (plain / ".pi" / "Teamwork" / "Bus" / f"team-{BETA}" / "M-0001.json").is_file()
+    assert (plain / ".tw" / "Bus" / f"team-{BETA}" / "M-0001.json").is_file()
 
 
 def test_two_teams_in_one_repository_share_one_bus(tmp_path: Path) -> None:
@@ -314,10 +315,10 @@ def test_two_teams_in_one_repository_share_one_bus(tmp_path: Path) -> None:
         "--subject",
         "same repository",
     )
-    shared = project / ".pi" / "Teamwork" / "Bus"
+    shared = project / ".tw" / "Bus"
     assert (shared / f"team-{BETA}" / "M-0001.json").is_file()
     for name in (ALPHA, BETA):
-        assert not (project / ".pi" / "Teamwork" / "Teams" / name / ".pi").exists()
+        assert not (project / ".tw" / "Teams" / name / ".tw").exists()
     seen = rows(project, BETA, None, "--for", "tester")
     assert [row["subject"] for row in seen] == ["same repository"]
 
@@ -331,6 +332,36 @@ def test_a_claim_in_one_team_refuses_an_overlapping_claim_in_the_other(tmp_path:
     )
     assert refused.returncode != 0
     assert "tester-1" in (refused.stdout + refused.stderr)
-    assert (project / ".pi" / "Teamwork" / "Bus" / "claims" / "C-0001.json").is_file()
+    assert (project / ".tw" / "Bus" / "claims" / "C-0001.json").is_file()
     again = cli(project, ALPHA, None, "claim", "add", "--by", "tester-1", "--path", "src/shared.py")
     assert "C-0001" in again
+
+
+def test_legacy_pi_teamwork_and_bus_auto_fallback(tmp_path: Path) -> None:
+    project = tmp_path / "Legacy"
+    project.mkdir()
+    _git(project)
+    cli(project, ALPHA, None, "init", "--agents", "tester,developer")
+    cli(project, BETA, None, "init", "--agents", "tester,developer")
+    legacy_teams = project / ".pi" / "Teamwork" / "Teams"
+    legacy_teams.parent.mkdir(parents=True, exist_ok=True)
+    (project / ".tw" / "Teams").rename(legacy_teams)
+    (project / ".tw").rmdir()
+    assert not (project / ".tw").exists()
+    cli(
+        project,
+        ALPHA,
+        None,
+        "message",
+        "send",
+        "--from",
+        "tester",
+        "--to",
+        f"team:{BETA}",
+        "--subject",
+        "legacy fallback",
+    )
+    assert (project / ".pi" / "Teamwork" / "Bus" / f"team-{BETA}" / "M-0001.json").is_file()
+    assert not (project / ".tw").exists()
+    seen = rows(project, BETA, None, "--for", "tester")
+    assert [row["subject"] for row in seen] == ["legacy fallback"]

@@ -9,7 +9,7 @@ the holder, so the second session learns it before it writes.
 The contract, frozen as v1 (D-20261117-CEO):
 
 * ``bus_root(root)`` - ``$TEAMWORK_BUS`` when set, else
-  ``<project>/.pi/Teamwork/Bus``;
+  ``<project>/.tw/Bus``;
 * store - ``<bus_root>/claims/C-nnnn.json``, mutated under ``<bus_root>/.lock``;
 * **add** - refuses a live, unexpired claim on the same value, or on a path a
   claimed directory covers (or that covers a claimed path); the same holder

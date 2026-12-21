@@ -260,7 +260,7 @@ def cmd_init(args) -> int:
         ensure_repo(project, commit=True)
         print(
             "teamwork: code/tests/docs live in the repo and are committed;\n"
-            "           .pi/ working state stays local and uncommitted."
+            "           .tw/ working state stays local and uncommitted."
         )
     return 0
 
