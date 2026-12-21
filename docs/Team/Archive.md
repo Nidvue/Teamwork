@@ -5698,3 +5698,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: scripts/check_release_consistency.py @0a999f1d -> R2 ok HEAD 1.9.2 is newer than 36 tag(s), 0 problem(s), exit 0; scripts/check_comments.py src/teamwork/version.py @0a999f1d -> 0 explanatory commentary, exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py @0a999f1d -> 157 passed in 6.47s, exit 0; scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @0a999f1d -> PASS - 0 finding(s), exit 0 | replay: pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py && python scripts/check_release_consistency.py && python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt
 - findings history: 
 - branch / merge: releaseengineer/t-0003-fix-ghcr-yml-attest-ghcr-login-and-open / 8793c405
+
+## T-0006 · Add unit regression test for ghcr.yml attest GHCR login step  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read diff on tests/unit/test_release_supply_chain_m3.py (+30 lines, 0 comments). Boundaries: verifies login step exists (not None), targets exact registry ghcr.io, has non-empty username and password after strip(), verifies attest step exists with push-to-registry lowercased == 'true', and asserts login_idx < attest_idx. Contract surface: reads .github/workflows/ghcr.yml via existing parse_workflow helper without modifying production code or workflow files. Concurrency/shared writes: read-only YAML parse, deterministic, no network or filesystem writes. Exact scope: single test file, 1 commit @04b2cb50. Hostile reviewer check: fails if login step is missing, targets wrong registry, omits/blanks credentials, or moves after attest-build-provenance. Preflight: PF-73753aa60ce5 @04b2cb502ac7 (11 checks, 0 failed). TS-0010 recorded passing @04b2cb50 (note: TS-0010 is labeled unit/engine while TS-0002 is unit/workspace-layout). | test: .venv/bin/pytest -q tests/unit/test_release_supply_chain_m3.py @04b2cb50 -> 10 passed in 4.73s; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; check_comments.py -> 0 explanatory commentary | preflight: PF-73753aa60ce5 @04b2cb502ac7 (11 checks, 0 failed)
+- author evidence: commit 04b2cb50
+- reviewer evidence: cd .tw/Teams/Teamwork/Runtime/Worktrees/Developer-1/T-0006 && .venv/bin/pytest -q tests/unit/test_release_supply_chain_m3.py @04b2cb50 -> 10 passed in 4.09s; check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted
+- findings history: 
+- branch / merge: developer-1/t-0006-add-unit-regression-test-for-ghcr-yml-at / pending
