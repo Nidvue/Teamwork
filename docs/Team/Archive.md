@@ -5490,3 +5490,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_prose.py --diff main && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py links @55538977d583 -> prose: 0 finding(s) in 36 added line(s); privacy_scan: PASS - 0 finding(s); links: # issues: 0 (137 files, 657 links)
 - findings history: 
 - branch / merge: architect/t-0001-freeze-m9-tw-workspace-layout-adr-archit / 3507b339
+
+## T-0001 · Implement .tw workspace layout and .pi/Teamwork fallback in Python engine  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: engine
+- self-check: [pass] Implemented .tw workspace layout and .pi/Teamwork auto-fallback across 24 owned files per Architecture section 29 (ADR D-20261221-Architect). Verified boundaries: fresh init creates .tw/Teams/<name> and no .pi/; legacy .pi/Teamwork fallback works for project_of, teams_dir_for_project, resolve_team_root, bus_root, _policy_project, Daemon, MCPServer, project_root_for_config; dual layout prefers .tw while privacy_scan.store_paths scans both; worktree guard rejects sibling prefixes via is_relative_to; Pi host-specific paths preserved untouched; Makefile authorized by CEO. | test: ruff check src/ scripts/ @cce13af8 -> All checks passed!; ruff format --check src/ scripts/ @cce13af8 -> 121 files already formatted; scripts/check_comments.py @cce13af8 -> 495 file(s), 0 explanatory commentary; mypy src/teamwork scripts @cce13af8 -> Success: no issues found in 121 source files; privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> PASS - 0 finding(s) in tree; PYTHONPATH=src smoke test @cce13af8 -> SMOKE_OK: all .tw and legacy .pi/Teamwork assertions passed | preflight: PF-122de85829af @cce13af88128 (12 checks, 0 failed)
+- author evidence: commit cce13af8
+- reviewer evidence: ruff check src/ scripts/ @cce13af8 -> exit 0 (All checks passed!); mypy src/teamwork scripts @cce13af8 -> exit 0 (Success: no issues found in 121 source files); check_comments.py @cce13af8 -> exit 0 (495 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> exit 0 (PASS - 0 finding(s)); Pi host files diff -> 0 lines; PYTHONPATH=src Reviewer smoke test @cce13af8 -> REVIEWER_SMOKE_OK (fresh init creates .tw/Teams/Alpha without .pi/; legacy .pi/Teamwork fallback, .tw precedence, OnlyLegacy fallback, deploy K8s/Helm, shallow-root die, .tw-evil/.pi-evil rejection, store_paths, bus_root, ledger._policy_project, mcp, daemon, lane_proof, config verified)
+- findings history: 
+- branch / merge: developer-1/t-0001-implement-tw-workspace-layout-and-pi-tea / pending
