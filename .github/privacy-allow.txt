@@ -193,3 +193,8 @@
 # Commit 2c6ee87877d3 message quoted the replaced fixture value in its rationale.
 # Path-anchored to that single commit message so --history passes without rewriting history.
 @path=commit:2c6ee87877d3 ^rare-word$
+
+# M8 Wave 1A (f805225d): fabricated test fixture string replaced at source in
+# HEAD with runtime dict construction. Path-anchored to the single M8 unit test
+# module so only its historical blob is exempted during --history scans.
+@path=tests/unit/test_universal_harnesses_m8.py ^placeholder-not-real$
