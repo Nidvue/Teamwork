@@ -82,11 +82,12 @@ under two roles is two tasks.
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
 | architect | T-0001 | architecture | done | P-0002 | 3507b339 |
+| architect | T-0002 | milestone-heading | done | P-0005 | 9228230a |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
-| technical-writer | T-0001 | - | todo | - | - |
-| tester | T-0001 | - | todo | - | - |
+| technical-writer | T-0001 | workspace-layout | doing | - | - |
+| tester | T-0001 | - | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -104,8 +105,8 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| technical-writer | T-0001 · Update active templates, constitution, skill docs, and guides for .tw | P0 | todo | - |
-| tester | T-0001 · Update integration/acceptance suites for .tw and certify full gates | P0 | todo | - |
+| technical-writer | T-0001 · Update active templates, constitution, skill docs, and guides for .tw | P0 | doing | - |
+| tester | T-0001 · Update integration/acceptance suites for .tw and certify full gates | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
