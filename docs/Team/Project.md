@@ -1299,3 +1299,15 @@ ground truth. Machine criteria `AC-TW-1`..`AC-TW-6` are the stop condition.
 | 8 | Lanes | Wave 0: `ceo:T-0001` (`Project.md`), `architect:T-0001` (`Decisions.md`, `Architecture.md`, `Plan.md`). Wave 1: `developer:T-0001` (Python engine/scripts/deploy), `developer:T-0002` (TS adapters/container/CI/unit tests). Cutover: move live `.pi/Teamwork` to `.tw`. Wave 2: `technical-writer:T-0001` (active docs/templates), `tester:T-0001` (integration/acceptance + full gate battery). Wave 3: Reviewer `acceptance` + criteria verification, CEO `goal` + audit manifest. |
 | 9 | Unknowns and assumptions | Existing `.pi/Teamwork/` workspaces are assumed present at legacy 4-level depth (owner: architect; settled by `is_legacy_team_root`). Pi host config scanning in `privacy_scan.py` stays active alongside `.tw/Teams/` store scanning (owner: developer-1; settled by unit tests). |
 | 10 | Evidence plan | Role-owned layer records (`goal`, `system`, `unit`, `integration`, `docs`, `acceptance`), `preflight`, independent Reviewer verdicts on each PR, full local gate battery, `ledger verify`, `audit`, `links`, `loop`, and merged `AuditManifest.json/.md`. |
+
+## Brief (M52 - CodeQL fixes, PR review, and 1.9.0 release)
+
+Owner: CEO. Milestone M52 clears open CodeQL alerts, completes PR review, and prepares the 1.9.0 release.
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Remediate open CodeQL alerts in `src/teamwork/board.py`, `src/teamwork/commands/enterprise.py`, and `src/teamwork/deploy.py`, bump release metadata to 1.9.0, and certify the merged state with `make release-check`. |
+| 2 | Deliverables | CodeQL fixes (`developer T-0003`), updated `src/teamwork/version.py`, `CITATION.cff`, `CHANGELOG.md`, `docs/Team/Project.md`, and `docs/Team/Plan.md` (`release-engineer T-0001`), and a green `make release-check` run. |
+| 3 | Acceptance criteria | `check_release_consistency.py` reports 0 problems; `check_prose.py --diff main` reports 0 findings; `privacy_scan.py` reports 0 findings; `teamwork.py links` reports 0 issues; `make release-check` passes after `developer T-0003` merges. |
+| 4 | Non-goals | No unapproved tags, no push before Reviewer merge, no weakened security or release gates, and no edits outside owned release files. |
+| 5 | Constraints and invariants | Python 3.11+ stdlib-only runtime; `TEAMWORK_COMMIT_IDENTITY=role`; Reviewer-only merge; release-consistency `R9` rejects unmarked tag-prefixed 1.9.0 tokens before the tag exists. |

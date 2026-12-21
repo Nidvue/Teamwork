@@ -1189,3 +1189,14 @@ Exit: `.tw/Teams/<Team>/` and `.tw/Bus/` are the defaults for new checkouts, con
 CI, Kubernetes, and Helm; `.pi/Teamwork` auto-fallback, `store_paths`, and reclaim guards
 pass tests; Pi host paths stay untouched; live repo runs from `.tw/`; all test layers and
 `AuditManifest.json/.md` pass.
+
+## M52 - CodeQL fixes, PR review, and 1.9.0 release (live)
+
+Owner: CEO. Scope: remediate open CodeQL alerts, merge reviewed fixes, and certify the 1.9.0 release files.
+
+| Task | Role | Owns | Depends on |
+|---|---|---|---|
+| `developer T-0003` | Developer | CodeQL fixes in `src/teamwork/board.py`, `src/teamwork/commands/enterprise.py`, `src/teamwork/deploy.py` | - |
+| `release-engineer T-0001` | Release Engineer | `src/teamwork/version.py`, `CITATION.cff`, `CHANGELOG.md`, `docs/Team/Project.md`, `docs/Team/Plan.md`; `make release-check` after `developer T-0003` merges | `developer T-0003` for final `release-check` and PR |
+
+Exit: `developer T-0003` and `release-engineer T-0001` are independently reviewed and merged, `check_release_consistency.py`, `check_prose.py`, `privacy_scan.py`, `links`, and `make release-check` pass on the rebased revision, and the release is ready for CEO tagging.
