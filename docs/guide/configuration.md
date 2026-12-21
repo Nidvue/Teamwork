@@ -16,7 +16,7 @@ Operational use of the enterprise commands is in the
 |---|---|---|---|
 | Environment | `TEAMWORK_*` variables of the process | `config.py` at import, and some commands at call time | highest for the knobs it names |
 | Repository config | `teamwork.config.json` at the repo root | `config.py` | below the matching environment variable |
-| Team settings | `.pi/Teamwork/Teams/<Team>/Settings.json` | engine commands | per team, gitignored |
+| Team settings | `.tw/Teams/<Team>/Settings.json` | engine commands | per team, gitignored |
 | Policy | org and repo `policy.toml` paths | `policy.load_policy` | repo overlays org, org overlays defaults |
 
 - A blank environment value counts as unset for the integer knobs in section 2.
@@ -26,6 +26,8 @@ Operational use of the enterprise commands is in the
   out of commits.
 - The one authoritative resolver is `teamwork config show --effective` (section 7);
   `teamwork config check` validates variable names and reports renamed keys.
+- If `.tw/` is absent, `resolve_team_root` and `bus_root` fall back to an
+  existing `.pi/Teamwork/` workspace. Set `TEAMWORK_BUS` to override the bus path.
 
 ## 2. Environment knobs in `config.py`
 
@@ -69,7 +71,7 @@ enterprise runtime is listed here with its default.
 | `TEAMWORK_PLAN_TOOL_BUDGET` | unset | maximum tool calls permitted during planning |
 | `TEAMWORK_MAX_REPLANS` | unset | maximum replanning cycles allowed per task |
 | `TEAMWORK_LANE_ENV_ALLOWLIST` | unset | comma-separated extra environment variable names passed into lanes |
-| `TEAMWORK_ROOT` | unset | explicit workspace override pointing at `<project>/.pi/Teamwork/Teams/<Team>` |
+| `TEAMWORK_ROOT` | unset | explicit workspace override pointing at `<project>/.tw/Teams/<Team>` |
 
 - Integer knobs are read once at import into module constants; `config check`
   and `doctor` defer env validation errors so they report malformed values
