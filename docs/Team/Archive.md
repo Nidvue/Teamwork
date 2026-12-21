@@ -5555,3 +5555,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/test_roster_tiers.py && privacy_scan.py --tree --allow .github/privacy-allow.txt @f0b1d20768ce -> 10 passed in 0.56s; privacy_scan: PASS - 0 finding(s)
 - findings history: 
 - branch / merge: technicalwriter/t-0002-update-standard-roster-tier-startup-read / fb749491
+
+## T-0001 · Update integration/acceptance suites for .tw and certify full gates  (tester)
+- date: 2026-12-21
+- priority: P0
+- owner: tester role (work by: tester-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated 38 integration/acceptance files to .tw layout with .pi/Teamwork fallback (kept .pi worktree link regressions and Pi package checks). Boundaries checked: legacy-only .pi/Teamwork/Teams + Bus auto-fallback covered by test_legacy_pi_teamwork_and_bus_auto_fallback; empty/missing team trees skip cleanly; no shared writes outside tests/integration and tests/acceptance; exact scope verified (38 files). | test: TS-0004 @e3c6d205 -> pytest 4725 passed, 29 skipped (50.54s); make verify -> OK - release verified; make docs -> 137 md, 657 links, 0 issues, built 0.43s; make privacy -> PASS - 0 finding(s) | preflight: PF-e023c938c1b4 @e3c6d2054ea7 (11 checks, 0 failed)
+- author evidence: commit 24b0e613
+- reviewer evidence: PYTHONPATH=src pytest -q tests/integration/test_bus_flow.py tests/acceptance/test_p19_enterprise.py tests/unit/test_readme_layout.py tests/unit/test_roster_tiers.py @e3c6d205 -> exit 0 (34 passed in 7.85s); check_comments.py tests/integration tests/acceptance @e3c6d205 -> exit 0 (95 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @e3c6d205 -> exit 0 (PASS - 0 finding(s)); 38/38 changed files strictly under tests/integration/** and tests/acceptance/**; .pi worktree link regressions preserved
+- findings history: 
+- branch / merge: tester-1/t-0001-update-integration-acceptance-suites-for / pending
