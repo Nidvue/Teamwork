@@ -419,7 +419,6 @@ def render_k8s(
     size = _validate_storage_size(storage_size)
     mode = _validate_access_mode(access_mode)
     egress_ports = _validate_extra_egress_ports(extra_egress_ports)
-    secret_name = f"{app}-secrets"
     pvc_name = f"{app}-tw"
     strategy_type = "Recreate" if reps == 1 else "RollingUpdate"
 
@@ -446,7 +445,7 @@ def render_k8s(
             "apiVersion: v1",
             "kind: Secret",
             "metadata:",
-            f"  name: {_yaml_scalar(secret_name)}",
+            f"  name: {_yaml_scalar(f'{app}-secrets')}",
             f"  namespace: {_yaml_scalar(ns)}",
             "  labels:",
             f"    app.kubernetes.io/name: {_yaml_scalar(app)}",
@@ -537,12 +536,12 @@ def render_k8s(
             "            - name: TEAMWORK_WEBHOOK_KEY",
             "              valueFrom:",
             "                secretKeyRef:",
-            f"                  name: {_yaml_scalar(secret_name)}",
+            f"                  name: {_yaml_scalar(f'{app}-secrets')}",
             "                  key: TEAMWORK_WEBHOOK_KEY",
             "            - name: TEAMWORK_CONTROLPLANE_TOKEN",
             "              valueFrom:",
             "                secretKeyRef:",
-            f"                  name: {_yaml_scalar(secret_name)}",
+            f"                  name: {_yaml_scalar(f'{app}-secrets')}",
             "                  key: TEAMWORK_CONTROLPLANE_TOKEN",
             "                  optional: true",
             "          securityContext:",
