@@ -5671,4 +5671,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit dbd00b1f
 - reviewer evidence: pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 9 passed in 4.03s; scripts/check_comments.py tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 0 explanatory commentary; ruff check tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed!
 - findings history: 
-- branch / merge: developer-1/t-0005-add-unit-regression-test-for-ghcr-yml-ar / pending
+- branch / merge: developer-1/t-0005-add-unit-regression-test-for-ghcr-yml-ar / 25d36180
