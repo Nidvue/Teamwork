@@ -5516,3 +5516,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest tests/unit/{test_tw_workspace_layout,test_p20_image,test_p19_deploy,test_k8s_helm_deploy,test_worktree_reclaim,test_integrity_fixes,test_privacy_scan,test_ci_contracts}.py && privacy_scan.py --tree --allow .github/privacy-allow.txt && check_comments.py tests/unit @9b09df504865 -> 409 passed in 16.08s; privacy_scan: PASS - 0 finding(s); check_comments: 271 files, 0 explanatory commentary
 - findings history: 
 - branch / merge: developer-2/t-0002-update-ts-adapters-container-ci-state-mo / 23117d70
+
+## T-0002 · Rename duplicate M9 milestone heading to M51 across team docs  (architect)
+- date: 2026-12-21
+- priority: P0
+- owner: architect role (work by: architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: milestone-heading
+- self-check: [pass] Renamed only the new .tw workspace layout milestone references from M9 to M51 in docs/Team/Plan.md, docs/Team/Project.md, docs/Team/Architecture.md, and docs/Team/Decisions.md; removed the obsolete M9 disambiguation sentence in Plan.md. Historical M9 - release truth, M9p, and M9Acceptance links are untouched. Strong evidence for shared surface docs/Team/Architecture.md is recorded in --test. Boundaries checked: grep M9 left only historical refs; test_the_plan_lists_each_milestone_once passes; prose, privacy, and links all report 0 findings; preflight digest PF-eb99b6a0aaee @c148af0a597d. | test: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a597d -> 25 passed, 1 skipped in 1.03s (test_the_plan_lists_each_milestone_once PASSED); check_prose.py --diff main @c148af0a597d -> 0 finding(s) in 2 added prose line(s); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a597d -> PASS - 0 finding(s); teamwork.py links @c148af0a597d -> 137 markdown file(s), 657 internal link(s), # issues: 0 | preflight: PF-eb99b6a0aaee @c148af0a597d (12 checks, 0 failed)
+- author evidence: commit c148af0a
+- reviewer evidence: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a -> exit 0 (25 passed, 1 skipped in 0.80s); check_prose.py --diff main @c148af0a -> exit 0 (0 finding(s) in 2 added prose line(s)); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a -> exit 0 (PASS - 0 finding(s)); diff confirms only the 4 newly added M9 sections renamed to M51, no historical M9 or M9Acceptance link touched
+- findings history: 
+- branch / merge: architect/t-0002-rename-duplicate-m9-milestone-heading-to / pending
