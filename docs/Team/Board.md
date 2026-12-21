@@ -81,58 +81,12 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | docs-truth | done | P-0006 | 126db645 |
-| architect | T-0002 | docs-allow-env | done | P-0010 | b94d1b53 |
-| ceo | T-0001 | records | done | P-0027 | 3b97efbc |
-| ceo | T-0002 | writing-standards | done | P-0014 | b7bc9530 |
-| ceo | T-0003 | templates | done | P-0019 | 03f02e5d |
-| ceo | T-0004 | startup-read | done | P-0023 | 950ca71c |
-| ceo | T-0005 | skills | done | P-0036 | 9d098f1d |
-| ceo | T-0006 | records | done | P-0037 | 03af2d62 |
-| ceo | T-0007 | agents | done | P-0038 | f4952b0c |
-| ceo | T-0008 | lanes | done | P-0039 | f1d43061 |
-| ceo | T-0009 | shards | done | P-0042 | 298b8fe6 |
-| ceo | T-0010 | architecture | done | P-0040 | cd002ebb |
-| ceo | T-0011 | skills | done | P-0041 | 8ac48018 |
-| ceo | T-0012 | startup-read | done | P-0043 | 40989d75 |
-| ceo | T-0013 | release-gates | done | P-0044 | 659becd6 |
-| ceo | T-0014 | lane-proof | done | P-0045 | 0e5930d5 |
-| ceo | T-0015 | code-scanning | done | P-0046 | ae79df44 |
-| ceo | T-0016 | shards | done | P-0047 | 617b22eb |
-| ceo | T-0017 | identity | done | P-0048 | 943233be |
-| ceo | T-0018 | - | todo | - | - |
-| ceo | T-0019 | archive | done | P-0049 | ad313b2d |
-| ceo | T-0020 | skills | done | P-0050 | d49ecd40 |
-| developer | T-0001 | io | done | P-0001 | a6ceef59 |
-| developer | T-0002 | sandbox | done | P-0003 | d86cc52f |
-| developer | T-0003 | suite-portability | done | P-0005 | 4339cab7 |
-| developer | T-0004 | utf8 | done | P-0007 | 26a5bd78 |
-| developer | T-0005 | sandbox | done | P-0009 | cc92bb2e |
-| developer | T-0006 | utf8 | done | P-0011 | 6ed110a2 |
-| developer | T-0007 | privacy | done | P-0012 | 9cfd1ebf |
-| developer | T-0008 | utf8 | done | P-0013 | 8f82e8a1 |
-| developer | T-0009 | prose | done | P-0015 | ba73ca4a |
-| developer | T-0010 | identity | done | P-0017 | c4dcb381 |
-| developer | T-0011 | review | done | P-0030 | 0d860a3c |
-| developer | T-0012 | identity | done | P-0020 | 912faaab |
-| developer | T-0013 | code-scanning | done | P-0021 | 02710779 |
-| developer | T-0014 | deploy | done | P-0022 | 2a15442f |
-| developer | T-0015 | signing | done | P-0026 | c050fda4 |
-| developer | T-0016 | policy | done | P-0025 | 1880c930 |
-| developer | T-0017 | prose | done | P-0029 | 29632b21 |
-| developer | T-0018 | lanes | done | P-0032 | 9ffef54d |
-| developer | T-0019 | review | done | P-0035 | abb28112 |
-| release-engineer | T-0001 | ci-matrix | done | P-0008 | 3d469e84 |
-| release-engineer | T-0002 | - | done | - | - |
-| release-engineer | T-0003 | privacy | done | P-0016 | a2b32313 |
-| release-engineer | T-0004 | ci-matrix | done | P-0028 | 1a977192 |
-| release-engineer | T-0005 | ci-matrix | done | P-0031 | da4920fb |
-| release-engineer | T-0006 | ci | done | P-0033 | e29d9edc |
-| release-engineer | T-0007 | ci | done | P-0034 | 884ccba8 |
-| security-auditor | T-0001 | sandbox-exec | done | P-0004 | 9b5aab30 |
-| tester | T-0001 | suite-portability | done | P-0002 | ca7a6728 |
-| tester | T-0002 | suite-certification | done | P-0024 | b40d881a |
-| tester | T-0003 | suite-hang | done | P-0018 | f3f5b3ff |
+| architect | T-0001 | architecture | review | P-0002 | - |
+| ceo | T-0001 | project | done | P-0001 | 94175233 |
+| developer | T-0001 | - | todo | - | - |
+| developer | T-0002 | - | todo | - | - |
+| technical-writer | T-0001 | - | todo | - | - |
+| tester | T-0001 | - | todo | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -150,7 +104,11 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| ceo | T-0018 · Run the project gate against the branch, not the installed checkout | P2 | todo | - |
+| architect | T-0001 · Freeze M9 .tw workspace layout ADR, Architecture contract, and Plan | P0 | review | - |
+| developer | T-0001 · Implement .tw workspace layout and .pi/Teamwork fallback in Python engine | P0 | todo | - |
+| developer | T-0002 · Update TS adapters, container/CI state mounts, and unit tests for .tw | P0 | todo | - |
+| technical-writer | T-0001 · Update active templates, constitution, skill docs, and guides for .tw | P0 | todo | - |
+| tester | T-0001 · Update integration/acceptance suites for .tw and certify full gates | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
