@@ -89,6 +89,7 @@ under two roles is two tasks.
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | developer | T-0003 | workspace-layout | done | P-0010 | 058759a2 |
+| developer | T-0004 | workspace-layout | done | P-0013 | ff0b1269 |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
 | technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
