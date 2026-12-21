@@ -5659,3 +5659,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest (4 suites) @6e69d615 -> 59 passed in 4.29s; check_release_consistency.py @6e69d615 -> 0 problem(s) (R1/R2/R6/R7/R9/R10 ok); privacy_scan.py --tree --history @6e69d615 -> PASS 0 findings; ruff/mypy/check_comments/check_prose @6e69d615 -> 0 findings; YAML parse @6e69d615 -> ghcr.yml & release.yml ok; TS-0009 @6e69d615 -> passing. Verified ghcr.yml OCI directory extraction + chmod + --input /scan/teamwork-agents-arm64-oci, release.yml ATTEMPTS=30 (10 min), version 1.9.1 / CITATION.cff / CHANGELOG.md (no bare v1.9.1). Author TS-0011 not credited (same-author rule). | baseline: v1.9.0 ghcr 50802532487 failed on OCI tar | replay: .venv/bin/pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_workflow.py && .venv/bin/python scripts/check_release_consistency.py
 - findings history: 
 - branch / merge: releaseengineer/t-0002-fix-ghcr-yml-arm64-oci-trivy-scan-widen / c7198ddd
+
+## T-0005 · Add unit regression test for ghcr.yml arm64 OCI layout extraction before Trivy scan  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exact scope: 1 file (tests/unit/test_release_supply_chain_m3.py), added test_ghcr_workflow_extracts_arm64_oci_layout_before_trivy_scan using existing parse_workflow helper. Verified jobs["publish"] builds linux/arm64 with type=oci,dest=${{ runner.temp }}/teamwork-agents-arm64.tar, extracts via tar -xf into teamwork-agents-arm64-oci before scanning --input /scan/teamwork-agents-arm64-oci, and never passes --input /scan/teamwork-agents-arm64.tar. No shared writes or concurrency surface; read-only workflow YAML assertion. Boundaries: empty/missing step or wrong output path fails assertion; reversed order fails index check; raw tar input fails negative assertion. Zero # comments. PF-a0cf5ded1fed @dbd00b1fc1d4; TS-0010 passing. | test: ruff check, ruff format --check, check_comments.py, pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed; 1 file already formatted; 0 explanatory commentary; 9 passed in 4.11s | preflight: PF-a0cf5ded1fed @dbd00b1fc1d4 (11 checks, 0 failed)
+- author evidence: commit dbd00b1f
+- reviewer evidence: pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 9 passed in 4.03s; scripts/check_comments.py tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 0 explanatory commentary; ruff check tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed!
+- findings history: 
+- branch / merge: developer-1/t-0005-add-unit-regression-test-for-ghcr-yml-ar / pending
