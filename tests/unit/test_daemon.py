@@ -174,7 +174,7 @@ def test_team_name_is_a_single_safe_component(env: dict[str, Any]) -> None:
     root = env["root"]
     d = daemon.Daemon(root, "../../outside")
     assert d.team == "outside"
-    assert d.pid_path == root / ".pi/Teamwork/Teams/outside/Runtime/Daemon/outside.pid"
+    assert d.pid_path == root / ".tw/Teams/outside/Runtime/Daemon/outside.pid"
     assert daemon.Daemon(root).team == root.name
 
 

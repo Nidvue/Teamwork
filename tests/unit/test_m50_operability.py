@@ -100,7 +100,7 @@ def test_container_files_publish_only_loopback_and_use_the_skip_flag() -> None:
     assert "0.0.0.0:8765" not in compose
     assert '"--host", "0.0.0.0"' in dockerfile
     assert "0.0.0.0" not in ignored
-    for token in (".git/", ".venv/", ".pi/", "dist/", "site/"):
+    for token in (".git/", ".venv/", ".tw/", ".pi/", "dist/", "site/"):
         assert token in ignored
 
 

@@ -62,7 +62,7 @@ def test_partial_section_keeps_its_header_with_the_missing_entry(tmp_path: Path)
 
 
 def test_no_dangling_header_is_appended(tmp_path: Path) -> None:
-    write_gitignore(tmp_path, [".pi/"])
+    write_gitignore(tmp_path, [".tw/", ".pi/"])
 
     added = engine.ensure_gitignore(tmp_path)
 

@@ -1063,7 +1063,7 @@ def _task_commit_args(project: Path) -> list:
 
 def _ledger_commit_rows(project: Path) -> list:
     rows = []
-    for path in project.glob(".pi/**/Ledger.jsonl"):
+    for path in (*project.glob(".tw/**/Ledger.jsonl"), *project.glob(".pi/**/Ledger.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 row = json.loads(line)

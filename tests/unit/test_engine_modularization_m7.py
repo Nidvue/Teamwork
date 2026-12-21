@@ -57,7 +57,7 @@ def _git(cwd: Path, *args: str) -> str:
 def _init_team(cli, project: Path, *, with_git: bool = True, agents: str = "") -> Path:
     if with_git and not (project / ".git").exists():
         _git(project, "init", "-q", "-b", "main")
-        (project / ".gitignore").write_text(".pi/\n", encoding="utf-8", newline="\n")
+        (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8", newline="\n")
         (project / "README.md").write_text("base\n", encoding="utf-8", newline="\n")
         _git(project, "config", "user.name", "Tester")
         _git(project, "config", "user.email", "tester@example.com")

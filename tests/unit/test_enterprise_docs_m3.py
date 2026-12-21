@@ -258,7 +258,7 @@ def test_skill_references_and_always_on_budget(cli: Callable[..., int], tmp_path
     assert config.DEFAULT_ALWAYS_ON_BUDGET_KB * 1024 == 106496
     project = tmp_path / "TeamProj"
     assert cli("--project", project, "init", "--roster", "slim", "--no-git") == 0
-    roots = [p for p in sorted(project.glob(".pi/*/*/*")) if (p / "Settings.json").is_file()]
+    roots = [p for p in sorted(project.glob(".tw/*/*")) if (p / "Settings.json").is_file()]
     assert len(roots) == 1
     over = harness.over_budget_rows(REPO_ROOT, roots[0])
     assert not over, f"rows over AlwaysOnBudgetKb: {[tuple(row) for row in over]}"

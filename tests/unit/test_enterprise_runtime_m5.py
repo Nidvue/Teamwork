@@ -58,7 +58,7 @@ def _sign(body: bytes, secret: bytes, timestamp: str | None = None) -> str:
 
 
 def _init_team(repo: Path, team: str = "Ops") -> Path:
-    team_root = repo / ".pi" / "Teamwork" / "Teams" / team
+    team_root = repo / ".tw" / "Teams" / team
     (team_root / "Roles" / "Developer").mkdir(parents=True, exist_ok=True)
     (team_root / "Runtime").mkdir(parents=True, exist_ok=True)
     (team_root / "Ledger.jsonl").write_text("", encoding="utf-8")
@@ -266,7 +266,7 @@ def test_cmd_serve_port_zero_bootstrap_ledger_and_signal_restore(
         )
     assert seen_ports == [0]
     assert signal.getsignal(signal.SIGTERM) == before
-    assert (repo / ".pi" / "Teamwork" / "Teams" / "Ops" / "Ledger.jsonl").is_file()
+    assert (repo / ".tw" / "Teams" / "Ops" / "Ledger.jsonl").is_file()
 
 
 def test_cmd_audit_supports_json_namespace(
