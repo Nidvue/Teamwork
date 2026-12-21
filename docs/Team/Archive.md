@@ -5632,4 +5632,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit a781ce83
 - reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_enterprise_runtime_m5.py tests/unit/test_capabilities.py @a781ce83 -> exit 0 (43 passed in 2.31s); privacy_scan.py --tree --allow .github/privacy-allow.txt @a781ce83 -> exit 0 (PASS - 0 finding(s)); diff verified (1 file, +9/-3): 3 interpolated stderr prints in cmd_capability replaced with constant literals preserving return value and behavior
 - findings history: 
-- branch / merge: developer-1/t-0004-eliminate-remaining-codeql-clear-text-ta / pending
+- branch / merge: developer-1/t-0004-eliminate-remaining-codeql-clear-text-ta / ff0b1269
