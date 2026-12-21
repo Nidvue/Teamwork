@@ -84,6 +84,7 @@ under two roles is two tasks.
 | architect | T-0001 | architecture | done | P-0002 | 3507b339 |
 | architect | T-0002 | milestone-heading | done | P-0005 | 9228230a |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
+| ceo | T-0002 | workspace-layout | done | P-0009 | 4aa704cc |
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
