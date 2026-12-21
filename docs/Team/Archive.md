@@ -5594,3 +5594,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_init_board.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_board_matches_tool.py @c7b95277 -> exit 0 (46 passed, 4 skipped in 0.70s); PYTHONPATH=src pytest -q tests/unit -k capability @c7b95277 -> exit 0 (6 passed, 4146 deselected in 0.83s); check_comments.py @c7b95277 -> exit 0 (496 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @c7b95277 -> exit 0 (PASS - 0 finding(s)); diff verified across 4 files (board.py disjoint regex branches, enterprise.py local var renames preserving flags/stderr, deploy.py inlined _yaml_scalar at 3 sites, test_init_board.py escaped-pipe and adversarial ReDoS tests)
 - findings history: 
 - branch / merge: developer-1/t-0003-remediate-6-open-codeql-alerts-in-board / 058759a2
+
+## T-0001 · Prepare Nidvue Teamwork 1.9.0 release files and run release-check  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: release-engineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Scope exact: 5 owned files only (version.py, CITATION.cff, CHANGELOG.md, Project.md, Plan.md), +44/-3. Boundaries: no unmarked tag-prefixed 1.9.0 tokens (R9 ok), unique M52 heading in Plan.md, clean rebase onto main 74a7e120 with Release Engineer role mailbox on author and committer. Contract: version 1.9.0 across package, wheel, sdist, selftest, and CITATION.cff; no CLI/schema/runtime changes. Shared writes: none outside owned release files; dist/build/site removed and working tree clean. | test: TS-0011 @79b52786 -> release-check PASS (lint 0 problems, mypy 0 issues in 121 files, pytest 4726 passed 29 skipped, selftest 5/5 1.9.0, verify OK loop STOP, release-consistency 0 problems, privacy PASS refs=41 scope=all+reflog, docs links 0 issues mkdocs strict 0.43s, prose 0 findings) | preflight: PF-c74d41c247f1 @79b52786a173 (11 checks, 0 failed)
+- author evidence: commit b520f815
+- reviewer evidence: check_release_consistency.py && check_prose.py --diff main && privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt && pytest tests/unit/{test_task_graph_integrity,test_release_consistency}.py @79b52786a173 -> release consistency: 0 problem(s); prose: 0 finding(s) in 10 added line(s); privacy_scan: PASS - 0 finding(s) refs=41 scope=all+reflog; pytest: 154 passed, 1 skipped in 5.38s
+- findings history: 
+- branch / merge: releaseengineer/t-0001-prepare-nidvue-teamwork-1-9-0-release-fi / pending
