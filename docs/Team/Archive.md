@@ -5633,3 +5633,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_enterprise_runtime_m5.py tests/unit/test_capabilities.py @a781ce83 -> exit 0 (43 passed in 2.31s); privacy_scan.py --tree --allow .github/privacy-allow.txt @a781ce83 -> exit 0 (PASS - 0 finding(s)); diff verified (1 file, +9/-3): 3 interpolated stderr prints in cmd_capability replaced with constant literals preserving return value and behavior
 - findings history: 
 - branch / merge: developer-1/t-0004-eliminate-remaining-codeql-clear-text-ta / ff0b1269
+
+## T-0004 · Refresh audit manifest after enterprise.py CodeQL fix  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json/.md on clean worktree anchored at main @cc787ff9; dirty=false, verified=true, problems=[]. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @f3249030 -> MANIFEST_OK (dirty=false, verified=true) | preflight: PF-4c1a7c3fedf9 @f3249030b613 (11 checks, 0 failed)
+- author evidence: commit f3249030
+- reviewer evidence: AuditManifest.json field check && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @f3249030b613 -> git.head=cc787ff909df1a326a01f9937286ad0dae48107e, git.dirty=false, ledger.verified=true, problems=[], 34/34 local_state under .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 226 records intact
+- findings history: 
+- branch / merge: ceo/t-0004-refresh-audit-manifest-after-enterprise / pending
