@@ -5646,3 +5646,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: AuditManifest.json field check && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @f3249030b613 -> git.head=cc787ff909df1a326a01f9937286ad0dae48107e, git.dirty=false, ledger.verified=true, problems=[], 34/34 local_state under .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 226 records intact
 - findings history: 
 - branch / merge: ceo/t-0004-refresh-audit-manifest-after-enterprise / fb51b343
+
+## T-0002 · Fix ghcr.yml arm64 OCI Trivy scan, widen release.yml npm verify window, and bump 1.9.1 metadata  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read all 5 modified files in diff @6e69d615: ghcr.yml unpacks arm64 OCI tarball to OCI layout dir with chmod a+rX before Trivy 0.58.1 --input; release.yml widens npm verify loop to 10 min (ATTEMPTS=30 x 20s); version.py and CITATION.cff bumped to 1.9.1; CHANGELOG.md adds [1.9.1] section with no bare v1.9.1 token. Empirical podman 5.7.0 proof (fallback podman build -t localhost/tw-oci-proof:local . && podman save --format oci-archive; tar -xf; index.json verified) with Trivy 0.58.1 digest sha256:ab70a022... passed: Total: 0 (HIGH: 0, CRITICAL: 0), exit 0. | test: pytest (7 workflow/release/image suites) @6e69d615 -> 76 passed in 5.68s; check_release_consistency.py @6e69d615 -> 0 problem(s); verify_release.py @6e69d615 -> OK; privacy_scan.py @6e69d615 -> PASS 0 findings; check_prose.py --diff main @6e69d615 -> 0 findings; trivy 0.58.1 OCI layout @6e69d615 -> Total: 0 (HIGH: 0, CRITICAL: 0), exit 0 | preflight: PF-37b95f68e87d @6e69d615ea5d (12 checks, 0 failed)
+- author evidence: commit 6e69d615
+- reviewer evidence: pytest (4 suites) @6e69d615 -> 59 passed in 4.29s; check_release_consistency.py @6e69d615 -> 0 problem(s) (R1/R2/R6/R7/R9/R10 ok); privacy_scan.py --tree --history @6e69d615 -> PASS 0 findings; ruff/mypy/check_comments/check_prose @6e69d615 -> 0 findings; YAML parse @6e69d615 -> ghcr.yml & release.yml ok; TS-0009 @6e69d615 -> passing. Verified ghcr.yml OCI directory extraction + chmod + --input /scan/teamwork-agents-arm64-oci, release.yml ATTEMPTS=30 (10 min), version 1.9.1 / CITATION.cff / CHANGELOG.md (no bare v1.9.1). Author TS-0011 not credited (same-author rule). | baseline: v1.9.0 ghcr 50802532487 failed on OCI tar | replay: .venv/bin/pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_workflow.py && .venv/bin/python scripts/check_release_consistency.py
+- findings history: 
+- branch / merge: releaseengineer/t-0002-fix-ghcr-yml-arm64-oci-trivy-scan-widen / pending
