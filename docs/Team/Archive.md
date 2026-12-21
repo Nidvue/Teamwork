@@ -5645,4 +5645,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit f3249030
 - reviewer evidence: AuditManifest.json field check && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @f3249030b613 -> git.head=cc787ff909df1a326a01f9937286ad0dae48107e, git.dirty=false, ledger.verified=true, problems=[], 34/34 local_state under .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 226 records intact
 - findings history: 
-- branch / merge: ceo/t-0004-refresh-audit-manifest-after-enterprise / pending
+- branch / merge: ceo/t-0004-refresh-audit-manifest-after-enterprise / fb51b343
