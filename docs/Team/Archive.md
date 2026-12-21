@@ -5503,3 +5503,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: ruff check src/ scripts/ @cce13af8 -> exit 0 (All checks passed!); mypy src/teamwork scripts @cce13af8 -> exit 0 (Success: no issues found in 121 source files); check_comments.py @cce13af8 -> exit 0 (495 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> exit 0 (PASS - 0 finding(s)); Pi host files diff -> 0 lines; PYTHONPATH=src Reviewer smoke test @cce13af8 -> REVIEWER_SMOKE_OK (fresh init creates .tw/Teams/Alpha without .pi/; legacy .pi/Teamwork fallback, .tw precedence, OnlyLegacy fallback, deploy K8s/Helm, shallow-root die, .tw-evil/.pi-evil rejection, store_paths, bus_root, ledger._policy_project, mcp, daemon, lane_proof, config verified)
 - findings history: 
 - branch / merge: developer-1/t-0001-implement-tw-workspace-layout-and-pi-tea / b3c41212
+
+## T-0002 · Update TS adapters, container/CI state mounts, and unit tests for .tw  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated TS adapters (tw-status.ts, teamwork-bus.ts, plugins/tw-status/index.ts), .dockerignore, Dockerfile, docker-compose.yml, .github/workflows/ci.yml (CEO-authorized), and 40 unit tests + new test_tw_workspace_layout.py for .tw default with .pi/Teamwork auto-fallback. Boundaries: empty/legacy-only/both-roots/TEAMWORK_BUS-override/.tw-evil/.pi-evil/shallow-root all checked; Pi host paths (.pi/agent/*, .pi/skills) preserved. Full tests/unit on pre-amend fdc85121 passed 4140/4142 (9 skipped); test_fresh_init_creates_dot_tw_and_ignores_both_roots was fixed in 9b09df50; test_task_graph_integrity.py::test_the_plan_lists_each_milestone_once is a pre-existing main failure (duplicate '## M9' in docs/Team/Plan.md, out of T-0002 scope). All 40 extra tests/unit/test_*.py paths belong to T-0002 unit-test scope. Preflight PF-0d3f7f7b55d0 @9b09df504865 passed (0 failed); TS-0002 unit/workspace-layout passing. | test: PYTHONPATH=src pytest -q tests/unit/test_tw_workspace_layout.py tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_worktree_reclaim.py tests/unit/test_integrity_fixes.py @9b09df50 -> 118 passed in 13.15s; ruff check/format tests/unit/ -> 0 issues (271 files); check_comments.py tests/unit -> 0 hits; privacy_scan.py --tree --allow .github/privacy-allow.txt -> 0 findings | preflight: PF-0d3f7f7b55d0 @9b09df504865 (12 checks, 0 failed)
+- author evidence: commit a74a6249
+- reviewer evidence: pytest tests/unit/{test_tw_workspace_layout,test_p20_image,test_p19_deploy,test_k8s_helm_deploy,test_worktree_reclaim,test_integrity_fixes,test_privacy_scan,test_ci_contracts}.py && privacy_scan.py --tree --allow .github/privacy-allow.txt && check_comments.py tests/unit @9b09df504865 -> 409 passed in 16.08s; privacy_scan: PASS - 0 finding(s); check_comments: 271 files, 0 explanatory commentary
+- findings history: 
+- branch / merge: developer-2/t-0002-update-ts-adapters-container-ci-state-mo / pending
