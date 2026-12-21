@@ -5593,4 +5593,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit c7b95277
 - reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_init_board.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_board_matches_tool.py @c7b95277 -> exit 0 (46 passed, 4 skipped in 0.70s); PYTHONPATH=src pytest -q tests/unit -k capability @c7b95277 -> exit 0 (6 passed, 4146 deselected in 0.83s); check_comments.py @c7b95277 -> exit 0 (496 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @c7b95277 -> exit 0 (PASS - 0 finding(s)); diff verified across 4 files (board.py disjoint regex branches, enterprise.py local var renames preserving flags/stderr, deploy.py inlined _yaml_scalar at 3 sites, test_init_board.py escaped-pipe and adversarial ReDoS tests)
 - findings history: 
-- branch / merge: developer-1/t-0003-remediate-6-open-codeql-alerts-in-board / pending
+- branch / merge: developer-1/t-0003-remediate-6-open-codeql-alerts-in-board / 058759a2
