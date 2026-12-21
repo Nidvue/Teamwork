@@ -87,6 +87,7 @@ under two roles is two tasks.
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
+| technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
 | tester | T-0001 | workspace-layout | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
