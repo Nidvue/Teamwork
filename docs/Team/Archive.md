@@ -5658,4 +5658,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 6e69d615
 - reviewer evidence: pytest (4 suites) @6e69d615 -> 59 passed in 4.29s; check_release_consistency.py @6e69d615 -> 0 problem(s) (R1/R2/R6/R7/R9/R10 ok); privacy_scan.py --tree --history @6e69d615 -> PASS 0 findings; ruff/mypy/check_comments/check_prose @6e69d615 -> 0 findings; YAML parse @6e69d615 -> ghcr.yml & release.yml ok; TS-0009 @6e69d615 -> passing. Verified ghcr.yml OCI directory extraction + chmod + --input /scan/teamwork-agents-arm64-oci, release.yml ATTEMPTS=30 (10 min), version 1.9.1 / CITATION.cff / CHANGELOG.md (no bare v1.9.1). Author TS-0011 not credited (same-author rule). | baseline: v1.9.0 ghcr 50802532487 failed on OCI tar | replay: .venv/bin/pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_workflow.py && .venv/bin/python scripts/check_release_consistency.py
 - findings history: 
-- branch / merge: releaseengineer/t-0002-fix-ghcr-yml-arm64-oci-trivy-scan-widen / pending
+- branch / merge: releaseengineer/t-0002-fix-ghcr-yml-arm64-oci-trivy-scan-widen / c7198ddd
