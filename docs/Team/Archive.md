@@ -5711,3 +5711,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: cd .tw/Teams/Teamwork/Runtime/Worktrees/Developer-1/T-0006 && .venv/bin/pytest -q tests/unit/test_release_supply_chain_m3.py @04b2cb50 -> 10 passed in 4.09s; check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted
 - findings history: 
 - branch / merge: developer-1/t-0006-add-unit-regression-test-for-ghcr-yml-at / caf863cd
+
+## T-0006 · Refresh AuditManifest for v1.9.1 release, PRs #59-#61, and 1.9.2 cycle open  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md from clean main with dirty=false and verified=true, copied into T-0006 worktree, restored base checkout. | test: teamwork.py ledger export @1f222f5a -> dirty=false verified=true | preflight: PF-92a73988bbed @1f222f5ae7ae (11 checks, 0 failed)
+- author evidence: commit 1f222f5a
+- reviewer evidence: AuditManifest.json parse+assert, artifact sha256, checkpoint #309, ancestor bb500709, ledger verify, links, privacy_scan (AuditManifest) @1f222f5a -> dirty=False verified=True records=309 artifacts=4/4 checkpoint=309 match ledger=313 intact links=0 issues privacy=0 hits on AuditManifest
+- findings history: 
+- branch / merge: ceo/t-0006-refresh-auditmanifest-for-v1-9-1-release / pending
