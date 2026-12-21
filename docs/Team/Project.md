@@ -1270,3 +1270,32 @@ are the stop condition.
 | 8 | Lanes | Architect (freeze + report), Developer-1 (tool), Developer-2 (identity/platform fixes), Release Engineer (identity gate, release drift, scheduled audit), Tester (validation + CI certification), Reviewer-1/2. |
 | 9 | Unknowns and assumptions | The 300-run window is the GitHub API's available history at intake; the report states the window and what it cannot see. The macOS arm64 starvation stays an infrastructure re-run, not a code fix. |
 | 10 | Evidence plan | A command per class on a real run, red-before/green-after per fix, generated report diff, CI run id and job list on the pushed SHA, Reviewer verdicts, criteria/loop/audit. |
+
+## Brief (M9 - generalized .tw hidden workspace directory)
+
+Owner: CEO. Intake record P-0001 and answered questions Q-0001/Q-0002 are the
+ground truth. Machine criteria `AC-TW-1`..`AC-TW-6` are the stop condition.
+
+### Original prompt (verbatim)
+
+- 2026-12-21: `/tw the teamwork should use generalized hidden folder name not in the folder(s) like .pi`
+
+### Owner answers (one consolidated round)
+
+- Q-0001 choice 2: `.tw/` (`<project>/.tw/Teams/<Team>/` and `<project>/.tw/Bus/`).
+- Q-0002 choice 1: auto-fallback when an existing `<project>/.pi/Teamwork/` workspace is present; use `.tw/` for all new inits, containers, and defaults.
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Move Teamwork's default hidden local workspace and bus from `.pi/Teamwork/` to `.tw/` with automatic fallback for existing `.pi/Teamwork/` workspaces. |
+| 2 | User and job | The owner runs Teamwork across multiple coding-agent hosts and wants a host-neutral hidden workspace directory instead of `.pi/`. Good means new workspaces, containers, docs, and tests use `.tw/`, existing `.pi/Teamwork/` trees keep working without manual edits, and Pi host-specific paths stay intact. |
+| 3 | Deliverables | Updated Python engine, deploy/K8s/Helm generators, scripts, `Makefile`, `pyproject.toml`, `.gitignore`, `.dockerignore`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, TS adapters (`extensions/tw-status.ts`, `extensions/teamwork-bus.ts`, `plugins/tw-status/index.ts`), active templates/guides, and updated unit/integration/acceptance tests including `tests/unit/test_tw_workspace_layout.py`. |
+| 4 | Acceptance criteria | `AC-TW-1` default `.tw` workspace and bus creation; `AC-TW-2` `.pi/Teamwork` auto-fallback and depth-aware project resolution in Python and TS; `AC-TW-3` container/Compose/CI/K8s/Helm state mounts on `/srv/teamwork/.tw` with Pi host paths intact; `AC-TW-4` active docs and templates updated without touching historical records; `AC-TW-5` full lint, typecheck, test, privacy, release-consistency, docs, and wheel verification green; `AC-TW-6` all staffed layers green, `ledger verify` intact, `audit` 0, `loop` STOP, and audit manifest merged. |
+| 5 | Non-goals | No change to Pi host paths (`~/.pi/agent/*`, `.pi/skills`, `host_adapters.py`, `lanedisplay.py`, `build_pi_package.py`, `.github/privacy-allow.txt`), no auto-migration command, no edits to historical archive/audit files, no push or release tag. |
+| 6 | Constraints and invariants | Python 3.11+ stdlib-only runtime; `TEAMWORK_COMMIT_IDENTITY=role`; no non-directive Python comments; Reviewer-only merge; one writer per file; closed path `.github/workflows/ci.yml` authorized by CEO. |
+| 7 | Interfaces to freeze | `Architecture.md` M9 section and ADR in `Decisions.md`: `TEAM_ROOT_DIR = ".tw"` (`parents[2]`), `LEGACY_TEAM_ROOT_DIR = ".pi/Teamwork"` (`parents[3]`), `BUS_PATH = (".tw", "Bus")`, `LEGACY_BUS_PATH = (".pi", "Teamwork", "Bus")`, precedence rules, and `/srv/teamwork/.tw` container volume contract. |
+| 8 | Lanes | Wave 0: `ceo:T-0001` (`Project.md`), `architect:T-0001` (`Decisions.md`, `Architecture.md`, `Plan.md`). Wave 1: `developer:T-0001` (Python engine/scripts/deploy), `developer:T-0002` (TS adapters/container/CI/unit tests). Cutover: move live `.pi/Teamwork` to `.tw`. Wave 2: `technical-writer:T-0001` (active docs/templates), `tester:T-0001` (integration/acceptance + full gate battery). Wave 3: Reviewer `acceptance` + criteria verification, CEO `goal` + audit manifest. |
+| 9 | Unknowns and assumptions | Existing `.pi/Teamwork/` workspaces are assumed present at legacy 4-level depth (owner: architect; settled by `is_legacy_team_root`). Pi host config scanning in `privacy_scan.py` stays active alongside `.tw/Teams/` store scanning (owner: developer-1; settled by unit tests). |
+| 10 | Evidence plan | Role-owned layer records (`goal`, `system`, `unit`, `integration`, `docs`, `acceptance`), `preflight`, independent Reviewer verdicts on each PR, full local gate battery, `ledger verify`, `audit`, `links`, `loop`, and merged `AuditManifest.json/.md`. |
