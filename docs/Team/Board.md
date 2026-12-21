@@ -88,7 +88,7 @@ under two roles is two tasks.
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | developer | T-0003 | workspace-layout | done | P-0010 | 058759a2 |
-| release-engineer | T-0001 | workspace-layout | doing | - | - |
+| release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
 | technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
@@ -109,7 +109,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| release-engineer | T-0001 · Prepare Nidvue Teamwork 1.9.0 release files and run release-check | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
