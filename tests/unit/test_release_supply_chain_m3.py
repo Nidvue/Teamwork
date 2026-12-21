@@ -318,3 +318,33 @@ def test_ghcr_workflow_extracts_arm64_oci_layout_before_trivy_scan() -> None:
     assert scan_cmd in publish_runs
     assert publish_runs.index(extract_cmd) < publish_runs.index(scan_cmd)
     assert "--input /scan/teamwork-agents-arm64.tar" not in publish_runs
+
+
+def test_ghcr_attest_job_logs_in_before_pushing_to_registry() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ghcr.yml").read_text(encoding="utf-8")
+    attest_steps = parse_workflow(text)["jobs"]["attest"]["steps"]
+
+    login_idx = next(
+        (
+            idx
+            for idx, step in enumerate(attest_steps)
+            if str(step.get("uses") or "").startswith("docker/login-action@")
+            and (step.get("with") or {}).get("registry") == "ghcr.io"
+            and bool(str((step.get("with") or {}).get("username") or "").strip())
+            and bool(str((step.get("with") or {}).get("password") or "").strip())
+        ),
+        None,
+    )
+    attest_idx = next(
+        (
+            idx
+            for idx, step in enumerate(attest_steps)
+            if str(step.get("uses") or "").startswith("actions/attest-build-provenance@")
+            and str((step.get("with") or {}).get("push-to-registry")).lower() == "true"
+        ),
+        None,
+    )
+
+    assert login_idx is not None
+    assert attest_idx is not None
+    assert login_idx < attest_idx
