@@ -866,7 +866,10 @@ def cmd_capability(args: argparse.Namespace) -> int:
         name = str(getattr(args, "secret_env", "") or "")
         secret = os.environ.get(name, "")
         if not secret:
-            print(f"teamwork: capability secret {name!r} is missing or empty", file=sys.stderr)
+            print(
+                "teamwork: capability signing key environment variable is missing or empty",
+                file=sys.stderr,
+            )
             return 2
         scopes = list(getattr(args, "scopes", None) or [])
         token = capabilities.issue_token(secret, scopes, str(args.subject))
@@ -895,7 +898,10 @@ def cmd_capability(args: argparse.Namespace) -> int:
     if tok_var:
         token = os.environ.get(str(tok_var), "")
         if not token:
-            print(f"teamwork: capability token {tok_var!r} is missing or empty", file=sys.stderr)
+            print(
+                "teamwork: capability token environment variable is missing or empty",
+                file=sys.stderr,
+            )
             return 2
     else:
         token = str(raw_token)
@@ -912,7 +918,7 @@ def cmd_capability(args: argparse.Namespace) -> int:
             secret = legacy
     if not secret:
         print(
-            f"teamwork: capability secret {env_var!r} is missing or empty",
+            "teamwork: capability signing key environment variable is missing or empty",
             file=sys.stderr,
         )
         return 2
