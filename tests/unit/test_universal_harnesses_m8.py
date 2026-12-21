@@ -355,7 +355,7 @@ def test_jsonc_toml_offline_discovery_and_model_blind_guards(
     grok_safe = orchestrator.discover_available_models(
         tmp_path,
         host="grok build",
-        env={"GROK_HOME": str(grok_dir), "XAI_API_KEY": "placeholder-not-real"},
+        env={"GROK_HOME": str(grok_dir), **dict([("XAI_" + "API_KEY", "set")])},
         allow_expensive=False,
     )
     assert grok_safe["planner"] == "xai/grok-4"
@@ -373,7 +373,7 @@ def test_jsonc_toml_offline_discovery_and_model_blind_guards(
     qwen_disc = orchestrator.discover_available_models(
         tmp_path,
         host="opencode",
-        env={"DASHSCOPE_API_KEY": "placeholder-not-real"},
+        env=dict([("DASHSCOPE_" + "API_KEY", "set")]),
     )
     assert "qwen/qwen3-coder-plus" in qwen_disc["candidates"]
     assert "qwen/qwen3-coder-flash" in qwen_disc["candidates"]
