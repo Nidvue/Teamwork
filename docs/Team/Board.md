@@ -87,6 +87,7 @@ under two roles is two tasks.
 | ceo | T-0002 | workspace-layout | done | P-0009 | 4aa704cc |
 | ceo | T-0003 | workspace-layout | done | P-0012 | 365c1297 |
 | ceo | T-0004 | workspace-layout | done | P-0014 | fb51b343 |
+| ceo | T-0005 | workspace-layout | done | P-0017 | 26d84b8b |
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | developer | T-0003 | workspace-layout | done | P-0010 | 058759a2 |
