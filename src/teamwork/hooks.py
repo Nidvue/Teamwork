@@ -49,8 +49,6 @@ from .config import (
     HOOK_STAGES,
     IDENTITY_DOMAIN,
     LFS_MAX_BYTES,
-    TEAM_ROOT_DIR,
-    TEAMS_SUBDIR,
 )
 from .gitutil import (
     HooksDirUnresolved,
@@ -64,7 +62,7 @@ from .gitutil import (
 )
 from .gitutil import hooks_dir as resolved_hooks_dir
 from .io import die, write_lf
-from .layout import project_path
+from .layout import project_path, teams_dir_for_project
 from .names import (
     IDENTITY_MODE_ENV,
     declared_identity,
@@ -274,7 +272,7 @@ def record_force(project: Path, stages: list, reason: str) -> None:
     already carries one, and a missing or unwritable ledger never costs the
     operator the install.
     """
-    teams = project / TEAM_ROOT_DIR / TEAMS_SUBDIR
+    teams = teams_dir_for_project(project)
     if not teams.is_dir():
         return
     candidates = sorted(teams.glob(f"*/{F_LEDGER}"))

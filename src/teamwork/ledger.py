@@ -216,8 +216,11 @@ def _env_value(name: str) -> str:
 def _policy_project(root: Path) -> Path:
     """The repository that owns ``root``: the team tree's project, or a bare path."""
     path = Path(root)
-    if path.parent.name == "Teams" and path.parent.parent.name == "Teamwork":
-        return path.parents[3]
+    if path.parent.name == "Teams":
+        if len(path.parents) >= 3 and path.parents[1].name == ".tw":
+            return path.parents[2]
+        if len(path.parents) >= 4 and path.parent.parent.name == "Teamwork":
+            return path.parents[3]
     return path
 
 
@@ -1067,9 +1070,11 @@ def ledger_export(
     checkpoint_n = int(records[-1].get("n") or 0) if records else 0
     archive_rel = (docs / "Archive.md").relative_to(project).as_posix()
     external = [
-        a for a in tracked if not str(a["path"]).startswith(".pi/") and a["path"] != archive_rel
+        a
+        for a in tracked
+        if not str(a["path"]).startswith((".tw/", ".pi/")) and a["path"] != archive_rel
     ]
-    internal = [a for a in tracked if str(a["path"]).startswith(".pi/")]
+    internal = [a for a in tracked if str(a["path"]).startswith((".tw/", ".pi/"))]
     manifest: dict = {
         "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "team": root.name,

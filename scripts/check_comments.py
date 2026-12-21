@@ -30,7 +30,18 @@ import tokenize
 from pathlib import Path
 
 DEFAULT_PATHS = ("src", "scripts", "tests")
-SKIP_DIRS = {".git", ".pi", ".venv", "venv", "site", "dist", "build", "__pycache__", "node_modules"}
+SKIP_DIRS = {
+    ".git",
+    ".tw",
+    ".pi",
+    ".venv",
+    "venv",
+    "site",
+    "dist",
+    "build",
+    "__pycache__",
+    "node_modules",
+}
 
 SHEBANG = re.compile(r"^#!.*$")
 CODING = re.compile(r"^#\s*-\*-\s*coding[:=].*-\*-$")

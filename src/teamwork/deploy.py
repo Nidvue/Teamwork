@@ -420,7 +420,7 @@ def render_k8s(
     mode = _validate_access_mode(access_mode)
     egress_ports = _validate_extra_egress_ports(extra_egress_ports)
     secret_name = f"{app}-secrets"
-    pvc_name = f"{app}-pi"
+    pvc_name = f"{app}-tw"
     strategy_type = "Recreate" if reps == 1 else "RollingUpdate"
 
     manifests: dict[str, str] = {}
@@ -586,8 +586,8 @@ def render_k8s(
             "              mountPath: /tmp",
             "            - name: home",
             "              mountPath: /home/tw",
-            "            - name: pi-state",
-            "              mountPath: /srv/teamwork/.pi",
+            "            - name: tw-state",
+            "              mountPath: /srv/teamwork/.tw",
             "      volumes:",
             "        - name: tmp",
             "          emptyDir:",
@@ -595,7 +595,7 @@ def render_k8s(
             "        - name: home",
             "          emptyDir:",
             '            sizeLimit: "16Mi"',
-            "        - name: pi-state",
+            "        - name: tw-state",
             "          persistentVolumeClaim:",
             f"            claimName: {_yaml_scalar(pvc_name)}",
             "",
@@ -797,7 +797,7 @@ def render_helm(
             "  accessModes:",
             f"    - {mode}",
             '  storageClassName: ""',
-            "  mountPath: /srv/teamwork/.pi",
+            "  mountPath: /srv/teamwork/.tw",
             "terminationGracePeriodSeconds: 30",
             "podSecurityContext:",
             "  runAsNonRoot: true",
@@ -995,7 +995,7 @@ def render_helm(
             "            - name: home",
             "              mountPath: /home/tw",
             "            {{- if .Values.persistence.enabled }}",
-            "            - name: pi-state",
+            "            - name: tw-state",
             "              mountPath: {{ .Values.persistence.mountPath | quote }}",
             "            {{- end }}",
             "      volumes:",
@@ -1006,9 +1006,9 @@ def render_helm(
             "          emptyDir:",
             '            sizeLimit: "16Mi"',
             "        {{- if .Values.persistence.enabled }}",
-            "        - name: pi-state",
+            "        - name: tw-state",
             "          persistentVolumeClaim:",
-            '            claimName: {{ include "teamwork.fullname" . }}-pi',
+            '            claimName: {{ include "teamwork.fullname" . }}-tw',
             "        {{- end }}",
             "",
         ]
@@ -1042,7 +1042,7 @@ def render_helm(
             "apiVersion: v1",
             "kind: PersistentVolumeClaim",
             "metadata:",
-            '  name: {{ include "teamwork.fullname" . }}-pi',
+            '  name: {{ include "teamwork.fullname" . }}-tw',
             "  namespace: {{ .Values.namespace | default .Release.Namespace | quote }}",
             "  labels:",
             '    {{- include "teamwork.labels" . | nindent 4 }}',

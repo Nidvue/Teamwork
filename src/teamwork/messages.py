@@ -27,7 +27,7 @@ the whole roster. All three are *local*: they fan out at send time into the
 per-instance store under ``Runtime/Mailbox/<Instance>/``. ``team:<Name>`` and
 ``session:<id>`` name something this tree cannot see - another team's tree or
 another ``pi`` session - so they land on the **bus**: ``$TEAMWORK_BUS`` or
-``<repo>/.pi/Teamwork/Bus``, one directory per address key, the same JSON shape
+``<repo>/.tw/Bus``, one directory per address key, the same JSON shape
 plus ``scope``, ``sender_session`` and ``expires``. A local inbox reads its own
 mailbox and the bus keys it answers to, merged in one priority order.
 
@@ -47,13 +47,14 @@ from pathlib import Path
 
 from .config import DIR_RUNTIME, TEAMS_SUBDIR
 from .io import atomic_write, lock
-from .layout import project_of
+from .layout import is_legacy_team_root, project_of
 from .names import pascal, safe_component
 
 DIR_MAILBOX = "Mailbox"
 DIR_BUS = "Bus"
 BUS_ENV = "TEAMWORK_BUS"
-BUS_PATH = (".pi", "Teamwork", DIR_BUS)
+BUS_PATH = (".tw", DIR_BUS)
+LEGACY_BUS_PATH = (".pi", "Teamwork", DIR_BUS)
 PRIORITIES = ("urgent", "high", "normal", "low")
 PRIORITY_RANK = {name: index for index, name in enumerate(PRIORITIES)}
 STATES = ("pending", "taken", "done", "dropped")
@@ -78,7 +79,7 @@ def mailbox_lock(root: Path) -> Path:
 
 
 def bus_root(root: Path) -> Path:
-    """Where a non-local address lands: ``$TEAMWORK_BUS`` or ``<repo>/.pi/Teamwork/Bus``.
+    """Where a non-local address lands: ``$TEAMWORK_BUS`` or ``<repo>/.tw/Bus``.
 
     The CLI hands in the team tree, so the default bus is rooted at the project
     that owns it: two teams in one repository share one bus, which is the only
@@ -88,6 +89,12 @@ def bus_root(root: Path) -> Path:
     if override:
         return Path(override).expanduser()
     base = project_of(root) if root.parent.name == TEAMS_SUBDIR else root
+    tw_exists = (base / ".tw").exists()
+    legacy_exists = (base / ".pi" / "Teamwork").exists()
+    if is_legacy_team_root(root) and not tw_exists:
+        return base.joinpath(*LEGACY_BUS_PATH)
+    if not tw_exists and legacy_exists:
+        return base.joinpath(*LEGACY_BUS_PATH)
     return base.joinpath(*BUS_PATH)
 
 

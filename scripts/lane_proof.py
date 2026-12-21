@@ -36,7 +36,17 @@ from teamwork.portable import pid_alive  # noqa: E402
 
 PLUGIN = "pi-subagents"
 LIVE = ("starting", "running")
-SKIP_DIRS = {"docs/Team", ".pi", ".git", ".venv", "site", "dist", "node_modules", "__pycache__"}
+SKIP_DIRS = {
+    "docs/Team",
+    ".tw",
+    ".pi",
+    ".git",
+    ".venv",
+    "site",
+    "dist",
+    "node_modules",
+    "__pycache__",
+}
 SELF = {"scripts/lane_proof.py", "tests/unit/test_lane_proof.py"}
 SUFFIXES = {".py", ".md", ".toml", ".json", ".yml", ".yaml", ".txt", ".sh"}
 MANIFESTS = ("pyproject.toml", "package.json", "mkdocs.yml")
@@ -52,6 +62,8 @@ def default_project() -> Path:
     root = os.environ.get("TEAMWORK_ROOT", "").strip()
     if root:
         team = Path(root).expanduser().resolve()
+        if len(team.parents) >= 3 and team.parents[1].name == ".tw":
+            return team.parents[2]
         if len(team.parents) > 3 and team.parents[2].name == ".pi":
             return team.parents[3]
     return repo_root()
@@ -66,7 +78,9 @@ def cli_path() -> Path:
 
 
 def team_root(project: Path) -> Path:
-    teams = project / ".pi" / "Teamwork" / "Teams"
+    primary = project / ".tw" / "Teams"
+    legacy = project / ".pi" / "Teamwork" / "Teams"
+    teams = primary if primary.exists() or not legacy.exists() else legacy
     named = teams / project.name
     if named.is_dir():
         return named
