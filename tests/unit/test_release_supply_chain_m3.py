@@ -35,7 +35,7 @@ def test_pyproject_extras_and_backend_hints_match_distribution_name() -> None:
     assert project["name"] == "teamwork-agents"
     extras = project["optional-dependencies"]
     assert extras["postgres"] == ["psycopg[binary]>=3,<4"]
-    assert extras["redis"] == ["redis>=5,<7"]
+    assert extras["redis"] == ["redis>=5,<9"]
     assert extras["enterprise"] == ["teamwork-agents[postgres,redis]"]
     assert "pip install teamwork-agents[postgres]" in backends._PG_EXTRA
     assert "pip install teamwork-agents[redis]" in backends._REDIS_EXTRA

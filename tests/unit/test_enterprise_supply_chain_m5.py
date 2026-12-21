@@ -249,7 +249,7 @@ def test_workflows_supply_chain_and_trivy_oci_contract() -> None:
     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     extras = pyproject["project"]["optional-dependencies"]
     assert extras["postgres"] == ["psycopg[binary]>=3,<4"]
-    assert extras["redis"] == ["redis>=5,<7"]
+    assert extras["redis"] == ["redis>=5,<9"]
 
     ci = parse_workflow((REPO_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     mac_row = next(
