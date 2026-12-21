@@ -81,7 +81,7 @@ under two roles is two tasks.
 
 | role | id | area | state | pr | merged revision |
 |---|---|---|---|---|---|
-| architect | T-0001 | architecture | review | P-0002 | - |
+| architect | T-0001 | architecture | done | P-0002 | 3507b339 |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | developer | T-0001 | - | todo | - | - |
 | developer | T-0002 | - | todo | - | - |
@@ -104,7 +104,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0001 · Freeze M9 .tw workspace layout ADR, Architecture contract, and Plan | P0 | review | - |
 | developer | T-0001 · Implement .tw workspace layout and .pi/Teamwork fallback in Python engine | P0 | todo | - |
 | developer | T-0002 · Update TS adapters, container/CI state mounts, and unit tests for .tw | P0 | todo | - |
 | technical-writer | T-0001 · Update active templates, constitution, skill docs, and guides for .tw | P0 | todo | - |
