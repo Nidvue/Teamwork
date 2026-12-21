@@ -5528,4 +5528,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit c148af0a
 - reviewer evidence: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a -> exit 0 (25 passed, 1 skipped in 0.80s); check_prose.py --diff main @c148af0a -> exit 0 (0 finding(s) in 2 added prose line(s)); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a -> exit 0 (PASS - 0 finding(s)); diff confirms only the 4 newly added M9 sections renamed to M51, no historical M9 or M9Acceptance link touched
 - findings history: 
-- branch / merge: architect/t-0002-rename-duplicate-m9-milestone-heading-to / pending
+- branch / merge: architect/t-0002-rename-duplicate-m9-milestone-heading-to / 9228230a
