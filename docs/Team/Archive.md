@@ -5697,4 +5697,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 0a999f1d
 - reviewer evidence: scripts/check_release_consistency.py @0a999f1d -> R2 ok HEAD 1.9.2 is newer than 36 tag(s), 0 problem(s), exit 0; scripts/check_comments.py src/teamwork/version.py @0a999f1d -> 0 explanatory commentary, exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py @0a999f1d -> 157 passed in 6.47s, exit 0; scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @0a999f1d -> PASS - 0 finding(s), exit 0 | replay: pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py && python scripts/check_release_consistency.py && python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt
 - findings history: 
-- branch / merge: releaseengineer/t-0003-fix-ghcr-yml-attest-ghcr-login-and-open / pending
+- branch / merge: releaseengineer/t-0003-fix-ghcr-yml-attest-ghcr-login-and-open / 8793c405
