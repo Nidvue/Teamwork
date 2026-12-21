@@ -5541,4 +5541,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 5b13dc1f
 - reviewer evidence: check_prose.py --diff main && teamwork.py links && privacy_scan.py --tree --allow .github/privacy-allow.txt && pytest tests/unit/{test_agents_md_template,test_docs_contracts,test_skill_contracts,test_readme_layout}.py @5b13dc1f27dd -> prose: 0 finding(s) in 34 added line(s); links: # issues: 0 (137 files, 657 links); privacy_scan: PASS - 0 finding(s); pytest: 143 passed in 1.58s
 - findings history: 
-- branch / merge: technicalwriter/t-0001-update-active-templates-constitution-ski / pending
+- branch / merge: technicalwriter/t-0001-update-active-templates-constitution-ski / 3a687263
