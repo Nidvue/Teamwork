@@ -5554,4 +5554,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit f0b1d207
 - reviewer evidence: pytest tests/unit/test_roster_tiers.py && privacy_scan.py --tree --allow .github/privacy-allow.txt @f0b1d20768ce -> 10 passed in 0.56s; privacy_scan: PASS - 0 finding(s)
 - findings history: 
-- branch / merge: technicalwriter/t-0002-update-standard-roster-tier-startup-read / pending
+- branch / merge: technicalwriter/t-0002-update-standard-roster-tier-startup-read / fb749491
