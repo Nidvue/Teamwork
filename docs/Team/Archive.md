@@ -5567,4 +5567,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 24b0e613
 - reviewer evidence: PYTHONPATH=src pytest -q tests/integration/test_bus_flow.py tests/acceptance/test_p19_enterprise.py tests/unit/test_readme_layout.py tests/unit/test_roster_tiers.py @e3c6d205 -> exit 0 (34 passed in 7.85s); check_comments.py tests/integration tests/acceptance @e3c6d205 -> exit 0 (95 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @e3c6d205 -> exit 0 (PASS - 0 finding(s)); 38/38 changed files strictly under tests/integration/** and tests/acceptance/**; .pi worktree link regressions preserved
 - findings history: 
-- branch / merge: tester-1/t-0001-update-integration-acceptance-suites-for / pending
+- branch / merge: tester-1/t-0001-update-integration-acceptance-suites-for / 111affa9
