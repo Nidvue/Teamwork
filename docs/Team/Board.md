@@ -86,8 +86,8 @@ under two roles is two tasks.
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | developer | T-0001 | engine | done | P-0003 | b3c41212 |
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
-| technical-writer | T-0001 | workspace-layout | doing | - | - |
-| tester | T-0001 | - | doing | - | - |
+| technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
+| tester | T-0001 | workspace-layout | doing | - | - |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -105,7 +105,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| technical-writer | T-0001 · Update active templates, constitution, skill docs, and guides for .tw | P0 | doing | - |
 | tester | T-0001 · Update integration/acceptance suites for .tw and certify full gates | P0 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
