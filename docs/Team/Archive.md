@@ -5620,3 +5620,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: AuditManifest.json assertions @7facdc01 -> MANIFEST_OK (git.head=ded5dcac7721ebdc7cf9cd3288f6cf995c6d2560, dirty=False, ledger.records=197, verified=True, problems=[], 34 local_state entries all under .tw/); only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md changed (2 files, +51/-31); privacy_scan.py --tree --allow .github/privacy-allow.txt @7facdc01 -> exit 0 (PASS - 0 finding(s))
 - findings history: 
 - branch / merge: ceo/t-0003-export-pre-pr-audit-manifest-for-1-9-0-r / 365c1297
+
+## T-0004 · Eliminate remaining CodeQL clear-text taint in cmd_capability stderr messages  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read cmd_capability diff in src/teamwork/commands/enterprise.py: all 3 stderr prints for missing/empty env vars (issue signing key, verify token, verify signing key) now emit static strings with zero variable interpolation, eliminating CodeQL clear-text taint from getattr(args, 'secret_env'/'token_env'). Exit codes (2), env lookups, stdout format, and control flow are unchanged. Exact scope: 1 file (+9/-3 lines), preflight PF-5e6015d28e5b @a781ce83d011 pass. No test in tests/ asserts on the old stderr text. | test: ruff check/format, mypy (1 file), check_comments (496 files), pytest (43 passed), privacy_scan (0 findings) @a781ce83 -> exit 0 | preflight: PF-5e6015d28e5b @a781ce83d011 (11 checks, 0 failed)
+- author evidence: commit a781ce83
+- reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_enterprise_runtime_m5.py tests/unit/test_capabilities.py @a781ce83 -> exit 0 (43 passed in 2.31s); privacy_scan.py --tree --allow .github/privacy-allow.txt @a781ce83 -> exit 0 (PASS - 0 finding(s)); diff verified (1 file, +9/-3): 3 interpolated stderr prints in cmd_capability replaced with constant literals preserving return value and behavior
+- findings history: 
+- branch / merge: developer-1/t-0004-eliminate-remaining-codeql-clear-text-ta / pending
