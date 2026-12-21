@@ -5542,3 +5542,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_prose.py --diff main && teamwork.py links && privacy_scan.py --tree --allow .github/privacy-allow.txt && pytest tests/unit/{test_agents_md_template,test_docs_contracts,test_skill_contracts,test_readme_layout}.py @5b13dc1f27dd -> prose: 0 finding(s) in 34 added line(s); links: # issues: 0 (137 files, 657 links); privacy_scan: PASS - 0 finding(s); pytest: 143 passed in 1.58s
 - findings history: 
 - branch / merge: technicalwriter/t-0001-update-active-templates-constitution-ski / 3a687263
+
+## T-0002 · Update standard roster tier startup read from 286 kB to 285 kB  (technical-writer)
+- date: 2026-12-21
+- priority: P0
+- owner: technical-writer role (work by: technical-writer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated standard roster tier startup read from 286 kB to 285 kB in SKILL.md:85 and references/Roles.md:71 (only two matches for '286 kB' across SKILL.md, references/, docs/guide/, README.md). Exact 2-file scope matching T-0002. | test: PYTHONPATH=src pytest -q tests/unit/test_roster_tiers.py @f0b1d207 -> 10 passed in 2.89s; check_prose.py --diff main @f0b1d207 -> 0 findings; privacy_scan.py --tree @f0b1d207 -> PASS 0 findings; links @f0b1d207 -> 137 files, 657 links, 0 issues | preflight: PF-6fc762a1dd2a @f0b1d20768ce (11 checks, 0 failed)
+- author evidence: commit f0b1d207
+- reviewer evidence: pytest tests/unit/test_roster_tiers.py && privacy_scan.py --tree --allow .github/privacy-allow.txt @f0b1d20768ce -> 10 passed in 0.56s; privacy_scan: PASS - 0 finding(s)
+- findings history: 
+- branch / merge: technicalwriter/t-0002-update-standard-roster-tier-startup-read / pending
