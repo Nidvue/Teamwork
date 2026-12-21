@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-21
+
+### Fixed
+
+- **GHCR multi-arch Trivy OCI layout scan** - `.github/workflows/ghcr.yml` unpacks the `linux/arm64` Buildx OCI archive into an OCI layout directory before running `trivy image --input`, fixing the `1.9.0` container publish failure, and `.github/workflows/release.yml` widens post-publish npm registry verification to 10 minutes (`M52`).
+
 ## [1.9.0] - 2026-12-21
 
 ### Added
