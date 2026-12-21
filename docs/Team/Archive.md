@@ -5710,4 +5710,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 04b2cb50
 - reviewer evidence: cd .tw/Teams/Teamwork/Runtime/Worktrees/Developer-1/T-0006 && .venv/bin/pytest -q tests/unit/test_release_supply_chain_m3.py @04b2cb50 -> 10 passed in 4.09s; check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted
 - findings history: 
-- branch / merge: developer-1/t-0006-add-unit-regression-test-for-ghcr-yml-at / pending
+- branch / merge: developer-1/t-0006-add-unit-regression-test-for-ghcr-yml-at / caf863cd
