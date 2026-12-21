@@ -91,7 +91,9 @@ under two roles is two tasks.
 | developer | T-0002 | workspace-layout | done | P-0004 | 23117d70 |
 | developer | T-0003 | workspace-layout | done | P-0010 | 058759a2 |
 | developer | T-0004 | workspace-layout | done | P-0013 | ff0b1269 |
+| developer | T-0005 | - | todo | - | - |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
+| release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
 | technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
@@ -112,6 +114,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0005 · Add unit regression test for ghcr.yml arm64 OCI layout extraction before Trivy scan | P0 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
