@@ -5684,4 +5684,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 82a19936
 - reviewer evidence: AuditManifest.json parse+dirty=false+verified=true+head=12145117+ancestor+4/4 artifacts+md match+privacy @82a19936 -> OK; teamwork.py ledger verify @82a19936 -> chain intact records=266 head=0e5c8b79890b238b
 - findings history: 
-- branch / merge: ceo/t-0005-refresh-auditmanifest-for-1-9-1-release / pending
+- branch / merge: ceo/t-0005-refresh-auditmanifest-for-1-9-1-release / 26d84b8b
