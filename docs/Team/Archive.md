@@ -5685,3 +5685,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: AuditManifest.json parse+dirty=false+verified=true+head=12145117+ancestor+4/4 artifacts+md match+privacy @82a19936 -> OK; teamwork.py ledger verify @82a19936 -> chain intact records=266 head=0e5c8b79890b238b
 - findings history: 
 - branch / merge: ceo/t-0005-refresh-auditmanifest-for-1-9-1-release / 26d84b8b
+
+## T-0003 · Fix ghcr.yml attest GHCR login and open 1.9.2 development cycle  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exact scope: .github/workflows/ghcr.yml (added docker/login-action v4.8.0 pinned commit matching jobs.publish in jobs.attest.steps right before Attest image build provenance using github.actor and secrets.GITHUB_TOKEN) and src/teamwork/version.py (__version__ 1.9.1 -> 1.9.2, no comments). Boundaries/idempotency: login action matches existing jobs.publish login step verbatim; no duplicate steps; no extra files changed; no shared state writes. Contract surface: preserves ghcr.yml permissions/triggers and DIST_NAME. Preflight digest: PF-ddd69ba81c00 @0a999f1dcf56 (12 checks, 0 failed; closed lane .github/workflows/ authorized). TS-0011 passing @0a999f1d. | test: scripts/check_release_consistency.py @0a999f1d -> R2 ok HEAD 1.9.2 is newer than 36 tag(s), 0 problem(s), exit 0; scripts/check_comments.py src/teamwork/version.py @0a999f1d -> 0 explanatory commentary, exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py @0a999f1d -> 28 passed in 4.16s, exit 0; scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @0a999f1d -> PASS 0 finding(s), exit 0 | preflight: PF-ddd69ba81c00 @0a999f1dcf56 (12 checks, 0 failed)
+- author evidence: commit 0a999f1d
+- reviewer evidence: scripts/check_release_consistency.py @0a999f1d -> R2 ok HEAD 1.9.2 is newer than 36 tag(s), 0 problem(s), exit 0; scripts/check_comments.py src/teamwork/version.py @0a999f1d -> 0 explanatory commentary, exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py @0a999f1d -> 157 passed in 6.47s, exit 0; scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @0a999f1d -> PASS - 0 finding(s), exit 0 | replay: pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py && python scripts/check_release_consistency.py && python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt
+- findings history: 
+- branch / merge: releaseengineer/t-0003-fix-ghcr-yml-attest-ghcr-login-and-open / pending
