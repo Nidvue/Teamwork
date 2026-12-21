@@ -2,7 +2,7 @@
 
 The contract under test is D-20261117-CEO (items 1-3): ``--to`` accepts ``*``,
 ``role:<r>``, ``team:<Name>`` and ``session:<id>``; a non-local address lands on
-``$TEAMWORK_BUS`` or ``<repo>/.pi/Teamwork/Bus`` under one key per address with
+``$TEAMWORK_BUS`` or ``<repo>/.tw/Bus`` under one key per address with
 the mailbox shape plus ``scope``/``sender_session``/``expires``; and a local
 inbox merges team rows and bus rows in one (priority, created) order. The
 per-team ``Runtime/Mailbox`` store is unchanged, so no migration is tested here.
@@ -104,7 +104,7 @@ def test_only_the_team_and_session_scopes_reach_the_bus(root):
 
 
 def test_the_default_bus_is_repo_rooted(root):
-    assert messages.bus_root(root) == root / ".pi" / "Teamwork" / "Bus"
+    assert messages.bus_root(root) == root / ".tw" / "Bus"
 
 
 def test_the_bus_root_takes_the_env_override(root, tmp_path, monkeypatch):

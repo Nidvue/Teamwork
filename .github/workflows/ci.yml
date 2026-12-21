@@ -792,10 +792,10 @@ jobs:
             --input /scan/teamwork-agent.tar
       - name: Seed the smoke team ledger
         run: |
-          docker volume create teamwork_teamwork-pi
-          docker run --rm --user root --volume teamwork_teamwork-pi:/srv/teamwork/.pi \
+          docker volume create teamwork_teamwork-tw
+          docker run --rm --user root --volume teamwork_teamwork-tw:/srv/teamwork/.tw \
             teamwork-agents:ci sh -c \
-            'mkdir -p /srv/teamwork/.pi/Teamwork/Teams/Teamwork && : > /srv/teamwork/.pi/Teamwork/Teams/Teamwork/Ledger.jsonl && chown -R tw:tw /srv/teamwork/.pi'
+            'mkdir -p /srv/teamwork/.tw/Teams/Teamwork && : > /srv/teamwork/.tw/Teams/Teamwork/Ledger.jsonl && chown -R tw:tw /srv/teamwork/.tw'
       - name: Bring compose up
         run: docker compose up --detach --build
       - name: Probe /healthz and /readyz

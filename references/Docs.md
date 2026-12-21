@@ -94,6 +94,6 @@ PROJECT ─ PLAN ─ BOARD ─ ARCHIVE
    └── DECISIONS  (links to ARCHITECTURE, RESEARCH, RISKS, COSTS, ARCHIVE, PLAN)
 ```
 
-`teamwork.py links` verifies it. `.pi/` memory files link to `TaskQueue.md`,
+`teamwork.py links` verifies it. `.tw/` memory files link to `TaskQueue.md`,
 `Role.md`, `ShortTermMemory.md`, `LongTermMemory.md`, global memory and the committed docs
 they inform.

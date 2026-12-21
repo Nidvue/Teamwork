@@ -16,7 +16,7 @@ below are frozen in `docs/Team/Architecture.md`, section 23.5.
 |---|---|---|
 | `teamwork` CLI | operator host or lane process | one process per command |
 | Local daemon (`teamwork daemon`) | host background process (`--foreground` supported) | `Runtime/Daemon/<Team>.pid` and `Runtime/Daemon/Daemon.json` (`0600`: `pid`, `host`, `port`, `token`, `team`) plus on-disk workspace |
-| Team workspace `.pi/Teamwork/Teams/<Team>/` | shared host or PVC | source of truth, gitignored, never committed |
+| Team workspace `.tw/Teams/<Team>/` | shared host or PVC | source of truth, gitignored, never committed |
 | `Ledger.jsonl` | inside the team workspace | append-only, hash-chained, optional HMAC sidecar |
 | Store (`SQLiteStore` / `PostgresStore`) | `--db` local SQLite or `TEAMWORK_POSTGRES_DSN` | WAL SQLite (`teamwork db`) or Postgres |
 | Control plane (`teamwork serve`) | loopback or Ingress-fronted Kubernetes pod | in-memory HTTP metrics plus workspace state |

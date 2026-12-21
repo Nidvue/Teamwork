@@ -1,7 +1,7 @@
 """AC-BUS-3: the claim register refuses a duplicate and frees an expired one.
 
 Every test runs against a temporary project root with its own bus, so the live
-``.pi/Teamwork/Bus`` of this checkout is never touched.
+``.tw/Bus`` of this checkout is never touched.
 """
 
 from pathlib import Path
@@ -15,7 +15,7 @@ PROJECT = Path("proj")
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
-    team = tmp_path / PROJECT / ".pi" / "Teamwork" / "Teams" / "Team"
+    team = tmp_path / PROJECT / ".tw" / "Teams" / "Team"
     team.mkdir(parents=True)
     monkeypatch.delenv("TEAMWORK_ROOT", raising=False)
     monkeypatch.delenv("TEAMWORK_BUS", raising=False)
@@ -36,7 +36,7 @@ def clock(monkeypatch, moment):
 
 def test_bus_root_honours_the_override_and_falls_back_to_the_project(root, monkeypatch, tmp_path):
     monkeypatch.delenv("TEAMWORK_BUS", raising=False)
-    assert claims.bus_root(root) == tmp_path / PROJECT / ".pi" / "Teamwork" / "Bus"
+    assert claims.bus_root(root) == tmp_path / PROJECT / ".tw" / "Bus"
     monkeypatch.setenv("TEAMWORK_BUS", str(tmp_path / "elsewhere"))
     assert claims.bus_root(root) == tmp_path / "elsewhere"
 

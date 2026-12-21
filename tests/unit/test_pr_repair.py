@@ -52,7 +52,7 @@ def git_repo(project: Path) -> str:
         return result.stdout.strip()
 
     run("init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\nAGENTS.md\ndocs/\n", encoding="utf-8")
+    (project / ".gitignore").write_text(".tw/\n.pi/\nAGENTS.md\ndocs/\n", encoding="utf-8")
     (project / "README.md").write_text("base\n", encoding="utf-8")
     run("add", ".")
     run("commit", "-qm", "base")

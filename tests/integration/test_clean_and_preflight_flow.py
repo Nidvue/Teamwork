@@ -119,7 +119,7 @@ def init_workspace(project: Path) -> Path:
     assert git(project, "status", "--porcelain", "--untracked-files=all") == "", (
         "the workspace commit left the checkout dirty"
     )
-    return project / ".pi" / "Teamwork" / "Teams" / TEAM
+    return project / ".tw" / "Teams" / TEAM
 
 
 def _stage_everything(project: Path) -> None:

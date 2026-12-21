@@ -106,7 +106,9 @@ jobs:
           SCAN_DIR="$(mktemp -d)"
           trap 'rm -rf "${SCAN_DIR}" "${RUNNER_TEMP}/teamwork-agents-arm64.tar"' EXIT
           docker save -o "${SCAN_DIR}/teamwork-agents-amd64.tar" teamwork-agents:scan
-          mv "${RUNNER_TEMP}/teamwork-agents-arm64.tar" "${SCAN_DIR}/teamwork-agents-arm64.tar"
+          mkdir -p "${SCAN_DIR}/teamwork-agents-arm64-oci"
+          tar -xf "${RUNNER_TEMP}/teamwork-agents-arm64.tar" -C "${SCAN_DIR}/teamwork-agents-arm64-oci"
+          chmod -R a+rX "${SCAN_DIR}/teamwork-agents-arm64-oci"
           docker run --rm \
             --volume "${SCAN_DIR}:/scan:ro" \
             aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
@@ -116,7 +118,7 @@ jobs:
             --volume "${SCAN_DIR}:/scan:ro" \
             aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
             --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-            --input /scan/teamwork-agents-arm64.tar
+            --input /scan/teamwork-agents-arm64-oci
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:

@@ -16,7 +16,12 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def team_roots(base: Path) -> list[Path]:
-    return [p for p in sorted(base.glob(".pi/*/*/*")) if (p / "Settings.json").is_file()]
+    return [
+        p
+        for pattern in (".tw/*/*", ".pi/*/*/*")
+        for p in sorted(base.glob(pattern))
+        if (p / "Settings.json").is_file()
+    ]
 
 
 def test_no_live_row_is_over_the_cap() -> None:

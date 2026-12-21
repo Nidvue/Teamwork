@@ -52,7 +52,7 @@ def _image() -> str:
 
 def _paths(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     project = tmp_path / "project"
-    team_root = project / ".pi" / "Teamwork" / "Teams" / "TestTeam"
+    team_root = project / ".tw" / "Teams" / "TestTeam"
     worktree = team_root / "Runtime" / "Worktrees" / "Tester" / "T-0001"
     worktree.mkdir(parents=True)
     state = sandbox.lane_state_dir(team_root, "L-9999")
@@ -468,7 +468,7 @@ def test_live_podman_parallel_containers_are_isolated_from_each_other_and_host(
     backend = _backend()
     image = _image()
     project = tmp_path / "project"
-    team_root = project / ".pi" / "Teamwork" / "Teams" / "ParallelTeam"
+    team_root = project / ".tw" / "Teams" / "ParallelTeam"
     wt_a = team_root / "Runtime" / "Worktrees" / "Developer-1" / "T-0001"
     wt_b = team_root / "Runtime" / "Worktrees" / "Developer-2" / "T-0002"
     wt_a.mkdir(parents=True)

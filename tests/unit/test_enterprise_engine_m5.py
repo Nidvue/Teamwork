@@ -54,12 +54,9 @@ def _init_project(project: Path, agents: str = "ceo,developer-1,reviewer-1") -> 
     assert engine.main(["--project", str(project), "init", "--agents", agents]) == 0
     return (
         project
-        / ".pi"
-        / "Teamwork"
+        / ".tw"
         / "Teams"
-        / sorted(p.name for p in (project / ".pi" / "Teamwork" / "Teams").iterdir() if p.is_dir())[
-            0
-        ]
+        / sorted(p.name for p in (project / ".tw" / "Teams").iterdir() if p.is_dir())[0]
     )
 
 

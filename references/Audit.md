@@ -100,7 +100,7 @@ What each check proves:
 
 The manifest separates **externally verifiable** artifacts (committed project
 output under `docs/Team/`) from **local_state** (hidden working state under
-`.pi/`, only checkable on the machine that produced it). The export records its own
+`.tw/`, only checkable on the machine that produced it). The export records its own
 `ledger.export` event *before* capturing the checkpoint, so `ledger verify` after
 an export matches the manifest exactly.
 

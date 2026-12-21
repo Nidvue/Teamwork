@@ -23,14 +23,18 @@ import pytest
 from teamwork import config, engine, records
 
 REPO = Path(__file__).resolve().parents[2]
-TEAM_REL = Path(".pi") / "Teamwork" / "Teams" / "Teamwork"
+TEAM_REL = Path(".tw") / "Teams" / "Teamwork"
+LEGACY_TEAM_REL = Path(".pi") / "Teamwork" / "Teams" / "Teamwork"
 ROSTER = "ceo,developer-1,tester-1,reviewer-1"
 
 
 def team_root() -> Path | None:
     """The local team tree, which `.gitignore` keeps out of a fresh clone."""
     override = os.environ.get("TEAMWORK_ROOT")
-    for candidate in ([Path(override)] if override else []) + [REPO / TEAM_REL]:
+    for candidate in ([Path(override)] if override else []) + [
+        REPO / TEAM_REL,
+        REPO / LEGACY_TEAM_REL,
+    ]:
         if (candidate / "Roles").is_dir():
             return candidate
     return None

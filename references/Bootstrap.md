@@ -104,7 +104,7 @@ python3 "$SKILL/scripts/teamwork.py" map                # confirm layout + repo 
 ```
 
 `init` creates the git repository if the project has none, writes a `.gitignore`
-that keeps `.pi/`, secrets, caches and build output out of the repository, and
+that keeps `.tw/`, secrets, caches and build output out of the repository, and
 makes the initial commit. If no git identity is configured it warns instead of
 inventing one - resolve that with the user before the first commit. Commit
 `AGENTS.md` and the project documents as the first real commit, once a task
@@ -167,8 +167,8 @@ artifact path, dependencies, and the stop/ask condition. Point every teammate at
 its startup routine:
 
 ```text
-You are <name>. Read .pi/Teamwork/Teams/<Team>/Roles/<Role>/Role.md and
-.pi/Teamwork/Teams/<Team>/Agents/<Instance>/StartHere.md, then run:
+You are <name>. Read .tw/Teams/<Team>/Roles/<Role>/Role.md and
+.tw/Teams/<Team>/Agents/<Instance>/StartHere.md, then run:
   teamwork.py load <name>
   teamwork.py task next <name>
 Start that task immediately. Work only in your lane. Report evidence, then take

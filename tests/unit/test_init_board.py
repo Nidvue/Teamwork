@@ -34,6 +34,7 @@ missing one, so the new project now renders an empty table and checks clean.
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
 from teamwork import board as boardlib
@@ -148,3 +149,41 @@ def test_the_committed_board_is_still_what_a_render_writes() -> None:
         fields.update({"title": title.strip(), "priority": priority, "status": state})
 
     assert boardlib.render(tasks, text) == text, "the committed board is not its own render"
+
+
+def test_row_patterns_match_escaped_pipes_and_reject_adversarial_backslashes_quickly() -> None:
+    """BOARD_ROW and FLIGHT_ROW preserve escaped pipes without catastrophic backtracking."""
+    board_line = r"| developer | T-0001 | a\|b\\c | done | pr\|1 | rev\|1 |"
+    board_match = boardlib.BOARD_ROW.match(board_line)
+    assert board_match is not None
+    assert board_match.groups() == (
+        "developer",
+        "T-0001",
+        r"a\|b\\c",
+        "done",
+        r"pr\|1",
+        r"rev\|1",
+    )
+
+    flight_line = r"| developer | T-0001 title | P1 | doing | art\|1\\2 |"
+    flight_match = boardlib.FLIGHT_ROW.match(flight_line)
+    assert flight_match is not None
+    assert flight_match.groups() == (
+        "developer",
+        "T-0001",
+        "title",
+        "P1",
+        "doing",
+        r"art\|1\\2",
+    )
+
+    backslashes = "\\" * 5000
+    adversarial_cases = (
+        (boardlib.BOARD_ROW, f"| developer | T-0001 | {backslashes} |"),
+        (boardlib.BOARD_ROW, f"| developer | T-0001 | {backslashes} | done | {backslashes} |"),
+        (boardlib.FLIGHT_ROW, f"| developer | T-0001 title | P1 | doing | {backslashes}"),
+    )
+    for pattern, line in adversarial_cases:
+        start = time.monotonic()
+        assert pattern.search(line) is None
+        assert time.monotonic() - start < 0.1

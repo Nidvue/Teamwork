@@ -80,7 +80,7 @@ def test_the_same_credit_is_accepted_before_and_refused_after_a_compaction(
     project.mkdir()
     git(project, "init", "-q", "-b", "main")
     (project / "README.md").write_text("base\n", encoding="utf-8")
-    (project / ".gitignore").write_text(".pi/\n", encoding="utf-8")
+    (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8")
     git(project, "add", ".")
     git(project, "commit", "-qm", "base")
     git(project, "checkout", "-q", "-b", "work")
@@ -276,7 +276,7 @@ def test_the_record_names_the_context_that_produced_it(tmp_path: Path) -> None:
         )
     )
     listed = assert_ok(cli(project, ["tests", "list"]))
-    tests_md = project / ".pi" / "Teamwork" / "Teams" / "Acceptance" / "Tests.md"
+    tests_md = project / ".tw" / "Teams" / "Acceptance" / "Tests.md"
     assert "epoch: lane-9@1" in tests_md.read_text(encoding="utf-8"), (
         f"no context epoch on the record:\n{listed.output}\n{tests_md.read_text(encoding='utf-8')}"
     )

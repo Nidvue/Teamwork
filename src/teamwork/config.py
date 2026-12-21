@@ -23,7 +23,9 @@ TEMPLATES_DIR = _resources.asset("templates")
 
 DIR_TEAM_MAP_TPL = "TeamMap.md"
 
-TEAM_ROOT_DIR = ".pi/Teamwork"
+TEAM_ROOT_DIR = ".tw"
+
+LEGACY_TEAM_ROOT_DIR = ".pi/Teamwork"
 
 TEAMS_SUBDIR = "Teams"
 
@@ -99,7 +101,8 @@ DEFAULT_IDENTITY_DOMAIN = "agents.example.com"
 def project_root_for_config() -> Path:
     """The project whose ``teamwork.config.json`` this process acts on.
 
-    A lane exports ``TEAMWORK_ROOT=<project>/.pi/Teamwork/Teams/<Team>``; a CLI
+    A lane exports ``TEAMWORK_ROOT=<project>/.tw/Teams/<Team>`` (or legacy
+    ``<project>/.pi/Teamwork/Teams/<Team>``); a CLI
     run uses the current checkout. Reading the package's own install directory
     made every adopter inherit this repository's identity and scan route.
     """
@@ -107,8 +110,15 @@ def project_root_for_config() -> Path:
     if raw:
         root = Path(raw)
         project = root
-        if root.parent.name == "Teams" and root.parent.parent.name == "Teamwork":
-            project = root.parents[3]
+        if root.parent.name == TEAMS_SUBDIR:
+            if len(root.parents) >= 3 and root.parents[1].name == TEAM_ROOT_DIR:
+                project = root.parents[2]
+            elif (
+                len(root.parents) >= 4
+                and root.parent.parent.name == "Teamwork"
+                and root.parents[2].name == ".pi"
+            ):
+                project = root.parents[3]
         try:
             Path.cwd().resolve().relative_to(project.resolve())
         except ValueError:
@@ -682,6 +692,7 @@ FEATURE_GENERATED_ARTIFACTS = (
 FEATURE_CHECKOUT_STATE = (
     ".pi/",
     ".pytest_cache/",
+    ".tw/",
     ".venv/",
     "Runtime/",
     "Scratch/",
@@ -700,6 +711,7 @@ TEST_HINTS = ("test", "tests", "spec", "specs", "e2e", "integration")
 
 GITIGNORE_LINES = (
     "# --- teamwork: local working state (never commit) ---",
+    ".tw/",
     ".pi/",
     "# --- teamwork: scratch and editor noise ---",
     "*.tmp",

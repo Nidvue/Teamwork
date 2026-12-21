@@ -11,6 +11,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-21
+
+### Fixed
+
+- **GHCR multi-arch Trivy OCI layout scan** - `.github/workflows/ghcr.yml` unpacks the `linux/arm64` Buildx OCI archive into an OCI layout directory before running `trivy image --input`, fixing the `1.9.0` container publish failure, and `.github/workflows/release.yml` widens post-publish npm registry verification to 10 minutes (`M52`).
+
+## [1.9.0] - 2026-12-21
+
+### Added
+
+- **Generalized `.tw/` hidden workspace layout** - new workspaces default to `<project>/.tw/Teams/<Team>/` and `<project>/.tw/Bus/` with automatic fallback to existing `.pi/Teamwork/` workspaces across Python and TypeScript adapters (`M51`).
+- **Universal agent-harness registry** - `src/teamwork/host_adapters.py` adds launcher builders, JSONC/TOML model discovery, and `teamwork deploy harness` cross-harness skill sync and rule bridges (`M8`).
+- **Default-on two-tier orchestrator** - `TEAMWORK_ORCHESTRATOR=two-phase` runs a balanced planner and economy executor by default with an expensive opt-in guard and token/memory efficiency improvements (`M6`-`M7`).
+
+### Changed
+
+- **Container, Compose, CI, Kubernetes, and Helm mounts** - persistent state mounts move to `/srv/teamwork/.tw`, `teamwork-tw`, `tw-state`, and `<app>-tw`, while Pi host paths stay unchanged (`M51`).
+- **Engine modularization** - core modules (`commit_identity.py`, `ledger.py`, `memory_lease.py`, and related helpers) are extracted from `src/teamwork/engine.py` with hardened storage, locks, controlplane, daemon, and MCP paths (`M5`-`M7`).
+
+### Security
+
+- **Runtime and supply-chain hardening** - bundle verification, policy merging, sandbox bounds, controlplane/daemon/MCP protections, and privacy-scan fixtures are tightened (`M5`-`M7`).
+- **CodeQL alert fixes** - resolves the `py/redos` alert in `src/teamwork/board.py` and clear-text taint findings in `src/teamwork/commands/enterprise.py` and `src/teamwork/deploy.py` (`M52`).
+
 ## [1.8.3] - 2026-12-19
 
 ### Added

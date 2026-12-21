@@ -37,9 +37,9 @@ def test_scan_gate_ignores_only_findings_with_no_upstream_fix() -> None:
     assert "--exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed" in ci
     assert "TEAMWORK_WEBHOOK_KEY: ci-smoke-key" in ci
     assert "Seed the smoke team ledger" in ci
-    assert "teamwork_teamwork-pi" in ci
-    assert "--user root --volume teamwork_teamwork-pi" in ci
-    assert "chown -R tw:tw /srv/teamwork/.pi" in ci
+    assert "teamwork_teamwork-tw" in ci
+    assert "--user root --volume teamwork_teamwork-tw" in ci
+    assert "chown -R tw:tw /srv/teamwork/.tw" in ci
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "libzstd1=1.5.7+dfsg-1+deb13u1" in dockerfile
     assert "pip uninstall --yes setuptools wheel jaraco.context" in dockerfile
@@ -105,7 +105,7 @@ def test_mutant_raw_repository_keeps_case_and_is_rejected() -> None:
 def test_compose_contract_is_unchanged() -> None:
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     for fragment in (
-        "teamwork-pi:/srv/teamwork/.pi",
+        "teamwork-tw:/srv/teamwork/.tw",
         "${TEAMWORK_PROJECT_REPO:-.}:/srv/teamwork/project:ro",
         "TEAMWORK_WEBHOOK_KEY",
         "127.0.0.1:8765:8765",

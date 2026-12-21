@@ -5464,3 +5464,224 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s), exit 0; teamwork.py links @d7868566 -> # issues: 0; git show --stat d7868566 -> 1 file (.agents/skills/tw-writing/SKILL.md) 6 insertions 2 deletions (the extra main diff file is the 182223c0 records commit, not on the branch); pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @d7868566 -> 131 passed in 10.10s; clean-room longest shared word runs vs pinned lieflat clone -> 6, 4, 4 tokens (is not a significance test on / is not rewritten before / surface form not meaning), all function words around standard terms, no sentence copied | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0020; python scripts/check_prose.py --diff main
 - findings history: 
 - branch / merge: ceo/t-0020-study-lieflat-less-ai-tone-for-tw-writin / d49ecd40
+
+## T-0001 · Record M9 brief for generalized .tw hidden workspace directory  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: project
+- self-check: [pass] Appended M9 brief to docs/Team/Project.md with verbatim prompt, answered Q-0001/Q-0002, and 10-part table covering AC-TW-1..AC-TW-6. Boundaries: no historical brief edited, no other file touched. | test: check_prose.py --diff main @078dc9b0 -> exit 0; links @078dc9b0 -> 0 issues; privacy_scan.py --tree @078dc9b0 -> PASS 0 finding(s) | preflight: PF-aac8f72cad6a @078dc9b06d05 (11 checks, 0 failed)
+- author evidence: commit 0081b3c3
+- reviewer evidence: check_prose.py --diff main @078dc9b0 -> exit 0 (0 findings in 5 added prose lines); privacy_scan.py --tree --allow .github/privacy-allow.txt @078dc9b0 -> exit 0 (PASS - 0 finding(s)); teamwork.py links @078dc9b0 -> exit 0 (0 issues across 137 markdown files, 657 internal links); criteria list -> 6 open criteria AC-TW-1..AC-TW-6 singly owned; ask list --all -> Q-0001 choice 2 and Q-0002 choice 1 answered
+- findings history: 
+- branch / merge: ceo/t-0001-record-m9-brief-for-generalized-tw-hidde / 94175233
+
+## T-0001 · Freeze M9 .tw workspace layout ADR, Architecture contract, and Plan  (architect)
+- date: 2026-12-21
+- priority: P0
+- owner: architect role (work by: architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: architecture
+- self-check: [pass] Re-read ADR D-20261221-Architect, Architecture section 29, and Plan M9 (current) @55538977d583. Verified exact repo paths/symbols (scripts/lane_proof.py, not src/teamwork/lane_proof.py; deploy.py pvc_name/pi-state/mountPath; privacy_scan.py store_paths; worktrees.py _worktree_reclaimable; config/layout/mcp/ledger/messages/hooks; TS extensions and plugin). Strong evidence: TS-0001 system/workspace-layout passing, PF-0f06cefbd190 @55538977d583 (12 checks, 0 failed), check_prose 0/36, privacy_scan PASS 0, links issues: 0. Only 3 owned files touched; zero Pi host paths renamed. | test: teamwork.py links @55538977d583 -> # issues: 0 (137 markdown files, 657 internal links) | baseline: main had no M9 .tw ADR, Architecture section 29, or Plan M9 (current) wave table | replay: .venv/bin/python scripts/check_prose.py --diff main && .venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && .venv/bin/python scripts/teamwork.py links | preflight: PF-0f06cefbd190 @55538977d583 (12 checks, 0 failed)
+- author evidence: commit 55538977
+- reviewer evidence: check_prose.py --diff main && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py links @55538977d583 -> prose: 0 finding(s) in 36 added line(s); privacy_scan: PASS - 0 finding(s); links: # issues: 0 (137 files, 657 links)
+- findings history: 
+- branch / merge: architect/t-0001-freeze-m9-tw-workspace-layout-adr-archit / 3507b339
+
+## T-0001 · Implement .tw workspace layout and .pi/Teamwork fallback in Python engine  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: engine
+- self-check: [pass] Implemented .tw workspace layout and .pi/Teamwork auto-fallback across 24 owned files per Architecture section 29 (ADR D-20261221-Architect). Verified boundaries: fresh init creates .tw/Teams/<name> and no .pi/; legacy .pi/Teamwork fallback works for project_of, teams_dir_for_project, resolve_team_root, bus_root, _policy_project, Daemon, MCPServer, project_root_for_config; dual layout prefers .tw while privacy_scan.store_paths scans both; worktree guard rejects sibling prefixes via is_relative_to; Pi host-specific paths preserved untouched; Makefile authorized by CEO. | test: ruff check src/ scripts/ @cce13af8 -> All checks passed!; ruff format --check src/ scripts/ @cce13af8 -> 121 files already formatted; scripts/check_comments.py @cce13af8 -> 495 file(s), 0 explanatory commentary; mypy src/teamwork scripts @cce13af8 -> Success: no issues found in 121 source files; privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> PASS - 0 finding(s) in tree; PYTHONPATH=src smoke test @cce13af8 -> SMOKE_OK: all .tw and legacy .pi/Teamwork assertions passed | preflight: PF-122de85829af @cce13af88128 (12 checks, 0 failed)
+- author evidence: commit cce13af8
+- reviewer evidence: ruff check src/ scripts/ @cce13af8 -> exit 0 (All checks passed!); mypy src/teamwork scripts @cce13af8 -> exit 0 (Success: no issues found in 121 source files); check_comments.py @cce13af8 -> exit 0 (495 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> exit 0 (PASS - 0 finding(s)); Pi host files diff -> 0 lines; PYTHONPATH=src Reviewer smoke test @cce13af8 -> REVIEWER_SMOKE_OK (fresh init creates .tw/Teams/Alpha without .pi/; legacy .pi/Teamwork fallback, .tw precedence, OnlyLegacy fallback, deploy K8s/Helm, shallow-root die, .tw-evil/.pi-evil rejection, store_paths, bus_root, ledger._policy_project, mcp, daemon, lane_proof, config verified)
+- findings history: 
+- branch / merge: developer-1/t-0001-implement-tw-workspace-layout-and-pi-tea / b3c41212
+
+## T-0002 · Update TS adapters, container/CI state mounts, and unit tests for .tw  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated TS adapters (tw-status.ts, teamwork-bus.ts, plugins/tw-status/index.ts), .dockerignore, Dockerfile, docker-compose.yml, .github/workflows/ci.yml (CEO-authorized), and 40 unit tests + new test_tw_workspace_layout.py for .tw default with .pi/Teamwork auto-fallback. Boundaries: empty/legacy-only/both-roots/TEAMWORK_BUS-override/.tw-evil/.pi-evil/shallow-root all checked; Pi host paths (.pi/agent/*, .pi/skills) preserved. Full tests/unit on pre-amend fdc85121 passed 4140/4142 (9 skipped); test_fresh_init_creates_dot_tw_and_ignores_both_roots was fixed in 9b09df50; test_task_graph_integrity.py::test_the_plan_lists_each_milestone_once is a pre-existing main failure (duplicate '## M9' in docs/Team/Plan.md, out of T-0002 scope). All 40 extra tests/unit/test_*.py paths belong to T-0002 unit-test scope. Preflight PF-0d3f7f7b55d0 @9b09df504865 passed (0 failed); TS-0002 unit/workspace-layout passing. | test: PYTHONPATH=src pytest -q tests/unit/test_tw_workspace_layout.py tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_worktree_reclaim.py tests/unit/test_integrity_fixes.py @9b09df50 -> 118 passed in 13.15s; ruff check/format tests/unit/ -> 0 issues (271 files); check_comments.py tests/unit -> 0 hits; privacy_scan.py --tree --allow .github/privacy-allow.txt -> 0 findings | preflight: PF-0d3f7f7b55d0 @9b09df504865 (12 checks, 0 failed)
+- author evidence: commit a74a6249
+- reviewer evidence: pytest tests/unit/{test_tw_workspace_layout,test_p20_image,test_p19_deploy,test_k8s_helm_deploy,test_worktree_reclaim,test_integrity_fixes,test_privacy_scan,test_ci_contracts}.py && privacy_scan.py --tree --allow .github/privacy-allow.txt && check_comments.py tests/unit @9b09df504865 -> 409 passed in 16.08s; privacy_scan: PASS - 0 finding(s); check_comments: 271 files, 0 explanatory commentary
+- findings history: 
+- branch / merge: developer-2/t-0002-update-ts-adapters-container-ci-state-mo / 23117d70
+
+## T-0002 · Rename duplicate M9 milestone heading to M51 across team docs  (architect)
+- date: 2026-12-21
+- priority: P0
+- owner: architect role (work by: architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: milestone-heading
+- self-check: [pass] Renamed only the new .tw workspace layout milestone references from M9 to M51 in docs/Team/Plan.md, docs/Team/Project.md, docs/Team/Architecture.md, and docs/Team/Decisions.md; removed the obsolete M9 disambiguation sentence in Plan.md. Historical M9 - release truth, M9p, and M9Acceptance links are untouched. Strong evidence for shared surface docs/Team/Architecture.md is recorded in --test. Boundaries checked: grep M9 left only historical refs; test_the_plan_lists_each_milestone_once passes; prose, privacy, and links all report 0 findings; preflight digest PF-eb99b6a0aaee @c148af0a597d. | test: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a597d -> 25 passed, 1 skipped in 1.03s (test_the_plan_lists_each_milestone_once PASSED); check_prose.py --diff main @c148af0a597d -> 0 finding(s) in 2 added prose line(s); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a597d -> PASS - 0 finding(s); teamwork.py links @c148af0a597d -> 137 markdown file(s), 657 internal link(s), # issues: 0 | preflight: PF-eb99b6a0aaee @c148af0a597d (12 checks, 0 failed)
+- author evidence: commit c148af0a
+- reviewer evidence: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a -> exit 0 (25 passed, 1 skipped in 0.80s); check_prose.py --diff main @c148af0a -> exit 0 (0 finding(s) in 2 added prose line(s)); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a -> exit 0 (PASS - 0 finding(s)); diff confirms only the 4 newly added M9 sections renamed to M51, no historical M9 or M9Acceptance link touched
+- findings history: 
+- branch / merge: architect/t-0002-rename-duplicate-m9-milestone-heading-to / 9228230a
+
+## T-0001 · Update active templates, constitution, skill docs, and guides for .tw  (technical-writer)
+- date: 2026-12-21
+- priority: P0
+- owner: technical-writer role (work by: technical-writer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated all 22 owned active doc/template/constitution/guide files from .pi/Teamwork, .pi/, teamwork-pi, and /srv/teamwork/.pi to .tw, teamwork-tw, and /srv/teamwork/.tw. Regenerated AGENTS.md from templates/AGENTS.md via worktree scripts/teamwork.py agents-md (matches byte-for-byte per test_root_managed_block_matches_template). Documented automatic .pi/Teamwork fallback and TEAMWORK_BUS override in docs/guide/configuration.md (only remaining .pi hit in rg across active doc trees). Left historical records (docs/Team/**, CHANGELOG.md, tw-ceo-audit-close/SKILL.md) and Pi host-specific config untouched. All 22 files are within task scope; empty/legacy fallback and bus override verified against src/teamwork/layout.py and src/teamwork/messages.py. | test: TS-0003 @5b13dc1f -> check_prose 0 findings in 34 added lines; links 0 issues (137 files, 657 links); harness budget 408657/851968 ok; harness lint 0 problems; mkdocs --strict exit 0; pytest 6 suites 149 passed, 1 skipped; privacy_scan PASS 0 findings | preflight: PF-6f386af56260 @5b13dc1f27dd (12 checks, 0 failed)
+- author evidence: commit 5b13dc1f
+- reviewer evidence: check_prose.py --diff main && teamwork.py links && privacy_scan.py --tree --allow .github/privacy-allow.txt && pytest tests/unit/{test_agents_md_template,test_docs_contracts,test_skill_contracts,test_readme_layout}.py @5b13dc1f27dd -> prose: 0 finding(s) in 34 added line(s); links: # issues: 0 (137 files, 657 links); privacy_scan: PASS - 0 finding(s); pytest: 143 passed in 1.58s
+- findings history: 
+- branch / merge: technicalwriter/t-0001-update-active-templates-constitution-ski / 3a687263
+
+## T-0002 · Update standard roster tier startup read from 286 kB to 285 kB  (technical-writer)
+- date: 2026-12-21
+- priority: P0
+- owner: technical-writer role (work by: technical-writer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated standard roster tier startup read from 286 kB to 285 kB in SKILL.md:85 and references/Roles.md:71 (only two matches for '286 kB' across SKILL.md, references/, docs/guide/, README.md). Exact 2-file scope matching T-0002. | test: PYTHONPATH=src pytest -q tests/unit/test_roster_tiers.py @f0b1d207 -> 10 passed in 2.89s; check_prose.py --diff main @f0b1d207 -> 0 findings; privacy_scan.py --tree @f0b1d207 -> PASS 0 findings; links @f0b1d207 -> 137 files, 657 links, 0 issues | preflight: PF-6fc762a1dd2a @f0b1d20768ce (11 checks, 0 failed)
+- author evidence: commit f0b1d207
+- reviewer evidence: pytest tests/unit/test_roster_tiers.py && privacy_scan.py --tree --allow .github/privacy-allow.txt @f0b1d20768ce -> 10 passed in 0.56s; privacy_scan: PASS - 0 finding(s)
+- findings history: 
+- branch / merge: technicalwriter/t-0002-update-standard-roster-tier-startup-read / fb749491
+
+## T-0001 · Update integration/acceptance suites for .tw and certify full gates  (tester)
+- date: 2026-12-21
+- priority: P0
+- owner: tester role (work by: tester-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated 38 integration/acceptance files to .tw layout with .pi/Teamwork fallback (kept .pi worktree link regressions and Pi package checks). Boundaries checked: legacy-only .pi/Teamwork/Teams + Bus auto-fallback covered by test_legacy_pi_teamwork_and_bus_auto_fallback; empty/missing team trees skip cleanly; no shared writes outside tests/integration and tests/acceptance; exact scope verified (38 files). | test: TS-0004 @e3c6d205 -> pytest 4725 passed, 29 skipped (50.54s); make verify -> OK - release verified; make docs -> 137 md, 657 links, 0 issues, built 0.43s; make privacy -> PASS - 0 finding(s) | preflight: PF-e023c938c1b4 @e3c6d2054ea7 (11 checks, 0 failed)
+- author evidence: commit 24b0e613
+- reviewer evidence: PYTHONPATH=src pytest -q tests/integration/test_bus_flow.py tests/acceptance/test_p19_enterprise.py tests/unit/test_readme_layout.py tests/unit/test_roster_tiers.py @e3c6d205 -> exit 0 (34 passed in 7.85s); check_comments.py tests/integration tests/acceptance @e3c6d205 -> exit 0 (95 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @e3c6d205 -> exit 0 (PASS - 0 finding(s)); 38/38 changed files strictly under tests/integration/** and tests/acceptance/**; .pi worktree link regressions preserved
+- findings history: 
+- branch / merge: tester-1/t-0001-update-integration-acceptance-suites-for / 111affa9
+
+## T-0002 · Export M51 audit manifest  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md on clean worktree anchored at main @3aef4467; verified at HEAD @2b4e44f3 that dirty=false, verified=true, problems=[], and all local_state paths start with .tw/. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @2b4e44f3 -> HEAD_MANIFEST_OK 144 (head=3aef4467, dirty=false, verified=true, local_state under .tw/) | preflight: PF-45b246f15422 @2b4e44f327b9 (11 checks, 0 failed)
+- author evidence: commit 2b4e44f3
+- reviewer evidence: AuditManifest.json field check && git merge-base --is-ancestor && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @2b4e44f327b9 -> git.head=3aef4467651b8ff48772ec0e97bc6a91832568e3 (ancestor=true), git.dirty=false, ledger.verified=true, problems=[], 30/30 local_state paths start with .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 148 records intact
+- findings history: 
+- branch / merge: ceo/t-0002-export-m51-audit-manifest / 4aa704cc
+
+## T-0003 · Remediate 6 open CodeQL alerts in board, enterprise, and deploy  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read all 4 changed files: (1) board.py BOARD_ROW/FLIGHT_ROW replace [^|] with [^\|\n] so backslash-escape and literal-char branches are disjoint (O(N), no backtracking) while preserving escaped pipes and backslashes across boundaries including trailing backslashes; (2) enterprise.py cmd_capability renames only local variables token_env->tok_var and secret_env->env_var with identical getattr args, env lookups, and stderr strings; (3) deploy.py render_k8s removes secret_name and inlines _yaml_scalar(f'{app}-secrets') at all 3 call sites matching render_helm, no shared state or concurrency changes; (4) test_init_board.py adds escaped-pipe/backslash match and <0.1s adversarial 5000-backslash non-match test. Exact scope: 4 owned files, +54/-15 lines, preflight PF-a7762bf285ae @c7b95277d026 pass. | test: ruff check/format, check_comments (496 files), mypy (3 files), pytest (46 passed, 4 skipped; capability 6 passed), privacy_scan (0 findings) @c7b95277 -> exit 0 | preflight: PF-a7762bf285ae @c7b95277d026 (11 checks, 0 failed)
+- author evidence: commit c7b95277
+- reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_init_board.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_board_matches_tool.py @c7b95277 -> exit 0 (46 passed, 4 skipped in 0.70s); PYTHONPATH=src pytest -q tests/unit -k capability @c7b95277 -> exit 0 (6 passed, 4146 deselected in 0.83s); check_comments.py @c7b95277 -> exit 0 (496 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @c7b95277 -> exit 0 (PASS - 0 finding(s)); diff verified across 4 files (board.py disjoint regex branches, enterprise.py local var renames preserving flags/stderr, deploy.py inlined _yaml_scalar at 3 sites, test_init_board.py escaped-pipe and adversarial ReDoS tests)
+- findings history: 
+- branch / merge: developer-1/t-0003-remediate-6-open-codeql-alerts-in-board / 058759a2
+
+## T-0001 · Prepare Nidvue Teamwork 1.9.0 release files and run release-check  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: release-engineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Scope exact: 5 owned files only (version.py, CITATION.cff, CHANGELOG.md, Project.md, Plan.md), +44/-3. Boundaries: no unmarked tag-prefixed 1.9.0 tokens (R9 ok), unique M52 heading in Plan.md, clean rebase onto main 74a7e120 with Release Engineer role mailbox on author and committer. Contract: version 1.9.0 across package, wheel, sdist, selftest, and CITATION.cff; no CLI/schema/runtime changes. Shared writes: none outside owned release files; dist/build/site removed and working tree clean. | test: TS-0011 @79b52786 -> release-check PASS (lint 0 problems, mypy 0 issues in 121 files, pytest 4726 passed 29 skipped, selftest 5/5 1.9.0, verify OK loop STOP, release-consistency 0 problems, privacy PASS refs=41 scope=all+reflog, docs links 0 issues mkdocs strict 0.43s, prose 0 findings) | preflight: PF-c74d41c247f1 @79b52786a173 (11 checks, 0 failed)
+- author evidence: commit b520f815
+- reviewer evidence: check_release_consistency.py && check_prose.py --diff main && privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt && pytest tests/unit/{test_task_graph_integrity,test_release_consistency}.py @79b52786a173 -> release consistency: 0 problem(s); prose: 0 finding(s) in 10 added line(s); privacy_scan: PASS - 0 finding(s) refs=41 scope=all+reflog; pytest: 154 passed, 1 skipped in 5.38s
+- findings history: 
+- branch / merge: releaseengineer/t-0001-prepare-nidvue-teamwork-1-9-0-release-fi / 0af410ff
+
+## T-0003 · Export pre-PR audit manifest for 1.9.0 release candidate  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md on clean worktree anchored at main @ded5dcac; dirty=false, verified=true, problems=[]. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @7facdc01 -> MANIFEST_OK (dirty=false, verified=true) | preflight: PF-9bb111edcb10 @7facdc01a904 (11 checks, 0 failed)
+- author evidence: commit 7facdc01
+- reviewer evidence: AuditManifest.json assertions @7facdc01 -> MANIFEST_OK (git.head=ded5dcac7721ebdc7cf9cd3288f6cf995c6d2560, dirty=False, ledger.records=197, verified=True, problems=[], 34 local_state entries all under .tw/); only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md changed (2 files, +51/-31); privacy_scan.py --tree --allow .github/privacy-allow.txt @7facdc01 -> exit 0 (PASS - 0 finding(s))
+- findings history: 
+- branch / merge: ceo/t-0003-export-pre-pr-audit-manifest-for-1-9-0-r / 365c1297
+
+## T-0004 · Eliminate remaining CodeQL clear-text taint in cmd_capability stderr messages  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read cmd_capability diff in src/teamwork/commands/enterprise.py: all 3 stderr prints for missing/empty env vars (issue signing key, verify token, verify signing key) now emit static strings with zero variable interpolation, eliminating CodeQL clear-text taint from getattr(args, 'secret_env'/'token_env'). Exit codes (2), env lookups, stdout format, and control flow are unchanged. Exact scope: 1 file (+9/-3 lines), preflight PF-5e6015d28e5b @a781ce83d011 pass. No test in tests/ asserts on the old stderr text. | test: ruff check/format, mypy (1 file), check_comments (496 files), pytest (43 passed), privacy_scan (0 findings) @a781ce83 -> exit 0 | preflight: PF-5e6015d28e5b @a781ce83d011 (11 checks, 0 failed)
+- author evidence: commit a781ce83
+- reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_enterprise_runtime_m5.py tests/unit/test_capabilities.py @a781ce83 -> exit 0 (43 passed in 2.31s); privacy_scan.py --tree --allow .github/privacy-allow.txt @a781ce83 -> exit 0 (PASS - 0 finding(s)); diff verified (1 file, +9/-3): 3 interpolated stderr prints in cmd_capability replaced with constant literals preserving return value and behavior
+- findings history: 
+- branch / merge: developer-1/t-0004-eliminate-remaining-codeql-clear-text-ta / ff0b1269
+
+## T-0004 · Refresh audit manifest after enterprise.py CodeQL fix  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json/.md on clean worktree anchored at main @cc787ff9; dirty=false, verified=true, problems=[]. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @f3249030 -> MANIFEST_OK (dirty=false, verified=true) | preflight: PF-4c1a7c3fedf9 @f3249030b613 (11 checks, 0 failed)
+- author evidence: commit f3249030
+- reviewer evidence: AuditManifest.json field check && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @f3249030b613 -> git.head=cc787ff909df1a326a01f9937286ad0dae48107e, git.dirty=false, ledger.verified=true, problems=[], 34/34 local_state under .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 226 records intact
+- findings history: 
+- branch / merge: ceo/t-0004-refresh-audit-manifest-after-enterprise / fb51b343
+
+## T-0002 · Fix ghcr.yml arm64 OCI Trivy scan, widen release.yml npm verify window, and bump 1.9.1 metadata  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read all 5 modified files in diff @6e69d615: ghcr.yml unpacks arm64 OCI tarball to OCI layout dir with chmod a+rX before Trivy 0.58.1 --input; release.yml widens npm verify loop to 10 min (ATTEMPTS=30 x 20s); version.py and CITATION.cff bumped to 1.9.1; CHANGELOG.md adds [1.9.1] section with no bare v1.9.1 token. Empirical podman 5.7.0 proof (fallback podman build -t localhost/tw-oci-proof:local . && podman save --format oci-archive; tar -xf; index.json verified) with Trivy 0.58.1 digest sha256:ab70a022... passed: Total: 0 (HIGH: 0, CRITICAL: 0), exit 0. | test: pytest (7 workflow/release/image suites) @6e69d615 -> 76 passed in 5.68s; check_release_consistency.py @6e69d615 -> 0 problem(s); verify_release.py @6e69d615 -> OK; privacy_scan.py @6e69d615 -> PASS 0 findings; check_prose.py --diff main @6e69d615 -> 0 findings; trivy 0.58.1 OCI layout @6e69d615 -> Total: 0 (HIGH: 0, CRITICAL: 0), exit 0 | preflight: PF-37b95f68e87d @6e69d615ea5d (12 checks, 0 failed)
+- author evidence: commit 6e69d615
+- reviewer evidence: pytest (4 suites) @6e69d615 -> 59 passed in 4.29s; check_release_consistency.py @6e69d615 -> 0 problem(s) (R1/R2/R6/R7/R9/R10 ok); privacy_scan.py --tree --history @6e69d615 -> PASS 0 findings; ruff/mypy/check_comments/check_prose @6e69d615 -> 0 findings; YAML parse @6e69d615 -> ghcr.yml & release.yml ok; TS-0009 @6e69d615 -> passing. Verified ghcr.yml OCI directory extraction + chmod + --input /scan/teamwork-agents-arm64-oci, release.yml ATTEMPTS=30 (10 min), version 1.9.1 / CITATION.cff / CHANGELOG.md (no bare v1.9.1). Author TS-0011 not credited (same-author rule). | baseline: v1.9.0 ghcr 50802532487 failed on OCI tar | replay: .venv/bin/pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_workflow.py && .venv/bin/python scripts/check_release_consistency.py
+- findings history: 
+- branch / merge: releaseengineer/t-0002-fix-ghcr-yml-arm64-oci-trivy-scan-widen / c7198ddd
+
+## T-0005 · Add unit regression test for ghcr.yml arm64 OCI layout extraction before Trivy scan  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exact scope: 1 file (tests/unit/test_release_supply_chain_m3.py), added test_ghcr_workflow_extracts_arm64_oci_layout_before_trivy_scan using existing parse_workflow helper. Verified jobs["publish"] builds linux/arm64 with type=oci,dest=${{ runner.temp }}/teamwork-agents-arm64.tar, extracts via tar -xf into teamwork-agents-arm64-oci before scanning --input /scan/teamwork-agents-arm64-oci, and never passes --input /scan/teamwork-agents-arm64.tar. No shared writes or concurrency surface; read-only workflow YAML assertion. Boundaries: empty/missing step or wrong output path fails assertion; reversed order fails index check; raw tar input fails negative assertion. Zero # comments. PF-a0cf5ded1fed @dbd00b1fc1d4; TS-0010 passing. | test: ruff check, ruff format --check, check_comments.py, pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed; 1 file already formatted; 0 explanatory commentary; 9 passed in 4.11s | preflight: PF-a0cf5ded1fed @dbd00b1fc1d4 (11 checks, 0 failed)
+- author evidence: commit dbd00b1f
+- reviewer evidence: pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 9 passed in 4.03s; scripts/check_comments.py tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 0 explanatory commentary; ruff check tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed!
+- findings history: 
+- branch / merge: developer-1/t-0005-add-unit-regression-test-for-ghcr-yml-ar / 25d36180
+
+## T-0005 · Refresh AuditManifest for 1.9.1 release PR  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md from clean main (head=12145117) with dirty=false, verified=true, records=262; copied into T-0005 worktree and restored base checkout. | test: teamwork.py ledger export @82a19936 -> dirty=false verified=true records=262 | preflight: PF-cba0db72b1a6 @82a199365a22 (11 checks, 0 failed)
+- author evidence: commit 82a19936
+- reviewer evidence: AuditManifest.json parse+dirty=false+verified=true+head=12145117+ancestor+4/4 artifacts+md match+privacy @82a19936 -> OK; teamwork.py ledger verify @82a19936 -> chain intact records=266 head=0e5c8b79890b238b
+- findings history: 
+- branch / merge: ceo/t-0005-refresh-auditmanifest-for-1-9-1-release / 26d84b8b

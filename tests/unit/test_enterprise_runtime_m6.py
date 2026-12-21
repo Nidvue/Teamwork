@@ -256,7 +256,7 @@ def test_ts_bus_batches_delivery_and_releases_lock(tmp_path: Path) -> None:
     if shutil.which("node") is None:
         pytest.skip("node is not installed")
     project = tmp_path / "proj"
-    bus = project / ".pi" / "Teamwork" / "Bus"
+    bus = project / ".tw" / "Bus"
     sess_dir = bus / "session-s99"
     sess_dir.mkdir(parents=True)
     for i in range(1, 11):

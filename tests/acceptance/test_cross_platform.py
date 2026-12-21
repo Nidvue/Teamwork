@@ -53,7 +53,7 @@ def test_project_path_with_space_and_non_ascii(tmp_path):
         )
     )
 
-    teams = list((project / ".pi" / "Teamwork" / "Teams").glob("*"))
+    teams = list((project / ".tw" / "Teams").glob("*"))
     assert len(teams) == 1, [str(p) for p in teams]
     assert teams[0].is_dir()
 

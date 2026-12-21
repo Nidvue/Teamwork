@@ -178,7 +178,7 @@ def checkout(base: Path) -> Path:
     (project / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "teamwork.py", project / "scripts" / "teamwork.py")
     _materialise(project / "src", ROOT / "src")
-    team = project / ".pi" / "Teamwork" / "Teams" / "WidgetFixture"
+    team = project / ".tw" / "Teams" / "WidgetFixture"
     (team / "Roles" / "Developer").mkdir(parents=True)
     (team / "Agents" / "Developer").mkdir(parents=True)
     (team / "Roles" / "Developer" / "TaskQueue.md").write_text(QUEUE)
@@ -201,7 +201,7 @@ def agent_home(base: Path) -> tuple[Path, Path]:
     shutil.copy(ROOT / "scripts" / "teamwork.py", skill / "scripts" / "teamwork.py")
     _materialise(skill / "src", ROOT / "src")
     project = base / "SkillFixture"
-    team = project / ".pi" / "Teamwork" / "Teams" / "SkillFixture"
+    team = project / ".tw" / "Teams" / "SkillFixture"
     (team / "Roles" / "Developer").mkdir(parents=True)
     (team / "Agents" / "Developer").mkdir(parents=True)
     (team / "Roles" / "Developer" / "TaskQueue.md").write_text(QUEUE)

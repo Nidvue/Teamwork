@@ -40,7 +40,7 @@ console.log(JSON.stringify({ lines }));
 
 
 def team_root(project: Path) -> Path:
-    return project / ".pi" / "Teamwork" / "Teams" / "Acceptance"
+    return project / ".tw" / "Teams" / "Acceptance"
 
 
 def test_clean_team_wide_keeps_an_evidence_file_a_record_cites(project: Path) -> None:

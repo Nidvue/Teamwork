@@ -1354,7 +1354,7 @@ def _grade_git(project: Path, *args: str) -> str:
 
 def _grade_seed(cli, project: Path) -> Path:
     _grade_git(project, "init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\n", encoding="utf-8")
+    (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8")
     (project / "README.md").write_text("base\n", encoding="utf-8")
     _grade_git(project, "add", ".")
     _grade_git(project, "commit", "-qm", "base")

@@ -265,7 +265,7 @@ def test_load_compact_and_since_epoch_and_harness_budget_note(cli, project: Path
 def test_preflight_cache_reused_and_surfaced_in_review_packet(cli, project: Path) -> None:
     """A green preflight --run verdict caches per revision+gateid and surfaces in review_packet."""
     _git(project, "init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\n", encoding="utf-8", newline="\n")
+    (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8", newline="\n")
     (project / "README.md").write_text("base\n", encoding="utf-8", newline="\n")
     _git(project, "add", ".")
     _git(project, "commit", "-qm", "base")
@@ -327,7 +327,7 @@ def test_reviewer_self_credit_blocked_sibling_allowed_and_clipped_lookups(
 ) -> None:
     """Reviewer credits are blocked; sibling Developer-2 credits pass; tests list clips; role/T-id resolves."""
     _git(project, "init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\n", encoding="utf-8", newline="\n")
+    (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8", newline="\n")
     (project / "README.md").write_text("base\n", encoding="utf-8", newline="\n")
     _git(project, "add", ".")
     _git(project, "commit", "-qm", "base")

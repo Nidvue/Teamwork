@@ -224,6 +224,7 @@ def test_containers_and_compose_hardening_contract() -> None:
     ignore = set((REPO_ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines())
     for required in (
         ".git/",
+        ".tw/",
         ".pi/",
         ".env",
         ".env.*",
@@ -239,7 +240,7 @@ def test_containers_and_compose_hardening_contract() -> None:
     assert "/healthz" in compose
     assert "/srv/teamwork/project" in compose
     assert "--project" in compose
-    assert "TEAMWORK_ROOT=/srv/teamwork/.pi/Teamwork/Teams/Teamwork" in compose
+    assert "TEAMWORK_ROOT=/srv/teamwork/.tw/Teams/Teamwork" in compose
 
 
 def test_workflows_supply_chain_and_trivy_oci_contract() -> None:

@@ -1,4 +1,5 @@
 # --- teamwork: local working state (never commit) ---
+.tw/
 .pi/
 Scratch/
 # The team's runtime dir (locks, slots, worktrees) belongs inside the team tree,

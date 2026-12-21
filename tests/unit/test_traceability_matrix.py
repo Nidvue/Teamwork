@@ -46,9 +46,11 @@ import pytest
 SECTION = "## Traceability - AC to task to test"
 DOD = "## Definition of done"
 COLUMNS = ["ac", "proof target", "archived task(s)", "test record", "proof command", "state"]
-QUEUE_GLOB = ".pi/Teamwork/Teams/Teamwork/Roles/*/TaskQueue.md"
+QUEUE_GLOB = ".tw/Teams/Teamwork/Roles/*/TaskQueue.md"
+LEGACY_QUEUE_GLOB = ".pi/Teamwork/Teams/Teamwork/Roles/*/TaskQueue.md"
 ARCHIVE = "docs/Team/Archive.md"
-TEAM_TESTS_GLOB = ".pi/Teamwork/Teams/*/Tests.md"
+TEAM_TESTS_GLOB = ".tw/Teams/*/Tests.md"
+LEGACY_TEAM_TESTS_GLOB = ".pi/Teamwork/Teams/*/Tests.md"
 
 PROOF_TIMEOUT_SECONDS = 1800
 
@@ -109,7 +111,9 @@ def _team_tests(repo_root: Path) -> dict:
     The team tree is gitignored, so CI legitimately has no such file. That is a
     skip, never a silent pass.
     """
-    paths = sorted(repo_root.glob(TEAM_TESTS_GLOB))
+    paths = sorted(repo_root.glob(TEAM_TESTS_GLOB)) or sorted(
+        repo_root.glob(LEGACY_TEAM_TESTS_GLOB)
+    )
     if not paths:
         pytest.skip(f"no {TEAM_TESTS_GLOB} in this checkout (team tree is gitignored)")
     records: dict[str, dict] = {}
@@ -266,7 +270,8 @@ def test_the_record_check_still_fails_where_the_tree_recognizes_a_cited_record()
 def test_every_named_task_resolves_to_a_queue_or_the_archive(repo_root: Path) -> None:
     project = (repo_root / "docs/Team/Project.md").read_text(encoding="utf-8")
     section = _section(project)
-    queues = "".join(p.read_text(encoding="utf-8") for p in repo_root.glob(QUEUE_GLOB))
+    queue_paths = list(repo_root.glob(QUEUE_GLOB)) or list(repo_root.glob(LEGACY_QUEUE_GLOB))
+    queues = "".join(p.read_text(encoding="utf-8") for p in queue_paths)
     known = queues + (repo_root / ARCHIVE).read_text(encoding="utf-8")
     cited = set(re.findall(r"\bT-\d{4}\b", section))
     unresolved = sorted(t for t in cited if t not in known)
@@ -428,7 +433,7 @@ EXEMPT_REASONS = {
 EXEMPT_EVIDENCE: dict[str, str] = {
     "self": r"\bpytest\b",
     "forge": r"\bgh\b|verify_release\.py|\bci\.ya?ml\b|\brelease\.ya?ml\b|\bCI job\b",
-    "drift": r"tests plan|TEAMWORK_ROOT|team tree|\.pi/Teamwork",
+    "drift": r"tests plan|TEAMWORK_ROOT|team tree|\.tw/Teams|\.pi/Teamwork",
     "inflight": r"teamwork\.py loop|teamwork\.py audit",
     "ownjob": r"privacy_scan\.py|teamwork\.py links|mkdocs",
 }
