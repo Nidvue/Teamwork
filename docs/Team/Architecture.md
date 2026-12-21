@@ -5196,7 +5196,7 @@ Key hardening in the same wave:
 - `archive_board.py`, `decisions_shard.py`, `features.py`, `commands/governancecmd.py`: shard-aware `Archive/*.md` and `Decisions/*.md` lookups and lock-scoped archive idempotency.
 - `capacity.py`, `memverify.py`, `health.py`, `claimbase.py`, `contexttree.py`, `sparse.py`, `analytics.py`: `DreamLineCache.json` and fixed `DREAM_BUDGET_SECONDS` interpolation, batched `git cat-file --batch-check`, `HealthCache.json` identity pass cache, lazy single-URI context lookup, byte-budgeted `sparse.read_lines()`, tail-clipped delta `review_packet()` (`<= 4` git calls), and `analytics._lane_row()` run-first model/provider selection (ignoring `"default"` sentinel).
 
-## 29. M9 .tw workspace layout and .pi/Teamwork auto-fallback (frozen)
+## 29. M51 .tw workspace layout and .pi/Teamwork auto-fallback (frozen)
 
 Frozen under ADR `D-20261221-Architect` (user answers Q-0001 option 2, Q-0002 option 1).
 

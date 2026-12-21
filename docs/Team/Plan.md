@@ -1169,10 +1169,9 @@ Baseline measured at intake: 300 runs, Nov 5/54 failures (9.3%), Dec 54/246 (22.
 emails, 58 `fix(release)` and 36 `fix(identity)` commits in 5,146. The audit tool is
 the source of the report tables; no lane hand-counts them.
 
-## M9 (current) - .tw workspace layout and .pi/Teamwork auto-fallback (live)
+## M51 - .tw workspace layout and .pi/Teamwork auto-fallback (live)
 
-Owner: CEO. Source: Q-0001 option 2, Q-0002 option 1. Distinct from the closed historical
-`M9 - release truth` section above. Interfaces: Architecture section 29 and ADR
+Owner: CEO. Source: Q-0001 option 2, Q-0002 option 1. Interfaces: Architecture section 29 and ADR
 `D-20261221-Architect`, frozen before Wave 1 starts.
 
 | Wave | Task | Role | Owns | Depends on |
