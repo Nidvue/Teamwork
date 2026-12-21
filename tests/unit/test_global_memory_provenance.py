@@ -140,7 +140,7 @@ def test_a_writer_without_provenance_never_erases_an_author():
 
 
 def _global_file(project: Path) -> Path:
-    return project / ".pi" / "Teamwork" / "Teams" / project.name / "Global" / "GlobalMemory.md"
+    return project / ".tw" / "Teams" / project.name / "Global" / "GlobalMemory.md"
 
 
 def test_the_global_command_writes_the_author_into_the_file(cli, project: Path):
@@ -339,7 +339,7 @@ def test_the_ledger_record_names_the_author(cli, project: Path):
         )
         == 0
     )
-    root = project / ".pi" / "Teamwork" / "Teams" / project.name
+    root = project / ".tw" / "Teams" / project.name
     records = engine.ledger_read(root)
     globals_ = [r for r in records if r["action"] == "memory.global"]
     assert globals_, "the global write was not recorded in the ledger"

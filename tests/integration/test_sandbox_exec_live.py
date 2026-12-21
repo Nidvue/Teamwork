@@ -65,7 +65,7 @@ def _image() -> str:
 
 def _paths(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     project = tmp_path / "project"
-    team_root = project / ".pi" / "Teamwork" / "Teams" / TEAM
+    team_root = project / ".tw" / "Teams" / TEAM
     worktree = team_root / "Runtime" / "Worktrees" / "Tester" / "T-0001"
     worktree.mkdir(parents=True)
     state = sandbox.lane_state_dir(team_root, LANE)

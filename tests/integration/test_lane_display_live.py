@@ -80,7 +80,7 @@ def test_two_real_lanes_render_live() -> None:
     if not root.is_dir() or not all(engine.agent_dir(root, agent).is_dir() for agent in AGENTS):
         pytest.skip(
             "this checkout staffs no Developer/Developer-2 seat, so there is no workspace "
-            "to start a real lane in (CI has no gitignored .pi/ team tree)"
+            "to start a real lane in (CI has no gitignored .tw/ team tree)"
         )
     env = live_env(TEAMWORK_LANE_CMD=STUB)
     started: list[str] = []

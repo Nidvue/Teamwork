@@ -215,7 +215,7 @@ computed from the canonical body. Every narrative field holds one sentence, no
 code block, and the whole draft is at most 4096 bytes.
 
 The gate runs in order and fails closed: E1 schema, E2 vocabulary closure against
-`--vocab` (one token per line, built from the project and the `.pi` stores), E3
+`--vocab` (one token per line, built from the project and the `.tw` stores), E3
 token rarity (a token in `--upstream-corpus` or seen in three consent records at
 `Runtime/Contributions/consent/*.json`), E4 containment (no 8-word shingle of
 `Knowledge.md`, `Lessons.md`, `docs/Team/*.md` or a role queue), and E5 the

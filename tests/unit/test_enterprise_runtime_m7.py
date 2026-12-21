@@ -347,7 +347,7 @@ def test_sandboxcmd_sanitizes_container_name_and_cleans_up_on_timeout(
 
 @requires_node
 def test_ts_bus_lock_eviction_and_status_width_and_root_derivation(tmp_path: Path) -> None:
-    bus_dir = tmp_path / ".pi" / "Teamwork" / "Bus"
+    bus_dir = tmp_path / ".tw" / "Bus"
     sess_dir = bus_dir / "session-s1"
     sess_dir.mkdir(parents=True)
     msg_file = sess_dir / "m1.json"
@@ -365,7 +365,7 @@ def test_ts_bus_lock_eviction_and_status_width_and_root_derivation(tmp_path: Pat
     proj = tmp_path / "proj"
     (proj / "scripts").mkdir(parents=True)
     (proj / "scripts" / "teamwork.py").write_text("", encoding="utf-8")
-    team_dir = proj / ".pi" / "Teamwork" / "Teams" / "Ops"
+    team_dir = proj / ".tw" / "Teams" / "Ops"
     team_dir.mkdir(parents=True)
 
     bus_res = _run_node(

@@ -26,7 +26,7 @@ import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
-SKIP_TOP = {".git", ".pi", ".venv", "venv", "site", "dist", "__pycache__"}
+SKIP_TOP = {".git", ".tw", ".pi", ".venv", "venv", "site", "dist", "__pycache__"}
 HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 
 

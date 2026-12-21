@@ -21,8 +21,8 @@ from cli_harness import cli as fixture_cli
 
 
 def main_checkout() -> Path:
-    """The team store lives only in the main checkout (`.pi/` is gitignored), so a
-    worktree run must measure the merged tree, not its own empty `.pi/`."""
+    """The team store lives only in the main checkout (`.tw/` is gitignored), so a
+    worktree run must measure the merged tree, not its own empty `.tw/`."""
     here = Path(__file__).resolve().parents[2]
     common = subprocess.run(
         ["git", "rev-parse", "--git-common-dir"], cwd=here, capture_output=True, text=True
@@ -87,11 +87,11 @@ def index_bytes(block: list[str]) -> int:
 
 
 def has_team_tree() -> bool:
-    return (
-        any((ROOT / ".pi" / "Teamwork" / "Teams").glob("*/Roles"))
-        if (ROOT / ".pi" / "Teamwork" / "Teams").is_dir()
-        else False
-    )
+    for rel in (".tw/Teams", ".pi/Teamwork/Teams"):
+        teams = ROOT / rel
+        if teams.is_dir() and any(teams.glob("*/Roles")):
+            return True
+    return False
 
 
 @pytest.mark.skipif(
@@ -166,7 +166,7 @@ def test_a_signed_ledger_refuses_a_corrupted_line(project: Path) -> None:
     keyed = {KEY_ENV: FIXTURE_KEY_ENV, FIXTURE_KEY_ENV: FIXTURE_KEY}
     unsigned = {KEY_ENV: "", FIXTURE_KEY_ENV: ""}
     assert fixture_cli(project, ["init", "--agents", ROSTER, "--no-git"], env=keyed).returncode == 0
-    root = project / ".pi" / "Teamwork" / "Teams" / "Acceptance"
+    root = project / ".tw" / "Teams" / "Acceptance"
     sidecar = root / "Ledger.signatures.jsonl"
     ledger = root / "Ledger.jsonl"
     assert sidecar.is_file()

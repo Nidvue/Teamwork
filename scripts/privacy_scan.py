@@ -466,6 +466,7 @@ _SENSITIVE_NAME = re.compile(
 )
 _SENSITIVE_SUFFIX = re.compile(r"(?i)\.(?:pem|p12|pfx|keystore|jks)$")
 _LOCAL_STATE_PARTS = (
+    ".tw",
     ".pi",
     ".venv",
     "venv",
@@ -1272,16 +1273,18 @@ def store_paths(root):
     every lane with no gate in the way. Discovery is by layout, not by a fixed
     list, so a new team or role is covered the moment its directory exists.
     """
-    workspace = Path(root) / _TEAM_WORKSPACE
-    if not workspace.is_dir():
-        return []
+    root_path = Path(root)
+    workspaces = (root_path / ".tw" / "Teams", root_path / _TEAM_WORKSPACE)
     found: list[Path] = []
-    for team in sorted(p for p in workspace.iterdir() if p.is_dir()):
-        candidates = [team / "Knowledge.md", team / "Global" / "GlobalMemory.md"]
-        for role in sorted(p for p in (team / "Roles").glob("*") if p.is_dir()):
-            candidates.extend(role / name for name in _STORE_NAMES)
-        found.extend(p for p in candidates if p.is_file())
-    return [p.relative_to(root).as_posix() for p in found]
+    for workspace in workspaces:
+        if not workspace.is_dir():
+            continue
+        for team in sorted(p for p in workspace.iterdir() if p.is_dir()):
+            candidates = [team / "Knowledge.md", team / "Global" / "GlobalMemory.md"]
+            for role in sorted(p for p in (team / "Roles").glob("*") if p.is_dir()):
+                candidates.extend(role / name for name in _STORE_NAMES)
+            found.extend(p for p in candidates if p.is_file())
+    return sorted({p.relative_to(root_path).as_posix() for p in found})
 
 
 def scan_stores(root, allow, stats=None):

@@ -294,3 +294,27 @@ def test_dependabot_covers_pip_actions_docker_and_npm_without_uv() -> None:
             "update-types": ["version-update:semver-major"],
         },
     ]
+
+
+def test_ghcr_workflow_extracts_arm64_oci_layout_before_trivy_scan() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ghcr.yml").read_text(encoding="utf-8")
+    publish_steps = parse_workflow(text)["jobs"]["publish"]["steps"]
+
+    assert any(
+        str(step.get("uses") or "").startswith("docker/build-push-action@")
+        and str((step.get("with") or {}).get("platforms") or "") == "linux/arm64"
+        and str((step.get("with") or {}).get("outputs") or "")
+        == "type=oci,dest=${{ runner.temp }}/teamwork-agents-arm64.tar"
+        for step in publish_steps
+    )
+
+    publish_runs = "\n".join(str(step.get("run") or "") for step in publish_steps)
+    extract_cmd = (
+        'tar -xf "${RUNNER_TEMP}/teamwork-agents-arm64.tar" '
+        '-C "${SCAN_DIR}/teamwork-agents-arm64-oci"'
+    )
+    scan_cmd = "--input /scan/teamwork-agents-arm64-oci"
+    assert extract_cmd in publish_runs
+    assert scan_cmd in publish_runs
+    assert publish_runs.index(extract_cmd) < publish_runs.index(scan_cmd)
+    assert "--input /scan/teamwork-agents-arm64.tar" not in publish_runs

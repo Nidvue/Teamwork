@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts" / "teamwork.py"
-TEAM_TREE = Path(".pi/Teamwork/Teams/Teamwork")
+TEAM_TREE = Path(".tw/Teams/Teamwork")
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def test_deployment_gate_files_are_present_and_hardened() -> None:
     ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
     assert {".env", ".env.*", "*.pem", "*.key", "Runtime/", "*.db"} <= set(ignore)
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "teamwork-pi:/srv/teamwork/.pi" in compose
+    assert "teamwork-tw:/srv/teamwork/.tw" in compose
     assert "no-new-privileges:true" in compose
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "container:" in ci and "trivy" in ci

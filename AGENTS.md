@@ -32,7 +32,7 @@ One parent per role. Reviewer, CFO and Security Auditor report to the CEO so no 
 ## Where things live
 
 - Committed: `docs/Team/` (`Project.md`, `Plan.md`, `Board.md`, `Architecture.md`, `Decisions.md`, `Research.md`, `Design.md`, `Risks.md`, `Costs.md`, `Release.md`, `Archive.md`), code, tests, `.agents/skills/tw-*/SKILL.md`. One owner per doc; update, never duplicate.
-- Local, never committed: `.pi/Teamwork/Teams/<Team>/` - `Agents/<Instance>/` (StartHere, WorkLog, Inbox, Artifacts, Reports, Scratch), `Roles/<Role>/` (memory, `Role.md`, `TaskQueue.md`, `Lessons.md`), `Global/`, `Knowledge.md`.
+- Local, never committed: `.tw/Teams/<Team>/` - `Agents/<Instance>/` (StartHere, WorkLog, Inbox, Artifacts, Reports, Scratch), `Roles/<Role>/` (memory, `Role.md`, `TaskQueue.md`, `Lessons.md`), `Global/`, `Knowledge.md`.
 
 ## Work priority
 
@@ -207,7 +207,7 @@ Use mailbox: `message send --from <you> --to <instance> --priority urgent|high|n
 
 ## Repository and file discipline
 
-Code, tests, docs and assets live in repo; `.pi/` is gitignored. Never commit build output, caches, venvs, noise, secrets or local state. Clean scratch in-task via `clean` (`--all` empties `Scratch/`; pass `--agent` or `--team-wide` from base). Untracked scratch only - never `git clean -fdx`. Keep `Artifacts/` and `Reports/`.
+Code, tests, docs and assets live in repo; `.tw/` is gitignored. Never commit build output, caches, venvs, noise, secrets or local state. Clean scratch in-task via `clean` (`--all` empties `Scratch/`; pass `--agent` or `--team-wide` from base). Untracked scratch only - never `git clean -fdx`. Keep `Artifacts/` and `Reports/`.
 
 ## Engineering policy
 
@@ -218,7 +218,7 @@ Code, tests, docs and assets live in repo; `.pi/` is gitignored. Never commit bu
 - **PR TO THE REVIEWER** - `pr open` after self-check.
 - **REVIEWER-ONLY MERGE, ON PASS** - Reviewer alone merges on pass; never merge your own work.
 - **COMMIT BATCHING** - one commit per coherent, locally green change-set.
-- **WORKTREE LOCATION** - stay inside `<repo>/.pi/...`, never `$HOME`, `/tmp` or siblings.
+- **WORKTREE LOCATION** - stay inside `<repo>/.tw/...`, never `$HOME`, `/tmp` or siblings.
 - **WORKTREE HYGIENE** - remove only your own untracked scratch.
 - **BUILD ECONOMY** - never delete build caches (`target/`, `node_modules/`, `dist/`, `build/`, `.venv/`). Build touched scope; report `BUILD: <cmd> · built|reused · <s>`.
 - **NAMING** - PascalCase team dirs; ecosystem filenames (Python `lower_snake_case`); never rename tool-mandated files.

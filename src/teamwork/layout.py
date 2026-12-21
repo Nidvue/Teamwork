@@ -32,6 +32,7 @@ from .config import (
     F_TESTPLAN,
     F_TESTS,
     F_WORKLOG,
+    LEGACY_TEAM_ROOT_DIR,
     SKILLS_DIR,
     TEAM_ROOT_DIR,
     TEAMS_SUBDIR,
@@ -46,31 +47,75 @@ def project_path(args) -> Path:
     return Path.cwd()
 
 
+def is_legacy_team_root(root: Path) -> bool:
+    """Return True when ``root`` uses the legacy ``.pi/Teamwork/Teams/<Team>`` layout."""
+    return (
+        len(root.parents) >= 4
+        and root.parent.name == TEAMS_SUBDIR
+        and root.parent.parent.name == "Teamwork"
+        and root.parents[2].name == ".pi"
+    )
+
+
+def teams_dir_for_project(project: Path) -> Path:
+    """Return ``<project>/.tw/Teams``, falling back to legacy when only legacy exists."""
+    primary = project / TEAM_ROOT_DIR / TEAMS_SUBDIR
+    legacy = project / LEGACY_TEAM_ROOT_DIR / TEAMS_SUBDIR
+    if primary.exists() or not legacy.exists():
+        return primary
+    return legacy
+
+
+def resolve_team_root(project: Path, slug: str) -> Path:
+    """Resolve ``<slug>`` under ``.tw/Teams`` first, then legacy ``.pi/Teamwork/Teams``."""
+    primary = project / TEAM_ROOT_DIR / TEAMS_SUBDIR / slug
+    if primary.exists():
+        return primary.resolve()
+    legacy = project / LEGACY_TEAM_ROOT_DIR / TEAMS_SUBDIR / slug
+    if legacy.exists():
+        return legacy.resolve()
+    return primary.resolve()
+
+
 def team_root_or_die(root: Path) -> Path:
     """Validate that ``root`` is deep enough to name a project, once, in one message.
 
     ``TEAMWORK_ROOT`` is a documented override and is taken verbatim, so a value
-    one level too shallow reached ``root.parents[3]`` and raised ``IndexError: 3``
-    - the engine's one-line ``die()`` replaced by a traceback whose message was an
-    integer. Only the depth ``project_of`` needs is asserted: callers other than
-    the CLI (the engine's own tests, the archive path) hand in bare team
-    directories that are not laid out under ``.pi/Teamwork``.
+    one level too shallow reached ``root.parents[2]`` or ``root.parents[3]`` and
+    raised ``IndexError`` - the engine's one-line ``die()`` replaced by a traceback
+    whose message was an integer. Only the depth ``project_of`` needs is asserted:
+    callers other than the CLI (the engine's own tests, the archive path) hand in
+    bare team directories that are not laid out under ``.tw``.
     """
-    if len(root.parents) < 4:
+    need = (
+        4
+        if len(root.parents) >= 2
+        and root.parent.name == TEAMS_SUBDIR
+        and root.parent.parent.name == "Teamwork"
+        else 3
+    )
+    if len(root.parents) < need:
         die(
-            "TEAMWORK_ROOT must point at <project>/.pi/Teamwork/Teams/<Team> "
+            "TEAMWORK_ROOT must point at <project>/.tw/Teams/<Team> "
             f"(got {root}, which is {len(root.parents) + 1} level(s) deep)"
         )
     return root
 
 
 def project_of(root: Path) -> Path:
-    """<project>/.pi/Teamwork/Teams/<Team> -> <project>."""
-    return team_root_or_die(root).parents[3]
+    """<project>/.tw/Teams/<Team> (or legacy .pi/Teamwork/Teams/<Team>) -> <project>."""
+    checked = team_root_or_die(root)
+    if is_legacy_team_root(checked) or (
+        checked.parent.name == TEAMS_SUBDIR
+        and checked.parent.parent.name == "Teamwork"
+        and len(checked.parents) >= 4
+    ):
+        return checked.parents[3]
+    return checked.parents[2]
 
 
 def docs_dir(root: Path) -> Path:
-    """Committed project output. The team's own tree stays in .pi/Teamwork."""
+    """Committed project output. The team's own tree stays in .tw."""
     return project_of(root).joinpath(*DIR_DOCS)
 
 
@@ -166,7 +211,10 @@ def team_root_from_cwd(cwd: Path) -> Path | None:
 
 
 def project_root(args) -> Path:
-    """The current team's hidden tree: <project>/.pi/Teamwork/Teams/<Team>/.
+    """The current team's hidden tree: <project>/.tw/Teams/<Team>/.
+
+    Falls back to legacy ``.pi/Teamwork/Teams/<Team>/`` when ``.tw`` does not hold
+    the team.
 
     **Explicit beats ambient.** ``--project`` names the tree to act on and wins over
     ``TEAMWORK_ROOT``; the environment variable is the lane's own binding, so it
@@ -179,7 +227,7 @@ def project_root(args) -> Path:
     if getattr(args, "project", None):
         project = project_path(args)
         slug = team_slug(project, getattr(args, "team", "") or "")
-        return (project / TEAM_ROOT_DIR / TEAMS_SUBDIR / slug).resolve()
+        return resolve_team_root(project, slug)
     if os.environ.get("TEAMWORK_ROOT"):
         return Path(os.environ["TEAMWORK_ROOT"]).expanduser().resolve()
     found = team_root_from_cwd(Path.cwd().resolve())
@@ -187,7 +235,7 @@ def project_root(args) -> Path:
         return found
     project = project_path(args)
     slug = team_slug(project, getattr(args, "team", "") or "")
-    return (project / TEAM_ROOT_DIR / TEAMS_SUBDIR / slug).resolve()
+    return resolve_team_root(project, slug)
 
 
 def agents_dir(root: Path) -> Path:
@@ -369,7 +417,7 @@ def knowledge_path(root: Path) -> Path:
     """The project-wide knowledge store at the team root.
 
     Team-local working state, shared by every role: it sits next to
-    ``Criteria.md`` and ``Tests.md`` under ``.pi/`` and is never committed. A
+    ``Criteria.md`` and ``Tests.md`` under ``.tw/`` and is never committed. A
     missing file reads as an empty store (Architecture.md 15).
     """
     return root / F_KNOWLEDGE

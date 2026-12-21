@@ -318,7 +318,7 @@ installs or renders a display.
 
 ## Rules that cost us real time
 
-- A hand-started lane needs `TEAMWORK_ROOT=<repo>/.pi/Teamwork/Teams/<Team>`
+- A hand-started lane needs `TEAMWORK_ROOT=<repo>/.tw/Teams/<Team>`
   exported; a spawned lane inherits it.
 - Worktree isolation is refused on a dirty tree; lanes share the checkout and
   commit with `--paths`, so no lane sweeps a peer's uncommitted work.
@@ -335,7 +335,7 @@ installs or renders a display.
 1. **The engine is the constant.** `teamwork.py` (stdlib only, Python 3.11-3.13) is
    the only thing a host must be able to run. It never calls a host API; it starts
    a host CLI as a child process.
-2. **State lives in git and in `.pi/`.** Nothing important lives in a host's
+2. **State lives in git and in `.tw/`.** Nothing important lives in a host's
    private memory: a lane that dies and is respawned resumes from its packet, the
    task queue and the ledger.
 3. **One voice to the user** stays true on every host: only the CEO reports.

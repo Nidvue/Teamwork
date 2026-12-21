@@ -148,7 +148,7 @@ def test_always_on_budget_ceilings_and_headroom(cli, tmp_path: Path) -> None:
 
     project = tmp_path / "FullRoster"
     assert cli("--project", project, "init", "--roster", "full", "--no-git") == 0
-    roots = [p for p in sorted(project.glob(".pi/*/*/*")) if (p / "Settings.json").is_file()]
+    roots = [p for p in sorted(project.glob(".tw/*/*")) if (p / "Settings.json").is_file()]
     assert len(roots) == 1
     rows, cap, _src = harness.budget_rows(REPO_ROOT, roots[0], None)
     assert cap == 106_496

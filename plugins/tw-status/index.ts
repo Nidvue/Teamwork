@@ -132,6 +132,9 @@ function stripTeamSuffix(dir: string): string {
   const parent = dirname(full);
   const grand = dirname(parent);
   const great = dirname(grand);
+  if (basename(parent) === "Teams" && basename(grand) === ".tw") {
+    return dirname(grand);
+  }
   if (
     basename(parent) === "Teams" &&
     basename(grand) === "Teamwork" &&
@@ -145,7 +148,12 @@ function stripTeamSuffix(dir: string): string {
 function teamDir(start: string): string {
   let dir = resolve(start);
   for (let depth = 0; depth < 8; depth += 1) {
-    if (existsSync(join(dir, ".pi", "Teamwork", "Teams"))) return dir;
+    if (
+      existsSync(join(dir, ".tw", "Teams")) ||
+      existsSync(join(dir, ".pi", "Teamwork", "Teams"))
+    ) {
+      return dir;
+    }
     const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;

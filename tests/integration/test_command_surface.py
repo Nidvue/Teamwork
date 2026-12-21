@@ -45,7 +45,7 @@ def test_decision_list_and_trace(cli, project: Path) -> None:
     )
     decision_id = next(
         line.split(" ", 2)[1]
-        for line in (root.parents[3] / "docs" / "Team" / "Decisions.md")
+        for line in (engine.project_of(root) / "docs" / "Team" / "Decisions.md")
         .read_text(encoding="utf-8")
         .splitlines()
         if line.startswith("## D-") and "2026" in line

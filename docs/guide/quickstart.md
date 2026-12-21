@@ -48,16 +48,16 @@ yourself to see the same workspace it created:
 
 ```console
 $ teamwork init --roster slim
-teamwork: workspace ready at .pi/Teamwork/Teams/Demo
-teamwork: global memory .pi/Teamwork/Teams/Demo/Global/GlobalMemory.md
+teamwork: workspace ready at .tw/Teams/Demo
+teamwork: global memory .tw/Teams/Demo/Global/GlobalMemory.md
 teamwork: memory + task lists are per ROLE (shared by its instances)
 teamwork: roster slim - 6 instance(s)
 teamwork: folded lanes (no seat, no separate charter to load): team-leader, product-manager, project-manager, release-engineer, designer, technical-writer, data-engineer, security-auditor, cto, coo, cfo
-  - ceo              shared: .pi/Teamwork/Teams/Demo/Roles/CEO  instances: CEO
-  - architect        shared: .pi/Teamwork/Teams/Demo/Roles/Architect  instances: Architect
-  - developer        shared: .pi/Teamwork/Teams/Demo/Roles/Developer  instances: Developer
-  - tester           shared: .pi/Teamwork/Teams/Demo/Roles/Tester  instances: Tester
-  - reviewer         shared: .pi/Teamwork/Teams/Demo/Roles/Reviewer  instances: Reviewer-1, Reviewer-2
+  - ceo              shared: .tw/Teams/Demo/Roles/CEO  instances: CEO
+  - architect        shared: .tw/Teams/Demo/Roles/Architect  instances: Architect
+  - developer        shared: .tw/Teams/Demo/Roles/Developer  instances: Developer
+  - tester           shared: .tw/Teams/Demo/Roles/Tester  instances: Tester
+  - reviewer         shared: .tw/Teams/Demo/Roles/Reviewer  instances: Reviewer-1, Reviewer-2
 
 teamwork: created AGENTS.md
 ```
@@ -79,7 +79,7 @@ a team can join a repository that already has an `AGENTS.md`.
 
 ```console
 $ teamwork map
-# Team map  (.pi/Teamwork/Teams/Demo)
+# Team map  (.tw/Teams/Demo)
 project docs (committed, one owner each, no duplicates)
   [x] Project.md           owner=CEO
   [x] Plan.md              owner=ProjectManager
@@ -116,7 +116,7 @@ rework, integrate. `loop` is the mechanical stop check:
 
 ```console
 $ teamwork loop
-# Loop status (.pi/Teamwork/Teams/Demo)
+# Loop status (.tw/Teams/Demo)
 
 ## acceptance criteria (machine records)
 - [ ] AC-1 CLI prints the version and exits 0 (status=open)
@@ -143,7 +143,7 @@ $ teamwork board
 Stop only when `loop` prints `STOP`, every criterion is verified, and `audit`
 reports no problems.
 
-## What appears under `.pi/Teamwork`
+## What appears under `.tw`
 
 Everything the team generates lives in a hidden, gitignored tree; only project
 output is committed.
@@ -152,7 +152,7 @@ output is committed.
 <project>/
 ├── AGENTS.md                        # team constitution (auto-loaded)
 ├── docs/Team/                       # committed project output
-└── .pi/Teamwork/Teams/<Team>/       # the team's own tree (hidden, gitignored)
+└── .tw/Teams/<Team>/                # the team's own tree (hidden, gitignored)
     ├── TeamMap.md  Settings.json
     ├── Criteria.md                  # acceptance criteria + evidence
     ├── Tests.md  TestPlan.md         # layered test records

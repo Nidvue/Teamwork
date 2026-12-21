@@ -321,6 +321,12 @@ class MCPServer:
         from . import config
 
         parts = path.parts
+        if (
+            len(parts) >= 4
+            and parts[-2] == config.TEAMS_SUBDIR
+            and parts[-3] == config.TEAM_ROOT_DIR
+        ):
+            return True
         return (
             len(parts) >= 5
             and parts[-2] == config.TEAMS_SUBDIR
@@ -334,10 +340,24 @@ class MCPServer:
         if self._is_team_root(self.root):
             return self.root
         slug = names.team_slug(self.root, self.team or "")
-        return self.root / config.TEAM_ROOT_DIR / config.TEAMS_SUBDIR / slug
+        primary = self.root / config.TEAM_ROOT_DIR / config.TEAMS_SUBDIR / slug
+        if primary.exists():
+            return primary
+        legacy = self.root / config.LEGACY_TEAM_ROOT_DIR / config.TEAMS_SUBDIR / slug
+        if legacy.exists():
+            return legacy
+        return primary
 
     def _project_root(self) -> Path:
+        from . import config
+
         if self._is_team_root(self.root) and self._is_teams_layout(self.root):
+            if (
+                len(self.root.parents) >= 3
+                and self.root.parent.name == config.TEAMS_SUBDIR
+                and self.root.parents[1].name == config.TEAM_ROOT_DIR
+            ):
+                return self.root.parents[2]
             return self.root.parents[3]
         return self.root
 

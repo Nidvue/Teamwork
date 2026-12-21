@@ -8,7 +8,7 @@ Related: [CLI reference](cli.md), [configuration](configuration.md)
 
 A task keeps its git worktree. The sandbox is the execution boundary around that
 worktree: the commands see only the task tree and a per-lane state directory, not
-the project root, `.pi`, `HOME`, SSH keys or the container socket.
+the project root, `.tw`, `HOME`, SSH keys or the container socket.
 
 There are two entry points to the same hardened plan:
 
@@ -212,7 +212,7 @@ Exactly two host paths are mounted:
 - The root filesystem is read-only. Exactly four paths are writable:
   `/workspace`, `/state`, `/tmp` and `/run`; `/tmp` and `/run` are writable
   tmpfs. A write to `/etc`, `/`, `/home` or any other path fails.
-- Forbidden sources are the project root, `.pi`, `$HOME`, `~/.ssh`, `~/.gnupg`,
+- Forbidden sources are the project root, `.tw`, `$HOME`, `~/.ssh`, `~/.gnupg`,
   the git common directory, the Podman or Docker socket
   (`/run/user/<uid>/podman/podman.sock`, `/var/run/docker.sock`), `/proc`,
   `/sys` and any host environment file. No other bind mount, named volume,
@@ -402,11 +402,11 @@ The lane runs `docker run --rm` with a deterministic per-lane name
 
 | Host | Container | Mode | Why |
 |---|---|---|---|
-| the whole project | `/project` | rw | git, `.pi` team tree and the task worktree in one mount |
+| the whole project | `/project` | rw | git, `.tw` team tree and the task worktree in one mount |
 | `Runtime/Lanes/<lane>/state` | `/state` | rw | lane log, outcome and `HOME` |
 | `Runtime/AgentAuth/.local/share/opencode/auth.json` | `/state/home/.local/share/opencode/auth.json` | ro | one provider login, reused by every lane |
 
-`HOME=/state/home`, `TEAMWORK_ROOT=/project/.pi/Teamwork/Teams/<team>`,
+`HOME=/state/home`, `TEAMWORK_ROOT=/project/.tw/Teams/<team>`,
 `TEAMWORK_TEAM=<team>` and `TEAMWORK_SANDBOX=1`; no host variable crosses the
 boundary. The lane packet is generated on the host and rewritten to container
 paths: the project prefix becomes `/project`, and the CLI line becomes

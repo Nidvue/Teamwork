@@ -461,8 +461,8 @@ def test_typescript_bus_claims_and_status_plugin_guards(tmp_path: Path) -> None:
     assert pkg["engines"] == {"node": ">=20"}
 
     project = tmp_path / "proj"
-    team = project / ".pi" / "Teamwork" / "Teams" / "Alpha"
-    bus = project / ".pi" / "Teamwork" / "Bus"
+    team = project / ".tw" / "Teams" / "Alpha"
+    bus = project / ".tw" / "Bus"
     claims_dir = bus / "claims"
     src_dir = project / "src"
     claims_dir.mkdir(parents=True)
@@ -505,7 +505,7 @@ import assert from "node:assert/strict";
 const mod = await import({json.dumps(BUS_TS.as_uri())});
 const root = mod.projectRoot({json.dumps(str(project))}, {{ TEAMWORK_ROOT: {json.dumps(str(team))} }});
 assert.equal(root, {json.dumps(str(project.resolve()))});
-assert.equal(mod.busRoot(root, {{}}), {json.dumps(str((project / ".pi" / "Teamwork" / "Bus").resolve()))});
+assert.equal(mod.busRoot(root, {{}}), {json.dumps(str((project / ".tw" / "Bus").resolve()))});
 assert.equal(mod.live({{ expires: "not-a-timestamp" }}, 1000, true), false);
 assert.equal(mod.live({{ expires_ts: Number.NaN }}, 1000, true), false);
 assert.equal(mod.live({{}}, 1000, true), false);

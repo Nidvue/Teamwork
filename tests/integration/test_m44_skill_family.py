@@ -158,7 +158,7 @@ def test_skill_family_cli_is_unchanged(tmp_path: Path) -> None:
 
 def test_criteria_list_contract_holds(repo_root: Path) -> None:
     """No criterion shipped by this checkout may be left unverified."""
-    criteria = repo_root / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md"
+    criteria = repo_root / ".tw" / "Teams" / "Teamwork" / "Criteria.md"
     if not criteria.is_file():
         pytest.skip("no local team tree in CI")
     proc = run_cli(repo_root, "criteria", "list")

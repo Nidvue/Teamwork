@@ -56,7 +56,7 @@ def seed(cli, project: Path, area: str = "engine") -> tuple:
     ``work`` and is submitted, which is the state a review starts from.
     """
     git(project, "init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\nAGENTS.md\ndocs/\n", encoding="utf-8")
+    (project / ".gitignore").write_text(".tw/\n.pi/\nAGENTS.md\ndocs/\n", encoding="utf-8")
     (project / "README.md").write_text("base\n", encoding="utf-8")
     git(project, "add", ".")
     git(project, "commit", "-qm", "base")

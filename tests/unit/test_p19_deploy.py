@@ -53,7 +53,7 @@ def test_dockerfile_declares_healthcheck_and_oci_labels() -> None:
 def test_compose_declares_volumes_limits_and_hardening() -> None:
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     for fragment in (
-        "teamwork-pi:/srv/teamwork/.pi",
+        "teamwork-tw:/srv/teamwork/.tw",
         "/srv/teamwork/project:ro",
         "mem_limit:",
         "cpus:",
@@ -162,7 +162,7 @@ def test_serve_cli_exits_cleanly_on_sigterm(tmp_path: Path) -> None:
     import subprocess
     import urllib.request
 
-    team_root = tmp_path / ".pi" / "Teamwork" / "Teams" / "Teamwork"
+    team_root = tmp_path / ".tw" / "Teams" / "Teamwork"
     team_root.mkdir(parents=True)
     (team_root / "Ledger.jsonl").write_text("", encoding="utf-8")
     env = dict(

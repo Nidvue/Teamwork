@@ -119,7 +119,7 @@ def self_invocation() -> str:
     """The command prefix a teammate should use to run this CLI, machine-local.
 
     Returns an absolute path when running from a checkout, so it is only safe for
-    files that are never committed (``.pi/`` state such as ``StartHere.md``).
+    files that are never committed (``.tw/`` state such as ``StartHere.md``).
     For anything that lands in the repository use :func:`portable_invocation`.
 
     Preference order:

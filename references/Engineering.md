@@ -219,7 +219,7 @@ Rules enforced mechanically:
   on a dirty tree. Only an entry still saying `pending` is repointed, and of
   several such entries for one branch only the newest: a reworked task reuses its
   branch name, so rewriting every match would erase the earlier merge revision.
-- PR records live in `.pi/Teamwork/Teams/<Team>/Reviews.md` (hidden local state);
+- PR records live in `.tw/Teams/<Team>/Reviews.md` (hidden local state);
   the merged revision is recorded on the task as `merge_commit`. `find_pr` and
   `find_pr_exact` take the branch as an optional third argument, and every PR
   lookup in the merge path passes it: a task reworked after a merge keeps the old
@@ -252,7 +252,7 @@ after the **Reviewer** has passed the revision with no open finding.
   prepared and verified by the Release Engineer.
 - **Never push a secret or local state.** The privacy scan is the gate: it fails
   on credentials, on private agent-host configuration (auth, settings, sessions,
-  model stores) and on tracked local state (`.pi/`, virtualenvs, build output,
+  model stores) and on tracked local state (`.tw/`, virtualenvs, build output,
   caches, `Scratch/`).
 
 ## Worktrees (one per task, the default)
@@ -291,8 +291,8 @@ any path outside the repository.
 
 ## Repo-local working state
 
-A repository's wiki clone lives at `<repo>/.pi/wiki/`, never beside it. All
-per-repository working state stays under that repository's own `.pi/`.
+A repository's wiki clone lives at `<repo>/.tw/wiki/`, never beside it. All
+per-repository working state stays under that repository's own `.tw/`.
 
 ## Worktree hygiene
 

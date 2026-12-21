@@ -4,7 +4,7 @@ The team's own tree. **Hidden and independent of project output.** Every name is
 PascalCase; one tree per team, so two teams in one repository never collide.
 
 ```text
-{project}/.pi/Teamwork/Teams/<Team>/     # this tree (hidden, never committed)
+{project}/.tw/Teams/<Team>/              # this tree (hidden, never committed)
 ├── TeamMap.md            # this map
 ├── Settings.json         # provider caps; AutoStar off disables background star
 ├── Global/               # CEO-owned shared memory
@@ -48,7 +48,7 @@ gitignored.
 
 - Team name: `<Team>`
 - Project: `{project}`
-- Team root: `.pi/Teamwork/Teams/<Team>/`
+- Team root: `.tw/Teams/<Team>/`
 
 ## Audit trail
 
