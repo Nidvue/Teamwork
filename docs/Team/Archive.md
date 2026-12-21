@@ -5606,4 +5606,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit b520f815
 - reviewer evidence: check_release_consistency.py && check_prose.py --diff main && privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt && pytest tests/unit/{test_task_graph_integrity,test_release_consistency}.py @79b52786a173 -> release consistency: 0 problem(s); prose: 0 finding(s) in 10 added line(s); privacy_scan: PASS - 0 finding(s) refs=41 scope=all+reflog; pytest: 154 passed, 1 skipped in 5.38s
 - findings history: 
-- branch / merge: releaseengineer/t-0001-prepare-nidvue-teamwork-1-9-0-release-fi / pending
+- branch / merge: releaseengineer/t-0001-prepare-nidvue-teamwork-1-9-0-release-fi / 0af410ff
