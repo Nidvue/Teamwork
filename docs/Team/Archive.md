@@ -5476,4 +5476,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 0081b3c3
 - reviewer evidence: check_prose.py --diff main @078dc9b0 -> exit 0 (0 findings in 5 added prose lines); privacy_scan.py --tree --allow .github/privacy-allow.txt @078dc9b0 -> exit 0 (PASS - 0 finding(s)); teamwork.py links @078dc9b0 -> exit 0 (0 issues across 137 markdown files, 657 internal links); criteria list -> 6 open criteria AC-TW-1..AC-TW-6 singly owned; ask list --all -> Q-0001 choice 2 and Q-0002 choice 1 answered
 - findings history: 
-- branch / merge: ceo/t-0001-record-m9-brief-for-generalized-tw-hidde / pending
+- branch / merge: ceo/t-0001-record-m9-brief-for-generalized-tw-hidde / 94175233
