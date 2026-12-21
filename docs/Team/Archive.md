@@ -5464,3 +5464,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s), exit 0; teamwork.py links @d7868566 -> # issues: 0; git show --stat d7868566 -> 1 file (.agents/skills/tw-writing/SKILL.md) 6 insertions 2 deletions (the extra main diff file is the 182223c0 records commit, not on the branch); pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @d7868566 -> 131 passed in 10.10s; clean-room longest shared word runs vs pinned lieflat clone -> 6, 4, 4 tokens (is not a significance test on / is not rewritten before / surface form not meaning), all function words around standard terms, no sentence copied | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0020; python scripts/check_prose.py --diff main
 - findings history: 
 - branch / merge: ceo/t-0020-study-lieflat-less-ai-tone-for-tw-writin / d49ecd40
+
+## T-0001 · Record M9 brief for generalized .tw hidden workspace directory  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: project
+- self-check: [pass] Appended M9 brief to docs/Team/Project.md with verbatim prompt, answered Q-0001/Q-0002, and 10-part table covering AC-TW-1..AC-TW-6. Boundaries: no historical brief edited, no other file touched. | test: check_prose.py --diff main @078dc9b0 -> exit 0; links @078dc9b0 -> 0 issues; privacy_scan.py --tree @078dc9b0 -> PASS 0 finding(s) | preflight: PF-aac8f72cad6a @078dc9b06d05 (11 checks, 0 failed)
+- author evidence: commit 0081b3c3
+- reviewer evidence: check_prose.py --diff main @078dc9b0 -> exit 0 (0 findings in 5 added prose lines); privacy_scan.py --tree --allow .github/privacy-allow.txt @078dc9b0 -> exit 0 (PASS - 0 finding(s)); teamwork.py links @078dc9b0 -> exit 0 (0 issues across 137 markdown files, 657 internal links); criteria list -> 6 open criteria AC-TW-1..AC-TW-6 singly owned; ask list --all -> Q-0001 choice 2 and Q-0002 choice 1 answered
+- findings history: 
+- branch / merge: ceo/t-0001-record-m9-brief-for-generalized-tw-hidde / pending
