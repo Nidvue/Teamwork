@@ -82,7 +82,7 @@ them.
 | Tier | Instances | Startup read |
 |---|---|---|
 | `slim` (default) | 6 | 175 kB |
-| `standard` | 10 | 286 kB |
+| `standard` | 10 | 285 kB |
 | `full` | 17 | 471 kB |
 
 Startup read sums every instance's `templates/AGENTS.md` plus its charter; `full`
