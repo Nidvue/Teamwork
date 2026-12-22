@@ -5750,3 +5750,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: read CHANGELOG.md @ae202574 -> one [1.9.2] section between Unreleased and 1.9.1 with Added/Changed/Fixed entries matching v1.9.1..HEAD; python scripts/check_release_consistency.py --offline @ae202574 -> # release consistency: 0 problem(s); preflight PF-3d40b7215561 @ae202574ad55 -> 11 checks, 0 failed
 - findings history: 
 - branch / merge: technicalwriter/t-0004-add-the-1-9-2-changelog-section-for-the / df8a3a8f
+
+## T-0007 · Fix the harness-surface lint failures the tw-think-first skill introduced  (developer)
+- date: 2026-12-22
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] [pass] The harness-surface TRIGGER and EVIDENCE failures are fixed: the skill is named in the Work priority block of AGENTS.md (and its template source) and the skill carries 'verdict: no observed effect'. Boundaries: no lint rule weakened, no test changed; only the 3 declared files. Contract surface: the managed block and the skill body; the generated AGENTS.md was edited directly because the installed package template under .venv is stale until reinstall. Assumption: the skill belongs in the Work priority block, not in one role charter. Exact scope: 3 files, 1 commit. | test: python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @486c1992 -> PASS - 0 finding(s) in tree | preflight: PF-f89b7290ccf6 @486c19929ad5 (12 checks, 0 failed)
+- author evidence: commit 486c1992
+- reviewer evidence: read the diff @486c1992 -> the skill is named in AGENTS.md Work priority (and templates/AGENTS.md) and carries a verdict row; no lint rule or test changed; .venv/bin/python -m pytest -q tests/unit/test_harness_surface.py tests/integration/test_harness_cli.py @486c1992 -> 69 passed in 16.71s; tests repro @e9c522a8 fail -> @486c1992 pass
+- findings history: 
+- branch / merge: developer-1/t-0007-fix-the-harness-surface-lint-failures-th / pending
