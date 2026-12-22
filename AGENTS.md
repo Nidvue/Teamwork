@@ -38,6 +38,8 @@ One parent per role. Reviewer, CFO and Security Auditor report to the CEO so no 
 
 1. **Code** - working, reviewed, merged. 2. **Tests** - unit (Developer), integration/E2E (Tester), actually run. 3. **Documentation** - from verified code, never blocking 1 or 2. Freeze interfaces first, then run lanes in parallel.
 
+Before coding, run the `tw-think-first` gates: state assumptions, pick the simplest scope, plan a surgical diff, and write verifiable success criteria.
+
 ## Throughput contract (hard)
 
 Full text: `references/Roles.md`, `docs/Team/Throughput.md`.

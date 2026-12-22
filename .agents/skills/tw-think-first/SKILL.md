@@ -61,6 +61,8 @@ without knowing what success means. The working order is 1 -> 4 -> 2 -> 3.
 - gate 3: `task set ... --files` lists only owned paths; `preflight` reports no
   slice warning
 - gate 4: each criterion names its verification command and the observed result
+- verdict: no observed effect - adopted 2026-12-22 with no control run, so the
+  skill claims nothing yet; a later measure replaces this row
 
 ## Pitfalls
 
