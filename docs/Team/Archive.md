@@ -5906,3 +5906,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 169 passed, 1 skipped; check_prose.py --diff main -> 0 finding(s) in 28 added prose line(s); check_prose.py --before M56/M58 -> 0 token(s) lost; check_release_consistency.py --offline -> 0 problem(s); 5-gram clean-room vs 6 HTML -> 0 overlap(s); body_bytes=36139 (<37500); AC-TW-WR-16 verified; exact 3 files, 7 M58 mechanisms + 4th holistic LLM-judge <=20% layer + D-20261222-TechnicalWriter-6 + ~~~text fence + 0 unmarked 1.9.2
 - findings history: 
 - branch / merge: technicalwriter/t-0010-upgrade-tw-writing-for-youscan-20-green / 321290cf
+
+## T-0013 · Pin M58 holistic LLM-as-a-judge <=20% green-band contracts in test_skill_contracts.py  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Exact 1 file (tests/unit/test_skill_contracts.py), docstrings only (0 # comments). M58 8/8 fail-before against pre-M58 backup and 8/8 pass-after on HEAD. ruff/format/check_comments/mypy/pytest green. | test: pytest -q tests/unit/test_skill_contracts.py @7358c2421aa985bd934886876d5be0b69a3607c9 -> 118 passed; M58 8/8 fail-before/pass-after; TS-0012 passing @7358c2421aa985bd934886876d5be0b69a3607c9 | preflight: PF-9bbb56bd18aa @7358c2421aa9 (11 checks, 0 failed)
+- author evidence: commit 7358c242
+- reviewer evidence: Independent review @7358c2421aa985bd934886876d5be0b69a3607c9: diffstat 1 file (tests/unit/test_skill_contracts.py, +44/-0, docstrings only); M58 assert_concepts 0/8 passed (8/8 failed) before vs tw_writing_before_m58.md and 8/8 passed after vs SKILL.md; ruff check -> All checks passed; ruff format --check -> 1 file already formatted; check_comments.py -> 0 explanatory commentary; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 118 passed in 0.57s; PF-9bbb56bd18aa green; AC-TW-WR-17 verified
+- findings history: 
+- branch / merge: developer-1/t-0013-pin-m58-holistic-llm-as-a-judge-20-green / pending
