@@ -5827,4 +5827,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit e464736c
 - reviewer evidence: check_prose --diff main @e464736c -> 0 finding(s) in 25 added prose line(s); preservation vs tw_writing_before_p0008.md -> 0 token(s) lost; links -> 138 md / 660 links / 0 issues; harness lint -> 0 problems; check_release_consistency --offline -> 0 problem(s); privacy_scan -> PASS 0 finding(s); mkdocs build --strict -> built in 0.42s; pytest test_skill_contracts.py test_m44_skill_family.py -> 117 passed, 1 skipped; clean-room -> 0 5-gram overlaps, 0 forbidden terms, 0 v1.9.2 leak, body 33410 B (<34000 target / <38000 cap) | baseline: 7216d87e: tw-writing without P-0008 macro-arc and pacing mechanisms | replay: python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint
 - findings history: 
-- branch / merge: technicalwriter/t-0007-upgrade-tw-writing-for-survey-pipeline-m / pending
+- branch / merge: technicalwriter/t-0007-upgrade-tw-writing-for-survey-pipeline-m / 614af9b7
