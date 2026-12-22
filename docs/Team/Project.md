@@ -1341,12 +1341,12 @@ Owner: CEO (intake `P-0007`, Technical Writer deliverable `T-0006`).
 
 ### Original prompt (verbatim)
 
-```text
+~~~text
 /tw improve the skill tw-writing to address these issues in a comprehensive and systematic way:
 
 Explanation:
 This text exhibits strong AI-generation indicators throughout. The prose is exceptionally polished and technically precise, with a formulaic structure that moves methodically through each topic without any natural digression, personal voice, or authentic human imperfection. The writing maintains an almost robotic consistency in tone and register across a very long, complex technical article — something human technical writers rarely sustain without at least occasional stylistic variation, informal asides, or moments of genuine frustration or enthusiasm. The sentence structures follow predictable patterns: declarative technical statement, followed by consequence, followed by mitigation or caveat. Phrases like 'Reliable calibration pairs occlusion-safe ChArUco detection with optics-matched distortion models, pose-marginalized parameter covariance, and held-out pose cross-validation' are characteristic of AI-generated technical writing — dense, parallel, and exhaustive in a way that feels assembled rather than composed. The transitions between sections are artificially smooth, and every paragraph delivers exactly what a section header promises, with no tangents or human second-guessing. That said, the text does contain some genuine human-like elements: specific numerical results (e.g., '1.80×10−13 px', '0.981 IoU'), references to real tools (OpenCV 5.0, NumPy 2.3.5, Blender Cycles), and a named author with a location. These specifics could indicate a human expert, but they're also consistent with AI generating technically grounded content. The complete absence of any informal language, hedging phrases, or stylistic personality across 27 minutes of reading material strongly suggests AI authorship, possibly with human review of the technical details.
-```
+~~~
 
 ### Rewritten brief
 
@@ -1369,10 +1369,10 @@ Owner: CEO (intake `P-0008`, Technical Writer deliverable `T-0007`).
 
 ### Original prompt (verbatim)
 
-```text
+~~~text
 /tw improve the skill tw-writing to address these issues in a comprehensive and systematic way: Explanation:
 This technical article exhibits several strong AI-generation indicators, though the subject matter and authorship context complicate the assessment. The writing is exceptionally polished and structured with near-zero imperfections across a very long, dense technical piece — something rare even for expert human authors writing about their own work. The organizational structure is formulaic: problem statement → alternatives comparison → theory → implementation → benchmarks → conclusions, executed with machine-like consistency throughout. Transitions between sections feel templated ('Once the stripe survives the filter, geometry determines...', 'Turning a point cloud into a pass/fail decision starts by...'), and the prose never stumbles, hedges informally, or shows the kind of tangential thinking a human expert typically injects when writing about their own system. That said, there are genuine human-like elements. The specific numerical details are extraordinarily precise (0.013 mm quantization, 103,680 background rows, 570.43 residual threshold), which could reflect real experimental work. The opening paragraph does have a somewhat vivid, grounded quality ('oil smears imitate cracks', 'quietly turn the alarm off') that feels more human. The acknowledgment of open engineering gaps and explicit failure modes also suggests authentic domain knowledge rather than generic AI padding. The byline, location, and GitHub references add contextual specificity. However, the overall texture is dominated by AI-characteristic patterns: buzzword-adjacent technical clustering without conversational asides, perfectly balanced sentence lengths, zero typos across ~4,000 words of dense math-heavy prose, and a relentless forward momentum with no digressions or personality. The comparison table structure, the numbered 'What Is Novel' section, and phrases like 'Proof by Numbers' as a section header all feel like AI organizational scaffolding. Most tellingly, the writing never once breaks register — no frustration, no humor, no 'we spent three weeks debugging this' — which is unusual for a practitioner writing a 28-minute technical deep-dive.
-```
+~~~
 
 ### Rewritten brief
 
