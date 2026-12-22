@@ -5749,4 +5749,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit ae202574
 - reviewer evidence: read CHANGELOG.md @ae202574 -> one [1.9.2] section between Unreleased and 1.9.1 with Added/Changed/Fixed entries matching v1.9.1..HEAD; python scripts/check_release_consistency.py --offline @ae202574 -> # release consistency: 0 problem(s); preflight PF-3d40b7215561 @ae202574ad55 -> 11 checks, 0 failed
 - findings history: 
-- branch / merge: technicalwriter/t-0004-add-the-1-9-2-changelog-section-for-the / pending
+- branch / merge: technicalwriter/t-0004-add-the-1-9-2-changelog-section-for-the / df8a3a8f
