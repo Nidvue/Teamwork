@@ -5854,3 +5854,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Independent review @613a7bfd49f390c1bbc1091d53d05125222ca909 in worktree: diff verified (3 files changed, 10 insertions(+), 10 deletions(-): SKILL.md:84-86 and references/Roles.md:70-72 updated to 176/287/474 kB; docs/Team/Project.md M54/M55 4 fence lines changed to ~~~text/~~~ with prompt text byte-for-byte unchanged and L1076..L1087 untouched); Author/Committer=Developer <developer@agents.nidvue.com>; pytest -q tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py tests/unit/test_docs_contracts.py tests/unit/test_skill_contracts.py @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 167 passed, 1 skipped in 11.73s; python3 scripts/check_prose.py --diff main @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 0 finding(s) in 0 added prose line(s) since main; python3 scripts/teamwork.py links @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 138 markdown file(s), 660 internal link(s), issues: 0; python3 scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @613a7bfd49f390c1bbc1091d53d05125222ca909 -> PASS - 0 finding(s) in tree
 - findings history: 
 - branch / merge: developer-1/t-0011-sync-documented-roster-tier-sizes-in-ski / 99f82c71
+
+## T-0008 · Upgrade tw-writing for dual-layer span-critic and second-order DevRel tells (M56)  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: SKILL.md 36690 B (< 37500 B target / 38000 B cap), all 10 sections and 8 revision steps intact, normative specs locked under keep, clean-room 0 5-gram overlaps vs cached YouScan pages. Contract surface: D-20261222-TechnicalWriter-4 appended, M56 brief in tilde fences, zero unmarked 1.9.2 tokens. Scope: exact 3 files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md), check_prose.py untouched. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @bbc57e32 -> 167 passed, 1 skipped in 12.63s; check_prose.py --diff main @bbc57e32 -> 0 finding(s); TS-0015 passing @bbc57e32 | preflight: PF-63a822a4fd63 @bbc57e32933d (11 checks, 0 failed)
+- author evidence: commit bbc57e32
+- reviewer evidence: @bbc57e32933d: diff=3 files (+49/-5), wc -c SKILL.md -> 36690 B (<37500 B), check_prose --before/--after -> 0 token(s) lost, check_prose --diff main -> 0 finding(s) in 21 lines, 5-gram vs 3 cached YouScan HTMLs -> 0 overlap(s), check_release_consistency --offline -> 0 problem(s), links -> 0 issues (138 files/660 links), harness lint -> 0 problems, mkdocs build --strict -> exit 0 (0.42s), pytest skill/docs/roster/traceability -> 167 passed, 1 skipped in 12.58s, 0 unmarked 1.9.2 in diff
+- findings history: 
+- branch / merge: technicalwriter/t-0008-upgrade-tw-writing-for-dual-layer-span-c / pending
