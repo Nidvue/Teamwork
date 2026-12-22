@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-22
+
+### Added
+
+- **Think-first team skill** - `.agents/skills/tw-think-first/SKILL.md` states the four pre-code gates (stated assumptions, simplest solution, surgical diff, verifiable success criteria) and is shared with every staffed role (`S-0001`).
+
+### Changed
+
+- **Dependency upkeep** - `redis>=5,<9`, `mkdocs-material>=9.8.3,<10` and `@opencode/plugin` `2.6.3`, with their contract pins synced.
+
+### Fixed
+
+- **GHCR attestation on tag publishes** - `.github/workflows/ghcr.yml` logs in to GHCR before the attest step, with unit coverage in `tests/unit/test_release_supply_chain_m3.py`.
+
 ## [1.9.1] - 2026-12-21
 
 ### Fixed
