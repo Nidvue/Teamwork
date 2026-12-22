@@ -1438,3 +1438,28 @@ Owner: CEO (intake `P-0011`, Technical Writer deliverable `T-0009`).
 | 8 | Lanes | `technical-writer T-0009` owns `AC-TW-WR-13`; `developer-1` owns `AC-TW-WR-11` and `AC-TW-WR-14`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-15` and syncs both global installed copies. |
 | 9 | Unknowns and assumptions | `humanizeai.pro/detector` returned HTTP `403` on passive check and was not probed; its per-sentence perplexity/burstiness design relies strictly on public indexed docs. Pangram architecture cites [DAMAGE](https://arxiv.org/abs/2501.03437) and [Pangram 4 Technical Report](https://arxiv.org/abs/2607.27183) (accessed 2026-12-22). |
 | 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after` vs `M56` & `M57` backups, `check_prose.py --diff main`, 5-gram clean-room check vs 6 cached HTML pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, targeted `pytest`, `preflight`, `selfcheck`, PR, independent Reviewer verdicts, and `cmp -s` across all three skill copies. |
+
+## Brief (M58 - calibrate tw-writing for YouScan <=20% green-band LLM-as-a-judge scoring)
+
+Owner: CEO (intake `P-0012`, Technical Writer deliverable `T-0010`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw update skill tw-writing to bypass https://youscan.io/ai-detector/ with very low ai generation score
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to add seven holistic LLM-as-a-judge rules targeting YouScan's `<= 20%` green band ([YouScan AI Detector](https://youscan.io/ai-detector/) - accessed 2026-12-22). |
+| 2 | User and job | Single-author technical writers and agents publishing web articles need rules that eliminate corporate-we mismatch, copy-edit sterilization, VLM captions, study-guide reference blurbs, textbook variable keys, and unpaced expository runs without harming normative specs or inventing anecdotes. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-6` in `docs/Team/Decisions.md`, this M58 brief in `docs/Team/Project.md` (`AC-TW-WR-16`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-17`). |
+| 4 | Acceptance criteria | `AC-TW-WR-16` clean-room `tw-writing` upgrade (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `M56` & `M58` backups, `0` `check_prose --diff main` findings, `0` 5-gram overlaps vs 6 cached public HTML pages, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-17` contract tests fail-before and pass-after; `AC-TW-WR-18` Reviewer-only local merges, no push, `ledger verify` intact, and byte-equal sync to both global copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no calling `/api/detect-ai`, scraping past limits, or bypassing auth/gates; no fake typos or copied vendor text. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 revision steps, all prior preservation tokens, and all 95 existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-6` in `docs/Team/Decisions.md` freezes the fourth holistic LLM-as-a-judge layer (`<= 20%` green band) alongside the existing three detector architectures in §7. |
+| 8 | Lanes | `technical-writer T-0010` owns `AC-TW-WR-16`; `developer-1` owns `AC-TW-WR-17`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-18` and syncs both global copies. |
+| 9 | Unknowns and assumptions | Score bands (`max: 20` green, `40` yellow, `70` orange, `100` red) derive from public static frontend `/tmp/youscan_detector_ui.js` `AIDetectorScore` (accessed 2026-12-22). |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after` vs `M56` & `M58` backups, `check_prose.py --diff main`, 5-gram clean-room check vs 6 cached HTML pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all three copies. |
