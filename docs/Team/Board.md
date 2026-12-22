@@ -100,6 +100,7 @@ under two roles is two tasks.
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
 | technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
+| technical-writer | T-0003 | team-skills | done | P-0021 | 2b8a1485 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
