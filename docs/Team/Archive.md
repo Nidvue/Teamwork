@@ -5880,3 +5880,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: body_bytes=37239 (<37500 B, cap 38000 B, total=37566); check_prose --before M56/M57 --after SKILL.md @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 token(s) lost (exit 0); check_prose --diff main @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 finding(s) in 30 added prose line(s) (exit 0); 5-gram vs 6 cached HTML pages -> 0 overlap on all 6; check_release_consistency --offline @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 problem(s) (exit 0); git diff main | grep 1.9.2 -> 0 hits; pytest -q tests/unit/{test_skill_contracts,test_docs_contracts,test_roster_tiers,test_traceability_matrix}.py @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 167 passed, 1 skipped in 11.85s
 - findings history: 
 - branch / merge: technicalwriter/t-0009-unify-tw-writing-against-per-sentence-du / d23ca2b9
+
+## T-0012 · Pin M56 and M57 tw-writing detector contracts in test_skill_contracts.py  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Exact 1 file (tests/unit/test_skill_contracts.py), docstrings only (0 # comments). Both M56 (9 concepts) and M57 (9 concepts) proven 100% fail-before against pre-M56 and pre-M57 backups and 100% pass-after on HEAD. ruff, format, check_comments, mypy, and pytest all green. | test: pytest -q tests/unit/test_skill_contracts.py @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420 -> 117 passed in 0.80s; M56 9/9 fail-before/pass-after; M57 9/9 fail-before/pass-after; TS-0012 passing @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420 | preflight: PF-38de29abba99 @cb2dab6b7eaf (11 checks, 0 failed)
+- author evidence: commit cb2dab6b
+- reviewer evidence: Independent review @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420: exact 1 file tests/unit/test_skill_contracts.py (+96), 0 # comments; M56 WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m56.md); M57 WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m57.md); ruff check/format exit 0, check_comments exit 0, mypy exit 0, pytest -q tests/unit/test_skill_contracts.py -> 117 passed in 0.49s; AC-TW-WR-11 and AC-TW-WR-14 verified
+- findings history: 
+- branch / merge: developer-1/t-0012-pin-m56-and-m57-tw-writing-detector-cont / pending
