@@ -2568,3 +2568,99 @@ def test_the_writing_skill_counters_survey_pipeline_baton_openers_and_vividness_
     """Pin the P-0008 macro-arc, baton-opener, vividness-decay, and pacing contracts."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS)
+
+
+WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "body reordering instead of cosmetic header re-skinning",
+        r"cosmetic header re-skinning.*reorder the body material itself.*comparison table before its failure boundary",
+    ),
+    (
+        "retire second-generation DevRel hooks and personified math",
+        r"second-generation DevRel hooks and personified math.*playful imperative setups.*sports metaphors",
+    ),
+    (
+        "strip code-to-prose validator and constant recitations from essays",
+        r"code-to-prose validator and constant recitations.*form-input min/max bounds.*scratch-buffer caps.*keep",
+    ),
+    (
+        "human grammatical agency across 40-120-word local windows",
+        r"human grammatical agency across every.*40-120.*word local window.*module -> transitive verb",
+    ),
+    (
+        "split habitual while/whereas seesaw clauses and note simpler baselines",
+        r"habitual.*, while.*or.*, whereas.*seesaw clauses.*simpler baseline suffices.*retrospective omniscience",
+    ),
+    (
+        "native target-language clause grouping over paragraph-clone translation",
+        r"bilingual or translated editions.*native clause chaining and paragraph breaks.*cloning source paragraph boundaries",
+    ),
+    (
+        "dual-layer span-critic triage over 40+ word windows",
+        r"Dual-layer span critics.*phrase-level rewrite pairs.*40\+.*words minimum.*ChatGPT, Claude, and Gemini",
+    ),
+    (
+        "P-0010 falsifier decision id",
+        r"D-20261222-TechnicalWriter-4",
+    ),
+    (
+        "YouScan AI Detector source citation and access date",
+        r"https://youscan\.io/ai-detector/.*2026-12-22",
+    ),
+)
+
+
+def test_the_writing_skill_counters_dual_layer_span_critics_and_code_dump_density(
+    root: Path,
+) -> None:
+    """Pin the P-0010 dual-layer span-critic, DevRel-hook, and code-dump contracts."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS)
+
+
+WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "per-sentence non-default commitment against sentence highlighters",
+        r"Every sentence must carry its own actor, number, failure boundary, or causal turn.*per-sentence highlighters",
+    ),
+    (
+        "ban adversarial paraphraser habits tripping anti-humanizer probes",
+        r"adversarial paraphraser habits.*thesaurus inflation.*forced rhythm formulas.*anti-humanizer probes",
+    ),
+    (
+        "direct practitioner syntax across 20+ languages",
+        r"direct practitioner syntax across.*20\+.*languages.*topic-comment flow.*zero-pronoun continuation",
+    ),
+    (
+        "seam-free 256-512-token whole-window authorship",
+        r"256-512.*token spans.*patchwork seams.*rebuild argument order and syntax from primary notes",
+    ),
+    (
+        "audit each sentence alone against 80+ word highlighters",
+        r"Audit each sentence alone against.*80\+.*per-sentence highlighters.*encyclopedia-glue filler",
+    ),
+    (
+        "three-architecture detector triage including 512-token CRF decoding",
+        r"Three detector architectures.*80\+.*40\+.*512.*token sliding-window.*256.*token stride.*CRF tokenwise decoding.*>15%.*mixed-authorship switches",
+    ),
+    (
+        "P-0011 falsifier decision id",
+        r"D-20261222-TechnicalWriter-5",
+    ),
+    (
+        "per-sentence detector source citations and access date",
+        r"https://cleverhumanizer\.ai/ai-detector.*https://www\.zerogpt\.com/.*https://www\.humanizeai\.pro/detector.*2026-12-22",
+    ),
+    (
+        "Pangram and arXiv paper citations and access date",
+        r"https://www\.pangram\.com/.*https://arxiv\.org/abs/2501\.03437.*https://arxiv\.org/abs/2607\.27183.*2026-12-22",
+    ),
+)
+
+
+def test_the_writing_skill_counters_per_sentence_sliding_window_crf_and_humanizer_probes(
+    root: Path,
+) -> None:
+    """Pin the P-0011 per-sentence, CRF sliding-window, and anti-humanizer contracts."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS)
