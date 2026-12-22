@@ -5867,3 +5867,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: @bbc57e32933d: diff=3 files (+49/-5), wc -c SKILL.md -> 36690 B (<37500 B), check_prose --before/--after -> 0 token(s) lost, check_prose --diff main -> 0 finding(s) in 21 lines, 5-gram vs 3 cached YouScan HTMLs -> 0 overlap(s), check_release_consistency --offline -> 0 problem(s), links -> 0 issues (138 files/660 links), harness lint -> 0 problems, mkdocs build --strict -> exit 0 (0.42s), pytest skill/docs/roster/traceability -> 167 passed, 1 skipped in 12.58s, 0 unmarked 1.9.2 in diff
 - findings history: 
 - branch / merge: technicalwriter/t-0008-upgrade-tw-writing-for-dual-layer-span-c / 15505840
+
+## T-0009 · Unify tw-writing against per-sentence, dual-layer, and 512-token CRF detectors (M57)  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: SKILL.md 37240 B body (< 37500 B target / 38000 B cap), all 10 sections and 8 revision steps intact, normative specs locked under keep, 0 5-gram overlaps across all 6 cached public HTML pages. Contract surface: D-20261222-TechnicalWriter-5 appended, M57 brief uses ~~~text fences and zero unmarked 1.9.2 tokens. Scope: exact 3 files, check_prose.py untouched. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 167 passed, 1 skipped in 12.76s; check_prose.py --diff main @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 finding(s); TS-0015 passing @3118357d37d60d8849f9a0db6d691eafc0e4c819 | preflight: PF-9e654771c5b0 @3118357d37d6 (11 checks, 0 failed)
+- author evidence: commit 3118357d
+- reviewer evidence: body_bytes=37239 (<37500 B, cap 38000 B, total=37566); check_prose --before M56/M57 --after SKILL.md @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 token(s) lost (exit 0); check_prose --diff main @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 finding(s) in 30 added prose line(s) (exit 0); 5-gram vs 6 cached HTML pages -> 0 overlap on all 6; check_release_consistency --offline @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 problem(s) (exit 0); git diff main | grep 1.9.2 -> 0 hits; pytest -q tests/unit/{test_skill_contracts,test_docs_contracts,test_roster_tiers,test_traceability_matrix}.py @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 167 passed, 1 skipped in 11.85s
+- findings history: 
+- branch / merge: technicalwriter/t-0009-unify-tw-writing-against-per-sentence-du / pending
