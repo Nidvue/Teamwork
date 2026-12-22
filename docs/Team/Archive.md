@@ -5918,4 +5918,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 7358c242
 - reviewer evidence: Independent review @7358c2421aa985bd934886876d5be0b69a3607c9: diffstat 1 file (tests/unit/test_skill_contracts.py, +44/-0, docstrings only); M58 assert_concepts 0/8 passed (8/8 failed) before vs tw_writing_before_m58.md and 8/8 passed after vs SKILL.md; ruff check -> All checks passed; ruff format --check -> 1 file already formatted; check_comments.py -> 0 explanatory commentary; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 118 passed in 0.57s; PF-9bbb56bd18aa green; AC-TW-WR-17 verified
 - findings history: 
-- branch / merge: developer-1/t-0013-pin-m58-holistic-llm-as-a-judge-20-green / pending
+- branch / merge: developer-1/t-0013-pin-m58-holistic-llm-as-a-judge-20-green / 8c974668
