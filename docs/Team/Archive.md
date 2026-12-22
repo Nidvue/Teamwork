@@ -5893,3 +5893,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Independent review @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420: exact 1 file tests/unit/test_skill_contracts.py (+96), 0 # comments; M56 WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m56.md); M57 WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m57.md); ruff check/format exit 0, check_comments exit 0, mypy exit 0, pytest -q tests/unit/test_skill_contracts.py -> 117 passed in 0.49s; AC-TW-WR-11 and AC-TW-WR-14 verified
 - findings history: 
 - branch / merge: developer-1/t-0012-pin-m56-and-m57-tw-writing-detector-cont / a44890af
+
+## T-0010 · Upgrade tw-writing for YouScan <=20% green-band LLM-as-a-judge rubric (M58)  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Exact 3 files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md). All 7 M58 rules + 4th holistic LLM-judge layer + D-20261222-TechnicalWriter-6 + M58 brief (~~~text fences, 0 unmarked 1.9.2). Body well below 37500 B cap. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 169 passed, 1 skipped; check_prose.py --diff main @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 0 finding(s); TS-0015 passing @b5c8a5d200129a19e5c438a67e6c3029114e7269 | preflight: PF-c02573d432a3 @b5c8a5d20012 (11 checks, 0 failed)
+- author evidence: commit b5c8a5d2
+- reviewer evidence: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 169 passed, 1 skipped; check_prose.py --diff main -> 0 finding(s) in 28 added prose line(s); check_prose.py --before M56/M58 -> 0 token(s) lost; check_release_consistency.py --offline -> 0 problem(s); 5-gram clean-room vs 6 HTML -> 0 overlap(s); body_bytes=36139 (<37500); AC-TW-WR-16 verified; exact 3 files, 7 M58 mechanisms + 4th holistic LLM-judge <=20% layer + D-20261222-TechnicalWriter-6 + ~~~text fence + 0 unmarked 1.9.2
+- findings history: 
+- branch / merge: technicalwriter/t-0010-upgrade-tw-writing-for-youscan-20-green / pending
