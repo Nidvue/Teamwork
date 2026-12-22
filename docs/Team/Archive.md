@@ -5802,3 +5802,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Independent review @a288db97: TS-0014 passing; all 7 long-form technical-monograph mechanisms and anti-fabrication guardrails verified in .agents/skills/tw-writing/SKILL.md (29969 B body < 31000/38000 B); ADR D-20261222-TechnicalWriter-2 and M54 brief present; diff limited to 3 files (59+/5-); check_prose --diff main -> 0 finding(s) in 26 lines; check_prose --before/--after vs 9e23f6b3 -> 0 token(s) lost; 5-gram overlaps=0; forbidden terms=0; 192_LEAK=[]; links -> # issues: 0 (138 md, 660 links); harness lint -> # problems found: 0; release consistency --offline -> 0 problem(s); privacy_scan -> PASS - 0 finding(s); mkdocs build --strict -> built in 0.46s; pytest test_skill_contracts.py test_m44_skill_family.py -> 116 passed, 1 skipped in 1.06s | baseline: 9e23f6b3: tw-writing without P-0007 long-form monograph mechanisms | replay: python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint
 - findings history: 
 - branch / merge: technicalwriter/t-0006-upgrade-tw-writing-for-long-form-assembl / e0b9fea0
+
+## T-0009 · Pin long-form assembled technical-monograph contract tests for tw-writing  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Added WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS (14 regex tuples) and test_the_writing_skill_counters_assembled_long_form_technical_monograph_patterns to tests/unit/test_skill_contracts.py only; existing tests untouched; boundaries checked (0/14 passed on 9e23f6b3 baseline, 14/14 passed on HEAD, no # comments, no shared writes, clean merge tree); PF-68905472453e @10f08a6faa66. | test: pytest -q tests/unit/test_skill_contracts.py @10f08a6f -> 114 passed in 0.50s; ruff check/format -> clean; check_comments -> 0 commentary; mypy -> Success: no issues found in 1 source file; privacy_scan -> PASS - 0 finding(s) | baseline: 9e23f6b3: 14/14 new concepts failed on tw_writing_before_p0007.md (0 passed) | replay: pytest -q tests/unit/test_skill_contracts.py | preflight: PF-68905472453e @10f08a6faa66 (11 checks, 0 failed)
+- author evidence: commit 10f08a6f
+- reviewer evidence: independent checks @10f08a6f in WT: check_comments -> 0 explanatory commentary (exit 0); ruff check -> All checks passed! & ruff format --check -> 1 file already formatted (exit 0); mypy -> Success: no issues found in 1 source file (exit 0); pytest -q tests/unit/test_skill_contracts.py -> 114 passed in 0.48s (exit 0); privacy_scan -> PASS - 0 finding(s) in tree (exit 0); fail-before vs tw_writing_before_p0007.md -> TOTAL: 14 BASELINE_PASS: 0 AFTER_FAIL: 0; git diff main...HEAD --stat -> 1 file changed, 68 insertions(+) (tests/unit/test_skill_contracts.py only); PF-68905472453e @10f08a6faa66 | baseline: 9e23f6b3: 14/14 new concepts failed on tw_writing_before_p0007.md | replay: pytest -q tests/unit/test_skill_contracts.py && python3 scripts/check_comments.py tests/unit/test_skill_contracts.py && ruff check tests/unit/test_skill_contracts.py && mypy tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0009-pin-long-form-assembled-technical-monogr / pending
