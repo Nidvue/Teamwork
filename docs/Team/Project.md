@@ -1311,3 +1311,80 @@ Owner: CEO. Milestone M52 clears open CodeQL alerts, completes PR review, and pr
 | 3 | Acceptance criteria | `check_release_consistency.py` reports 0 problems; `check_prose.py --diff main` reports 0 findings; `privacy_scan.py` reports 0 findings; `teamwork.py links` reports 0 issues; `make release-check` passes after `developer T-0003` merges. |
 | 4 | Non-goals | No unapproved tags, no push before Reviewer merge, no weakened security or release gates, and no edits outside owned release files. |
 | 5 | Constraints and invariants | Python 3.11+ stdlib-only runtime; `TEAMWORK_COMMIT_IDENTITY=role`; Reviewer-only merge; release-consistency `R9` rejects unmarked tag-prefixed 1.9.0 tokens before the tag exists. |
+
+## Brief (M53 - systematic tw-writing upgrade for 28 AI-detection signals)
+
+Owner: CEO (intake `P-0006`, Technical Writer deliverable `T-0005`).
+
+Verbatim prompt:
+
+- 2026-12-22: /tw improve the skill tw-writing to address these issues in a comprehensive and systematic way: [Clever AI Humanizer - Why AI Detectors Flag Text: 28 Reasons Explained](https://cleverhumanizer.ai/ai-detection-reasons)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to cover all three classifier measurement axes, all 28 signal mechanisms across five groups, genre and second-language false-positive protections, and four-step provenance-first triage. |
+| 2 | User and job | Authors and agents writing docs, specs, PR bodies, and guides need actionable rules that eliminate mechanical prose patterns without corrupting formal contracts, renaming code identifiers, or chasing unstandardized detector scores. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter` in `docs/Team/Decisions.md`, this M53 brief in `docs/Team/Project.md` (`AC-TW-WR-1`), and contract unit tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-2`). |
+| 4 | Acceptance criteria | `AC-TW-WR-1` clean-room `tw-writing` update (0 `check_prose.py --diff main` findings, 0 lost preservation tokens, 0 substantive 5+-word overlaps, `links` 0 issues, `harness lint` 0 problems, body `< 38000` B) with ADR and M53 brief; `AC-TW-WR-2` unit contract tests fail-before against `0259e7c0` and pass-after on merged `HEAD` with full checks green; `AC-TW-WR-3` Reviewer-only merge, staffed role layers passing on `team-skills`, and `ledger verify` intact. |
+| 5 | Non-goals | No changes to `scripts/check_prose.py`, `src/`, or pre-existing `P-0005` / `T-0004` / `AC-REL-*` records; no copied proprietary wording; no unverified vendor benchmark percentages; no low-precision count heuristics in the automated prose gate; no push or tag. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior numbers/identifiers/URLs/quotes under `check_prose.py --before/--after`, and all existing assertions in `tests/unit/test_skill_contracts.py`. Keep `TEAMWORK_COMMIT_IDENTITY=role` and Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter` in `docs/Team/Decisions.md` freezes the boundary: guidance lives in `tw-writing/SKILL.md`, deterministic checks stay in `scripts/check_prose.py`, and provenance (git history, diffs, review packets, command outputs) outranks detector scores. |
+| 8 | Lanes | `technical-writer T-0005` owns `AC-TW-WR-1` (`.agents/skills/tw-writing/SKILL.md`, `docs/Team/Decisions.md`, `docs/Team/Project.md`); `developer-1` owns `AC-TW-WR-2` (`tests/unit/test_skill_contracts.py`); Reviewer verifies and merges; CEO closes `AC-TW-WR-3`. |
+| 9 | Unknowns and assumptions | Target page is a proprietary public reference updated 2026-09-01 (owner: Technical Writer; settled by `K-0002` and `K-0004`). Third-party detector benchmark percentages remain unverified and excluded (settled by `K-0004`). |
+| 10 | Evidence plan | `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-word clean-room overlap script against the fetched reference snapshot, byte-size check, `pytest` on skill/harness/docs/task-graph suites, `mkdocs build --strict`, `teamwork.py links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `docs/team-skills` test record, `preflight`, `selfcheck`, PR, and independent Reviewer verdict. |
+
+## Brief (M54 - counter long-form assembled technical-monograph patterns in tw-writing)
+
+Owner: CEO (intake `P-0007`, Technical Writer deliverable `T-0006`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw improve the skill tw-writing to address these issues in a comprehensive and systematic way:
+
+Explanation:
+This text exhibits strong AI-generation indicators throughout. The prose is exceptionally polished and technically precise, with a formulaic structure that moves methodically through each topic without any natural digression, personal voice, or authentic human imperfection. The writing maintains an almost robotic consistency in tone and register across a very long, complex technical article — something human technical writers rarely sustain without at least occasional stylistic variation, informal asides, or moments of genuine frustration or enthusiasm. The sentence structures follow predictable patterns: declarative technical statement, followed by consequence, followed by mitigation or caveat. Phrases like 'Reliable calibration pairs occlusion-safe ChArUco detection with optics-matched distortion models, pose-marginalized parameter covariance, and held-out pose cross-validation' are characteristic of AI-generated technical writing — dense, parallel, and exhaustive in a way that feels assembled rather than composed. The transitions between sections are artificially smooth, and every paragraph delivers exactly what a section header promises, with no tangents or human second-guessing. That said, the text does contain some genuine human-like elements: specific numerical results (e.g., '1.80×10−13 px', '0.981 IoU'), references to real tools (OpenCV 5.0, NumPy 2.3.5, Blender Cycles), and a named author with a location. These specifics could indicate a human expert, but they're also consistent with AI generating technically grounded content. The complete absence of any informal language, hedging phrases, or stylistic personality across 27 minutes of reading material strongly suggests AI authorship, possibly with human review of the technical details.
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to counter seven macro-composition mechanisms that make technically grounded, long-form articles read as machine-assembled prose. |
+| 2 | User and job | Authors and agents writing engineering essays, architecture walkthroughs, postmortems, and long technical guides need rules that break multi-page uniformity without inventing war stories or degrading short normative specs and runbooks. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-2` in `docs/Team/Decisions.md`, and this M54 brief in `docs/Team/Project.md` (`AC-TW-WR-4`). |
+| 4 | Acceptance criteria | `AC-TW-WR-4` clean-room `tw-writing` update covering all seven mechanisms across Sections 2, 3, 4, 5, 6, 7, and 9 (`check_prose.py --before/--after` exits `0` with `0 token(s) lost`, `check_prose.py --diff main` reports `0 finding(s)`, `0` clean-room 5-word overlaps and `0` leaked domain terms in `SKILL.md` and `Decisions.md`, body `< 31000` B, `links` `0` issues, `harness lint` `0` problems, `mkdocs build --strict` green). |
+| 5 | Non-goals | No changes to `scripts/check_prose.py`, `src/`, `tests/`, or pre-existing `P-0005` / `T-0004` / `AC-REL-*` records; no copied diagnostic phrasing or example domain terms in `SKILL.md` or `Decisions.md`; no fabricated personal frustration; no push or tag. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior numbers/identifiers/URLs/quotes, and all existing `tests/unit/test_skill_contracts.py` assertions. Keep `TEAMWORK_COMMIT_IDENTITY=role` and Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-2` in `docs/Team/Decisions.md` freezes the boundary: long-form macro-composition guidance lives in `tw-writing/SKILL.md`, short normative specs stay neutral under `keep`, and `scripts/check_prose.py` stays deterministic and unchanged. |
+| 8 | Lanes | `technical-writer T-0006` owns `AC-TW-WR-4` (`.agents/skills/tw-writing/SKILL.md`, `docs/Team/Decisions.md`, `docs/Team/Project.md`); Reviewer verifies and merges; CEO closes. |
+| 9 | Unknowns and assumptions | Seven mechanisms and rejected alternatives are recorded in `K-0005` and `K-0006`. Fenced verbatim prompt block preserves the source text while keeping `check_prose.py` focused on Teamwork prose. |
+| 10 | Evidence plan | `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-word clean-room overlap and forbidden-term check, byte-size check, `pytest` on skill/harness/docs/task-graph suites, `mkdocs build --strict`, `teamwork.py links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `TS-0015` record, `preflight`, `selfcheck`, PR, and independent Reviewer verdict. |
+
+## Brief (M55 - counter survey-pipeline macro-arcs and pacing decay in tw-writing)
+
+Owner: CEO (intake `P-0008`, Technical Writer deliverable `T-0007`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw improve the skill tw-writing to address these issues in a comprehensive and systematic way: Explanation:
+This technical article exhibits several strong AI-generation indicators, though the subject matter and authorship context complicate the assessment. The writing is exceptionally polished and structured with near-zero imperfections across a very long, dense technical piece — something rare even for expert human authors writing about their own work. The organizational structure is formulaic: problem statement → alternatives comparison → theory → implementation → benchmarks → conclusions, executed with machine-like consistency throughout. Transitions between sections feel templated ('Once the stripe survives the filter, geometry determines...', 'Turning a point cloud into a pass/fail decision starts by...'), and the prose never stumbles, hedges informally, or shows the kind of tangential thinking a human expert typically injects when writing about their own system. That said, there are genuine human-like elements. The specific numerical details are extraordinarily precise (0.013 mm quantization, 103,680 background rows, 570.43 residual threshold), which could reflect real experimental work. The opening paragraph does have a somewhat vivid, grounded quality ('oil smears imitate cracks', 'quietly turn the alarm off') that feels more human. The acknowledgment of open engineering gaps and explicit failure modes also suggests authentic domain knowledge rather than generic AI padding. The byline, location, and GitHub references add contextual specificity. However, the overall texture is dominated by AI-characteristic patterns: buzzword-adjacent technical clustering without conversational asides, perfectly balanced sentence lengths, zero typos across ~4,000 words of dense math-heavy prose, and a relentless forward momentum with no digressions or personality. The comparison table structure, the numbered 'What Is Novel' section, and phrases like 'Proof by Numbers' as a section header all feel like AI organizational scaffolding. Most tellingly, the writing never once breaks register — no frustration, no humor, no 'we spent three weeks debugging this' — which is unusual for a practitioner writing a 28-minute technical deep-dive.
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to counter five macro-arc and pacing mechanisms that survive factual grounding and prior end-of-section bridge cuts. |
+| 2 | User and job | Authors and agents writing extended technical articles, engineering essays, and postmortems need rules against textbook six-stage pipelines, self-graded meta-headers, stage-handoff openers, opening-only vividness decay, and unpaced jargon density without harming zero-typo accuracy or `AGENTS.md` reference tables. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-3` in `docs/Team/Decisions.md`, and this M55 brief in `docs/Team/Project.md` (`AC-TW-WR-7`). |
+| 4 | Acceptance criteria | `AC-TW-WR-7` clean-room `tw-writing` update covering all five mechanisms across Sections 3, 4, 5, 6, 7, and 9 (`check_prose.py --before/--after` exits `0` with `0 token(s) lost`, `check_prose.py --diff main` reports `0 finding(s)`, `0` shared 5-gram runs and `0` forbidden terms in `SKILL.md` and `Decisions.md`, body `< 34000` B target / `< 38000` B cap, `links` `0` issues, `harness lint` `0` problems, `mkdocs build --strict` green). |
+| 5 | Non-goals | No changes to `scripts/check_prose.py`, `src/`, `tests/`, or pre-existing `P-0005` / `T-0004` / `AC-REL-*` records; no copied diagnostic phrasing or example domain terms in `SKILL.md` or `Decisions.md`; no intentional typos or invented debugging durations; no push or tag. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior numbers/identifiers/URLs/quotes, and all 64 prior `tests/unit/test_skill_contracts.py` assertions. Keep `TEAMWORK_COMMIT_IDENTITY=role` and Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-3` in `docs/Team/Decisions.md` freezes the boundary: macro-arc and pacing guidance lives in `tw-writing/SKILL.md`, zero-typo accuracy and parallel `AGENTS.md` tables remain mandatory, and `scripts/check_prose.py` stays deterministic and unchanged. |
+| 8 | Lanes | `technical-writer T-0007` owns `AC-TW-WR-7` (`.agents/skills/tw-writing/SKILL.md`, `docs/Team/Decisions.md`, `docs/Team/Project.md`); `developer T-0010` owns `AC-TW-WR-8`; Reviewer verifies and merges; CEO closes. |
+| 9 | Unknowns and assumptions | Five mechanisms and rejected alternatives are recorded in `K-0007` and `K-0008`. Fenced verbatim prompt block preserves the source text verbatim while keeping `check_prose.py` focused on Teamwork prose. |
+| 10 | Evidence plan | `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-gram clean-room overlap and forbidden-term check, byte-size check, `pytest` on skill/harness/docs/task-graph suites, `mkdocs build --strict`, `teamwork.py links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `TS-0015` record, `preflight`, `selfcheck`, PR, and independent Reviewer verdict. |

@@ -2268,3 +2268,303 @@ def test_the_writing_skill_preserves_contracts_and_guards_session_leakage(root: 
             ),
         ),
     )
+
+
+WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "three classifier measurement axes",
+        r"three measurement axes.*predictability.*perplexity.*variation.*burstiness.*countable style markers",
+    ),
+    (
+        "why single-word synonym paraphrasing fails",
+        r"single-word synonym paraphrasers fail.*fixed multi-word blocks.*parse templates.*connector monopolies",
+    ),
+    (
+        "twenty-eight signal mechanisms summary",
+        r"28 signal mechanisms",
+    ),
+    (
+        "group 1 table header and signal count",
+        r"Vocabulary and word choice \(5\)",
+    ),
+    (
+        "group 1 invariant technical identifiers and varied framing",
+        r"canonical technical nouns.*vary ordinary framing verbs and nouns",
+    ),
+    (
+        "group 1 topic-keyword non-repetition",
+        r"carry follow-on sentences with pronouns.*topic keyword",
+    ),
+    (
+        "group 1 plain action verbs over predictable filler verbs",
+        r"predictable filler verbs.*provide.*ensure.*facilitate.*utilize.*enhance",
+    ),
+    (
+        "group 1 full-clause rebuild over single-word swaps",
+        r"rebuild the entire clause.*swapping single synonyms",
+    ),
+    (
+        "group 1 system-specific claims over portable boilerplate",
+        r"portable boilerplate true of any system",
+    ),
+    (
+        "group 2 table header and signal count",
+        r"Sentence structure and rhythm \(6\)",
+    ),
+    (
+        "group 2 load-bearing sentence length variance",
+        r"15-to-22-word sentences.*cognitive load.*3-to-6-word.*three-medium-plus-one-punchline",
+    ),
+    (
+        "group 2 S-V-O parse tree breaks",
+        r"S-V-O.*parse trees.*fronting a precondition",
+    ),
+    (
+        "group 2 comma cadence without twin participial openers or -ing tails",
+        r"comma placement.*twin participial openers.*twin.*-ing.*tails",
+    ),
+    (
+        "group 2 sentence-tail padding trim",
+        r"low-surprise trailing tails.*in the long run.*across the workflow",
+    ),
+    (
+        "group 2 asymmetric paragraph silhouettes",
+        r"paragraph size and shape.*uniform 3-to-5-sentence claim-support-recap",
+    ),
+    (
+        "group 2 syntax-driven punctuation variety",
+        r"colons, parentheses, semicolons.*comma-and-period-only monotony.*identical slot",
+    ),
+    (
+        "group 3 table header and signal count",
+        r"Flow, transitions and layout \(5\)",
+    ),
+    (
+        "group 3 strip gratuitous sentence-initial signposts",
+        r"sentence-initial conjunctive signposts.*moreover.*furthermore.*additionally.*consequently.*therefore",
+    ),
+    (
+        "group 3 rotate page-wide contrast pivots",
+        r"contrast marker.*however.*instead.*in practice.*monopolizes",
+    ),
+    (
+        "group 3 direct actor or noun paragraph openings",
+        r"open directly on actor, artifact, condition, or claim",
+    ),
+    (
+        "group 3 preserve real operational friction",
+        r"genuine operational friction.*parenthetical caveats.*asymmetric edge cases",
+    ),
+    (
+        "group 3 reconcile AGENTS.md tables and lists vs bold-label bullets",
+        r"Reconcile.*AGENTS\.md.*parallel records.*continuous prose paragraphs.*\*\*Bold label:\*\*.*chat bullets",
+    ),
+    (
+        "group 4 table header and signal count",
+        r"Repetition and template shapes \(5\)",
+    ),
+    (
+        "group 4 proposition deduplication",
+        r"Deduplicate propositions.*restating an earlier claim",
+    ),
+    (
+        "group 4 prune paragraph and section mini-summaries",
+        r"paragraph-end and section-end summary blocks.*in summary.*overall.*taken together",
+    ),
+    (
+        "group 4 cut heading or prompt echoes",
+        r"Test cutting each section's first sentence.*echoed the heading",
+    ),
+    (
+        "group 4 ban three-beat funnel intros",
+        r"three-beat funnel intros.*broad backdrop.*roadmap promise",
+    ),
+    (
+        "group 4 hard stop on last concrete fact decision command or limit",
+        r"Stop on the last new fact, decision, verification command, or open limit",
+    ),
+    (
+        "group 5 table header and signal count",
+        r"Tone, stance and evidence \(7\)",
+    ),
+    (
+        "group 5 plain verbs over Latinate bureaucracy",
+        r"Latinate diction.*imperative.*endeavour.*aforementioned",
+    ),
+    (
+        "group 5 formal spec and second-language false-positive protection",
+        r"second-language false-positive boundaries.*Formal specifications.*never proof of machine authorship",
+    ),
+    (
+        "group 5 keep verdict for genre and second-language compliance",
+        r"Apply.*keep.*formal specs.*second-language prose",
+    ),
+    (
+        "group 5 asymmetric trade-off rulings over fence-sitting",
+        r"asymmetric trade-off rulings.*on the one hand.*on the other hand.*depends on your needs",
+    ),
+    (
+        "group 5 ban stacked hedges inside one clause",
+        r"Ban stacked hedges inside one clause.*may potentially.*might somewhat.*generally tends to",
+    ),
+    (
+        "group 5 checkable specifics and UNVERIFIED over unnamed authority",
+        r"checkable specifics.*UNVERIFIED.*unnamed citation shapes",
+    ),
+    (
+        "provenance-first four-step triage framing",
+        r"four-step provenance-first triage",
+    ),
+    (
+        "score is statistical probability not authorship proof",
+        r"statistical probability.*Never treat a percentage as proof of authorship",
+    ),
+    (
+        "git provenance outranks classifiers",
+        r"git commits.*task worktrees.*draft diffs.*review packets.*outrank any detector output",
+    ),
+    (
+        "pinned cleverhumanizer source provenance and dates",
+        r"https://cleverhumanizer\.ai/ai-detection-reasons.*2026-09-01.*2026-12-22",
+    ),
+)
+
+
+def test_the_writing_skill_covers_classifier_axes_five_signal_groups_and_provenance_triage(
+    root: Path,
+) -> None:
+    """Pin the P-0006 classifier axes, 28 signal mechanisms, exemptions, and provenance triage."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS)
+
+
+WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "normative reference specs kept neutral vs long-form technical reads",
+        r"short normative reference pages.*keep.*long-form technical articles.*engineering essays.*architecture walkthroughs.*postmortems.*1,500\+.*20-to-30-minute technical read",
+    ),
+    (
+        "evidence-backed engineering candour without fabricated war stories",
+        r"evidence-backed engineering candour.*dead ends.*commit history.*failed runs.*benchmarks.*never fabricated war stories or fake emotion",
+    ),
+    (
+        "asymmetric section depth and genuine second-guessing",
+        r"asymmetric section depth and genuine second-guessing.*methodical rubric march.*identical depth.*revisit, qualify, or second-guess an earlier simplification",
+    ),
+    (
+        "checkable specifics necessary yet insufficient inside synthetic frames",
+        r"checkable specifics as necessary yet never sufficient.*machine-assembled prose.*drive selection and trade-off judgment",
+    ),
+    (
+        "calibrated epistemic texture vs zero-hedge omniscience",
+        r"zero-hedge omniscience.*empirical heuristics.*stacked safety-tuned hedges.*partial knowledge.*not tested past a scale limit",
+    ),
+    (
+        "unpack assembled compound-noun stacks",
+        r"Unpack assembled compound-noun stacks.*three or more parallel hyphenated or multi-noun technical phrases.*exhaustive component catalogue",
+    ),
+    (
+        "break repeated claim-consequence-mitigation triads",
+        r"claim-consequence-mitigation triad.*declarative claim, downstream consequence, then mitigation or caveat",
+    ),
+    (
+        "abrupt section entries without synthetic bridge glue",
+        r"Abrupt section entries without bridge glue.*synthetic hand-off sentences.*enter the next heading abruptly",
+    ),
+    (
+        "long-horizon macro audit across 3+ consecutive sections",
+        r"long-horizon macro audit across.*3\+.*consecutive sections.*multi-page register flatline.*symmetric header-fulfillment marches.*zero-doubt omniscience",
+    ),
+    (
+        "register restoration from manual flatline vs neutral normative specs",
+        r"sustained manual flatline.*evidence-backed friction.*short normative specs and runbooks neutral under.*keep",
+    ),
+    (
+        "extended 15+ minute read check for register lock and noun stacks",
+        r"extended technical reads.*15\+.*minutes.*sustained register lock.*assembled noun-stack density.*paragraph-isolated checks miss",
+    ),
+    (
+        "grounded technical-monograph signature triage",
+        r"grounded technical-monograph signature.*macro-level composition stays uniform.*Apply Step 2.*Apply Step 3.*single-bound epistemic candour",
+    ),
+    (
+        "P-0007 falsifier decision id",
+        r"D-20261222-TechnicalWriter-2",
+    ),
+    (
+        "P-0007 diagnostic source provenance and date",
+        r"intake P-0007.*2026-12-22.*seven macro-composition mechanisms",
+    ),
+)
+
+
+def test_the_writing_skill_counters_assembled_long_form_technical_monograph_patterns(
+    root: Path,
+) -> None:
+    """Pin the P-0007 macro-composition contracts for long-form technical monographs."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS)
+
+
+WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "break six-stage survey-paper conveyor belt and inline rejected alternatives",
+        r"Break the six-stage survey-paper conveyor belt.*problem -> alternatives -> theory -> implementation -> benchmarks -> conclusion.*Order chapters around how the work actually broke or converged.*rejected alternatives inline",
+    ),
+    (
+        "literal subsystem headings over self-graded meta-headers and novelty inventories",
+        r"literal subsystem headings.*mechanism, constraint, or failure mode.*self-grading meta-headers.*Why It Works.*The Numbers Speak.*Key Contributions.*numbered novelty inventories",
+    ),
+    (
+        "skip decorative checkmark grids while keeping AGENTS.md parallel tables",
+        r"decorative.*Ours vs\. Prior Work.*checkmark grids.*keep tables for genuinely parallel schemas.*CLI flags.*multi-axis datasets.*AGENTS\.md",
+    ),
+    (
+        "ban pipeline-baton stage-handoff openers and gerund-relay lead-ins",
+        r"pipeline-baton clause.*Once \[upstream step\] clears \[gate\].*With \[X\] configured.*gerund-relay lead-in.*Mapping \[raw input\] into \[alert state\]",
+    ),
+    (
+        "sustained concrete operational grounding past paragraph 1",
+        r"Sustained operational grounding.*opening-only vividness decay.*Paragraph 1.*Re-anchor middle and late sections in observable reality.*log artifact",
+    ),
+    (
+        "decompress dense technical clusters with real debugging cost and zero-typo accuracy",
+        r"plain-speech decompression line.*real debugging cost.*Never invent durations, forced jokes, or intentional typos.*zero-typo accuracy stays mandatory",
+    ),
+    (
+        "keep unresolved engineering gaps open instead of tidy mitigations",
+        r"unresolved production gaps explicitly open.*wrapping every weakness in a tidy mitigation",
+    ),
+    (
+        "outline test rejects survey-paper ordering, meta-headers, and novelty inventories",
+        r"Reject default six-stage survey-paper ordering.*self-graded meta-headers.*numbered novelty inventories.*reorder around the constraint or failure",
+    ),
+    (
+        "middle-third audit flags vividness decay, baton openers, grids, and unpaced clusters",
+        r"Flag opening-only vividness decay.*pipeline-baton or gerund-relay section openers.*decorative comparison checkmark grids.*unpaced jargon clusters.*plain-speech breather.*honest open gaps",
+    ),
+    (
+        "read pass checks middle and late sections for decay, baton openers, and decompression",
+        r"Check middle and late sections for vividness decay.*pipeline-baton openers.*dense clusters lacking plain-speech decompression",
+    ),
+    (
+        "open gaps still outweighed inside survey-pipeline scaffolding",
+        r"Authentic open engineering gaps still get outweighed.*six-stage survey-paper arc.*pipeline-baton openers.*self-graded novelty headers.*reflexive checkmark grids.*opening-only vividness decay.*unpaced jargon density",
+    ),
+    (
+        "P-0008 falsifier decision id",
+        r"D-20261222-TechnicalWriter-3",
+    ),
+    (
+        "P-0008 diagnostic source provenance and date",
+        r"intake P-0008.*2026-12-22.*five macro-arc and pacing mechanisms",
+    ),
+)
+
+
+def test_the_writing_skill_counters_survey_pipeline_baton_openers_and_vividness_decay(
+    root: Path,
+) -> None:
+    """Pin the P-0008 macro-arc, baton-opener, vividness-decay, and pacing contracts."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS)

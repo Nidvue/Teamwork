@@ -96,6 +96,10 @@ under two roles is two tasks.
 | developer | T-0005 | workspace-layout | done | P-0016 | 25d36180 |
 | developer | T-0006 | workspace-layout | done | P-0019 | caf863cd |
 | developer | T-0007 | team-skills | done | P-0023 | 5153b3ef |
+| developer | T-0008 | team-skills | done | P-0025 | b823ba3c |
+| developer | T-0009 | team-skills | done | P-0027 | 695918d4 |
+| developer | T-0010 | team-skills | done | P-0029 | 76057117 |
+| developer | T-0011 | docs-sync | done | P-0030 | 99f82c71 |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
@@ -104,6 +108,9 @@ under two roles is two tasks.
 | technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
 | technical-writer | T-0003 | team-skills | done | P-0021 | 2b8a1485 |
 | technical-writer | T-0004 | workspace-layout | done | P-0022 | df8a3a8f |
+| technical-writer | T-0005 | team-skills | done | P-0024 | a62e3c11 |
+| technical-writer | T-0006 | team-skills | done | P-0026 | e0b9fea0 |
+| technical-writer | T-0007 | team-skills | done | P-0028 | 614af9b7 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
