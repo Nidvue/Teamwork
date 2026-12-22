@@ -5762,4 +5762,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 486c1992
 - reviewer evidence: read the diff @486c1992 -> the skill is named in AGENTS.md Work priority (and templates/AGENTS.md) and carries a verdict row; no lint rule or test changed; .venv/bin/python -m pytest -q tests/unit/test_harness_surface.py tests/integration/test_harness_cli.py @486c1992 -> 69 passed in 16.71s; tests repro @e9c522a8 fail -> @486c1992 pass
 - findings history: 
-- branch / merge: developer-1/t-0007-fix-the-harness-surface-lint-failures-th / pending
+- branch / merge: developer-1/t-0007-fix-the-harness-surface-lint-failures-th / 5153b3ef
