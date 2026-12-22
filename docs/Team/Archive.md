@@ -5905,4 +5905,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit b5c8a5d2
 - reviewer evidence: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 169 passed, 1 skipped; check_prose.py --diff main -> 0 finding(s) in 28 added prose line(s); check_prose.py --before M56/M58 -> 0 token(s) lost; check_release_consistency.py --offline -> 0 problem(s); 5-gram clean-room vs 6 HTML -> 0 overlap(s); body_bytes=36139 (<37500); AC-TW-WR-16 verified; exact 3 files, 7 M58 mechanisms + 4th holistic LLM-judge <=20% layer + D-20261222-TechnicalWriter-6 + ~~~text fence + 0 unmarked 1.9.2
 - findings history: 
-- branch / merge: technicalwriter/t-0010-upgrade-tw-writing-for-youscan-20-green / pending
+- branch / merge: technicalwriter/t-0010-upgrade-tw-writing-for-youscan-20-green / 321290cf
