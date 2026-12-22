@@ -2268,3 +2268,171 @@ def test_the_writing_skill_preserves_contracts_and_guards_session_leakage(root: 
             ),
         ),
     )
+
+
+WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "three classifier measurement axes",
+        r"three measurement axes.*predictability.*perplexity.*variation.*burstiness.*countable style markers",
+    ),
+    (
+        "why single-word synonym paraphrasing fails",
+        r"single-word synonym paraphrasers fail.*fixed multi-word blocks.*parse templates.*connector monopolies",
+    ),
+    (
+        "twenty-eight signal mechanisms summary",
+        r"28 signal mechanisms",
+    ),
+    (
+        "group 1 table header and signal count",
+        r"Vocabulary and word choice \(5\)",
+    ),
+    (
+        "group 1 invariant technical identifiers and varied framing",
+        r"canonical technical nouns.*vary ordinary framing verbs and nouns",
+    ),
+    (
+        "group 1 topic-keyword non-repetition",
+        r"carry follow-on sentences with pronouns.*topic keyword",
+    ),
+    (
+        "group 1 plain action verbs over predictable filler verbs",
+        r"predictable filler verbs.*provide.*ensure.*facilitate.*utilize.*enhance",
+    ),
+    (
+        "group 1 full-clause rebuild over single-word swaps",
+        r"rebuild the entire clause.*swapping single synonyms",
+    ),
+    (
+        "group 1 system-specific claims over portable boilerplate",
+        r"portable boilerplate true of any system",
+    ),
+    (
+        "group 2 table header and signal count",
+        r"Sentence structure and rhythm \(6\)",
+    ),
+    (
+        "group 2 load-bearing sentence length variance",
+        r"15-to-22-word sentences.*cognitive load.*3-to-6-word.*three-medium-plus-one-punchline",
+    ),
+    (
+        "group 2 S-V-O parse tree breaks",
+        r"S-V-O.*parse trees.*fronting a precondition",
+    ),
+    (
+        "group 2 comma cadence without twin participial openers or -ing tails",
+        r"comma placement.*twin participial openers.*twin.*-ing.*tails",
+    ),
+    (
+        "group 2 sentence-tail padding trim",
+        r"low-surprise trailing tails.*in the long run.*across the workflow",
+    ),
+    (
+        "group 2 asymmetric paragraph silhouettes",
+        r"paragraph size and shape.*uniform 3-to-5-sentence claim-support-recap",
+    ),
+    (
+        "group 2 syntax-driven punctuation variety",
+        r"colons, parentheses, semicolons.*comma-and-period-only monotony.*identical slot",
+    ),
+    (
+        "group 3 table header and signal count",
+        r"Flow, transitions and layout \(5\)",
+    ),
+    (
+        "group 3 strip gratuitous sentence-initial signposts",
+        r"sentence-initial conjunctive signposts.*moreover.*furthermore.*additionally.*consequently.*therefore",
+    ),
+    (
+        "group 3 rotate page-wide contrast pivots",
+        r"contrast marker.*however.*instead.*in practice.*monopolizes",
+    ),
+    (
+        "group 3 direct actor or noun paragraph openings",
+        r"open directly on actor, artifact, condition, or claim",
+    ),
+    (
+        "group 3 preserve real operational friction",
+        r"genuine operational friction.*parenthetical caveats.*asymmetric edge cases",
+    ),
+    (
+        "group 3 reconcile AGENTS.md tables and lists vs bold-label bullets",
+        r"Reconcile.*AGENTS\.md.*parallel records.*continuous prose paragraphs.*\*\*Bold label:\*\*.*chat bullets",
+    ),
+    (
+        "group 4 table header and signal count",
+        r"Repetition and template shapes \(5\)",
+    ),
+    (
+        "group 4 proposition deduplication",
+        r"Deduplicate propositions.*restating an earlier claim",
+    ),
+    (
+        "group 4 prune paragraph and section mini-summaries",
+        r"paragraph-end and section-end summary blocks.*in summary.*overall.*taken together",
+    ),
+    (
+        "group 4 cut heading or prompt echoes",
+        r"Test cutting each section's first sentence.*echoed the heading",
+    ),
+    (
+        "group 4 ban three-beat funnel intros",
+        r"three-beat funnel intros.*broad backdrop.*roadmap promise",
+    ),
+    (
+        "group 4 hard stop on last concrete fact decision command or limit",
+        r"Stop on the last new fact, decision, verification command, or open limit",
+    ),
+    (
+        "group 5 table header and signal count",
+        r"Tone, stance and evidence \(7\)",
+    ),
+    (
+        "group 5 plain verbs over Latinate bureaucracy",
+        r"Latinate diction.*imperative.*endeavour.*aforementioned",
+    ),
+    (
+        "group 5 formal spec and second-language false-positive protection",
+        r"second-language false-positive boundaries.*Formal specifications.*never proof of machine authorship",
+    ),
+    (
+        "group 5 keep verdict for genre and second-language compliance",
+        r"Apply.*keep.*formal specs.*second-language prose",
+    ),
+    (
+        "group 5 asymmetric trade-off rulings over fence-sitting",
+        r"asymmetric trade-off rulings.*on the one hand.*on the other hand.*depends on your needs",
+    ),
+    (
+        "group 5 ban stacked hedges inside one clause",
+        r"Ban stacked hedges inside one clause.*may potentially.*might somewhat.*generally tends to",
+    ),
+    (
+        "group 5 checkable specifics and UNVERIFIED over unnamed authority",
+        r"checkable specifics.*UNVERIFIED.*unnamed citation shapes",
+    ),
+    (
+        "provenance-first four-step triage framing",
+        r"four-step provenance-first triage",
+    ),
+    (
+        "score is statistical probability not authorship proof",
+        r"statistical probability.*Never treat a percentage as proof of authorship",
+    ),
+    (
+        "git provenance outranks classifiers",
+        r"git commits.*task worktrees.*draft diffs.*review packets.*outrank any detector output",
+    ),
+    (
+        "pinned cleverhumanizer source provenance and dates",
+        r"https://cleverhumanizer\.ai/ai-detection-reasons.*2026-09-01.*2026-12-22",
+    ),
+)
+
+
+def test_the_writing_skill_covers_classifier_axes_five_signal_groups_and_provenance_triage(
+    root: Path,
+) -> None:
+    """Pin the P-0006 classifier axes, 28 signal mechanisms, exemptions, and provenance triage."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS)
