@@ -1413,3 +1413,28 @@ Owner: CEO (intake `P-0010`, Technical Writer deliverable `T-0008`).
 | 8 | Lanes | `technical-writer T-0008` owns `AC-TW-WR-10`; `developer-1` owns `AC-TW-WR-11`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-12` and syncs both global installed copies. |
 | 9 | Unknowns and assumptions | Dual-layer analyzer findings derive from public SSR pages and static documentation cached at `/tmp/youscan_page.html`, `/tmp/youscan_how.html`, and `/tmp/youscan_best.html` (accessed 2026-12-22). |
 | 10 | Evidence plan | `wc -c`, `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-gram overlap check against cached YouScan pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, targeted `pytest`, `preflight`, `selfcheck`, PR, independent Reviewer verdicts, and `cmp -s` across all three skill copies. |
+
+## Brief (M57 - unify tw-writing against per-sentence, dual-layer, and 512-token CRF anti-humanizer detectors)
+
+Owner: CEO (intake `P-0011`, Technical Writer deliverable `T-0009`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw try hard to update the skill tw-writing to bypass https://youscan.io/ai-detector/ and https://cleverhumanizer.ai/ai-detector and https://www.zerogpt.com/ and https://www.humanizeai.pro/detector and https://www.pangram.com/
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Unify `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose across three detector architectures spanning five named targets ([YouScan AI Detector](https://youscan.io/ai-detector/), [Clever AI Detector](https://cleverhumanizer.ai/ai-detector), [ZeroGPT](https://www.zerogpt.com/), [HumanizeAI.pro Detector](https://www.humanizeai.pro/detector), and [Pangram](https://www.pangram.com/) - accessed 2026-12-22). |
+| 2 | User and job | Authors and agents writing long-form technical articles and bilingual editions need rules covering sentence-level highlighters, `40-120`-word span critics, and `512`-token `CRF` anti-humanizer classifiers without corrupting specs or injecting paraphraser noise. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-5` in `docs/Team/Decisions.md`, this M57 brief in `docs/Team/Project.md` (`AC-TW-WR-13`), and contract tests for both `M56` and `M57` in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-11`, `AC-TW-WR-14`). |
+| 4 | Acceptance criteria | `AC-TW-WR-13` clean-room `tw-writing` upgrade (`body_bytes < 37500` B / `< 38000` B cap, `0` lost tokens vs `M56` and `M57` backups, `0` `check_prose --diff main` findings, `0` substantive 5-gram overlaps vs 6 cached public pages, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-14` contract tests proven fail-before and pass-after; `AC-TW-WR-15` Reviewer-only local merges, no push, `ledger verify` intact, and byte-equal sync to both global copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no probing or bypassing HTTP `403`, auth, rate-limit, or anti-bot gates; no copied vendor wording. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior contract tokens, and all existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-5` in `docs/Team/Decisions.md` freezes the three-architecture triage boundary: deterministic checks stay in `scripts/check_prose.py`, normative specs stay locked under `keep`, and `SKILL.md` stays below `38000` body bytes. |
+| 8 | Lanes | `technical-writer T-0009` owns `AC-TW-WR-13`; `developer-1` owns `AC-TW-WR-11` and `AC-TW-WR-14`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-15` and syncs both global installed copies. |
+| 9 | Unknowns and assumptions | `humanizeai.pro/detector` returned HTTP `403` on passive check and was not probed; its per-sentence perplexity/burstiness design relies strictly on public indexed docs. Pangram architecture cites [DAMAGE](https://arxiv.org/abs/2501.03437) and [Pangram 4 Technical Report](https://arxiv.org/abs/2607.27183) (accessed 2026-12-22). |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after` vs `M56` & `M57` backups, `check_prose.py --diff main`, 5-gram clean-room check vs 6 cached HTML pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, targeted `pytest`, `preflight`, `selfcheck`, PR, independent Reviewer verdicts, and `cmp -s` across all three skill copies. |
