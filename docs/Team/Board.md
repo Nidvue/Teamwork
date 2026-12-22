@@ -97,7 +97,7 @@ under two roles is two tasks.
 | developer | T-0006 | workspace-layout | done | P-0019 | caf863cd |
 | developer | T-0007 | team-skills | done | P-0023 | 5153b3ef |
 | developer | T-0008 | team-skills | done | P-0025 | b823ba3c |
-| developer | T-0009 | - | todo | - | - |
+| developer | T-0009 | team-skills | done | P-0027 | 695918d4 |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
@@ -126,7 +126,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| developer | T-0009 · Pin long-form assembled technical-monograph contract tests for tw-writing | P1 | todo | - |
 | release-engineer | T-0004 · Push main and cut the v1.9.2 release | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
