@@ -98,9 +98,11 @@ under two roles is two tasks.
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
+| release-engineer | T-0004 | - | todo | - | - |
 | technical-writer | T-0001 | workspace-layout | done | P-0006 | 3a687263 |
 | technical-writer | T-0002 | workspace-layout | done | P-0007 | fb749491 |
 | technical-writer | T-0003 | team-skills | done | P-0021 | 2b8a1485 |
+| technical-writer | T-0004 | workspace-layout | done | P-0022 | df8a3a8f |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -119,6 +121,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| release-engineer | T-0004 · Push main and cut the v1.9.2 release | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
