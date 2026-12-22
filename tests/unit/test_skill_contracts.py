@@ -2504,3 +2504,67 @@ def test_the_writing_skill_counters_assembled_long_form_technical_monograph_patt
     """Pin the P-0007 macro-composition contracts for long-form technical monographs."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS)
+
+
+WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "break six-stage survey-paper conveyor belt and inline rejected alternatives",
+        r"Break the six-stage survey-paper conveyor belt.*problem -> alternatives -> theory -> implementation -> benchmarks -> conclusion.*Order chapters around how the work actually broke or converged.*rejected alternatives inline",
+    ),
+    (
+        "literal subsystem headings over self-graded meta-headers and novelty inventories",
+        r"literal subsystem headings.*mechanism, constraint, or failure mode.*self-grading meta-headers.*Why It Works.*The Numbers Speak.*Key Contributions.*numbered novelty inventories",
+    ),
+    (
+        "skip decorative checkmark grids while keeping AGENTS.md parallel tables",
+        r"decorative.*Ours vs\. Prior Work.*checkmark grids.*keep tables for genuinely parallel schemas.*CLI flags.*multi-axis datasets.*AGENTS\.md",
+    ),
+    (
+        "ban pipeline-baton stage-handoff openers and gerund-relay lead-ins",
+        r"pipeline-baton clause.*Once \[upstream step\] clears \[gate\].*With \[X\] configured.*gerund-relay lead-in.*Mapping \[raw input\] into \[alert state\]",
+    ),
+    (
+        "sustained concrete operational grounding past paragraph 1",
+        r"Sustained operational grounding.*opening-only vividness decay.*Paragraph 1.*Re-anchor middle and late sections in observable reality.*log artifact",
+    ),
+    (
+        "decompress dense technical clusters with real debugging cost and zero-typo accuracy",
+        r"plain-speech decompression line.*real debugging cost.*Never invent durations, forced jokes, or intentional typos.*zero-typo accuracy stays mandatory",
+    ),
+    (
+        "keep unresolved engineering gaps open instead of tidy mitigations",
+        r"unresolved production gaps explicitly open.*wrapping every weakness in a tidy mitigation",
+    ),
+    (
+        "outline test rejects survey-paper ordering, meta-headers, and novelty inventories",
+        r"Reject default six-stage survey-paper ordering.*self-graded meta-headers.*numbered novelty inventories.*reorder around the constraint or failure",
+    ),
+    (
+        "middle-third audit flags vividness decay, baton openers, grids, and unpaced clusters",
+        r"Flag opening-only vividness decay.*pipeline-baton or gerund-relay section openers.*decorative comparison checkmark grids.*unpaced jargon clusters.*plain-speech breather.*honest open gaps",
+    ),
+    (
+        "read pass checks middle and late sections for decay, baton openers, and decompression",
+        r"Check middle and late sections for vividness decay.*pipeline-baton openers.*dense clusters lacking plain-speech decompression",
+    ),
+    (
+        "open gaps still outweighed inside survey-pipeline scaffolding",
+        r"Authentic open engineering gaps still get outweighed.*six-stage survey-paper arc.*pipeline-baton openers.*self-graded novelty headers.*reflexive checkmark grids.*opening-only vividness decay.*unpaced jargon density",
+    ),
+    (
+        "P-0008 falsifier decision id",
+        r"D-20261222-TechnicalWriter-3",
+    ),
+    (
+        "P-0008 diagnostic source provenance and date",
+        r"intake P-0008.*2026-12-22.*five macro-arc and pacing mechanisms",
+    ),
+)
+
+
+def test_the_writing_skill_counters_survey_pipeline_baton_openers_and_vividness_decay(
+    root: Path,
+) -> None:
+    """Pin the P-0008 macro-arc, baton-opener, vividness-decay, and pacing contracts."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS)
