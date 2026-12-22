@@ -5866,4 +5866,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit bbc57e32
 - reviewer evidence: @bbc57e32933d: diff=3 files (+49/-5), wc -c SKILL.md -> 36690 B (<37500 B), check_prose --before/--after -> 0 token(s) lost, check_prose --diff main -> 0 finding(s) in 21 lines, 5-gram vs 3 cached YouScan HTMLs -> 0 overlap(s), check_release_consistency --offline -> 0 problem(s), links -> 0 issues (138 files/660 links), harness lint -> 0 problems, mkdocs build --strict -> exit 0 (0.42s), pytest skill/docs/roster/traceability -> 167 passed, 1 skipped in 12.58s, 0 unmarked 1.9.2 in diff
 - findings history: 
-- branch / merge: technicalwriter/t-0008-upgrade-tw-writing-for-dual-layer-span-c / pending
+- branch / merge: technicalwriter/t-0008-upgrade-tw-writing-for-dual-layer-span-c / 15505840
