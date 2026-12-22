@@ -2664,3 +2664,47 @@ def test_the_writing_skill_counters_per_sentence_sliding_window_crf_and_humanize
     """Pin the P-0011 per-sentence, CRF sliding-window, and anti-humanizer contracts."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS)
+
+
+WRITING_LLM_JUDGE_GREEN_BAND_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "defer taxonomy grids behind concrete failures",
+        r"Defer taxonomy grids behind concrete failures.*never open Section 1 with a multi-row alternatives grid",
+    ),
+    (
+        "compress homework-style equation variable keys and expand weird bug",
+        r"Compress homework-style equation variable keys.*3-5x.*weird bug or surprise measurement",
+    ),
+    (
+        "match grammatical person to the byline",
+        r"Match grammatical person to the byline.*single-author pieces use.*I.*my.*Mandarin.*我",
+    ),
+    (
+        "spoken register breaks every 250-400 words",
+        r"spoken breaks every.*250-400.*words.*direct question.*parenthetical aside.*2-to-6-word verdict",
+    ),
+    (
+        "human paratext for captions and reference metadata",
+        r"Write human paratext.*VLM-bot.*figcaption.*study-guide reference blurbs.*clean citation metadata",
+    ),
+    (
+        "anti-sterilization guard capping formal semicolons",
+        r"Anti-sterilization guard.*late copy-edit.*semicolon-chained academic prose.*<= 2.*formal semicolons per.*1,000",
+    ),
+    (
+        "fourth holistic LLM-as-a-judge layer with <=20% green band",
+        r"fourth holistic LLM-as-a-judge layer.*<= 20%.*green band.*byline-pronoun match.*copy-edit sterilization",
+    ),
+    (
+        "P-0012 falsifier decision id",
+        r"D-20261222-TechnicalWriter-6",
+    ),
+)
+
+
+def test_the_writing_skill_calibrates_for_holistic_llm_judge_green_band(
+    root: Path,
+) -> None:
+    """Pin the P-0012 holistic LLM-as-a-judge <=20% green-band contracts."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_LLM_JUDGE_GREEN_BAND_CONCEPTS)
