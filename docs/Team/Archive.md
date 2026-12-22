@@ -5737,3 +5737,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: read .agents/skills/tw-think-first/SKILL.md @f2bf5476 -> the four gates map 1:1 to the request (stated assumptions, simplest solution, surgical diff, verifiable goal) and the guardrails do not bypass AGENTS.md, the red lines or the quality gates; python scripts/teamwork.py skill list -> S-0001 tw-think-first shared with 8 instances; preflight PF-441ba2688c4c @f2bf547642a1 -> 11 checks, 0 failed | credited: TS-0012 unit/team-skills by Developer-1 @f2bf547642a1795f05f7ddbdc78c38d876115433; TS-0013 integration/team-skills by Tester-1 @f2bf547642a1795f05f7ddbdc78c38d876115433; TS-0014 acceptance/team-skills by Reviewer-1 @f2bf547642a1795f05f7ddbdc78c38d876115433
 - findings history: 
 - branch / merge: technicalwriter/t-0003-create-the-tw-think-first-team-skill-fro / 2b8a1485
+
+## T-0004 · Add the [1.9.2] CHANGELOG section for the v1.9.2 release  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] [pass] CHANGELOG.md gains one [1.9.2] section (Added/Changed/Fixed) between Unreleased and 1.9.1; only CHANGELOG.md changed. Boundaries: no version bump (version.py was already 1.9.2), no tag cut, no other section edited. Assumptions: the patch release is v1.9.2 because version.py says 1.9.2 and v1.9.1 is the newest tag; area workspace-layout is reused because the release-layer changelog record TS-0011 lives there. Contract surface: R7 can only see the section once the tag exists; the offline checker at this rev confirms 0 problems. Exact scope: 1 file, 1 commit. | test: python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @ae202574 -> PASS - 0 finding(s) in tree | preflight: PF-3d40b7215561 @ae202574ad55 (11 checks, 0 failed)
+- author evidence: commit ae202574
+- reviewer evidence: read CHANGELOG.md @ae202574 -> one [1.9.2] section between Unreleased and 1.9.1 with Added/Changed/Fixed entries matching v1.9.1..HEAD; python scripts/check_release_consistency.py --offline @ae202574 -> # release consistency: 0 problem(s); preflight PF-3d40b7215561 @ae202574ad55 -> 11 checks, 0 failed
+- findings history: 
+- branch / merge: technicalwriter/t-0004-add-the-1-9-2-changelog-section-for-the / pending
