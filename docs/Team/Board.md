@@ -114,6 +114,7 @@ under two roles is two tasks.
 | technical-writer | T-0007 | team-skills | done | P-0028 | 614af9b7 |
 | technical-writer | T-0008 | team-skills | done | P-0031 | 15505840 |
 | technical-writer | T-0009 | team-skills | done | P-0032 | d23ca2b9 |
+| technical-writer | T-0010 | team-skills | done | P-0034 | 321290cf |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
