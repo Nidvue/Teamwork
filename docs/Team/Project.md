@@ -1388,3 +1388,28 @@ This technical article exhibits several strong AI-generation indicators, though 
 | 8 | Lanes | `technical-writer T-0007` owns `AC-TW-WR-7` (`.agents/skills/tw-writing/SKILL.md`, `docs/Team/Decisions.md`, `docs/Team/Project.md`); `developer T-0010` owns `AC-TW-WR-8`; Reviewer verifies and merges; CEO closes. |
 | 9 | Unknowns and assumptions | Five mechanisms and rejected alternatives are recorded in `K-0007` and `K-0008`. Fenced verbatim prompt block preserves the source text verbatim while keeping `check_prose.py` focused on Teamwork prose. |
 | 10 | Evidence plan | `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-gram clean-room overlap and forbidden-term check, byte-size check, `pytest` on skill/harness/docs/task-graph suites, `mkdocs build --strict`, `teamwork.py links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `TS-0015` record, `preflight`, `selfcheck`, PR, and independent Reviewer verdict. |
+
+## Brief (M56 - counter dual-layer span-critic and second-order DevRel tells in tw-writing)
+
+Owner: CEO (intake `P-0010`, Technical Writer deliverable `T-0008`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw try hard to update the skill tw-writing to bypass https://youscan.io/ai-detector/
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to counter six second-order failure modes surfaced by dual-layer likelihood plus phrase-level rewrite detectors ([YouScan AI Detector](https://youscan.io/ai-detector/) - accessed 2026-12-22). |
+| 2 | User and job | Authors and agents writing long-form technical articles, engineering essays, and bilingual editions need rules that clear local `40-120`-word span-critic clusters without corrupting normative specs, losing equations, or copying vendor phrasing. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-4` in `docs/Team/Decisions.md`, this M56 brief in `docs/Team/Project.md` (`AC-TW-WR-10`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-11`). |
+| 4 | Acceptance criteria | `AC-TW-WR-10` clean-room `tw-writing` upgrade (`< 37500` B target / `< 38000` B cap, `0` `check_prose --diff main` findings, `0` lost tokens vs backup, `0` substantive 5-gram overlaps vs cached public pages, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-11` contract tests proven fail-before and pass-after; `AC-TW-WR-12` Reviewer-only local merges, no push, `ledger verify` intact, and byte-equal sync to both global skill copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no scraping past limits or bypassing gates on external sites; no copied vendor wording. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior contract tokens, and all existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-4` in `docs/Team/Decisions.md` freezes the boundary: six second-order rules and dual-layer span-critic triage live in `tw-writing/SKILL.md`, normative parameter tables stay locked under `keep`, and `scripts/check_prose.py` remains unchanged. |
+| 8 | Lanes | `technical-writer T-0008` owns `AC-TW-WR-10`; `developer-1` owns `AC-TW-WR-11`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-12` and syncs both global installed copies. |
+| 9 | Unknowns and assumptions | Dual-layer analyzer findings derive from public SSR pages and static documentation cached at `/tmp/youscan_page.html`, `/tmp/youscan_how.html`, and `/tmp/youscan_best.html` (accessed 2026-12-22). |
+| 10 | Evidence plan | `wc -c`, `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-gram overlap check against cached YouScan pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, targeted `pytest`, `preflight`, `selfcheck`, PR, independent Reviewer verdicts, and `cmp -s` across all three skill copies. |
