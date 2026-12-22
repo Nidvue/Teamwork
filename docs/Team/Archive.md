@@ -5879,4 +5879,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 3118357d
 - reviewer evidence: body_bytes=37239 (<37500 B, cap 38000 B, total=37566); check_prose --before M56/M57 --after SKILL.md @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 token(s) lost (exit 0); check_prose --diff main @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 finding(s) in 30 added prose line(s) (exit 0); 5-gram vs 6 cached HTML pages -> 0 overlap on all 6; check_release_consistency --offline @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 problem(s) (exit 0); git diff main | grep 1.9.2 -> 0 hits; pytest -q tests/unit/{test_skill_contracts,test_docs_contracts,test_roster_tiers,test_traceability_matrix}.py @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 167 passed, 1 skipped in 11.85s
 - findings history: 
-- branch / merge: technicalwriter/t-0009-unify-tw-writing-against-per-sentence-du / pending
+- branch / merge: technicalwriter/t-0009-unify-tw-writing-against-per-sentence-du / d23ca2b9
