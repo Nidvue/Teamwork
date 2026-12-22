@@ -1311,3 +1311,26 @@ Owner: CEO. Milestone M52 clears open CodeQL alerts, completes PR review, and pr
 | 3 | Acceptance criteria | `check_release_consistency.py` reports 0 problems; `check_prose.py --diff main` reports 0 findings; `privacy_scan.py` reports 0 findings; `teamwork.py links` reports 0 issues; `make release-check` passes after `developer T-0003` merges. |
 | 4 | Non-goals | No unapproved tags, no push before Reviewer merge, no weakened security or release gates, and no edits outside owned release files. |
 | 5 | Constraints and invariants | Python 3.11+ stdlib-only runtime; `TEAMWORK_COMMIT_IDENTITY=role`; Reviewer-only merge; release-consistency `R9` rejects unmarked tag-prefixed 1.9.0 tokens before the tag exists. |
+
+## Brief (M53 - systematic tw-writing upgrade for 28 AI-detection signals)
+
+Owner: CEO (intake `P-0006`, Technical Writer deliverable `T-0005`).
+
+Verbatim prompt:
+
+- 2026-12-22: /tw improve the skill tw-writing to address these issues in a comprehensive and systematic way: [Clever AI Humanizer - Why AI Detectors Flag Text: 28 Reasons Explained](https://cleverhumanizer.ai/ai-detection-reasons)
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to cover all three classifier measurement axes, all 28 signal mechanisms across five groups, genre and second-language false-positive protections, and four-step provenance-first triage. |
+| 2 | User and job | Authors and agents writing docs, specs, PR bodies, and guides need actionable rules that eliminate mechanical prose patterns without corrupting formal contracts, renaming code identifiers, or chasing unstandardized detector scores. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter` in `docs/Team/Decisions.md`, this M53 brief in `docs/Team/Project.md` (`AC-TW-WR-1`), and contract unit tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-2`). |
+| 4 | Acceptance criteria | `AC-TW-WR-1` clean-room `tw-writing` update (0 `check_prose.py --diff main` findings, 0 lost preservation tokens, 0 substantive 5+-word overlaps, `links` 0 issues, `harness lint` 0 problems, body `< 38000` B) with ADR and M53 brief; `AC-TW-WR-2` unit contract tests fail-before against `0259e7c0` and pass-after on merged `HEAD` with full checks green; `AC-TW-WR-3` Reviewer-only merge, staffed role layers passing on `team-skills`, and `ledger verify` intact. |
+| 5 | Non-goals | No changes to `scripts/check_prose.py`, `src/`, or pre-existing `P-0005` / `T-0004` / `AC-REL-*` records; no copied proprietary wording; no unverified vendor benchmark percentages; no low-precision count heuristics in the automated prose gate; no push or tag. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior numbers/identifiers/URLs/quotes under `check_prose.py --before/--after`, and all existing assertions in `tests/unit/test_skill_contracts.py`. Keep `TEAMWORK_COMMIT_IDENTITY=role` and Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter` in `docs/Team/Decisions.md` freezes the boundary: guidance lives in `tw-writing/SKILL.md`, deterministic checks stay in `scripts/check_prose.py`, and provenance (git history, diffs, review packets, command outputs) outranks detector scores. |
+| 8 | Lanes | `technical-writer T-0005` owns `AC-TW-WR-1` (`.agents/skills/tw-writing/SKILL.md`, `docs/Team/Decisions.md`, `docs/Team/Project.md`); `developer-1` owns `AC-TW-WR-2` (`tests/unit/test_skill_contracts.py`); Reviewer verifies and merges; CEO closes `AC-TW-WR-3`. |
+| 9 | Unknowns and assumptions | Target page is a proprietary public reference updated 2026-09-01 (owner: Technical Writer; settled by `K-0002` and `K-0004`). Third-party detector benchmark percentages remain unverified and excluded (settled by `K-0004`). |
+| 10 | Evidence plan | `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-word clean-room overlap script against the fetched reference snapshot, byte-size check, `pytest` on skill/harness/docs/task-graph suites, `mkdocs build --strict`, `teamwork.py links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `docs/team-skills` test record, `preflight`, `selfcheck`, PR, and independent Reviewer verdict. |
