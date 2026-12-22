@@ -5892,4 +5892,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit cb2dab6b
 - reviewer evidence: Independent review @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420: exact 1 file tests/unit/test_skill_contracts.py (+96), 0 # comments; M56 WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m56.md); M57 WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m57.md); ruff check/format exit 0, check_comments exit 0, mypy exit 0, pytest -q tests/unit/test_skill_contracts.py -> 117 passed in 0.49s; AC-TW-WR-11 and AC-TW-WR-14 verified
 - findings history: 
-- branch / merge: developer-1/t-0012-pin-m56-and-m57-tw-writing-detector-cont / pending
+- branch / merge: developer-1/t-0012-pin-m56-and-m57-tw-writing-detector-cont / a44890af
