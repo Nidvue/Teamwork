@@ -2436,3 +2436,71 @@ def test_the_writing_skill_covers_classifier_axes_five_signal_groups_and_provena
     """Pin the P-0006 classifier axes, 28 signal mechanisms, exemptions, and provenance triage."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS)
+
+
+WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "normative reference specs kept neutral vs long-form technical reads",
+        r"short normative reference pages.*keep.*long-form technical articles.*engineering essays.*architecture walkthroughs.*postmortems.*1,500\+.*20-to-30-minute technical read",
+    ),
+    (
+        "evidence-backed engineering candour without fabricated war stories",
+        r"evidence-backed engineering candour.*dead ends.*commit history.*failed runs.*benchmarks.*never fabricated war stories or fake emotion",
+    ),
+    (
+        "asymmetric section depth and genuine second-guessing",
+        r"asymmetric section depth and genuine second-guessing.*methodical rubric march.*identical depth.*revisit, qualify, or second-guess an earlier simplification",
+    ),
+    (
+        "checkable specifics necessary yet insufficient inside synthetic frames",
+        r"checkable specifics as necessary yet never sufficient.*machine-assembled prose.*drive selection and trade-off judgment",
+    ),
+    (
+        "calibrated epistemic texture vs zero-hedge omniscience",
+        r"zero-hedge omniscience.*empirical heuristics.*stacked safety-tuned hedges.*partial knowledge.*not tested past a scale limit",
+    ),
+    (
+        "unpack assembled compound-noun stacks",
+        r"Unpack assembled compound-noun stacks.*three or more parallel hyphenated or multi-noun technical phrases.*exhaustive component catalogue",
+    ),
+    (
+        "break repeated claim-consequence-mitigation triads",
+        r"claim-consequence-mitigation triad.*declarative claim, downstream consequence, then mitigation or caveat",
+    ),
+    (
+        "abrupt section entries without synthetic bridge glue",
+        r"Abrupt section entries without bridge glue.*synthetic hand-off sentences.*enter the next heading abruptly",
+    ),
+    (
+        "long-horizon macro audit across 3+ consecutive sections",
+        r"long-horizon macro audit across.*3\+.*consecutive sections.*multi-page register flatline.*symmetric header-fulfillment marches.*zero-doubt omniscience",
+    ),
+    (
+        "register restoration from manual flatline vs neutral normative specs",
+        r"sustained manual flatline.*evidence-backed friction.*short normative specs and runbooks neutral under.*keep",
+    ),
+    (
+        "extended 15+ minute read check for register lock and noun stacks",
+        r"extended technical reads.*15\+.*minutes.*sustained register lock.*assembled noun-stack density.*paragraph-isolated checks miss",
+    ),
+    (
+        "grounded technical-monograph signature triage",
+        r"grounded technical-monograph signature.*macro-level composition stays uniform.*Apply Step 2.*Apply Step 3.*single-bound epistemic candour",
+    ),
+    (
+        "P-0007 falsifier decision id",
+        r"D-20261222-TechnicalWriter-2",
+    ),
+    (
+        "P-0007 diagnostic source provenance and date",
+        r"intake P-0007.*2026-12-22.*seven macro-composition mechanisms",
+    ),
+)
+
+
+def test_the_writing_skill_counters_assembled_long_form_technical_monograph_patterns(
+    root: Path,
+) -> None:
+    """Pin the P-0007 macro-composition contracts for long-form technical monographs."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS)
