@@ -6101,3 +6101,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diffstat: 1 file changed, 54 insertions(+) (tests/unit/test_skill_contracts.py only; 0 added '#' lines; 10 M64 tuples pinning SKILL.md[:9] and corpus[10] with tuple 10 in detectors-and-evidence.md only); fail-before vs 132c151f (IGNORECASE): 0/10 corpus, 0/9 SKILL.md; pass-after on HEAD: 10/10 corpus, 9/9 SKILL.md; check_comments.py -> 0 explanatory commentary (exit 0); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 124 passed in 0.71s (exit 0) @b5676369 | baseline: pre-M64 132c151f (0/10 M64 corpus, 0/9 SKILL.md); main @c7c5254a (123 tests before T-0021) | replay: .venv/bin/pytest -W error -q tests/unit/test_skill_contracts.py
 - findings history: 
 - branch / merge: developer-1/t-0021-pin-m64-writing-accessible-scientific-ri / c82c9c63
+
+## T-0017 · Complete 1.9.2 CHANGELOG.md, CITATION.cff, and M65 brief (AC-REL-9)  (technical-writer)
+- date: 2026-12-23
+- priority: P0
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated CITATION.cff (1.9.2, 2026-12-23), expanded CHANGELOG.md [1.9.2] - 2026-12-23 keeping every existing bullet and token verbatim (0 tokens lost; covers M53-M64, M62 harness.py RULE_HELPER, docs-sync roster tiers), and appended M65 brief in docs/Team/Project.md (tilde-fenced prompt, 10-part brief, zero bare v1.9.2/v1.9.3 tokens). Preflight pass PF-19a07cd6b6d8 @667882de90df. | test: check_prose.py --before/--after @667882de -> 0 token(s) lost; check_prose.py --diff main @667882de -> 0 finding(s) in 4 added prose line(s); check_release_consistency.py --offline @667882de -> R1/R2/R6/R7/R9/R10 ok, 0 problem(s); links @667882de -> 0 issues (140 files, 664 internal links); privacy_scan.py --tree @667882de -> PASS - 0 finding(s); pytest targeted @667882de -> 171 passed, 1 skipped in 13.30s; mkdocs build --strict @667882de -> built in 0.39s | preflight: PF-19a07cd6b6d8 @667882de90df (11 checks, 0 failed)
+- author evidence: commit 667882de
+- reviewer evidence: 3-file diff inspected (CHANGELOG.md, CITATION.cff, docs/Team/Project.md; 31+/3-); zero bare v1.9.2/v1.9.3 hits in added lines; CITATION.cff version: 1.9.2 & date-released: "2026-12-23"; CHANGELOG 176/287/474 kB and RULE_HELPER facts confirmed vs v1.9.1..main; check_prose.py --diff main -> 0 finding(s) in 4 added prose line(s); check_release_consistency.py --offline -> R1/R2/R6/R7/R9/R10 ok, 0 problem(s); links -> 140 files, 664 internal links, 0 issues; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s) @667882de
+- findings history: 
+- branch / merge: technicalwriter/t-0017-complete-1-9-2-changelog-md-citation-cff / pending
