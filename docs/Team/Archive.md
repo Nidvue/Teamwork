@@ -6191,4 +6191,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit bdd919cc
 - reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 29+/29-); JSON invariants verified: git.dirty=False, git.head='cad6d746ed5b894b65e0d08fd16602aa59df7c21' (ancestor of bdd919cc), ledger.verified=True, ledger.problems=[], ledger.records=968; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 972 records chain intact (head c06a470735a63864) @bdd919cc
 - findings history: 
-- branch / merge: architect/t-0005-export-clean-auditmanifest-for-m66-ci-ma / pending
+- branch / merge: architect/t-0005-export-clean-auditmanifest-for-m66-ci-ma / 14240ac3
