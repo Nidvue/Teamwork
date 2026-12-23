@@ -5932,3 +5932,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diff main...62cfeedd -> 3 exact files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md); body_bytes=33444 (<37500); check_prose --before/--after -> 0 token(s) lost; check_prose --diff main -> 0 finding(s) in 45 added prose line(s); pytest tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @62cfeedd -> 138 passed in 1.32s; links -> # issues: 0 (138 md, 660 links); harness lint -> # problems found: 0; mkdocs build --strict --quiet -> exit 0; 0 invented URLs in §9 (intake P-0013); D-20261223-TechnicalWriter in Decisions.md; ~~~text fence and 0 unmarked 1.9.2 tokens in Project.md; TS-0015 refused as self-credit (run by author TechnicalWriter), all gates independently executed
 - findings history: 
 - branch / merge: technicalwriter/t-0011-enforce-formal-scientific-publication-st / 553eec72
+
+## T-0014 · Pin M59 formal scientific publication concepts in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M59 AC-TW-WR-20: added WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS (10 tuples) and test_the_writing_skill_enforces_formal_scientific_publication_standard_for_technical_articles in tests/unit/test_skill_contracts.py (0 # comments). Boundaries: 10/10 fail-before vs tw_writing_before_m59.md, 10/10 pass-after vs merged M59 SKILL.md. | test: pytest -q tests/unit/test_skill_contracts.py @0ad9283f7f2faab68680fc09723f32f8d474765b -> 119 passed in 1.00s; ruff check/format/mypy/check_comments -> exit 0 | preflight: PF-5c6f8dbbd582 @0ad9283f7f2f (11 checks, 0 failed)
+- author evidence: commit 0ad9283f
+- reviewer evidence: WT T-0014 @0ad9283f7f2faab68680fc09723f32f8d474765b: 1 file changed (+52/-0); fail-before vs tw_writing_before_m59.md (re.IGNORECASE): 10/10 failed; pass-after vs .agents/skills/tw-writing/SKILL.md (assert_concepts): 10/10 passed; check_comments.py -> 0 explanatory commentary; ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 119 passed in 0.71s
+- findings history: 
+- branch / merge: developer-1/t-0014-pin-m59-formal-scientific-publication-co / pending
