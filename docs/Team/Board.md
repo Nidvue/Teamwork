@@ -113,7 +113,7 @@ under two roles is two tasks.
 | developer | T-0019 | team-skills | done | P-0045 | 54484b7a |
 | developer | T-0020 | team-skills | done | P-0047 | bda2b9ed |
 | developer | T-0021 | team-skills | done | P-0049 | c82c9c63 |
-| developer | T-0022 | workspace-layout | todo | - | - |
+| developer | T-0022 | workspace-layout | done | P-0055 | 43c0e285 |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
@@ -155,7 +155,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
 | architect | T-0005 · Export clean AuditManifest for M66 CI macOS runner fix | P1 | todo | - |
-| developer | T-0022 · Pin macos-26-intel runner routing contract and mutant twins in test_ci_contracts.py | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
