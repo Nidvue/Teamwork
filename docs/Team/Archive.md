@@ -6140,3 +6140,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: 1-file diff inspected (src/teamwork/version.py: "1.9.2" -> "1.9.3"); check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; check_release_consistency.py --offline -> R1/R2 (HEAD 1.9.3 is newer than 37 tag(s))/R6/R7/R9/R10 ok, 0 problem(s) @bacec2ee
 - findings history: 
 - branch / merge: releaseengineer/t-0004-push-main-and-cut-the-v1-9-2-release / 1982ef5c
+
+## T-0004 · Export post-release clean AuditManifest for 1.9.3 cycle (P-0019)  (architect)
+- date: 2026-12-23
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on 756c3dde812d. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +21/-21). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=63fa4e239ed2929233157e847462f44ebcdf4356, ledger.records=911, ledger.checkpoint_n=911, ledger.verified=true, ledger.problems=[]. Preflight PF-b4ad310c77b4 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0004 --run @756c3dde812d -> exit 0, PF-b4ad310c77b4, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @63fa4e23 pointed to git 22c017ba1fa5 and ledger 884 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='63fa4e239ed2929233157e847462f44ebcdf4356' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-b4ad310c77b4 @756c3dde812d (11 checks, 0 failed)
+- author evidence: commit 756c3dde
+- reviewer evidence: diffstat: 2 files changed, 21 insertions(+), 21 deletions(-) (docs/Team/AuditManifest.{json,md} only); AuditManifest.json: git.dirty=false, git.branch='main', git.head='63fa4e239ed2929233157e847462f44ebcdf4356', ledger.verified=true, ledger.problems=[], ledger.records=911, ledger.head='3746a2a328fc65cb6661edc696b720a77bbb30143b7996de2631032167130118'; AuditManifest.md matches JSON; merge-base --is-ancestor 63fa4e23 756c3dde -> exit 0; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); privacy_scan.py --tree -> PASS 0 finding(s); links -> 140 files, 664 internal links, issues: 0; tests plan -> 0 GAPs @756c3dde | baseline: main @63fa4e23 AuditManifest pointed to git 22c017ba1fa5 and 884 ledger records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='63fa4e239ed2929233157e847462f44ebcdf4356' and d['ledger']['verified'] is True and d['ledger']['problems']==[] and d['ledger']['records']==911"
+- findings history: 
+- branch / merge: architect/t-0004-export-post-release-clean-auditmanifest / pending
