@@ -1463,3 +1463,28 @@ Owner: CEO (intake `P-0012`, Technical Writer deliverable `T-0010`).
 | 8 | Lanes | `technical-writer T-0010` owns `AC-TW-WR-16`; `developer-1` owns `AC-TW-WR-17`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-18` and syncs both global copies. |
 | 9 | Unknowns and assumptions | Score bands (`max: 20` green, `40` yellow, `70` orange, `100` red) derive from public static frontend `/tmp/youscan_detector_ui.js` `AIDetectorScore` (accessed 2026-12-22). |
 | 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after` vs `M56` & `M58` backups, `check_prose.py --diff main`, 5-gram clean-room check vs 6 cached HTML pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all three copies. |
+
+## Brief (M59 - enforce formal scientific publication standard for technical articles in tw-writing)
+
+Owner: CEO (intake `P-0013`, Technical Writer deliverable `T-0011`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw update the skill tw-writing, when it writes technical articles it should always write it like a formal scientific publication/literature/paper
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` so technical articles follow IEEE/ACM-grade formal scientific publication conventions paired with structural cadence discipline, without harming normative specs or informal essays. |
+| 2 | User and job | Authors and agents writing bilingual technical articles need formal scholarly register, canonical manuscript structure, defined notation, cited related work, uncertainty bounds, and threats to validity rather than conversational essay tropes. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, superseding ADR `D-20261223-TechnicalWriter` in `docs/Team/Decisions.md`, this M59 brief in `docs/Team/Project.md` (`AC-TW-WR-19`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-20`). |
+| 4 | Acceptance criteria | `AC-TW-WR-19` `SKILL.md` + `Decisions.md` + `Project.md` (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `tw_writing_before_m59.md`, `0` `check_prose --diff main` findings, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-20` `WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS` fail-before and pass-after (`0` `#` comments, `ruff`/`mypy`/`pytest` green); `AC-TW-WR-21` local Reviewer merges, no push, `ledger verify` intact, and byte-equal sync to both global copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no invented external URLs in §9; no deletion of accepted `Decisions.md` history. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 revision steps, all prior preservation tokens, and all existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter` in `docs/Team/Decisions.md` freezes the three-way genre split (normative specs, formal scientific technical articles, informal essays/postmortems) and supersedes conversational voice clauses of `M54`-`M58` solely for technical articles. |
+| 8 | Lanes | `technical-writer T-0011` owns `AC-TW-WR-19`; `developer T-0014` owns `AC-TW-WR-20`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-21` and syncs both global copies. |
+| 9 | Unknowns and assumptions | User decisions `A1`/`A2` (2026-12-23) pin hybrid scientific-manuscript standard + structural cadence discipline and authorize downstream Website 18-article rewrite and Firebase deploy. |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all three copies. |
