@@ -102,6 +102,7 @@ under two roles is two tasks.
 | developer | T-0011 | docs-sync | done | P-0030 | 99f82c71 |
 | developer | T-0012 | team-skills | done | P-0033 | a44890af |
 | developer | T-0013 | team-skills | done | P-0035 | 8c974668 |
+| developer | T-0014 | - | todo | - | - |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
@@ -116,6 +117,7 @@ under two roles is two tasks.
 | technical-writer | T-0008 | team-skills | done | P-0031 | 15505840 |
 | technical-writer | T-0009 | team-skills | done | P-0032 | d23ca2b9 |
 | technical-writer | T-0010 | team-skills | done | P-0034 | 321290cf |
+| technical-writer | T-0011 | team-skills | done | P-0036 | 553eec72 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -134,6 +136,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0014 · Pin M59 formal scientific publication concepts in test_skill_contracts.py | P1 | todo | - |
 | release-engineer | T-0004 · Push main and cut the v1.9.2 release | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
