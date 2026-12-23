@@ -6036,3 +6036,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Independent review @3aa5811c: diff only tests/unit/test_skill_contracts.py (+67/-0); fail-before vs 736958c1 confirmed (body_bytes=34505 >=24000, missing references/scientific-manuscripts.md & references/detectors-and-evidence.md, D-20261223-TechnicalWriter-4=False, intake P-0016=False); cur 3aa5811c body_bytes=22465 (<24000); ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py -> 163 passed in 2.40s | baseline: main @a1e20ce1 (121 tests, no 24KB cap test) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py
 - findings history: 
 - branch / merge: developer-2/t-0018-pin-m62-antigravity-24kb-progressive-dis / 5ba24d55
+
+## T-0019 · Scope M59 scientific-paper contract assertions in test_skill_contracts.py for M63 opt-in academic regime  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Widened only tuples 1, 5, 6, and 8 in WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS so each accepts either technical articles or explicit formal scientific papers/manuscripts/publications while preserving all 10 M59 checks; verified 16/16 positive and 4/4 negative synthetic regime cases and zero side effects outside tests/unit/test_skill_contracts.py. Scope: 1 file (+4/-4 lines), no shared writes, no concurrency change, idempotent test contract surface, zero # comments. TS-0012 recorded passing @ae81d3065e5c2943bd34d9418820b606957109a0; PF-e0d7d9d2898d pass. | test: teamwork.py preflight Developer-1 T-0019 --run @ae81d3065e5c2943bd34d9418820b606957109a0 -> PREFLIGHT pass (PF-e0d7d9d2898d, 11 checks, 0 failed) | baseline: main @d70a13bf required literal 'technical articles' in tuples 1, 5, 6, 8 | replay: .venv/bin/pytest -W error -q tests/unit/test_skill_contracts.py | preflight: PF-e0d7d9d2898d @ae81d3065e5c (11 checks, 0 failed)
+- author evidence: commit ae81d306
+- reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 4 deletions(-) (tests/unit/test_skill_contracts.py only; preserves all 10 M59 checks while adding formal scientific papers/manuscripts/publications alternation); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); check_comments.py -> 0 explanatory commentary (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 122 passed in 0.62s (exit 0) @ae81d306 | baseline: main @d70a13bf | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0019-scope-m59-scientific-paper-contract-asse / pending
