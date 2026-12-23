@@ -2812,3 +2812,55 @@ def test_the_writing_skill_incorporates_best_paper_argument_method_figure_and_rh
     """Pin the P-0014 M60 clean-room award-paper mechanisms adapted from Best-Paper-Writing-Skill."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_BEST_PAPER_PUBLICATION_CONCEPTS)
+
+
+WRITING_PROGRESSIVE_DEPTH_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "reader entry baseline separating familiar general concepts from specialized topic concepts",
+        r"entry baseline.*separate familiar general concepts.*common methods.*standard baseline solutions.*topic-specific concepts.*formalisms.*specialized solutions",
+    ),
+    (
+        "macro shallow-to-deep ladder from general concepts, common methods, and baseline solutions through failure boundaries to specialized topic solutions",
+        r"shallow-to-deep.*general concepts, common methods, and standard baseline solutions -> concrete failure boundaries.*-> topic-specific concepts, formal models, and specialized solutions",
+    ),
+    (
+        "genre boundary applying progressive ladder to technical articles and long-form essays while keeping short normative specs direct under keep",
+        r"Layer technical articles and long-form essays shallow-to-deep.*short normative specs stay direct under.*keep",
+    ),
+    (
+        "scientific article progression from general domain baselines in Introduction/Related Work through progressive Method rungs",
+        r"general domain problem and known baseline remedies in Introduction/Related Work through Method rungs.*familiar baseline formulation -> concrete bottleneck -> specialized mechanism and equation",
+    ),
+    (
+        "direct openings reconciled with conceptual ramp banning hollow funnel throat-clearing and Paragraph-1 parameter/jargon walls",
+        r"Banning three-beat funnel intros.*throat-clearing.*never the conceptual ramp.*familiar problem or common baseline remedy.*front-loading undefined specialist terms.*parameter walls in Paragraph 1",
+    ),
+    (
+        "section-internal micro-progression from general concept and common approach through failure condition to specialized mechanism",
+        r"Within each section or Method subsection.*general concept and common engineering approach first.*where that routine approach fails.*specialized notation, equations, or topic-specific solutions",
+    ),
+    (
+        "outline test auditing monotonic shallow-to-deep gradient and restructuring front-loaded jargon walls",
+        r"Audit monotonic shallow-to-deep gradient.*restructure.*front-loaded jargon walls or Paragraph-1 parameter dumps.*before the common baseline fails",
+    ),
+    (
+        "paragraph audit chaining known-to-new rungs before adding specialized layers",
+        r"Enforce known-to-new conceptual chaining.*anchor each paragraph.*established general or prior-rung concept before adding one new specialized rung",
+    ),
+    (
+        "read pass and detector triage distinguishing failure-driven progressive scaffolding from conceptual cliff jumps and funnel padding",
+        r"flagging conceptual cliff jumps.*without showing why common baseline remedies fail.*Failure-driven progressive scaffolding.*distinct from banned three-beat funnel throat-clearing.*never strips the conceptual ramp",
+    ),
+    (
+        "M61 falsifier D-20261223-TechnicalWriter-3 and P-0015 provenance date",
+        r"D-20261223-TechnicalWriter-3.*intake P-0015.*2026-12-23",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_progressive_shallow_to_deep_conceptual_scaffolding(
+    root: Path,
+) -> None:
+    """Pin the P-0015 M61 progressive shallow-to-deep exposition contracts."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_PROGRESSIVE_DEPTH_CONCEPTS)
