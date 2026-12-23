@@ -2760,3 +2760,55 @@ def test_the_writing_skill_enforces_formal_scientific_publication_standard_for_t
     """Pin the P-0013 M59 formal scientific publication contracts for technical articles."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS)
+
+
+WRITING_BEST_PAPER_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "contribution-class and tension routing",
+        r"Route scientific articles by contribution class.*method, new capability, empirical scaling/law, re-examination, mechanism analysis, theory/bound, dataset/platform resource, physical measurement.*tension.*trade-off, baseline failure, prohibitive naive-fix cost, simplifying observation, field shift",
+    ),
+    (
+        "claim-to-evidence map, five-rung verb ladder, and three-tier numbers",
+        r"claim-to-evidence map.*claim -> method subsection -> table/figure -> ablation.*five rungs.*prove.*demonstrate.*outperform.*reduce.*drive.*observe.*indicate.*likely because.*headline.*supporting.*table-only",
+    ),
+    (
+        "credit-before-gap, direct observation, handle, and closest-work contrast",
+        r"credit-before-gap.*credit prior work.*blamed component before failure, technical root cause, and condition.*problem observation.*never.*key insight.*formulas.*reusable handle.*1-2 closest works.*one checkable difference.*one claim per paragraph",
+    ),
+    (
+        "scope-inside-claim front matter keeping disclaimers out of Abstract and Introduction",
+        r"Keep limitations, failures, and defensive qualifiers out of Abstract/Introduction.*folding scope inside positive claims.*Limitations and Threats to Validity",
+    ),
+    (
+        "Method causal chaining with baseline delta and deferred hyperparameters",
+        r"Chain Method causally.*need / residual problem -> mechanism and equation -> guaranteed property.*explicit baseline delta.*ruled-out naive fix.*hyperparameters and results deferred to Experiments",
+    ),
+    (
+        "claim-first Experiments banning table-subject openers and 1-to-1 ablations",
+        r"one-time setup/fairness.*claim-first paragraphs citing tables inline.*Table X shows.*Table X reports.*1-to-1 question-driven ablations",
+    ),
+    (
+        "one-claim figures, tension-routed Figure 1, symbol parity, and takeaway captions",
+        r"Plan one claim per figure.*route Figure 1 to the tension.*Match box names, symbols, and color roles across diagrams, plots, and equations.*Never fabricate curves/renders.*takeaway sentence",
+    ),
+    (
+        "two-sided award-paper rhythm, zero participial tails, zero prose dashes, and one aphorism cap",
+        r"two-sided rhythm.*20-24-word relational sentences.*2-4 crisp.*<= 12.*-word pivots.*zero.*3\+.*choppy.*< 15.*-word runs.*zero participial tails.*, making.*, enabling.*, allowing.*, extending.*zero prose punctuation dashes.*at most one aphorism",
+    ),
+    (
+        "same-sentence substantiation and bans on Unlike-X-we, although-but, and workflow traces",
+        r"Substantiate.*novel.*efficient.*fast.*scalable.*state-of-the-art.*significantly.*first.*in the same sentence.*Unlike X, we.*although \.\.\. but.*workflow traces.*supplied evaluation.*provided results.*according to the input",
+    ),
+    (
+        "pinned Best-Paper-Writing-Skill provenance, licence, base workflow, and falsifier",
+        r"D-20261223-TechnicalWriter-2.*gulucaptain/Best-Paper-Writing-Skill.*f10ba78efb1f9b6c79799acd884e73ef4d4e1145.*CC BY 4\.0.*2026-12-23.*Master-cai/Research-Paper-Writing-Skills.*MIT",
+    ),
+)
+
+
+def test_the_writing_skill_incorporates_best_paper_argument_method_figure_and_rhythm_mechanisms(
+    root: Path,
+) -> None:
+    """Pin the P-0014 M60 clean-room award-paper mechanisms adapted from Best-Paper-Writing-Skill."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_BEST_PAPER_PUBLICATION_CONCEPTS)
