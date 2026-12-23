@@ -2942,3 +2942,57 @@ def test_the_writing_skill_splits_progressive_disclosure_references_under_antigr
             ("M62 intake P-0016 provenance date", r"intake P-0016.*2026-12-23"),
         ),
     )
+
+
+WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "three prose regimes routing general technical articles to accessible plain-language deep explainers and keeping formal scientific papers opt-in",
+        r"Separate three prose regimes.*technical articles.*accessible plain-language deep explainers.*通俗深度技术科普/导读体.*without strong specialist background.*explicit formal scientific papers.*only when requested",
+    ),
+    (
+        "zero-prerequisite reader baseline assuming no strong domain background or specialist experience",
+        r"Default article readers.*intelligent non-specialist.*without strong domain background.*prior specialist experience.*never assume insider jargon",
+    ),
+    (
+        "relatable everyday or general-engineering entry scenario before walking the shallow-to-deep ladder",
+        r"relatable everyday or general-engineering scenario.*general concepts, common methods, and standard baseline solutions -> concrete failure boundaries",
+    ),
+    (
+        "plain-language intuition or functional mental model before naming technical terms or acronyms",
+        r"plain words or a functional mental model before naming the term or acronym",
+    ),
+    (
+        "walked concrete micro-example paired with every equation or formal rule",
+        r"Pair equations and formal rules with plain-language meaning and a concrete micro-example.*step-by-step walkthrough.*non-math readers follow inputs, logic, and outputs",
+    ),
+    (
+        "clear reader-orienting headings and plain diagram captions",
+        r"plain question- or problem-driven literal subsystem headings.*plain diagram captions explaining how to read the visual",
+    ),
+    (
+        "active conversational-yet-precise prose with natural contractions on explainers while reserving strict academic locks for formal scientific papers",
+        r"Technical articles/explainers use plain active verbs, natural contractions, direct reader orientation.*formal papers keep scholarly register.*On formal scientific papers, expand contractions.*Technical articles, explainers, and essays/postmortems keep plain active verbs, natural contractions",
+    ),
+    (
+        "outline and paragraph accessibility audits enforcing plain intuition -> concrete example -> technical term or equation",
+        r"headings tell a self-explanatory shallow-to-deep story.*On articles/explainers, enforce .{0,3}plain intuition -> concrete example -> technical term or equation.{0,3}.*split paragraphs introducing multiple unfamiliar concepts",
+    ),
+    (
+        "non-specialist comprehension Read gate requiring retell of problem, baseline failure, and specialized fix after one read",
+        r"non-specialist retell clean.*Re-read as a curious reader without specialist background.*non-specialist can retell the problem, baseline failure, and specialized fix after one read",
+    ),
+    (
+        "M63 falsifier D-20261223-TechnicalWriter-5 and intake P-0017 provenance date",
+        r"D-20261223-TechnicalWriter-5.*intake P-0017.*2026-12-23",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_accessible_non_specialist_explainer_readability(
+    root: Path,
+) -> None:
+    """Pin the P-0017 M63 accessible non-specialist explainer readability contracts."""
+    skill_text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(skill_text, WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS[:9])
+    corpus = writing_skill_corpus(root)
+    assert_concepts(corpus, WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS)
