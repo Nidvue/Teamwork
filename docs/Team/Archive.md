@@ -6048,4 +6048,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit ae81d306
 - reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 4 deletions(-) (tests/unit/test_skill_contracts.py only; preserves all 10 M59 checks while adding formal scientific papers/manuscripts/publications alternation); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); check_comments.py -> 0 explanatory commentary (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 122 passed in 0.62s (exit 0) @ae81d306 | baseline: main @d70a13bf | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py
 - findings history: 
-- branch / merge: developer-1/t-0019-scope-m59-scientific-paper-contract-asse / pending
+- branch / merge: developer-1/t-0019-scope-m59-scientific-paper-contract-asse / 54484b7a
