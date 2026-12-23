@@ -2996,3 +2996,57 @@ def test_the_writing_skill_enforces_accessible_non_specialist_explainer_readabil
     assert_concepts(skill_text, WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS[:9])
     corpus = writing_skill_corpus(root)
     assert_concepts(corpus, WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS)
+
+
+WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "Regime (2) pairs zero-prerequisite accessibility with scientific rigor while keeping scientific-manuscripts.md opt-in and short specs under keep",
+        r"Separate three prose regimes.*short normative reference pages.*keep.*accessible yet scientifically rigorous.*without strong specialist background.*references/scientific-manuscripts\.md.*only when requested",
+    ),
+    (
+        "analogy-to-formalism handoff anchoring analogies to exact formal definition, domain/units/invariants, and breakdown limits",
+        r"Everyday analogies introduce entry intuition only.*exact formal definition.*domain/units/invariants.*where it stops holding",
+    ),
+    (
+        "complete mathematical and boundary specification alongside worked numerical micro-examples",
+        r"concrete micro-example.*evaluating the exact formula.*symbol domains.*units.*degenerate/boundary conditions.*empty inputs.*zero denominators.*tie-breaking.*monotonicity.*idempotence.*fixed-point convergence bounds",
+    ),
+    (
+        "evidence-calibrated epistemic verbs and same-passage substantiation of guarantee adjectives",
+        r"Calibrate claim verbs.*prove.*formal invariants.*demonstrate.*outperform.*controlled multi-setting benchmarks.*observe.*indicate.*hypothesis markers.*Substantiate.*fast.*bounded.*deterministic.*idempotent.*linear.*same passage.*metric, workload, and condition",
+    ),
+    (
+        "fair baseline attribution and controlled structural contrast on checkable axes",
+        r"Fair baseline attribution.*credit what common baselines and prior systems solve accurately.*condition or invariant where they break.*compare like with like on checkable axes",
+    ),
+    (
+        "explicit experimental design, sample sizes, controls, pre-registered thresholds, sensitivity checks, confounders, false-positive rates, and validity limits",
+        r"sample sizes.*controls.*pre-registered thresholds.*sensitivity checks.*confounders.*false-positive rates.*internal/external validity limits",
+    ),
+    (
+        "dignified precise plain-language register banning slang, folksy idioms, exclamation marks, cheerleading, and vague quantifiers while preserving natural contractions",
+        r"plain active verbs, natural contractions.*dignified and precise.*ban colloquial slang.*folksy idioms.*exclamation marks.*editorial cheerleading.*uncalibrated vague quantifiers",
+    ),
+    (
+        "four-beat paragraph and outline rigor audit extending to boundary condition or guaranteed invariant without dropping conditions",
+        r"simplifying metaphors never drop conditions, edge cases, or falsifiers.*plain intuition -> concrete example -> technical term or equation.{0,3} -> boundary condition or guaranteed invariant",
+    ),
+    (
+        "dual non-specialist and domain-skeptic Read gate",
+        r"non-specialist can retell the problem, baseline failure, and specialized fix after one read.*domain-skeptic rigor audit.*zero sloppy analogies.*undefined symbols.*uncalibrated claim verbs.*exclamation/slang drift.*overstated conclusions",
+    ),
+    (
+        "M64 falsifier D-20261223-TechnicalWriter-6 and intake P-0018 provenance date",
+        r"D-20261223-TechnicalWriter-6.*intake P-0018.*2026-12-23",
+    ),
+)
+
+
+def test_the_writing_skill_balances_accessible_plain_language_with_scientific_rigor(
+    root: Path,
+) -> None:
+    """Pin the P-0018 M64 accessible yet scientifically rigorous explainer contracts."""
+    skill_text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(skill_text, WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS[:9])
+    corpus = writing_skill_corpus(root)
+    assert_concepts(corpus, WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS)
