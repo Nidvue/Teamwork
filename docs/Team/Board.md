@@ -86,6 +86,7 @@ under two roles is two tasks.
 | architect | T-0003 | workspace-layout | done | P-0051 | 194c94d4 |
 | architect | T-0004 | workspace-layout | done | P-0053 | 078d902c |
 | architect | T-0005 | workspace-layout | done | P-0056 | 14240ac3 |
+| architect | T-0006 | workspace-layout | todo | - | - |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | ceo | T-0002 | workspace-layout | done | P-0009 | 4aa704cc |
 | ceo | T-0003 | workspace-layout | done | P-0012 | 365c1297 |
@@ -137,6 +138,7 @@ under two roles is two tasks.
 | technical-writer | T-0016 | team-skills | done | P-0048 | 89fbc7e0 |
 | technical-writer | T-0017 | workspace-layout | done | P-0050 | 013aa0e5 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
+| tester | T-0002 | workspace-layout | done | P-0057 | de63028e |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
 the PR record, not from this table. A task with no PR is a task whose deliverable
@@ -154,6 +156,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| architect | T-0006 · Refresh clean AuditManifest after tester timing fix | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
