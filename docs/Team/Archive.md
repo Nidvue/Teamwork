@@ -5970,4 +5970,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 443e4072
 - reviewer evidence: WT diff=tests/unit/test_skill_contracts.py (+52/-0, docstring only); check_comments=exit 0 (0 comments); ruff format --check=exit 0; ruff check=exit 0; mypy=exit 0 (no issues); pytest -q tests/unit/test_skill_contracts.py=120 passed in 0.76s; assert_concepts fail_before=10/10 vs tw_writing_before_m60.md, pass_after=10/10 vs .agents/skills/tw-writing/SKILL.md @443e40728fde2231290bce460da1a194ea1092b8
 - findings history: 
-- branch / merge: developer-1/t-0015-pin-m60-best-paper-publication-concepts / pending
+- branch / merge: developer-1/t-0015-pin-m60-best-paper-publication-concepts / c0c4ca1c
