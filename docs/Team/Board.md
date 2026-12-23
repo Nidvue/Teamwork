@@ -83,6 +83,7 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | architecture | done | P-0002 | 3507b339 |
 | architect | T-0002 | milestone-heading | done | P-0005 | 9228230a |
+| architect | T-0003 | workspace-layout | done | P-0051 | 194c94d4 |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | ceo | T-0002 | workspace-layout | done | P-0009 | 4aa704cc |
 | ceo | T-0003 | workspace-layout | done | P-0012 | 365c1297 |
@@ -100,6 +101,16 @@ under two roles is two tasks.
 | developer | T-0009 | team-skills | done | P-0027 | 695918d4 |
 | developer | T-0010 | team-skills | done | P-0029 | 76057117 |
 | developer | T-0011 | docs-sync | done | P-0030 | 99f82c71 |
+| developer | T-0012 | team-skills | done | P-0033 | a44890af |
+| developer | T-0013 | team-skills | done | P-0035 | 8c974668 |
+| developer | T-0014 | team-skills | done | P-0037 | 3c8ef941 |
+| developer | T-0015 | team-skills | done | P-0039 | c0c4ca1c |
+| developer | T-0016 | team-skills | done | P-0041 | 1b9ff780 |
+| developer | T-0017 | team-skills | done | P-0042 | 0a347bb8 |
+| developer | T-0018 | team-skills | done | P-0044 | 5ba24d55 |
+| developer | T-0019 | team-skills | done | P-0045 | 54484b7a |
+| developer | T-0020 | team-skills | done | P-0047 | bda2b9ed |
+| developer | T-0021 | team-skills | done | P-0049 | c82c9c63 |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
@@ -111,6 +122,16 @@ under two roles is two tasks.
 | technical-writer | T-0005 | team-skills | done | P-0024 | a62e3c11 |
 | technical-writer | T-0006 | team-skills | done | P-0026 | e0b9fea0 |
 | technical-writer | T-0007 | team-skills | done | P-0028 | 614af9b7 |
+| technical-writer | T-0008 | team-skills | done | P-0031 | 15505840 |
+| technical-writer | T-0009 | team-skills | done | P-0032 | d23ca2b9 |
+| technical-writer | T-0010 | team-skills | done | P-0034 | 321290cf |
+| technical-writer | T-0011 | team-skills | done | P-0036 | 553eec72 |
+| technical-writer | T-0012 | team-skills | done | P-0038 | 892abc07 |
+| technical-writer | T-0013 | team-skills | done | P-0040 | 41363d59 |
+| technical-writer | T-0014 | team-skills | done | P-0043 | e1cd5bb5 |
+| technical-writer | T-0015 | team-skills | done | P-0046 | ed166efb |
+| technical-writer | T-0016 | team-skills | done | P-0048 | 89fbc7e0 |
+| technical-writer | T-0017 | workspace-layout | done | P-0050 | 013aa0e5 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from

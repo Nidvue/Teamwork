@@ -19,6 +19,8 @@ from types import ModuleType
 import pytest
 from tests.gitenv import child_env
 
+from teamwork.host_adapters import _parse_frontmatter
+
 ROLES = (
     "architect",
     "ceo",
@@ -2216,6 +2218,17 @@ def test_the_withdrawn_basis_figure_cannot_come_back(root):
         assert "24 of 65" not in text, name
 
 
+def writing_skill_corpus(root: Path) -> str:
+    """Concatenate tw-writing SKILL.md and any progressive-disclosure references/*.md."""
+    skill_dir = root / ".agents" / "skills" / "tw-writing"
+    parts = [(skill_dir / "SKILL.md").read_text(encoding="utf-8")]
+    refs_dir = skill_dir / "references"
+    if refs_dir.is_dir():
+        for ref in sorted(refs_dir.glob("*.md")):
+            parts.append(ref.read_text(encoding="utf-8"))
+    return flat("\n".join(parts))
+
+
 def test_the_writing_skill_preserves_contracts_and_guards_session_leakage(root: Path) -> None:
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert "# tw-writing" in text
@@ -2434,7 +2447,7 @@ def test_the_writing_skill_covers_classifier_axes_five_signal_groups_and_provena
     root: Path,
 ) -> None:
     """Pin the P-0006 classifier axes, 28 signal mechanisms, exemptions, and provenance triage."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS)
 
 
@@ -2502,7 +2515,7 @@ def test_the_writing_skill_counters_assembled_long_form_technical_monograph_patt
     root: Path,
 ) -> None:
     """Pin the P-0007 macro-composition contracts for long-form technical monographs."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS)
 
 
@@ -2566,5 +2579,474 @@ def test_the_writing_skill_counters_survey_pipeline_baton_openers_and_vividness_
     root: Path,
 ) -> None:
     """Pin the P-0008 macro-arc, baton-opener, vividness-decay, and pacing contracts."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS)
+
+
+WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "body reordering instead of cosmetic header re-skinning",
+        r"cosmetic header re-skinning.*reorder the body material itself.*comparison table before its failure boundary",
+    ),
+    (
+        "retire second-generation DevRel hooks and personified math",
+        r"second-generation DevRel hooks and personified math.*playful imperative setups.*sports metaphors",
+    ),
+    (
+        "strip code-to-prose validator and constant recitations from essays",
+        r"code-to-prose validator and constant recitations.*form-input min/max bounds.*scratch-buffer caps.*keep",
+    ),
+    (
+        "human grammatical agency across 40-120-word local windows",
+        r"human grammatical agency across every.*40-120.*word local window.*module -> transitive verb",
+    ),
+    (
+        "split habitual while/whereas seesaw clauses and note simpler baselines",
+        r"habitual.*, while.*or.*, whereas.*seesaw clauses.*simpler baseline suffices.*retrospective omniscience",
+    ),
+    (
+        "native target-language clause grouping over paragraph-clone translation",
+        r"bilingual or translated editions.*native clause chaining and paragraph breaks.*cloning source paragraph boundaries",
+    ),
+    (
+        "dual-layer span-critic triage over 40+ word windows",
+        r"Dual-layer span critics.*phrase-level rewrite pairs.*40\+.*words minimum.*ChatGPT, Claude, and Gemini",
+    ),
+    (
+        "P-0010 falsifier decision id",
+        r"D-20261222-TechnicalWriter-4",
+    ),
+    (
+        "YouScan AI Detector source citation and access date",
+        r"https://youscan\.io/ai-detector/.*2026-12-22",
+    ),
+)
+
+
+def test_the_writing_skill_counters_dual_layer_span_critics_and_code_dump_density(
+    root: Path,
+) -> None:
+    """Pin the P-0010 dual-layer span-critic, DevRel-hook, and code-dump contracts."""
+    text = writing_skill_corpus(root)
+    assert_concepts(text, WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS)
+
+
+WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "per-sentence non-default commitment against sentence highlighters",
+        r"Every sentence must carry its own actor, number, failure boundary, or causal turn.*per-sentence highlighters",
+    ),
+    (
+        "ban adversarial paraphraser habits tripping anti-humanizer probes",
+        r"adversarial paraphraser habits.*thesaurus inflation.*forced rhythm formulas.*anti-humanizer probes",
+    ),
+    (
+        "direct practitioner syntax across 20+ languages",
+        r"direct practitioner syntax across.*20\+.*languages.*topic-comment flow.*zero-pronoun continuation",
+    ),
+    (
+        "seam-free 256-512-token whole-window authorship",
+        r"256-512.*token spans.*patchwork seams.*rebuild argument order and syntax from primary notes",
+    ),
+    (
+        "audit each sentence alone against 80+ word highlighters",
+        r"Audit each sentence alone against.*80\+.*per-sentence highlighters.*encyclopedia-glue filler",
+    ),
+    (
+        "three-architecture detector triage including 512-token CRF decoding",
+        r"Three detector architectures.*80\+.*40\+.*512.*token sliding-window.*256.*token stride.*CRF tokenwise decoding.*>15%.*mixed-authorship switches",
+    ),
+    (
+        "P-0011 falsifier decision id",
+        r"D-20261222-TechnicalWriter-5",
+    ),
+    (
+        "per-sentence detector source citations and access date",
+        r"https://cleverhumanizer\.ai/ai-detector.*https://www\.zerogpt\.com/.*https://www\.humanizeai\.pro/detector.*2026-12-22",
+    ),
+    (
+        "Pangram and arXiv paper citations and access date",
+        r"https://www\.pangram\.com/.*https://arxiv\.org/abs/2501\.03437.*https://arxiv\.org/abs/2607\.27183.*2026-12-22",
+    ),
+)
+
+
+def test_the_writing_skill_counters_per_sentence_sliding_window_crf_and_humanizer_probes(
+    root: Path,
+) -> None:
+    """Pin the P-0011 per-sentence, CRF sliding-window, and anti-humanizer contracts."""
+    text = writing_skill_corpus(root)
+    assert_concepts(text, WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS)
+
+
+WRITING_LLM_JUDGE_GREEN_BAND_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "defer taxonomy grids behind concrete failures",
+        r"Defer taxonomy grids behind concrete failures.*never open Section 1 with a multi-row alternatives grid",
+    ),
+    (
+        "compress homework-style equation variable keys and expand weird bug",
+        r"Compress homework-style equation variable keys.*3-5x.*weird bug or surprise measurement",
+    ),
+    (
+        "match grammatical person to the byline",
+        r"Match grammatical person to the byline.*single-author pieces use.*I.*my.*Mandarin.*我",
+    ),
+    (
+        "spoken register breaks every 250-400 words",
+        r"spoken breaks every.*250-400.*words.*direct question.*parenthetical aside.*2-to-6-word verdict",
+    ),
+    (
+        "human paratext for captions and reference metadata",
+        r"Write human paratext.*VLM-bot.*figcaption.*study-guide reference blurbs.*clean citation metadata",
+    ),
+    (
+        "anti-sterilization guard capping formal semicolons",
+        r"Anti-sterilization guard.*late copy-edit.*semicolon-chained academic prose.*<= 2.*formal semicolons per.*1,000",
+    ),
+    (
+        "fourth holistic LLM-as-a-judge layer with <=20% green band",
+        r"fourth holistic LLM-as-a-judge layer.*<= 20%.*green band.*byline-pronoun match.*copy-edit sterilization",
+    ),
+    (
+        "P-0012 falsifier decision id",
+        r"D-20261222-TechnicalWriter-6",
+    ),
+)
+
+
+def test_the_writing_skill_calibrates_for_holistic_llm_judge_green_band(
+    root: Path,
+) -> None:
+    """Pin the P-0012 holistic LLM-as-a-judge <=20% green-band contracts."""
+    text = writing_skill_corpus(root)
+    assert_concepts(text, WRITING_LLM_JUDGE_GREEN_BAND_CONCEPTS)
+
+
+WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "three-way genre split separating normative specs, scientific articles, and essays",
+        r"Separate three prose regimes.*short normative reference pages.*keep.*(?:technical articles.*formal peer-reviewed scientific publications|formal scientific (?:papers|manuscripts|publications)).*informal essays",
+    ),
+    (
+        "canonical scientific manuscript macro-structure",
+        r"scientific manuscript structure.*formal abstract or problem formulation.*cited related work.*formal mathematical methodology and notation.*experimental validation.*uncertainty.*ablations.*threats to validity.*unannotated bibliography",
+    ),
+    (
+        "scholarly register banning contractions, colloquialisms, chatty Q&A, and casual pronouns",
+        r"zero contractions, colloquialisms, chatty rhetorical questions, exclamations, or casual.*I.*my.*you.*your.*我.*你",
+    ),
+    (
+        "formal third-person or academic we/本文 voice and scholarly captions",
+        r"third-person or formal.*we.*our.*本文.*本研究.*formal semicolons.*define symbols at first use.*scholarly.*figcaption",
+    ),
+    (
+        "outline test enforces scientific manuscript order and native academic Chinese syntax",
+        r"verify scientific manuscript order.*scholarly headings.*书面学术语体.*on (?:technical articles|formal scientific (?:papers|manuscripts|publications))",
+    ),
+    (
+        "register step locks genre and permits formal semicolons on technical articles",
+        r"Lock register to genre.*On (?:technical articles|formal scientific (?:papers|manuscripts|publications)), expand contractions.*third-person or.*we.*本文.*permit formal semicolons.*anti-sterilization guard",
+    ),
+    (
+        "peer-reviewer read pass for technical articles",
+        r"read as a peer reviewer auditing symbol definitions, citations, reproducibility, uncertainty bounds, threats to validity, zero contractions/colloquialisms",
+    ),
+    (
+        "step 2 academic keep protection scopes conversational LLM-judge markers away",
+        r"Never degrade a scientific paper with colloquial chatter.*scope its conversational markers.*strictly to informal essays and posts, never to formal scientific (?:technical articles|papers|manuscripts|publications)",
+    ),
+    (
+        "P-0013 falsifier decision id",
+        r"D-20261223-TechnicalWriter",
+    ),
+    (
+        "P-0013 formal scientific-publication provenance and date",
+        r"intake P-0013.*2026-12-23.*three-way split, manuscript structure, scholarly register",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_formal_scientific_publication_standard_for_technical_articles(
+    root: Path,
+) -> None:
+    """Pin the P-0013 M59 formal scientific publication contracts for technical articles."""
+    text = writing_skill_corpus(root)
+    assert_concepts(text, WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS)
+
+
+WRITING_BEST_PAPER_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "contribution-class and tension routing",
+        r"Route scientific articles by contribution class.*method, new capability, empirical scaling/law, re-examination, mechanism analysis, theory/bound, dataset/platform resource, physical measurement.*tension.*trade-off, baseline failure, prohibitive naive-fix cost, simplifying observation, field shift",
+    ),
+    (
+        "claim-to-evidence map, five-rung verb ladder, and three-tier numbers",
+        r"claim-to-evidence map.*claim -> method subsection -> table/figure -> ablation.*five rungs.*prove.*demonstrate.*outperform.*reduce.*drive.*observe.*indicate.*likely because.*headline.*supporting.*table-only",
+    ),
+    (
+        "credit-before-gap, direct observation, handle, and closest-work contrast",
+        r"credit-before-gap.*credit prior work.*blamed component before failure, technical root cause, and condition.*problem observation.*never.*key insight.*formulas.*reusable handle.*1-2 closest works.*one checkable difference.*one claim per paragraph",
+    ),
+    (
+        "scope-inside-claim front matter keeping disclaimers out of Abstract and Introduction",
+        r"Keep limitations, failures, and defensive qualifiers out of Abstract/Introduction.*folding scope inside positive claims.*Limitations and Threats to Validity",
+    ),
+    (
+        "Method causal chaining with baseline delta and deferred hyperparameters",
+        r"Chain Method causally.*need / residual problem -> mechanism and equation -> guaranteed property.*explicit baseline delta.*ruled-out naive fix.*hyperparameters and results deferred to Experiments",
+    ),
+    (
+        "claim-first Experiments banning table-subject openers and 1-to-1 ablations",
+        r"one-time setup/fairness.*claim-first paragraphs citing tables inline.*Table X shows.*Table X reports.*1-to-1 question-driven ablations",
+    ),
+    (
+        "one-claim figures, tension-routed Figure 1, symbol parity, and takeaway captions",
+        r"Plan one claim per figure.*route Figure 1 to the tension.*Match box names, symbols, and color roles across diagrams, plots, and equations.*Never fabricate curves/renders.*takeaway sentence",
+    ),
+    (
+        "two-sided award-paper rhythm, zero participial tails, zero prose dashes, and one aphorism cap",
+        r"two-sided rhythm.*20-24-word relational sentences.*2-4 crisp.*<= 12.*-word pivots.*zero.*3\+.*choppy.*< 15.*-word runs.*zero participial tails.*, making.*, enabling.*, allowing.*, extending.*zero prose punctuation dashes.*at most one aphorism",
+    ),
+    (
+        "same-sentence substantiation and bans on Unlike-X-we, although-but, and workflow traces",
+        r"Substantiate.*novel.*efficient.*fast.*scalable.*state-of-the-art.*significantly.*first.*in the same sentence.*Unlike X, we.*although \.\.\. but.*workflow traces.*supplied evaluation.*provided results.*according to the input",
+    ),
+    (
+        "pinned Best-Paper-Writing-Skill provenance, licence, base workflow, and falsifier",
+        r"D-20261223-TechnicalWriter-2.*gulucaptain/Best-Paper-Writing-Skill.*f10ba78efb1f9b6c79799acd884e73ef4d4e1145.*CC BY 4\.0.*2026-12-23.*Master-cai/Research-Paper-Writing-Skills.*MIT",
+    ),
+)
+
+
+def test_the_writing_skill_incorporates_best_paper_argument_method_figure_and_rhythm_mechanisms(
+    root: Path,
+) -> None:
+    """Pin the P-0014 M60 clean-room award-paper mechanisms adapted from Best-Paper-Writing-Skill."""
+    text = writing_skill_corpus(root)
+    assert_concepts(text, WRITING_BEST_PAPER_PUBLICATION_CONCEPTS)
+
+
+WRITING_PROGRESSIVE_DEPTH_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "reader entry baseline separating familiar general concepts from specialized topic concepts",
+        r"entry baseline.*separate familiar general concepts.*common methods.*standard baseline solutions.*topic-specific concepts.*formalisms.*specialized solutions",
+    ),
+    (
+        "macro shallow-to-deep ladder from general concepts, common methods, and baseline solutions through failure boundaries to specialized topic solutions",
+        r"shallow-to-deep.*general concepts, common methods, and standard baseline solutions -> concrete failure boundaries.*-> topic-specific concepts, formal models, and specialized solutions",
+    ),
+    (
+        "genre boundary applying progressive ladder to technical articles and long-form essays while keeping short normative specs direct under keep",
+        r"Layer technical articles and long-form essays shallow-to-deep.*short normative specs stay direct under.*keep",
+    ),
+    (
+        "scientific article progression from general domain baselines in Introduction/Related Work through progressive Method rungs",
+        r"general domain problem and known baseline remedies in Introduction/Related Work through Method rungs.*familiar baseline formulation -> concrete bottleneck -> specialized mechanism and equation",
+    ),
+    (
+        "direct openings reconciled with conceptual ramp banning hollow funnel throat-clearing and Paragraph-1 parameter/jargon walls",
+        r"Banning three-beat funnel intros.*throat-clearing.*never the conceptual ramp.*familiar problem or common baseline remedy.*front-loading undefined specialist terms.*parameter walls in Paragraph 1",
+    ),
+    (
+        "section-internal micro-progression from general concept and common approach through failure condition to specialized mechanism",
+        r"Within each section or Method subsection.*general concept and common engineering approach first.*where that routine approach fails.*specialized notation, equations, or topic-specific solutions",
+    ),
+    (
+        "outline test auditing monotonic shallow-to-deep gradient and restructuring front-loaded jargon walls",
+        r"Audit monotonic shallow-to-deep gradient.*restructure.*front-loaded jargon walls or Paragraph-1 parameter dumps.*before the common baseline fails",
+    ),
+    (
+        "paragraph audit chaining known-to-new rungs before adding specialized layers",
+        r"Enforce known-to-new conceptual chaining.*anchor each paragraph.*established general or prior-rung concept before adding one new specialized rung",
+    ),
+    (
+        "read pass and detector triage distinguishing failure-driven progressive scaffolding from conceptual cliff jumps and funnel padding",
+        r"flagging conceptual cliff jumps.*without showing why common baseline remedies fail.*Failure-driven progressive scaffolding.*distinct from banned three-beat funnel throat-clearing.*never strips the conceptual ramp",
+    ),
+    (
+        "M61 falsifier D-20261223-TechnicalWriter-3 and P-0015 provenance date",
+        r"D-20261223-TechnicalWriter-3.*intake P-0015.*2026-12-23",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_progressive_shallow_to_deep_conceptual_scaffolding(
+    root: Path,
+) -> None:
+    """Pin the P-0015 M61 progressive shallow-to-deep exposition contracts."""
+    text = writing_skill_corpus(root)
+    assert_concepts(text, WRITING_PROGRESSIVE_DEPTH_CONCEPTS)
+
+
+def test_the_writing_skill_splits_progressive_disclosure_references_under_antigravity_24kb_cap(
+    root: Path,
+) -> None:
+    """Pin the P-0016 M62 Antigravity 24,000-byte body cap and progressive-disclosure split."""
+    skill_dir = root / ".agents" / "skills" / "tw-writing"
+    skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    parsed = _parse_frontmatter(skill_text)
+    assert parsed is not None, "tw-writing/SKILL.md must declare YAML frontmatter"
+    _, body = parsed
+    body_bytes = len(body.encode("utf-8"))
+    assert 0 < body_bytes < 24_000, f"tw-writing body is {body_bytes} bytes (>= 24000)"
+
+    headings = (
+        "## 1. What it is",
+        "## 2. Scope, exclusions and Reader",
+        "## 3. Claim and contract",
+        "## 4. Draft",
+        "## 5. Revise",
+        "## 6. Read",
+        "## 7. Agents and detectors",
+        "## 8. Gate",
+        "## 9. Evidence",
+        "## 10. Guardrails",
+    )
+    for heading in headings:
+        assert heading in skill_text, f"missing heading in SKILL.md: {heading}"
+
+    revision_steps = (
+        "1. **Preserve first.**",
+        "2. **HEAD vantage.**",
+        "3. **Outline test.**",
+        "4. **Paragraph audit.**",
+        "5. **Middle third.**",
+        "6. **Sentences.**",
+        "7. **Relation test.**",
+        "8. **Register.**",
+    )
+    for step in revision_steps:
+        assert step in skill_text, f"missing revision step in SKILL.md: {step}"
+
+    assert "verdict: no observed effect" in skill_text
+    assert "references/scientific-manuscripts.md" in skill_text
+    assert "references/detectors-and-evidence.md" in skill_text
+    assert_concepts(flat(skill_text), WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9])
+
+    refs = (
+        skill_dir / "references" / "scientific-manuscripts.md",
+        skill_dir / "references" / "detectors-and-evidence.md",
+    )
+    for ref in refs:
+        assert ref.is_file(), f"missing reference file: {ref.relative_to(root)}"
+        ref_text = ref.read_text(encoding="utf-8")
+        assert "../SKILL.md" in ref_text, f"reference does not link back to ../SKILL.md: {ref.name}"
+        assert "../../../../AGENTS.md" not in ref_text, f"stale parent link in {ref.name}"
+
+    corpus = writing_skill_corpus(root)
+    assert_concepts(
+        corpus,
+        (
+            ("M62 falsifier D-20261223-TechnicalWriter-4", r"D-20261223-TechnicalWriter-4"),
+            ("M62 intake P-0016 provenance date", r"intake P-0016.*2026-12-23"),
+        ),
+    )
+
+
+WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "three prose regimes routing general technical articles to accessible plain-language deep explainers and keeping formal scientific papers opt-in",
+        r"Separate three prose regimes.*technical articles.*accessible plain-language deep explainers.*通俗深度技术科普/导读体.*without strong specialist background.*explicit formal scientific papers.*only when requested",
+    ),
+    (
+        "zero-prerequisite reader baseline assuming no strong domain background or specialist experience",
+        r"Default article readers.*intelligent non-specialist.*without strong domain background.*prior specialist experience.*never assume insider jargon",
+    ),
+    (
+        "relatable everyday or general-engineering entry scenario before walking the shallow-to-deep ladder",
+        r"relatable everyday or general-engineering scenario.*general concepts, common methods, and standard baseline solutions -> concrete failure boundaries",
+    ),
+    (
+        "plain-language intuition or functional mental model before naming technical terms or acronyms",
+        r"plain words or a functional mental model before naming the term or acronym",
+    ),
+    (
+        "walked concrete micro-example paired with every equation or formal rule",
+        r"Pair equations and formal rules with plain-language meaning and a concrete micro-example.*step-by-step walkthrough.*non-math readers follow inputs, logic, and outputs",
+    ),
+    (
+        "clear reader-orienting headings and plain diagram captions",
+        r"plain question- or problem-driven literal subsystem headings.*plain diagram captions explaining how to read the visual",
+    ),
+    (
+        "active conversational-yet-precise prose with natural contractions on explainers while reserving strict academic locks for formal scientific papers",
+        r"Technical articles/explainers use plain active verbs, natural contractions, direct reader orientation.*formal papers keep scholarly register.*On formal scientific papers, expand contractions.*Technical articles, explainers, and essays/postmortems keep plain active verbs, natural contractions",
+    ),
+    (
+        "outline and paragraph accessibility audits enforcing plain intuition -> concrete example -> technical term or equation",
+        r"headings tell a self-explanatory shallow-to-deep story.*On articles/explainers, enforce .{0,3}plain intuition -> concrete example -> technical term or equation.{0,3}.*split paragraphs introducing multiple unfamiliar concepts",
+    ),
+    (
+        "non-specialist comprehension Read gate requiring retell of problem, baseline failure, and specialized fix after one read",
+        r"non-specialist retell clean.*Re-read as a curious reader without specialist background.*non-specialist can retell the problem, baseline failure, and specialized fix after one read",
+    ),
+    (
+        "M63 falsifier D-20261223-TechnicalWriter-5 and intake P-0017 provenance date",
+        r"D-20261223-TechnicalWriter-5.*intake P-0017.*2026-12-23",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_accessible_non_specialist_explainer_readability(
+    root: Path,
+) -> None:
+    """Pin the P-0017 M63 accessible non-specialist explainer readability contracts."""
+    skill_text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(skill_text, WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS[:9])
+    corpus = writing_skill_corpus(root)
+    assert_concepts(corpus, WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS)
+
+
+WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "Regime (2) pairs zero-prerequisite accessibility with scientific rigor while keeping scientific-manuscripts.md opt-in and short specs under keep",
+        r"Separate three prose regimes.*short normative reference pages.*keep.*accessible yet scientifically rigorous.*without strong specialist background.*references/scientific-manuscripts\.md.*only when requested",
+    ),
+    (
+        "analogy-to-formalism handoff anchoring analogies to exact formal definition, domain/units/invariants, and breakdown limits",
+        r"Everyday analogies introduce entry intuition only.*exact formal definition.*domain/units/invariants.*where it stops holding",
+    ),
+    (
+        "complete mathematical and boundary specification alongside worked numerical micro-examples",
+        r"concrete micro-example.*evaluating the exact formula.*symbol domains.*units.*degenerate/boundary conditions.*empty inputs.*zero denominators.*tie-breaking.*monotonicity.*idempotence.*fixed-point convergence bounds",
+    ),
+    (
+        "evidence-calibrated epistemic verbs and same-passage substantiation of guarantee adjectives",
+        r"Calibrate claim verbs.*prove.*formal invariants.*demonstrate.*outperform.*controlled multi-setting benchmarks.*observe.*indicate.*hypothesis markers.*Substantiate.*fast.*bounded.*deterministic.*idempotent.*linear.*same passage.*metric, workload, and condition",
+    ),
+    (
+        "fair baseline attribution and controlled structural contrast on checkable axes",
+        r"Fair baseline attribution.*credit what common baselines and prior systems solve accurately.*condition or invariant where they break.*compare like with like on checkable axes",
+    ),
+    (
+        "explicit experimental design, sample sizes, controls, pre-registered thresholds, sensitivity checks, confounders, false-positive rates, and validity limits",
+        r"sample sizes.*controls.*pre-registered thresholds.*sensitivity checks.*confounders.*false-positive rates.*internal/external validity limits",
+    ),
+    (
+        "dignified precise plain-language register banning slang, folksy idioms, exclamation marks, cheerleading, and vague quantifiers while preserving natural contractions",
+        r"plain active verbs, natural contractions.*dignified and precise.*ban colloquial slang.*folksy idioms.*exclamation marks.*editorial cheerleading.*uncalibrated vague quantifiers",
+    ),
+    (
+        "four-beat paragraph and outline rigor audit extending to boundary condition or guaranteed invariant without dropping conditions",
+        r"simplifying metaphors never drop conditions, edge cases, or falsifiers.*plain intuition -> concrete example -> technical term or equation.{0,3} -> boundary condition or guaranteed invariant",
+    ),
+    (
+        "dual non-specialist and domain-skeptic Read gate",
+        r"non-specialist can retell the problem, baseline failure, and specialized fix after one read.*domain-skeptic rigor audit.*zero sloppy analogies.*undefined symbols.*uncalibrated claim verbs.*exclamation/slang drift.*overstated conclusions",
+    ),
+    (
+        "M64 falsifier D-20261223-TechnicalWriter-6 and intake P-0018 provenance date",
+        r"D-20261223-TechnicalWriter-6.*intake P-0018.*2026-12-23",
+    ),
+)
+
+
+def test_the_writing_skill_balances_accessible_plain_language_with_scientific_rigor(
+    root: Path,
+) -> None:
+    """Pin the P-0018 M64 accessible yet scientifically rigorous explainer contracts."""
+    skill_text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(skill_text, WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS[:9])
+    corpus = writing_skill_corpus(root)
+    assert_concepts(corpus, WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS)

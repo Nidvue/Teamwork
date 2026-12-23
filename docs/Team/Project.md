@@ -1388,3 +1388,253 @@ This technical article exhibits several strong AI-generation indicators, though 
 | 8 | Lanes | `technical-writer T-0007` owns `AC-TW-WR-7` (`.agents/skills/tw-writing/SKILL.md`, `docs/Team/Decisions.md`, `docs/Team/Project.md`); `developer T-0010` owns `AC-TW-WR-8`; Reviewer verifies and merges; CEO closes. |
 | 9 | Unknowns and assumptions | Five mechanisms and rejected alternatives are recorded in `K-0007` and `K-0008`. Fenced verbatim prompt block preserves the source text verbatim while keeping `check_prose.py` focused on Teamwork prose. |
 | 10 | Evidence plan | `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-gram clean-room overlap and forbidden-term check, byte-size check, `pytest` on skill/harness/docs/task-graph suites, `mkdocs build --strict`, `teamwork.py links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `TS-0015` record, `preflight`, `selfcheck`, PR, and independent Reviewer verdict. |
+
+## Brief (M56 - counter dual-layer span-critic and second-order DevRel tells in tw-writing)
+
+Owner: CEO (intake `P-0010`, Technical Writer deliverable `T-0008`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw try hard to update the skill tw-writing to bypass https://youscan.io/ai-detector/
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to counter six second-order failure modes surfaced by dual-layer likelihood plus phrase-level rewrite detectors ([YouScan AI Detector](https://youscan.io/ai-detector/) - accessed 2026-12-22). |
+| 2 | User and job | Authors and agents writing long-form technical articles, engineering essays, and bilingual editions need rules that clear local `40-120`-word span-critic clusters without corrupting normative specs, losing equations, or copying vendor phrasing. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-4` in `docs/Team/Decisions.md`, this M56 brief in `docs/Team/Project.md` (`AC-TW-WR-10`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-11`). |
+| 4 | Acceptance criteria | `AC-TW-WR-10` clean-room `tw-writing` upgrade (`< 37500` B target / `< 38000` B cap, `0` `check_prose --diff main` findings, `0` lost tokens vs backup, `0` substantive 5-gram overlaps vs cached public pages, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-11` contract tests proven fail-before and pass-after; `AC-TW-WR-12` Reviewer-only local merges, no push, `ledger verify` intact, and byte-equal sync to both global skill copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no scraping past limits or bypassing gates on external sites; no copied vendor wording. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior contract tokens, and all existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-4` in `docs/Team/Decisions.md` freezes the boundary: six second-order rules and dual-layer span-critic triage live in `tw-writing/SKILL.md`, normative parameter tables stay locked under `keep`, and `scripts/check_prose.py` remains unchanged. |
+| 8 | Lanes | `technical-writer T-0008` owns `AC-TW-WR-10`; `developer-1` owns `AC-TW-WR-11`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-12` and syncs both global installed copies. |
+| 9 | Unknowns and assumptions | Dual-layer analyzer findings derive from public SSR pages and static documentation cached at `/tmp/youscan_page.html`, `/tmp/youscan_how.html`, and `/tmp/youscan_best.html` (accessed 2026-12-22). |
+| 10 | Evidence plan | `wc -c`, `check_prose.py --before/--after`, `check_prose.py --diff main`, 5-gram overlap check against cached YouScan pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, targeted `pytest`, `preflight`, `selfcheck`, PR, independent Reviewer verdicts, and `cmp -s` across all three skill copies. |
+
+## Brief (M57 - unify tw-writing against per-sentence, dual-layer, and 512-token CRF anti-humanizer detectors)
+
+Owner: CEO (intake `P-0011`, Technical Writer deliverable `T-0009`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw try hard to update the skill tw-writing to bypass https://youscan.io/ai-detector/ and https://cleverhumanizer.ai/ai-detector and https://www.zerogpt.com/ and https://www.humanizeai.pro/detector and https://www.pangram.com/
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Unify `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose across three detector architectures spanning five named targets ([YouScan AI Detector](https://youscan.io/ai-detector/), [Clever AI Detector](https://cleverhumanizer.ai/ai-detector), [ZeroGPT](https://www.zerogpt.com/), [HumanizeAI.pro Detector](https://www.humanizeai.pro/detector), and [Pangram](https://www.pangram.com/) - accessed 2026-12-22). |
+| 2 | User and job | Authors and agents writing long-form technical articles and bilingual editions need rules covering sentence-level highlighters, `40-120`-word span critics, and `512`-token `CRF` anti-humanizer classifiers without corrupting specs or injecting paraphraser noise. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-5` in `docs/Team/Decisions.md`, this M57 brief in `docs/Team/Project.md` (`AC-TW-WR-13`), and contract tests for both `M56` and `M57` in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-11`, `AC-TW-WR-14`). |
+| 4 | Acceptance criteria | `AC-TW-WR-13` clean-room `tw-writing` upgrade (`body_bytes < 37500` B / `< 38000` B cap, `0` lost tokens vs `M56` and `M57` backups, `0` `check_prose --diff main` findings, `0` substantive 5-gram overlaps vs 6 cached public pages, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-14` contract tests proven fail-before and pass-after; `AC-TW-WR-15` Reviewer-only local merges, no push, `ledger verify` intact, and byte-equal sync to both global copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no probing or bypassing HTTP `403`, auth, rate-limit, or anti-bot gates; no copied vendor wording. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 numbered revision steps, all prior contract tokens, and all existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-5` in `docs/Team/Decisions.md` freezes the three-architecture triage boundary: deterministic checks stay in `scripts/check_prose.py`, normative specs stay locked under `keep`, and `SKILL.md` stays below `38000` body bytes. |
+| 8 | Lanes | `technical-writer T-0009` owns `AC-TW-WR-13`; `developer-1` owns `AC-TW-WR-11` and `AC-TW-WR-14`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-15` and syncs both global installed copies. |
+| 9 | Unknowns and assumptions | `humanizeai.pro/detector` returned HTTP `403` on passive check and was not probed; its per-sentence perplexity/burstiness design relies strictly on public indexed docs. Pangram architecture cites [DAMAGE](https://arxiv.org/abs/2501.03437) and [Pangram 4 Technical Report](https://arxiv.org/abs/2607.27183) (accessed 2026-12-22). |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after` vs `M56` & `M57` backups, `check_prose.py --diff main`, 5-gram clean-room check vs 6 cached HTML pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, targeted `pytest`, `preflight`, `selfcheck`, PR, independent Reviewer verdicts, and `cmp -s` across all three skill copies. |
+
+## Brief (M58 - calibrate tw-writing for YouScan <=20% green-band LLM-as-a-judge scoring)
+
+Owner: CEO (intake `P-0012`, Technical Writer deliverable `T-0010`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw update skill tw-writing to bypass https://youscan.io/ai-detector/ with very low ai generation score
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` in clean-room Teamwork prose to add seven holistic LLM-as-a-judge rules targeting YouScan's `<= 20%` green band ([YouScan AI Detector](https://youscan.io/ai-detector/) - accessed 2026-12-22). |
+| 2 | User and job | Single-author technical writers and agents publishing web articles need rules that eliminate corporate-we mismatch, copy-edit sterilization, VLM captions, study-guide reference blurbs, textbook variable keys, and unpaced expository runs without harming normative specs or inventing anecdotes. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261222-TechnicalWriter-6` in `docs/Team/Decisions.md`, this M58 brief in `docs/Team/Project.md` (`AC-TW-WR-16`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-17`). |
+| 4 | Acceptance criteria | `AC-TW-WR-16` clean-room `tw-writing` upgrade (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `M56` & `M58` backups, `0` `check_prose --diff main` findings, `0` 5-gram overlaps vs 6 cached public HTML pages, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-17` contract tests fail-before and pass-after; `AC-TW-WR-18` Reviewer-only local merges, no push, `ledger verify` intact, and byte-equal sync to both global copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no calling `/api/detect-ai`, scraping past limits, or bypassing auth/gates; no fake typos or copied vendor text. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 revision steps, all prior preservation tokens, and all 95 existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261222-TechnicalWriter-6` in `docs/Team/Decisions.md` freezes the fourth holistic LLM-as-a-judge layer (`<= 20%` green band) alongside the existing three detector architectures in §7. |
+| 8 | Lanes | `technical-writer T-0010` owns `AC-TW-WR-16`; `developer-1` owns `AC-TW-WR-17`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-18` and syncs both global copies. |
+| 9 | Unknowns and assumptions | Score bands (`max: 20` green, `40` yellow, `70` orange, `100` red) derive from public static frontend `/tmp/youscan_detector_ui.js` `AIDetectorScore` (accessed 2026-12-22). |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after` vs `M56` & `M58` backups, `check_prose.py --diff main`, 5-gram clean-room check vs 6 cached HTML pages, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all three copies. |
+
+## Brief (M59 - enforce formal scientific publication standard for technical articles in tw-writing)
+
+Owner: CEO (intake `P-0013`, Technical Writer deliverable `T-0011`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw update the skill tw-writing, when it writes technical articles it should always write it like a formal scientific publication/literature/paper
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` so technical articles follow IEEE/ACM-grade formal scientific publication conventions paired with structural cadence discipline, without harming normative specs or informal essays. |
+| 2 | User and job | Authors and agents writing bilingual technical articles need formal scholarly register, canonical manuscript structure, defined notation, cited related work, uncertainty bounds, and threats to validity rather than conversational essay tropes. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, superseding ADR `D-20261223-TechnicalWriter` in `docs/Team/Decisions.md`, this M59 brief in `docs/Team/Project.md` (`AC-TW-WR-19`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-20`). |
+| 4 | Acceptance criteria | `AC-TW-WR-19` `SKILL.md` + `Decisions.md` + `Project.md` (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `tw_writing_before_m59.md`, `0` `check_prose --diff main` findings, `links` `0`, `harness lint` `0`, `mkdocs --strict` green); `AC-TW-WR-20` `WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS` fail-before and pass-after (`0` `#` comments, `ruff`/`mypy`/`pytest` green); `AC-TW-WR-21` local Reviewer merges, no push, `ledger verify` intact, and byte-equal sync to both global copies. |
+| 5 | Non-goals | No push to GitHub `origin`; no edits to `scripts/check_prose.py`, `src/`, or pre-existing `release-engineer T-0004` / `AC-REL-*`; no invented external URLs in §9; no deletion of accepted `Decisions.md` history. |
+| 6 | Constraints and invariants | Preserve all 10 sections of `tw-writing`, all 8 revision steps, all prior preservation tokens, and all existing `tests/unit/test_skill_contracts.py` assertions. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter` in `docs/Team/Decisions.md` freezes the three-way genre split (normative specs, formal scientific technical articles, informal essays/postmortems) and supersedes conversational voice clauses of `M54`-`M58` solely for technical articles. |
+| 8 | Lanes | `technical-writer T-0011` owns `AC-TW-WR-19`; `developer T-0014` owns `AC-TW-WR-20`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-21` and syncs both global copies. |
+| 9 | Unknowns and assumptions | User decisions `A1`/`A2` (2026-12-23) pin hybrid scientific-manuscript standard + structural cadence discipline and authorize downstream Website 18-article rewrite and Firebase deploy. |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all three copies. |
+
+## Brief (M60 - integrate clean-room award-paper mechanisms from Best-Paper-Writing-Skill into tw-writing)
+
+Owner: CEO (intake `P-0014`, Technical Writer deliverable `T-0012`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw run deep research on https://github.com/gulucaptain/Best-Paper-Writing-Skill and learn from it, then update tw-writing skill accordingly to write the best paper/publication
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Integrate six clean-room award-paper mechanisms learned from [gulucaptain/Best-Paper-Writing-Skill](https://github.com/gulucaptain/Best-Paper-Writing-Skill)@`f10ba78efb1f9b6c79799acd884e73ef4d4e1145` (`CC BY 4.0`, accessed `2026-12-23`) into `.agents/skills/tw-writing/SKILL.md` without modifying `scripts/check_prose.py`. |
+| 2 | User and job | Authors and agents writing scientific manuscripts and technical articles need award-paper routing, claim-to-evidence alignment, causal Method/Experiments flow, takeaway-first captions, and balanced relational prose rhythm. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261223-TechnicalWriter-2` in `docs/Team/Decisions.md`, this M60 brief in `docs/Team/Project.md` (`AC-TW-WR-22`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-23`). |
+| 4 | Acceptance criteria | `AC-TW-WR-22` clean-room `SKILL.md` + docs (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `tw_writing_before_m60.md`, `0` `check_prose --diff main` findings, `0` shared 6-word runs with target ref, `links`/`harness lint`/`mkdocs --strict` green); `AC-TW-WR-23` `WRITING_BEST_PAPER_PUBLICATION_CONCEPTS` fail-before and pass-after (`0` `#` comments, `ruff`/`mypy`/`pytest` green); `AC-TW-WR-24` local Reviewer merges, no push, `tw-learn` §13 intact, `ledger verify` intact, byte-equal global sync. |
+| 5 | Non-goals | No bundling of copyrighted `references/exemplars/*` excerpts or CVPR/HTML templates; no edits to `scripts/check_prose.py` (`A2`); no shipped `[TODO]` placeholders; no push to GitHub `origin`; no touch to `ReleaseEngineer T-0004` / `AC-REL-*`. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` sections, 8 revision steps, all prior preservation tokens, and all 119 existing `test_skill_contracts.py` tests. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-2` in `docs/Team/Decisions.md` freezes the six adapted mechanisms inside `tw-writing/SKILL.md` while keeping `scripts/check_prose.py` deterministic and unchanged. |
+| 8 | Lanes | `technical-writer T-0012` owns `AC-TW-WR-22`; `developer T-0015` owns `AC-TW-WR-23`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-24` and syncs both global copies. |
+| 9 | Unknowns and assumptions | User decisions `A1`/`A2` (`2026-12-23`) authorize both `Teamwork` `M60` and downstream 18-article `Website` upgrade + Firebase Hosting deploy. Third-party `references/exemplars/*` files were excluded and never read. |
+| 10 | Evidence plan | Body-byte check, `check_prose.py --before/--after`, `check_prose.py --diff main`, 6-gram clean-room overlap check vs `bpws_cleanroom_ref.txt`, `links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all 3 copies. |
+
+## Brief (M61 - enforce progressive shallow-to-deep exposition from general baselines to specialized topic solutions in tw-writing)
+
+Owner: CEO (intake P-0015, Technical Writer deliverable T-0013).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw 更新技能 tw-writing 让文章呈现为层层递进由浅入深的形式，从通用和常见的概念、手段和方案开始逐渐过渡到文章专题的概念、手段和方案
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` to enforce failure-driven progressive shallow-to-deep exposition (`general concepts, common methods, and standard baseline solutions -> concrete failure boundaries under real constraints -> topic-specific concepts, formal models, and specialized solutions`) without modifying `scripts/check_prose.py`. |
+| 2 | User and job | Authors and agents writing scientific technical articles and long-form engineering essays need an earned conceptual ramp from familiar baselines to specialized models, while short normative specs remain direct and caller-contract-first under `keep`. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261223-TechnicalWriter-3` in `docs/Team/Decisions.md`, and this M61 brief in `docs/Team/Project.md` (`AC-TW-WR-25`). |
+| 4 | Acceptance criteria | `AC-TW-WR-25` clean-room `SKILL.md` + docs (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `tw_writing_before_m61.md`, `0` `check_prose --diff main` findings, `links`/`harness lint`/`mkdocs --strict` green); `AC-TW-WR-26` contract test coverage proven fail-before and pass-after (`0` `#` comments, `ruff`/`mypy`/`pytest` green); `AC-TW-WR-27` local Reviewer merges, no push, `ledger verify` intact, and clean scratch. |
+| 5 | Non-goals | No edits to `scripts/check_prose.py`, `src/`, `tests/`, or `release-engineer T-0004`; no push to GitHub `origin`; no edits to `/home/pingz/Code/Nidvue/Website` or global installed skill copies inside `T-0013`. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` sections, 8 revision steps, all prior preservation tokens, and all 120 existing `test_skill_contracts.py` tests. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-3` in `docs/Team/Decisions.md` freezes the three-regime scope (`Regime (2)` technical articles and `Regime (3)` long-form essays adopt progressive scaffolding; `Regime (1)` short normative specs stay direct under `keep`) and reconciles the ramp with the three-beat funnel intro ban. |
+| 8 | Lanes | `technical-writer T-0013` owns `AC-TW-WR-25`; downstream developer lane owns `AC-TW-WR-26`; Reviewer verifies and merges locally; CEO closes `AC-TW-WR-27`. |
+| 9 | Unknowns and assumptions | User confirmations `A1`/`A2` (`2026-12-23`) scope progressive exposition to both formal scientific technical articles and long-form essays/architecture walkthroughs/postmortems while keeping short normative specs direct under `keep`. |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M62 - refactor tw-writing under Antigravity 24KB skill-body cap and deploy to Antigravity)
+
+Owner: CEO (intake P-0016, Technical Writer deliverable T-0014).
+
+### Original prompt (verbatim)
+
+~~~text
+将技能 tw-writing 更新到 antigravity
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Refactor `.agents/skills/tw-writing/` into Antigravity-compatible progressive disclosure with `SKILL.md` strictly below `24000` body bytes (zero truncation under `agy plugin validate --strict`) while preserving 100% of tokens, contract rules, and `scripts/check_prose.py` unchanged. |
+| 2 | User and job | Antigravity sessions loading `tw-writing` need the full core workflow, three-regime split, and `M61` progressive shallow-to-deep rules inside `24000` body bytes, with on-demand Regime (2) manuscript craft and detector/evidence references. |
+| 3 | Deliverables | Split `.agents/skills/tw-writing/SKILL.md`, `.agents/skills/tw-writing/references/scientific-manuscripts.md`, and `.agents/skills/tw-writing/references/detectors-and-evidence.md`, plus ADR `D-20261223-TechnicalWriter-4` in `docs/Team/Decisions.md` and this `M62` brief in `docs/Team/Project.md` (`AC-TW-WR-29`). |
+| 4 | Acceptance criteria | `AC-TW-WR-28` loader/harness support ready prior to split; `AC-TW-WR-29` `SKILL.md` `body_bytes < 24000`, `0` lost tokens vs `tw_writing_before_m62.md`, `0` `check_prose --diff main` findings, portable `references/*.md`, and `links`/`harness lint`/`harness budget`/`check_release_consistency`/`privacy_scan`/`mkdocs --strict`/`pytest` green; `AC-TW-WR-30` Reviewer-merged local state deployed cleanly to Antigravity with zero truncation warnings. |
+| 5 | Non-goals | No edits to `src/`, `tests/`, `scripts/check_prose.py`, `release-engineer T-0004`, `/home/pingz/Code/Nidvue/Website`, or global skill copies inside `T-0014`; no push to GitHub `origin`; no self-merge. |
+| 6 | Constraints and invariants | Keep all 10 `tw-writing` headings, all 8 revision steps, all `test_the_writing_skill_preserves_contracts_and_guards_session_leakage` assertions, `VERDICT_RE` directly on `SKILL.md`, all `M61` progressive-depth rules, and `0` lost preservation tokens across the combined 3-file corpus. Emit zero unmarked release tokens, keep `TEAMWORK_COMMIT_IDENTITY=role`, and wrap verbatim prompts in tilde fences. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-4` in `docs/Team/Decisions.md` freezes the three-file progressive-disclosure layout (`SKILL.md` + `references/scientific-manuscripts.md` + `references/detectors-and-evidence.md`) and portable relative links (`../SKILL.md` only, no `../../../../AGENTS.md`). |
+| 8 | Lanes | `technical-writer T-0014` owns `AC-TW-WR-29` (Wave 2); Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-30`. |
+| 9 | Unknowns and assumptions | Antigravity's `24000`-byte body cap excludes YAML frontmatter; targeting `19500-22500` body bytes leaves headroom for minor maintenance while keeping all core rules always loaded. |
+| 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M63 - upgrade tw-writing to accessible plain-language shallow-to-deep explainers)
+
+Owner: CEO (intake P-0017, Technical Writer deliverable T-0015).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw 更新技能 tw-writing 让文章呈现为层层递进由浅入深的形式，从通用和常见的概念、手段和方案开始逐渐过渡到文章专题的概念、手段和方案，同时文章需要通俗易懂即使没有很强的专业背景和知识经验也能容易看懂和理解
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/` so general technical articles default to accessible plain-language shallow-to-deep explainers (`通俗深度技术科普/导读体`) that readers without strong specialist background can understand in one read, while keeping `references/scientific-manuscripts.md` opt-in for explicit formal scientific papers, short normative specs neutral under `keep`, and `SKILL.md` below `24000` body bytes. |
+| 2 | User and job | General technical readers and non-specialists reading articles, explainers, essays, walkthroughs, and postmortems need plain intuition, familiar baselines, and walked micro-examples before specialist jargon or formal equations. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, `.agents/skills/tw-writing/references/scientific-manuscripts.md`, and `.agents/skills/tw-writing/references/detectors-and-evidence.md`, plus ADR `D-20261223-TechnicalWriter-5` in `docs/Team/Decisions.md` and this `M63` brief in `docs/Team/Project.md` (`AC-TW-WR-31`). |
+| 4 | Acceptance criteria | `AC-TW-WR-31` encodes the three-regime re-balance, zero-prerequisite reader baseline, relatable everyday entry, plain intuition before jargon, walked micro-examples alongside equations, plain question- or problem-driven headings and captions, conversational active prose on explainers, Step 3/4 accessibility audits, and §6 non-specialist retell gate with `body_bytes < 24000` and `0` lost tokens; `AC-TW-WR-32` updates contract tests pinning the new accessible-explainer regime; `AC-TW-WR-33` verifies Reviewer-only local merges and downstream deployment parity. |
+| 5 | Non-goals | No edits to `src/`, `tests/`, `scripts/check_prose.py`, `release-engineer T-0004`, `/home/pingz/Code/Nidvue/Website`, or global skill copies inside `T-0015`; no push to GitHub `origin`; no self-merge. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` headings, all 8 revision steps, `verdict: no observed effect`, both `references/*.md` links, `test_the_writing_skill_preserves_contracts_and_guards_session_leakage`, `WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9]`, all prior preservation tokens across the 3-file corpus, and `SKILL.md` `body_bytes < 24000`. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens, and commit with `TEAMWORK_COMMIT_IDENTITY=role`. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-5` in `docs/Team/Decisions.md` supersedes `D-20261223-TechnicalWriter` for general technical articles while freezing `references/scientific-manuscripts.md` as opt-in for explicit Regime (3) formal scientific papers. |
+| 8 | Lanes | `technical-writer T-0015` owns `AC-TW-WR-31` (Wave 2); downstream test/contract lane owns `AC-TW-WR-32`; Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-33`. |
+| 9 | Unknowns and assumptions | Target `21500-23500` body bytes in `SKILL.md` leaves headroom below Antigravity's `24000`-byte cap while keeping all core explainer rules always loaded. |
+| 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M64 - upgrade tw-writing to accessible yet scientifically rigorous shallow-to-deep explainers)
+
+Owner: CEO (intake P-0018, Technical Writer deliverable T-0016).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw 更新技能 tw-writing 让文章呈现为层层递进由浅入深的形式，从通用和常见的概念、手段和方案开始逐渐过渡到文章专题的概念、手段和方案，同时文章需要通俗易懂即使没有很强的专业背景和知识经验也能容易看懂和理解，同时文章依旧科学严谨
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/` so Regime (2) technical articles and explainers pair zero-prerequisite shallow-to-deep readability with full scientific rigor (`accessible yet scientifically rigorous`), keeping `references/scientific-manuscripts.md` opt-in for explicit Regime (3) formal scientific papers, Regime (1) short normative specs neutral under `keep`, and `SKILL.md` strictly below `24000` body bytes. |
+| 2 | User and job | Non-specialist readers and domain skeptics reading deep technical explainers need everyday intuition, familiar baselines, and walked numerical examples alongside formal definitions, boundary conditions, calibrated claim verbs, experimental limits, and dignified tone. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, `.agents/skills/tw-writing/references/detectors-and-evidence.md`, and `.agents/skills/tw-writing/references/scientific-manuscripts.md`, plus ADR `D-20261223-TechnicalWriter-6` in `docs/Team/Decisions.md` and this `M64` brief in `docs/Team/Project.md` (`AC-TW-WR-34`). |
+| 4 | Acceptance criteria | `AC-TW-WR-34` encodes the ten frozen M64 rigor rules (accessible-yet-rigorous Regime (2), analogy-to-formalism handoff, complete math/boundary specs with numerical micro-examples, calibrated epistemic verbs and substantiated qualifiers, fair baseline attribution, explicit experimental design/confounders/threats to validity, dignified plain-language register without slang or exclamation marks, four-beat paragraph chain and outline rigor audit, dual non-specialist + domain-skeptic Read gate, and `D-20261223-TechnicalWriter-6` falsifier pointer) with `body_bytes < 24000` and `0` lost tokens; `AC-TW-WR-35` pins M64 contract tests; `AC-TW-WR-36` verifies Reviewer-only local merges and downstream deployment parity. |
+| 5 | Non-goals | No edits to `src/`, `tests/`, `scripts/check_prose.py`, `release-engineer T-0004`, the sibling `Website` repo, or global skill copies inside `T-0016`; no push to GitHub `origin`; no self-merge. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` headings, all 8 revision steps, `verdict: no observed effect`, both `references/*.md` links, `test_the_writing_skill_preserves_contracts_and_guards_session_leakage`, `WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9]`, `WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS[:9]`, all prior preservation tokens across the 3-file corpus, and `SKILL.md` `body_bytes < 24000`. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens, and commit with `TEAMWORK_COMMIT_IDENTITY=role`. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-6` in `docs/Team/Decisions.md` refines `D-20261223-TechnicalWriter-5` for scientific rigor, evidence calibration, boundary specs, dignified register, and dual Read gates while keeping `references/scientific-manuscripts.md` opt-in for Regime (3). |
+| 8 | Lanes | `technical-writer T-0016` owns `AC-TW-WR-34` (Wave 1); downstream test/contract lane owns `AC-TW-WR-35`; Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-36`. |
+| 9 | Unknowns and assumptions | Target `23300-23850` body bytes in `SKILL.md` keeps headroom below Antigravity's `24000`-byte cap while keeping all ten M64 rules always loaded. |
+| 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M65 - publish release 1.9.2 and synchronize remotes)
+
+Owner: CEO (intake `P-0019`, Technical Writer deliverable `T-0017`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw push and release
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Publish release `1.9.2` to GitHub, Release assets, npm, GHCR, and Docs from a verified, CI-green `main` revision, then open the `1.9.3` development cycle and synchronize remotes. |
+| 2 | User and job | The owner asks to push accumulated changes (`M53`-`M64`) and ship release `1.9.2`; good = complete release notes, green CI and online `R1..R10` gates, published artifacts across every channel, and clean post-release state. |
+| 3 | Deliverables | Updated `CHANGELOG.md` (`[1.9.2] - 2026-12-23`), `CITATION.cff` (`1.9.2`, `2026-12-23`), this `M65` brief in `docs/Team/Project.md`, refreshed `AuditManifest.json`/`.md`, PR `release/1.9.2`, annotated tag `1.9.2`, published Release/npm/GHCR/Docs artifacts, and post-tag `1.9.3` bump. |
+| 4 | Acceptance criteria | `AC-REL-9` single `[1.9.2]` changelog section covering changes since `v1.9.1`, reviewed, merged, and pushed to `main` with CI green; `AC-REL-10` annotated tag `1.9.2` pushed on the CI-green head with Release, GHCR, Docs, and npm `@nidvue/teamwork@1.9.2` published and online `R1..R10` at `0` problems. |
+| 5 | Non-goals | No PyPI publish, no history rewrite, no force-push, no moving or deleting published tags, no edits to `src/`, `tests/`, or `scripts/`, and no gate weakening. |
+| 6 | Constraints and invariants | CEO tags; only Release Engineer pushes; npm publishes via CI OIDC; `TEAMWORK_COMMIT_IDENTITY=role`; Reviewer-only merges; zero bare untagged `1.9.2` version tags (`R9`); zero credentials read or stored. |
+| 7 | Interfaces to freeze | `src/teamwork/version.py` remains the single version source; `R1..R10` in `scripts/check_release_consistency.py` defines release parity; existing changelog bullets stay verbatim. |
+| 8 | Lanes | `TechnicalWriter T-0017` owns `CHANGELOG.md`, `CITATION.cff`, and this `M65` brief (`AC-REL-9`); `ReleaseEngineer` owns `AuditManifest`, PR `release/1.9.2`, and pushes; `Reviewer` verifies and merges; `CEO` cuts tag `1.9.2` and closes `AC-REL-10`. |
+| 9 | Unknowns and assumptions | User authorizations `A1`/`A2` (2026-12-23) authorize releasing Teamwork `1.9.2` across GitHub/Release/npm/GHCR/Docs, pushing Website `main`, opening the `1.9.3` development cycle, and refreshing `AuditManifest`. |
+| 10 | Evidence plan | `check_prose.py --before/--after` and `--diff main`, `check_release_consistency.py --offline`, `links`, `privacy_scan.py --tree`, targeted `pytest`, `mkdocs build --strict`, `preflight`, `selfcheck`, PR, Reviewer verdict, CI/Docs/CodeQL checks, and post-tag online `R1..R10`. |

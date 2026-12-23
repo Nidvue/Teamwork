@@ -10,8 +10,8 @@ abstract: >-
 authors:
   - name: "Nidvue"
 type: software
-version: 1.9.1
-date-released: "2026-12-21"
+version: 1.9.2
+date-released: "2026-12-23"
 url: "https://github.com/Nidvue/Teamwork"
 repository-code: "https://github.com/Nidvue/Teamwork"
 license: AGPL-3.0-or-later

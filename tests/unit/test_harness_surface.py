@@ -424,6 +424,19 @@ def test_helper_fails_on_a_path_the_skill_never_ships(cli, project, capsys) -> N
     assert cli("--project", project, "harness", "lint") == 0
 
 
+def test_helper_accepts_skill_local_reference_files(cli, project, capsys) -> None:
+    body = "Read [references/Guide.md](references/Guide.md) first."
+    build_tree(project, skill=skill_text(SKILL_NAME, body=body))
+    out = lint_out(cli, capsys, project)
+    assert f"- PROBLEM {harness.RULE_HELPER} .agents/skills/{SKILL_NAME}/SKILL.md" in out
+    assert "references/Guide.md" in out
+
+    assert not (project / "references" / "Guide.md").exists()
+    write(project / ".agents" / "skills" / SKILL_NAME / "references" / "Guide.md", "# Guide\n")
+    capsys.readouterr()
+    assert cli("--project", project, "harness", "lint") == 0
+
+
 def test_helper_ignores_placeholders_globs_and_urls(cli, project, capsys) -> None:
     body = (
         "Use `scripts/<name>.py`, `docs/Team/*.md`, `$SKILL/scripts/teamwork.py` "
