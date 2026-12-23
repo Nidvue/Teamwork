@@ -6127,3 +6127,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diffstat: 2 files changed, 37 insertions(+), 37 deletions(-) (docs/Team/AuditManifest.{json,md} only); AuditManifest.json: git.dirty=false, git.branch='main', git.head='22c017ba1fa5f99f26676b06f04ddea152e19051', ledger.verified=true, ledger.problems=[], ledger.records=884, ledger.head='62b3a0877eba8bd7d30eefe0b84adcce711222383ac83fc6ad0874863a19e3af'; AuditManifest.md matches JSON; merge-base --is-ancestor 22c017ba f0139836 -> exit 0; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); privacy_scan.py --tree -> PASS 0 finding(s); links -> 140 files, 664 internal links, issues: 0; tests plan -> 0 GAPs @f0139836 | baseline: main @22c017ba AuditManifest pointed to bb50070905b6 and 309 ledger records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='22c017ba1fa5f99f26676b06f04ddea152e19051' and d['ledger']['verified'] is True and d['ledger']['problems']==[] and d['ledger']['records']==884"
 - findings history: 
 - branch / merge: architect/t-0003-export-pre-release-clean-auditmanifest-f / 194c94d4
+
+## T-0004 · Push main and cut the v1.9.2 release  (release-engineer)
+- date: 2026-12-23
+- priority: P1
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read src/teamwork/version.py diff (+1/-1 line: __version__ 1.9.2 -> 1.9.3). Scope is exact: only src/teamwork/version.py touched, DIST_NAME unchanged. Boundaries: 1.9.3 is strictly newer than all 37 reachable tags (v1.9.2 at e557b8c9); R1/R2/R6/R7/R9/R10 pass with 0 problems. Concurrency/shared writes: isolated lane worktree, no docs/Team/Board.md or shared record edits. Preflight PF-6622cc06127a passed 11 checks (0 failed). | test: check_comments.py + ruff check/format + mypy --warn-unused-ignores + check_release_consistency.py --offline @bacec2ee360b -> exit 0, 0 explanatory commentary, All checks passed, 1 file already formatted, Success: no issues found, R2 ok HEAD 1.9.3 is newer than 37 tag(s), 0 problem(s) | artifacts: src/teamwork/version.py:872f730e68e1a212:268 | baseline: v1.9.2 released @e557b8c9 | replay: .venv/bin/python scripts/check_release_consistency.py --offline | preflight: PF-6622cc06127a @bacec2ee360b (11 checks, 0 failed)
+- author evidence: commit bacec2ee
+- reviewer evidence: 1-file diff inspected (src/teamwork/version.py: "1.9.2" -> "1.9.3"); check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; check_release_consistency.py --offline -> R1/R2 (HEAD 1.9.3 is newer than 37 tag(s))/R6/R7/R9/R10 ok, 0 problem(s) @bacec2ee
+- findings history: 
+- branch / merge: releaseengineer/t-0004-push-main-and-cut-the-v1-9-2-release / pending
