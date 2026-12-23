@@ -5944,4 +5944,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 0ad9283f
 - reviewer evidence: WT T-0014 @0ad9283f7f2faab68680fc09723f32f8d474765b: 1 file changed (+52/-0); fail-before vs tw_writing_before_m59.md (re.IGNORECASE): 10/10 failed; pass-after vs .agents/skills/tw-writing/SKILL.md (assert_concepts): 10/10 passed; check_comments.py -> 0 explanatory commentary; ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 119 passed in 0.71s
 - findings history: 
-- branch / merge: developer-1/t-0014-pin-m59-formal-scientific-publication-co / pending
+- branch / merge: developer-1/t-0014-pin-m59-formal-scientific-publication-co / 3c8ef941
