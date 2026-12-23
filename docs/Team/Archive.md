@@ -5996,4 +5996,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit bb3090eb
 - reviewer evidence: WT=Developer-1/T-0016 @bb3090eb5c05: git diff --stat main..bb3090eb -> 1 file changed, 52 insertions(+) (tests/unit/test_skill_contracts.py only); 10/10 regex tuples verified against SKILL.md M61; python fail-before vs 70d85a73:.agents/skills/tw-writing/SKILL.md -> 0/10 matched (10/10 failed); python pass-after @bb3090eb -> 10/10 passed; scripts/check_comments.py -> 0 explanatory commentary; ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; pytest -W error -q tests/unit/test_skill_contracts.py -> 121 passed in 0.69s (independent run; TS-0012 not credited per author-credit rule) | baseline: 70d85a73 (120 tests, 0/10 M61 concepts) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py
 - findings history: 
-- branch / merge: developer-1/t-0016-pin-writing-progressive-depth-concepts-c / pending
+- branch / merge: developer-1/t-0016-pin-writing-progressive-depth-concepts-c / 1b9ff780
