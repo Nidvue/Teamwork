@@ -107,6 +107,8 @@ under two roles is two tasks.
 | developer | T-0016 | team-skills | done | P-0041 | 1b9ff780 |
 | developer | T-0017 | team-skills | done | P-0042 | 0a347bb8 |
 | developer | T-0018 | team-skills | done | P-0044 | 5ba24d55 |
+| developer | T-0019 | team-skills | done | P-0045 | 54484b7a |
+| developer | T-0020 | team-skills | todo | - | - |
 | release-engineer | T-0001 | workspace-layout | done | P-0011 | 0af410ff |
 | release-engineer | T-0002 | workspace-layout | done | P-0015 | c7198ddd |
 | release-engineer | T-0003 | workspace-layout | done | P-0018 | 8793c405 |
@@ -125,6 +127,7 @@ under two roles is two tasks.
 | technical-writer | T-0012 | team-skills | done | P-0038 | 892abc07 |
 | technical-writer | T-0013 | team-skills | done | P-0040 | 41363d59 |
 | technical-writer | T-0014 | team-skills | done | P-0043 | e1cd5bb5 |
+| technical-writer | T-0015 | team-skills | todo | - | - |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -143,7 +146,9 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| developer | T-0020 · Pin M63 WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS contract test in test_skill_contracts.py | P1 | todo | - |
 | release-engineer | T-0004 · Push main and cut the v1.9.2 release | P1 | doing | - |
+| technical-writer | T-0015 · Upgrade tw-writing for accessible non-specialist shallow-to-deep technical explainers (M63) | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
