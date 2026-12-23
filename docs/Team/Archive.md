@@ -5931,4 +5931,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 62cfeedd
 - reviewer evidence: diff main...62cfeedd -> 3 exact files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md); body_bytes=33444 (<37500); check_prose --before/--after -> 0 token(s) lost; check_prose --diff main -> 0 finding(s) in 45 added prose line(s); pytest tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @62cfeedd -> 138 passed in 1.32s; links -> # issues: 0 (138 md, 660 links); harness lint -> # problems found: 0; mkdocs build --strict --quiet -> exit 0; 0 invented URLs in §9 (intake P-0013); D-20261223-TechnicalWriter in Decisions.md; ~~~text fence and 0 unmarked 1.9.2 tokens in Project.md; TS-0015 refused as self-credit (run by author TechnicalWriter), all gates independently executed
 - findings history: 
-- branch / merge: technicalwriter/t-0011-enforce-formal-scientific-publication-st / pending
+- branch / merge: technicalwriter/t-0011-enforce-formal-scientific-publication-st / 553eec72
