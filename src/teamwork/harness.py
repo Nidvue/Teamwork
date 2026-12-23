@@ -569,7 +569,7 @@ def lint(repo: Path, root: Path) -> tuple[list[Finding], LintStats]:
                 )
 
         for token in helper_paths(text):
-            if not (repo / token).exists():
+            if not ((repo / token).exists() or (path.parent / token).exists()):
                 mine.append(
                     Finding(RULE_HELPER, rel, f"references '{token}', which does not exist")
                 )

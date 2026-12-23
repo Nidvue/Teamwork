@@ -2216,6 +2216,17 @@ def test_the_withdrawn_basis_figure_cannot_come_back(root):
         assert "24 of 65" not in text, name
 
 
+def writing_skill_corpus(root: Path) -> str:
+    """Concatenate tw-writing SKILL.md and any progressive-disclosure references/*.md."""
+    skill_dir = root / ".agents" / "skills" / "tw-writing"
+    parts = [(skill_dir / "SKILL.md").read_text(encoding="utf-8")]
+    refs_dir = skill_dir / "references"
+    if refs_dir.is_dir():
+        for ref in sorted(refs_dir.glob("*.md")):
+            parts.append(ref.read_text(encoding="utf-8"))
+    return flat("\n".join(parts))
+
+
 def test_the_writing_skill_preserves_contracts_and_guards_session_leakage(root: Path) -> None:
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert "# tw-writing" in text
@@ -2434,7 +2445,7 @@ def test_the_writing_skill_covers_classifier_axes_five_signal_groups_and_provena
     root: Path,
 ) -> None:
     """Pin the P-0006 classifier axes, 28 signal mechanisms, exemptions, and provenance triage."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_CLASSIFIER_AND_PROVENANCE_CONCEPTS)
 
 
@@ -2502,7 +2513,7 @@ def test_the_writing_skill_counters_assembled_long_form_technical_monograph_patt
     root: Path,
 ) -> None:
     """Pin the P-0007 macro-composition contracts for long-form technical monographs."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS)
 
 
@@ -2566,7 +2577,7 @@ def test_the_writing_skill_counters_survey_pipeline_baton_openers_and_vividness_
     root: Path,
 ) -> None:
     """Pin the P-0008 macro-arc, baton-opener, vividness-decay, and pacing contracts."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_PRACTITIONER_MACRO_ARC_AND_PACING_CONCEPTS)
 
 
@@ -2614,7 +2625,7 @@ def test_the_writing_skill_counters_dual_layer_span_critics_and_code_dump_densit
     root: Path,
 ) -> None:
     """Pin the P-0010 dual-layer span-critic, DevRel-hook, and code-dump contracts."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS)
 
 
@@ -2662,7 +2673,7 @@ def test_the_writing_skill_counters_per_sentence_sliding_window_crf_and_humanize
     root: Path,
 ) -> None:
     """Pin the P-0011 per-sentence, CRF sliding-window, and anti-humanizer contracts."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS)
 
 
@@ -2706,7 +2717,7 @@ def test_the_writing_skill_calibrates_for_holistic_llm_judge_green_band(
     root: Path,
 ) -> None:
     """Pin the P-0012 holistic LLM-as-a-judge <=20% green-band contracts."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_LLM_JUDGE_GREEN_BAND_CONCEPTS)
 
 
@@ -2758,7 +2769,7 @@ def test_the_writing_skill_enforces_formal_scientific_publication_standard_for_t
     root: Path,
 ) -> None:
     """Pin the P-0013 M59 formal scientific publication contracts for technical articles."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS)
 
 
@@ -2810,7 +2821,7 @@ def test_the_writing_skill_incorporates_best_paper_argument_method_figure_and_rh
     root: Path,
 ) -> None:
     """Pin the P-0014 M60 clean-room award-paper mechanisms adapted from Best-Paper-Writing-Skill."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_BEST_PAPER_PUBLICATION_CONCEPTS)
 
 
@@ -2862,5 +2873,5 @@ def test_the_writing_skill_enforces_progressive_shallow_to_deep_conceptual_scaff
     root: Path,
 ) -> None:
     """Pin the P-0015 M61 progressive shallow-to-deep exposition contracts."""
-    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_PROGRESSIVE_DEPTH_CONCEPTS)
