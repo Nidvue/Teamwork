@@ -1638,3 +1638,28 @@ Owner: CEO (intake `P-0019`, Technical Writer deliverable `T-0017`).
 | 8 | Lanes | `TechnicalWriter T-0017` owns `CHANGELOG.md`, `CITATION.cff`, and this `M65` brief (`AC-REL-9`); `ReleaseEngineer` owns `AuditManifest`, PR `release/1.9.2`, and pushes; `Reviewer` verifies and merges; `CEO` cuts tag `1.9.2` and closes `AC-REL-10`. |
 | 9 | Unknowns and assumptions | User authorizations `A1`/`A2` (2026-12-23) authorize releasing Teamwork `1.9.2` across GitHub/Release/npm/GHCR/Docs, pushing Website `main`, opening the `1.9.3` development cycle, and refreshing `AuditManifest`. |
 | 10 | Evidence plan | `check_prose.py --before/--after` and `--diff main`, `check_release_consistency.py --offline`, `links`, `privacy_scan.py --tree`, targeted `pytest`, `mkdocs build --strict`, `preflight`, `selfcheck`, PR, Reviewer verdict, CI/Docs/CodeQL checks, and post-tag online `R1..R10`. |
+
+## Brief (M66 - route CI macOS matrix cell to macos-26-intel to eliminate arm64 queue-timeout cancellations)
+
+Owner: CEO (intake `P-0020`, Release Engineer deliverable `T-0005`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw fix CI errors
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Eliminate 15-minute `macos-latest` arm64 runner-acquisition cancellations by routing the CI macOS matrix cell to `macos-26-intel` while keeping the required status check context `"test (macos-latest / py3.13)"` unchanged. |
+| 2 | User and job | CI hits recurring `infra-runner` cancellations on `macos-latest` (4 runs / 3 episodes per `scripts/ci_history.py`, including run `51450794990` job `158991643839`); good = reliable macOS runner acquisition with branch protection and contract tests intact. |
+| 3 | Deliverables | Updated `.github/workflows/ci.yml` (`runs-on: ${{ matrix.runner || matrix.os }}` and `runner: macos-26-intel`), ADR `D-20261223-ReleaseEngineer` in `docs/Team/Decisions.md`, and this `M66` brief in `docs/Team/Project.md`. |
+| 4 | Acceptance criteria | `AC-CI-RUNNER-1` workflow routes macOS cell to `macos-26-intel`, keeps `os: macos-latest`, job `name`, and `paths` unchanged, and passes all local contract and doc gates; `AC-CI-RUNNER-2` pushed commit runs the macOS cell on a `macos-26-intel` hosted runner without acquisition timeout; `AC-CI-RUNNER-3` required status check `"test (macos-latest / py3.13)"` reports green on GitHub. |
+| 5 | Non-goals | No edits to `Architecture.md`, `pyproject.toml`, test files, or scripts; no renaming of required status checks or artifact names; no changes to Linux or Windows matrix cells; no force-push or history rewrite. |
+| 6 | Constraints and invariants | Closed-lane `.github/workflows/ci.yml` authorized by CEO (`Q-0008` Option 1); keep the exact `# macOS runs` anchor right after `ubuntu-latest` `"3.13"` `xdist`; zero bare SemVer tokens (`R9`); `TEAMWORK_COMMIT_IDENTITY=role`; Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-ReleaseEngineer` in `docs/Team/Decisions.md` freezes `runs-on: ${{ matrix.runner || matrix.os }}` with `runner: macos-26-intel` as the macOS pool routing rule while `os: macos-latest` remains the matrix label. |
+| 8 | Lanes | `ReleaseEngineer T-0005` owns `.github/workflows/ci.yml`, ADR, and this brief (`AC-CI-RUNNER-1`); `Reviewer` verifies and merges locally; post-merge push and CI verification close `AC-CI-RUNNER-2` and `AC-CI-RUNNER-3`. |
+| 9 | Unknowns and assumptions | GitHub's `macos-26-intel` pool (4-vCPU / 14 GB x64 per [GitHub Actions runner-images README](https://github.com/actions/runner-images/blob/main/README.md) - accessed 2026-12-23) has sufficient capacity to avoid the arm64 acquisition timeouts observed in `CI` run `51450794990`. |
+| 10 | Evidence plan | `check_prose.py --before/--after` and `--diff main`, targeted CI contract `pytest`, `check_release_consistency.py --offline --head-is-default-branch=no`, `links`, `privacy_scan.py --tree`, `mkdocs build --strict`, `TS-` release record, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
