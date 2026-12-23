@@ -6009,4 +6009,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 327ee5c9
 - reviewer evidence: ruff format --check: 3 files already formatted; ruff check: All checks passed!; mypy --warn-unused-ignores: Success: no issues found in 3 source files; check_comments.py: 0 explanatory commentary; pytest -W error -q tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py: 162 passed in 2.46s @327ee5c9 | baseline: main @736958c1 (RULE_HELPER repo-root only, no writing_skill_corpus) | replay: .venv/bin/pytest -q tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py
 - findings history: 
-- branch / merge: developer-1/t-0017-support-skill-local-references-in-harnes / pending
+- branch / merge: developer-1/t-0017-support-skill-local-references-in-harnes / 0a347bb8
