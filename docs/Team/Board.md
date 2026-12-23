@@ -83,6 +83,7 @@ under two roles is two tasks.
 |---|---|---|---|---|---|
 | architect | T-0001 | architecture | done | P-0002 | 3507b339 |
 | architect | T-0002 | milestone-heading | done | P-0005 | 9228230a |
+| architect | T-0003 | - | todo | - | - |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | ceo | T-0002 | workspace-layout | done | P-0009 | 4aa704cc |
 | ceo | T-0003 | workspace-layout | done | P-0012 | 365c1297 |
@@ -130,6 +131,7 @@ under two roles is two tasks.
 | technical-writer | T-0014 | team-skills | done | P-0043 | e1cd5bb5 |
 | technical-writer | T-0015 | team-skills | done | P-0046 | ed166efb |
 | technical-writer | T-0016 | team-skills | done | P-0048 | 89fbc7e0 |
+| technical-writer | T-0017 | workspace-layout | done | P-0050 | 013aa0e5 |
 | tester | T-0001 | workspace-layout | done | P-0008 | 111affa9 |
 
 Rows whose PR is not merged carry no merged revision; the revision is read from
@@ -148,6 +150,7 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
+| architect | T-0003 · Export pre-release clean AuditManifest for 1.9.2 (AC-REL-9) | P0 | todo | - |
 | release-engineer | T-0004 · Push main and cut the v1.9.2 release | P1 | doing | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
