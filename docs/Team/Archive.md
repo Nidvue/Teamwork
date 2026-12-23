@@ -5919,3 +5919,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: Independent review @7358c2421aa985bd934886876d5be0b69a3607c9: diffstat 1 file (tests/unit/test_skill_contracts.py, +44/-0, docstrings only); M58 assert_concepts 0/8 passed (8/8 failed) before vs tw_writing_before_m58.md and 8/8 passed after vs SKILL.md; ruff check -> All checks passed; ruff format --check -> 1 file already formatted; check_comments.py -> 0 explanatory commentary; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 118 passed in 0.57s; PF-9bbb56bd18aa green; AC-TW-WR-17 verified
 - findings history: 
 - branch / merge: developer-1/t-0013-pin-m58-holistic-llm-as-a-judge-20-green / 8c974668
+
+## T-0011 · Enforce formal scientific publication standard for technical articles in tw-writing (M59)  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M59 AC-TW-WR-19: updated .agents/skills/tw-writing/SKILL.md (33443 body B < 37500, 0 lost tokens vs M59 backup), added D-20261223-TechnicalWriter in Decisions.md and M59 brief (~~~text fences, zero unmarked release tokens) in Project.md. Boundaries: normative specs keep neutral, essays/postmortems keep conversational rules, technical articles enforce formal scientific manuscript structure and register with structural cadence discipline. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @62cfeedd -> 138 passed in 1.24s; check_prose --diff main @62cfeedd -> 0 finding(s); links -> 0 issues; harness lint -> 0 problems; mkdocs --strict -> exit 0 | preflight: PF-da2b7c592fe7 @62cfeedd1c4d (11 checks, 0 failed)
+- author evidence: commit 62cfeedd
+- reviewer evidence: diff main...62cfeedd -> 3 exact files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md); body_bytes=33444 (<37500); check_prose --before/--after -> 0 token(s) lost; check_prose --diff main -> 0 finding(s) in 45 added prose line(s); pytest tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @62cfeedd -> 138 passed in 1.32s; links -> # issues: 0 (138 md, 660 links); harness lint -> # problems found: 0; mkdocs build --strict --quiet -> exit 0; 0 invented URLs in §9 (intake P-0013); D-20261223-TechnicalWriter in Decisions.md; ~~~text fence and 0 unmarked 1.9.2 tokens in Project.md; TS-0015 refused as self-credit (run by author TechnicalWriter), all gates independently executed
+- findings history: 
+- branch / merge: technicalwriter/t-0011-enforce-formal-scientific-publication-st / pending
