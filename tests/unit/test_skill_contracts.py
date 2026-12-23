@@ -2708,3 +2708,55 @@ def test_the_writing_skill_calibrates_for_holistic_llm_judge_green_band(
     """Pin the P-0012 holistic LLM-as-a-judge <=20% green-band contracts."""
     text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
     assert_concepts(text, WRITING_LLM_JUDGE_GREEN_BAND_CONCEPTS)
+
+
+WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "three-way genre split separating normative specs, scientific articles, and essays",
+        r"Separate three prose regimes.*short normative reference pages.*keep.*technical articles.*formal peer-reviewed scientific publications.*informal essays",
+    ),
+    (
+        "canonical scientific manuscript macro-structure",
+        r"scientific manuscript structure.*formal abstract or problem formulation.*cited related work.*formal mathematical methodology and notation.*experimental validation.*uncertainty.*ablations.*threats to validity.*unannotated bibliography",
+    ),
+    (
+        "scholarly register banning contractions, colloquialisms, chatty Q&A, and casual pronouns",
+        r"zero contractions, colloquialisms, chatty rhetorical questions, exclamations, or casual.*I.*my.*you.*your.*我.*你",
+    ),
+    (
+        "formal third-person or academic we/本文 voice and scholarly captions",
+        r"third-person or formal.*we.*our.*本文.*本研究.*formal semicolons.*define symbols at first use.*scholarly.*figcaption",
+    ),
+    (
+        "outline test enforces scientific manuscript order and native academic Chinese syntax",
+        r"verify scientific manuscript order.*scholarly headings.*书面学术语体.*on technical articles",
+    ),
+    (
+        "register step locks genre and permits formal semicolons on technical articles",
+        r"Lock register to genre.*On technical articles, expand contractions.*third-person or.*we.*本文.*permit formal semicolons.*anti-sterilization guard",
+    ),
+    (
+        "peer-reviewer read pass for technical articles",
+        r"read as a peer reviewer auditing symbol definitions, citations, reproducibility, uncertainty bounds, threats to validity, zero contractions/colloquialisms",
+    ),
+    (
+        "step 2 academic keep protection scopes conversational LLM-judge markers away",
+        r"Never degrade a scientific paper with colloquial chatter.*scope its conversational markers.*strictly to informal essays and posts, never to formal scientific technical articles",
+    ),
+    (
+        "P-0013 falsifier decision id",
+        r"D-20261223-TechnicalWriter",
+    ),
+    (
+        "P-0013 formal scientific-publication provenance and date",
+        r"intake P-0013.*2026-12-23.*three-way split, manuscript structure, scholarly register",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_formal_scientific_publication_standard_for_technical_articles(
+    root: Path,
+) -> None:
+    """Pin the P-0013 M59 formal scientific publication contracts for technical articles."""
+    text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(text, WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS)
