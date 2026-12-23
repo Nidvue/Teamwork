@@ -2726,7 +2726,7 @@ def test_the_writing_skill_calibrates_for_holistic_llm_judge_green_band(
 WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
     (
         "three-way genre split separating normative specs, scientific articles, and essays",
-        r"Separate three prose regimes.*short normative reference pages.*keep.*technical articles.*formal peer-reviewed scientific publications.*informal essays",
+        r"Separate three prose regimes.*short normative reference pages.*keep.*(?:technical articles.*formal peer-reviewed scientific publications|formal scientific (?:papers|manuscripts|publications)).*informal essays",
     ),
     (
         "canonical scientific manuscript macro-structure",
@@ -2742,11 +2742,11 @@ WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
     ),
     (
         "outline test enforces scientific manuscript order and native academic Chinese syntax",
-        r"verify scientific manuscript order.*scholarly headings.*书面学术语体.*on technical articles",
+        r"verify scientific manuscript order.*scholarly headings.*书面学术语体.*on (?:technical articles|formal scientific (?:papers|manuscripts|publications))",
     ),
     (
         "register step locks genre and permits formal semicolons on technical articles",
-        r"Lock register to genre.*On technical articles, expand contractions.*third-person or.*we.*本文.*permit formal semicolons.*anti-sterilization guard",
+        r"Lock register to genre.*On (?:technical articles|formal scientific (?:papers|manuscripts|publications)), expand contractions.*third-person or.*we.*本文.*permit formal semicolons.*anti-sterilization guard",
     ),
     (
         "peer-reviewer read pass for technical articles",
@@ -2754,7 +2754,7 @@ WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS: tuple[tuple[str, str], ...] = (
     ),
     (
         "step 2 academic keep protection scopes conversational LLM-judge markers away",
-        r"Never degrade a scientific paper with colloquial chatter.*scope its conversational markers.*strictly to informal essays and posts, never to formal scientific technical articles",
+        r"Never degrade a scientific paper with colloquial chatter.*scope its conversational markers.*strictly to informal essays and posts, never to formal scientific (?:technical articles|papers|manuscripts|publications)",
     ),
     (
         "P-0013 falsifier decision id",
