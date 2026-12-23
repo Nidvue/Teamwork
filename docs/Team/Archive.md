@@ -5945,3 +5945,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: WT T-0014 @0ad9283f7f2faab68680fc09723f32f8d474765b: 1 file changed (+52/-0); fail-before vs tw_writing_before_m59.md (re.IGNORECASE): 10/10 failed; pass-after vs .agents/skills/tw-writing/SKILL.md (assert_concepts): 10/10 passed; check_comments.py -> 0 explanatory commentary; ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 119 passed in 0.71s
 - findings history: 
 - branch / merge: developer-1/t-0014-pin-m59-formal-scientific-publication-co / 3c8ef941
+
+## T-0012 · Integrate Best-Paper-Writing-Skill award-paper mechanisms into tw-writing (M60)  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M60 AC-TW-WR-22: clean-room integration of 6 award-paper mechanisms from Best-Paper-Writing-Skill (commit f10ba78efb1f9b6c79799acd884e73ef4d4e1145) into .agents/skills/tw-writing/SKILL.md (37232 body B < 37500, 0 lost tokens, 0 prose 6-gram overlaps), D-20261223-TechnicalWriter-2 in Decisions.md, M60 brief (~~~text fenced, zero unmarked 1.9.2) in Project.md. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @e4ccc59b745ba38214f5bef8caa39d95bb0755ba -> 139 passed; check_prose --diff main @e4ccc59b745ba38214f5bef8caa39d95bb0755ba -> 0 finding(s); links 0; harness lint 0; mkdocs --strict exit 0 | preflight: PF-315b550d0411 @e4ccc59b745b (11 checks, 0 failed)
+- author evidence: commit 7e2bf4fc
+- reviewer evidence: diff=3 files (52+,5-); body=37233B(<37500); check_prose before/after=0 lost; check_prose --diff main=0 findings; 6-gram=0 prose overlaps (URL citation only); pytest=139 passed; links=0; harness lint=0; release_consistency=0 @e4ccc59b745ba38214f5bef8caa39d95bb0755ba
+- findings history: 
+- branch / merge: technicalwriter/t-0012-integrate-best-paper-writing-skill-award / pending
