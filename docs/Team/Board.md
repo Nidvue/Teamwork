@@ -85,7 +85,7 @@ under two roles is two tasks.
 | architect | T-0002 | milestone-heading | done | P-0005 | 9228230a |
 | architect | T-0003 | workspace-layout | done | P-0051 | 194c94d4 |
 | architect | T-0004 | workspace-layout | done | P-0053 | 078d902c |
-| architect | T-0005 | workspace-layout | todo | - | - |
+| architect | T-0005 | workspace-layout | done | P-0056 | 14240ac3 |
 | ceo | T-0001 | project | done | P-0001 | 94175233 |
 | ceo | T-0002 | workspace-layout | done | P-0009 | 4aa704cc |
 | ceo | T-0003 | workspace-layout | done | P-0012 | 365c1297 |
@@ -154,7 +154,6 @@ Shared services serve every feature and are attached to none: Architect, CEO, CF
 
 | agent | task | prio | state | artifact |
 |---|---|---|---|---|
-| architect | T-0005 · Export clean AuditManifest for M66 CI macOS runner fix | P1 | todo | - |
 
 The task queue (`teamwork.py task list <role>`) is authoritative for a task's
 exact state; this table only says which lanes are open.
