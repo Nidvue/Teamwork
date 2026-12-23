@@ -6192,3 +6192,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 29+/29-); JSON invariants verified: git.dirty=False, git.head='cad6d746ed5b894b65e0d08fd16602aa59df7c21' (ancestor of bdd919cc), ledger.verified=True, ledger.problems=[], ledger.records=968; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 972 records chain intact (head c06a470735a63864) @bdd919cc
 - findings history: 
 - branch / merge: architect/t-0005-export-clean-auditmanifest-for-m66-ci-ma / 14240ac3
+
+## T-0002 · Isolate xdist and non-Linux subprocess timing in test_context_loop.py with per-command ceiling  (tester)
+- date: 2026-12-24
+- priority: P0
+- owner: tester role (work by: Tester-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Scoped strictly to tests/acceptance/test_context_loop.py (1 file, +42/-21, zero # comments). Boundaries checked: uncontended Linux keeps 10.0s total budget, PYTEST_XDIST_WORKER or sys.platform != linux raises loop budget to 30.0s, and every one of the 13 offline CLI subprocess calls asserts < 8.0s individually. Preflight PF-74a2c83b222b passed (11 checks, 0 failed). | test: ruff format/check + check_comments.py + pytest uncontended/gw0/-n2 @e81e7ccd -> ruff exit 0, 496 files 0 explanatory, 1 passed in 1.28s, gw0 1 passed in 1.09s, -n 2 5 passed in 1.22s | artifacts: tests/acceptance/test_context_loop.py:e510a78899911414:6402 | baseline: CI run 51462183686 job 159030362871 macos-26-intel failed tests/acceptance/test_context_loop.py:164 (12.3s vs 10.0s) | replay: pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py | preflight: PF-74a2c83b222b @e81e7ccddac0 (11 checks, 0 failed)
+- author evidence: commit e81e7ccd
+- reviewer evidence: diffstat: 1 file changed, 42 insertions(+), 21 deletions(-) (tests/acceptance/test_context_loop.py only; 0 added # lines; 13/13 cli() calls routed through _run_cli() enforcing PER_COMMAND_BUDGET_SECONDS=8.0; SERIAL_LOOP_BUDGET_SECONDS=10.0 on uncontended Linux and CONTENDED_LOOP_BUDGET_SECONDS=30.0 when PYTEST_XDIST_WORKER is set or sys.platform != linux; docstring updated); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); pytest -q tests/acceptance/test_context_loop.py -> 1 passed in 1.09s; PYTEST_XDIST_WORKER=gw0 pytest -q tests/acceptance/test_context_loop.py -> 1 passed in 1.09s; pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py -> 5 passed in 1.22s @e81e7ccd | baseline: CI run 51462183686 job 159030362871 macos-26-intel failed tests/acceptance/test_context_loop.py:164 (12.3s vs 10.0s) | replay: .venv/bin/pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py
+- findings history: 
+- branch / merge: tester-1/t-0002-isolate-xdist-and-non-linux-subprocess-t / pending
