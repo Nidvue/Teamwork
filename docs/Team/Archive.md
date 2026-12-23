@@ -6087,4 +6087,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 07b06e5e
 - reviewer evidence: 5-file diff inspected (SKILL.md body=23837 B < 24000 total=24303 B, scientific-manuscripts.md 5021 B, detectors-and-evidence.md 13378 B, D-20261223-TechnicalWriter-6, M64 brief P-0018 with 0 v?1.9.2 hits); all 10 frozen M64 rules verified; check_prose.py --diff main -> 0 finding(s) in 33 added prose line(s); combined 3-file check_prose.py --before/--after vs main -> 0 token(s) lost; pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py -> 143 passed in 1.25s; links -> 140 files, 664 internal links, 0 issues; harness lint -> 0 problems; check_release_consistency.py --offline -> 0 problem(s); privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s) @07b06e5e
 - findings history: 
-- branch / merge: technicalwriter/t-0016-upgrade-tw-writing-to-accessible-yet-sci / pending
+- branch / merge: technicalwriter/t-0016-upgrade-tw-writing-to-accessible-yet-sci / 89fbc7e0
