@@ -6179,3 +6179,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diffstat: 1 file changed, 43 insertions(+) (tests/unit/test_ci_contracts.py only; 0 added # lines; TEST_RUNS_ON, RUNNER_OVERRIDES, runner_problems() called from matrix_problems(), 1 direct contract test + 2 mutant twin tests); fail-before vs 483ac860:.github/workflows/ci.yml -> 2 violations (test runs-on ${{ matrix.os }} vs ${{ matrix.runner || matrix.os }}, (macos-latest, 3.13) runner=empty vs macos-26-intel); HEAD -> 0 violations; ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy src/teamwork scripts -> Success: no issues found in 121 source files (exit 0); check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py -> 105 passed in 1.20s (exit 0) @a032c4ba | baseline: 483ac860096d7d0e10493729bb138b3cb1d98a50:.github/workflows/ci.yml -> 2 runner_problems violations | replay: .venv/bin/pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py
 - findings history: 
 - branch / merge: developer-1/t-0022-pin-macos-26-intel-runner-routing-contra / 43c0e285
+
+## T-0005 · Export clean AuditManifest for M66 CI macOS runner fix  (architect)
+- date: 2026-12-23
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on bdd919ccace8. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +29/-29). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=cad6d746ed5b894b65e0d08fd16602aa59df7c21, ledger.records=968, ledger.checkpoint_n=968, ledger.verified=true, ledger.problems=[]. Preflight PF-55d6e4a7dae1 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0005 --run @bdd919ccace8 -> exit 0, PF-55d6e4a7dae1, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @cad6d746 pointed to git 63fa4e239ed2 and ledger 911 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='cad6d746ed5b894b65e0d08fd16602aa59df7c21' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-55d6e4a7dae1 @bdd919ccace8 (11 checks, 0 failed)
+- author evidence: commit bdd919cc
+- reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 29+/29-); JSON invariants verified: git.dirty=False, git.head='cad6d746ed5b894b65e0d08fd16602aa59df7c21' (ancestor of bdd919cc), ledger.verified=True, ledger.problems=[], ledger.records=968; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 972 records chain intact (head c06a470735a63864) @bdd919cc
+- findings history: 
+- branch / merge: architect/t-0005-export-clean-auditmanifest-for-m66-ci-ma / pending
