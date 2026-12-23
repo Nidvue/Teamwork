@@ -2,7 +2,7 @@
 
 Owner: CEO. Related: [tw-writing SKILL.md](../SKILL.md)
 
-Use this reference before Pass 2 only when explicitly writing Regime (3) formal scientific papers, peer-reviewed publications, or academic manuscripts (never for general technical articles or accessible explainers, which stay plain-language in [tw-writing SKILL.md](../SKILL.md)).
+Use this reference before Pass 2 only when explicitly writing Regime (3) formal scientific papers, peer-reviewed publications, or academic manuscripts (never for general technical articles or accessible explainers, which stay plain-language yet scientifically rigorous in [tw-writing SKILL.md](../SKILL.md)).
 
 ## 1. Contribution routing, claim map, and front matter
 

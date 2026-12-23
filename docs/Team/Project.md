@@ -1588,3 +1588,28 @@ Owner: CEO (intake P-0017, Technical Writer deliverable T-0015).
 | 8 | Lanes | `technical-writer T-0015` owns `AC-TW-WR-31` (Wave 2); downstream test/contract lane owns `AC-TW-WR-32`; Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-33`. |
 | 9 | Unknowns and assumptions | Target `21500-23500` body bytes in `SKILL.md` leaves headroom below Antigravity's `24000`-byte cap while keeping all core explainer rules always loaded. |
 | 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M64 - upgrade tw-writing to accessible yet scientifically rigorous shallow-to-deep explainers)
+
+Owner: CEO (intake P-0018, Technical Writer deliverable T-0016).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw 更新技能 tw-writing 让文章呈现为层层递进由浅入深的形式，从通用和常见的概念、手段和方案开始逐渐过渡到文章专题的概念、手段和方案，同时文章需要通俗易懂即使没有很强的专业背景和知识经验也能容易看懂和理解，同时文章依旧科学严谨
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/` so Regime (2) technical articles and explainers pair zero-prerequisite shallow-to-deep readability with full scientific rigor (`accessible yet scientifically rigorous`), keeping `references/scientific-manuscripts.md` opt-in for explicit Regime (3) formal scientific papers, Regime (1) short normative specs neutral under `keep`, and `SKILL.md` strictly below `24000` body bytes. |
+| 2 | User and job | Non-specialist readers and domain skeptics reading deep technical explainers need everyday intuition, familiar baselines, and walked numerical examples alongside formal definitions, boundary conditions, calibrated claim verbs, experimental limits, and dignified tone. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, `.agents/skills/tw-writing/references/detectors-and-evidence.md`, and `.agents/skills/tw-writing/references/scientific-manuscripts.md`, plus ADR `D-20261223-TechnicalWriter-6` in `docs/Team/Decisions.md` and this `M64` brief in `docs/Team/Project.md` (`AC-TW-WR-34`). |
+| 4 | Acceptance criteria | `AC-TW-WR-34` encodes the ten frozen M64 rigor rules (accessible-yet-rigorous Regime (2), analogy-to-formalism handoff, complete math/boundary specs with numerical micro-examples, calibrated epistemic verbs and substantiated qualifiers, fair baseline attribution, explicit experimental design/confounders/threats to validity, dignified plain-language register without slang or exclamation marks, four-beat paragraph chain and outline rigor audit, dual non-specialist + domain-skeptic Read gate, and `D-20261223-TechnicalWriter-6` falsifier pointer) with `body_bytes < 24000` and `0` lost tokens; `AC-TW-WR-35` pins M64 contract tests; `AC-TW-WR-36` verifies Reviewer-only local merges and downstream deployment parity. |
+| 5 | Non-goals | No edits to `src/`, `tests/`, `scripts/check_prose.py`, `release-engineer T-0004`, the sibling `Website` repo, or global skill copies inside `T-0016`; no push to GitHub `origin`; no self-merge. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` headings, all 8 revision steps, `verdict: no observed effect`, both `references/*.md` links, `test_the_writing_skill_preserves_contracts_and_guards_session_leakage`, `WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9]`, `WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS[:9]`, all prior preservation tokens across the 3-file corpus, and `SKILL.md` `body_bytes < 24000`. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens, and commit with `TEAMWORK_COMMIT_IDENTITY=role`. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-6` in `docs/Team/Decisions.md` refines `D-20261223-TechnicalWriter-5` for scientific rigor, evidence calibration, boundary specs, dignified register, and dual Read gates while keeping `references/scientific-manuscripts.md` opt-in for Regime (3). |
+| 8 | Lanes | `technical-writer T-0016` owns `AC-TW-WR-34` (Wave 1); downstream test/contract lane owns `AC-TW-WR-35`; Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-36`. |
+| 9 | Unknowns and assumptions | Target `23300-23850` body bytes in `SKILL.md` keeps headroom below Antigravity's `24000`-byte cap while keeping all ten M64 rules always loaded. |
+| 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
