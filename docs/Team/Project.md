@@ -1538,3 +1538,28 @@ Owner: CEO (intake P-0015, Technical Writer deliverable T-0013).
 | 8 | Lanes | `technical-writer T-0013` owns `AC-TW-WR-25`; downstream developer lane owns `AC-TW-WR-26`; Reviewer verifies and merges locally; CEO closes `AC-TW-WR-27`. |
 | 9 | Unknowns and assumptions | User confirmations `A1`/`A2` (`2026-12-23`) scope progressive exposition to both formal scientific technical articles and long-form essays/architecture walkthroughs/postmortems while keeping short normative specs direct under `keep`. |
 | 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M62 - refactor tw-writing under Antigravity 24KB skill-body cap and deploy to Antigravity)
+
+Owner: CEO (intake P-0016, Technical Writer deliverable T-0014).
+
+### Original prompt (verbatim)
+
+~~~text
+将技能 tw-writing 更新到 antigravity
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Refactor `.agents/skills/tw-writing/` into Antigravity-compatible progressive disclosure with `SKILL.md` strictly below `24000` body bytes (zero truncation under `agy plugin validate --strict`) while preserving 100% of tokens, contract rules, and `scripts/check_prose.py` unchanged. |
+| 2 | User and job | Antigravity sessions loading `tw-writing` need the full core workflow, three-regime split, and `M61` progressive shallow-to-deep rules inside `24000` body bytes, with on-demand Regime (2) manuscript craft and detector/evidence references. |
+| 3 | Deliverables | Split `.agents/skills/tw-writing/SKILL.md`, `.agents/skills/tw-writing/references/scientific-manuscripts.md`, and `.agents/skills/tw-writing/references/detectors-and-evidence.md`, plus ADR `D-20261223-TechnicalWriter-4` in `docs/Team/Decisions.md` and this `M62` brief in `docs/Team/Project.md` (`AC-TW-WR-29`). |
+| 4 | Acceptance criteria | `AC-TW-WR-28` loader/harness support ready prior to split; `AC-TW-WR-29` `SKILL.md` `body_bytes < 24000`, `0` lost tokens vs `tw_writing_before_m62.md`, `0` `check_prose --diff main` findings, portable `references/*.md`, and `links`/`harness lint`/`harness budget`/`check_release_consistency`/`privacy_scan`/`mkdocs --strict`/`pytest` green; `AC-TW-WR-30` Reviewer-merged local state deployed cleanly to Antigravity with zero truncation warnings. |
+| 5 | Non-goals | No edits to `src/`, `tests/`, `scripts/check_prose.py`, `release-engineer T-0004`, `/home/pingz/Code/Nidvue/Website`, or global skill copies inside `T-0014`; no push to GitHub `origin`; no self-merge. |
+| 6 | Constraints and invariants | Keep all 10 `tw-writing` headings, all 8 revision steps, all `test_the_writing_skill_preserves_contracts_and_guards_session_leakage` assertions, `VERDICT_RE` directly on `SKILL.md`, all `M61` progressive-depth rules, and `0` lost preservation tokens across the combined 3-file corpus. Emit zero unmarked release tokens, keep `TEAMWORK_COMMIT_IDENTITY=role`, and wrap verbatim prompts in tilde fences. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-4` in `docs/Team/Decisions.md` freezes the three-file progressive-disclosure layout (`SKILL.md` + `references/scientific-manuscripts.md` + `references/detectors-and-evidence.md`) and portable relative links (`../SKILL.md` only, no `../../../../AGENTS.md`). |
+| 8 | Lanes | `technical-writer T-0014` owns `AC-TW-WR-29` (Wave 2); Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-30`. |
+| 9 | Unknowns and assumptions | Antigravity's `24000`-byte body cap excludes YAML frontmatter; targeting `19500-22500` body bytes leaves headroom for minor maintenance while keeping all core rules always loaded. |
+| 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
