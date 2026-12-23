@@ -6035,4 +6035,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 3aa5811c
 - reviewer evidence: Independent review @3aa5811c: diff only tests/unit/test_skill_contracts.py (+67/-0); fail-before vs 736958c1 confirmed (body_bytes=34505 >=24000, missing references/scientific-manuscripts.md & references/detectors-and-evidence.md, D-20261223-TechnicalWriter-4=False, intake P-0016=False); cur 3aa5811c body_bytes=22465 (<24000); ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py -> 163 passed in 2.40s | baseline: main @a1e20ce1 (121 tests, no 24KB cap test) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py
 - findings history: 
-- branch / merge: developer-2/t-0018-pin-m62-antigravity-24kb-progressive-dis / pending
+- branch / merge: developer-2/t-0018-pin-m62-antigravity-24kb-progressive-dis / 5ba24d55
