@@ -1613,3 +1613,28 @@ Owner: CEO (intake P-0018, Technical Writer deliverable T-0016).
 | 8 | Lanes | `technical-writer T-0016` owns `AC-TW-WR-34` (Wave 1); downstream test/contract lane owns `AC-TW-WR-35`; Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-36`. |
 | 9 | Unknowns and assumptions | Target `23300-23850` body bytes in `SKILL.md` keeps headroom below Antigravity's `24000`-byte cap while keeping all ten M64 rules always loaded. |
 | 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M65 - publish release 1.9.2 and synchronize remotes)
+
+Owner: CEO (intake `P-0019`, Technical Writer deliverable `T-0017`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw push and release
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Publish release `1.9.2` to GitHub, Release assets, npm, GHCR, and Docs from a verified, CI-green `main` revision, then open the `1.9.3` development cycle and synchronize remotes. |
+| 2 | User and job | The owner asks to push accumulated changes (`M53`-`M64`) and ship release `1.9.2`; good = complete release notes, green CI and online `R1..R10` gates, published artifacts across every channel, and clean post-release state. |
+| 3 | Deliverables | Updated `CHANGELOG.md` (`[1.9.2] - 2026-12-23`), `CITATION.cff` (`1.9.2`, `2026-12-23`), this `M65` brief in `docs/Team/Project.md`, refreshed `AuditManifest.json`/`.md`, PR `release/1.9.2`, annotated tag `1.9.2`, published Release/npm/GHCR/Docs artifacts, and post-tag `1.9.3` bump. |
+| 4 | Acceptance criteria | `AC-REL-9` single `[1.9.2]` changelog section covering changes since `v1.9.1`, reviewed, merged, and pushed to `main` with CI green; `AC-REL-10` annotated tag `1.9.2` pushed on the CI-green head with Release, GHCR, Docs, and npm `@nidvue/teamwork@1.9.2` published and online `R1..R10` at `0` problems. |
+| 5 | Non-goals | No PyPI publish, no history rewrite, no force-push, no moving or deleting published tags, no edits to `src/`, `tests/`, or `scripts/`, and no gate weakening. |
+| 6 | Constraints and invariants | CEO tags; only Release Engineer pushes; npm publishes via CI OIDC; `TEAMWORK_COMMIT_IDENTITY=role`; Reviewer-only merges; zero bare untagged `1.9.2` version tags (`R9`); zero credentials read or stored. |
+| 7 | Interfaces to freeze | `src/teamwork/version.py` remains the single version source; `R1..R10` in `scripts/check_release_consistency.py` defines release parity; existing changelog bullets stay verbatim. |
+| 8 | Lanes | `TechnicalWriter T-0017` owns `CHANGELOG.md`, `CITATION.cff`, and this `M65` brief (`AC-REL-9`); `ReleaseEngineer` owns `AuditManifest`, PR `release/1.9.2`, and pushes; `Reviewer` verifies and merges; `CEO` cuts tag `1.9.2` and closes `AC-REL-10`. |
+| 9 | Unknowns and assumptions | User authorizations `A1`/`A2` (2026-12-23) authorize releasing Teamwork `1.9.2` across GitHub/Release/npm/GHCR/Docs, pushing Website `main`, opening the `1.9.3` development cycle, and refreshing `AuditManifest`. |
+| 10 | Evidence plan | `check_prose.py --before/--after` and `--diff main`, `check_release_consistency.py --offline`, `links`, `privacy_scan.py --tree`, targeted `pytest`, `mkdocs build --strict`, `preflight`, `selfcheck`, PR, Reviewer verdict, CI/Docs/CodeQL checks, and post-tag online `R1..R10`. |
