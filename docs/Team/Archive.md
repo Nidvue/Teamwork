@@ -6088,3 +6088,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: 5-file diff inspected (SKILL.md body=23837 B < 24000 total=24303 B, scientific-manuscripts.md 5021 B, detectors-and-evidence.md 13378 B, D-20261223-TechnicalWriter-6, M64 brief P-0018 with 0 v?1.9.2 hits); all 10 frozen M64 rules verified; check_prose.py --diff main -> 0 finding(s) in 33 added prose line(s); combined 3-file check_prose.py --before/--after vs main -> 0 token(s) lost; pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py -> 143 passed in 1.25s; links -> 140 files, 664 internal links, 0 issues; harness lint -> 0 problems; check_release_consistency.py --offline -> 0 problem(s); privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s) @07b06e5e
 - findings history: 
 - branch / merge: technicalwriter/t-0016-upgrade-tw-writing-to-accessible-yet-sci / 89fbc7e0
+
+## T-0021 · Pin M64 WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS contract test in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Re-read added WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS (10 tuples) and test_the_writing_skill_balances_accessible_plain_language_with_scientific_rigor in tests/unit/test_skill_contracts.py @b5676369. Tuples [:9] assert directly on SKILL.md (9/9 pass), all 10 tuples assert on writing_skill_corpus (10/10 pass), and all 10 tuples fail against pre-M64 132c151f (10/10 fail). Scope is strictly 1 file (tests/unit/test_skill_contracts.py), zero comments, zero edits to .agents/skills/tw-writing/, docs/, or src/. Preflight PF-0691157ecb3e passed (11 checks, 0 failed). | test: pytest -W error -q tests/unit/test_skill_contracts.py @b5676369 -> 124 passed in 0.94s; pre-M64 132c151f fail-before -> 10/10 failed; HEAD SKILL.md 9/9, corpus 10/10; ruff format --check exit 0; ruff check exit 0; mypy --warn-unused-ignores exit 0; check_comments.py -> 0 findings; PF-0691157ecb3e @b5676369 -> pass | baseline: pre-M64 132c151f: 10/10 tuples fail; HEAD c7c5254a before T-0021: no M64 contract test | replay: pytest -W error -q tests/unit/test_skill_contracts.py | preflight: PF-0691157ecb3e @b56763690850 (11 checks, 0 failed)
+- author evidence: commit b5676369
+- reviewer evidence: diffstat: 1 file changed, 54 insertions(+) (tests/unit/test_skill_contracts.py only; 0 added '#' lines; 10 M64 tuples pinning SKILL.md[:9] and corpus[10] with tuple 10 in detectors-and-evidence.md only); fail-before vs 132c151f (IGNORECASE): 0/10 corpus, 0/9 SKILL.md; pass-after on HEAD: 10/10 corpus, 9/9 SKILL.md; check_comments.py -> 0 explanatory commentary (exit 0); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 124 passed in 0.71s (exit 0) @b5676369 | baseline: pre-M64 132c151f (0/10 M64 corpus, 0/9 SKILL.md); main @c7c5254a (123 tests before T-0021) | replay: .venv/bin/pytest -W error -q tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0021-pin-m64-writing-accessible-scientific-ri / pending
