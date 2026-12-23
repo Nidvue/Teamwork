@@ -2,7 +2,7 @@
 
 Owner: CEO. Related: [tw-writing SKILL.md](../SKILL.md)
 
-Use this reference before Pass 2 whenever editing Regime (2) technical articles (formal peer-reviewed scientific publications, papers, and technical reports).
+Use this reference before Pass 2 only when explicitly writing Regime (3) formal scientific papers, peer-reviewed publications, or academic manuscripts (never for general technical articles or accessible explainers, which stay plain-language in [tw-writing SKILL.md](../SKILL.md)).
 
 ## 1. Contribution routing, claim map, and front matter
 
@@ -26,5 +26,5 @@ Use this reference before Pass 2 whenever editing Regime (2) technical articles 
 
 ## 4. Scientific outline and peer-reviewer read checklist
 
-- Outline audit: verify scientific manuscript order (formal abstract or problem formulation, cited related work, formal mathematical methodology and notation, experimental validation, uncertainty, ablations, limitations, threats to validity, unannotated bibliography) under scholarly headings, claim-to-evidence alignment map (one paragraph per claim in the introduction, contributions never duplicate results, zero front-matter disclaimers, every method claim backed by subsection/table/figure/ablation), diagram-to-equation symbol identity, and takeaway-first captions. Keep native academic phrasing (`书面学术语体` on technical articles).
+- Outline audit: verify scientific manuscript order (formal abstract or problem formulation, cited related work, formal mathematical methodology and notation, experimental validation, uncertainty, ablations, limitations, threats to validity, unannotated bibliography) under scholarly headings, claim-to-evidence alignment map (one paragraph per claim in the introduction, contributions never duplicate results, zero front-matter disclaimers, every method claim backed by subsection/table/figure/ablation), diagram-to-equation symbol identity, and takeaway-first captions. Keep native academic phrasing (`书面学术语体` on formal scientific papers).
 - Read pass: read as a peer reviewer auditing symbol definitions, citations, reproducibility, uncertainty bounds, threats to validity, zero contractions/colloquialisms, zero participial tails or dashes, zero table-subject openers/workflow traces, takeaway-first captions, and varied cadence.

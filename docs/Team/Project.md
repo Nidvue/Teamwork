@@ -1563,3 +1563,28 @@ Owner: CEO (intake P-0016, Technical Writer deliverable T-0014).
 | 8 | Lanes | `technical-writer T-0014` owns `AC-TW-WR-29` (Wave 2); Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-30`. |
 | 9 | Unknowns and assumptions | Antigravity's `24000`-byte body cap excludes YAML frontmatter; targeting `19500-22500` body bytes leaves headroom for minor maintenance while keeping all core rules always loaded. |
 | 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
+
+## Brief (M63 - upgrade tw-writing to accessible plain-language shallow-to-deep explainers)
+
+Owner: CEO (intake P-0017, Technical Writer deliverable T-0015).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw 更新技能 tw-writing 让文章呈现为层层递进由浅入深的形式，从通用和常见的概念、手段和方案开始逐渐过渡到文章专题的概念、手段和方案，同时文章需要通俗易懂即使没有很强的专业背景和知识经验也能容易看懂和理解
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/` so general technical articles default to accessible plain-language shallow-to-deep explainers (`通俗深度技术科普/导读体`) that readers without strong specialist background can understand in one read, while keeping `references/scientific-manuscripts.md` opt-in for explicit formal scientific papers, short normative specs neutral under `keep`, and `SKILL.md` below `24000` body bytes. |
+| 2 | User and job | General technical readers and non-specialists reading articles, explainers, essays, walkthroughs, and postmortems need plain intuition, familiar baselines, and walked micro-examples before specialist jargon or formal equations. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, `.agents/skills/tw-writing/references/scientific-manuscripts.md`, and `.agents/skills/tw-writing/references/detectors-and-evidence.md`, plus ADR `D-20261223-TechnicalWriter-5` in `docs/Team/Decisions.md` and this `M63` brief in `docs/Team/Project.md` (`AC-TW-WR-31`). |
+| 4 | Acceptance criteria | `AC-TW-WR-31` encodes the three-regime re-balance, zero-prerequisite reader baseline, relatable everyday entry, plain intuition before jargon, walked micro-examples alongside equations, plain question- or problem-driven headings and captions, conversational active prose on explainers, Step 3/4 accessibility audits, and §6 non-specialist retell gate with `body_bytes < 24000` and `0` lost tokens; `AC-TW-WR-32` updates contract tests pinning the new accessible-explainer regime; `AC-TW-WR-33` verifies Reviewer-only local merges and downstream deployment parity. |
+| 5 | Non-goals | No edits to `src/`, `tests/`, `scripts/check_prose.py`, `release-engineer T-0004`, `/home/pingz/Code/Nidvue/Website`, or global skill copies inside `T-0015`; no push to GitHub `origin`; no self-merge. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` headings, all 8 revision steps, `verdict: no observed effect`, both `references/*.md` links, `test_the_writing_skill_preserves_contracts_and_guards_session_leakage`, `WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9]`, all prior preservation tokens across the 3-file corpus, and `SKILL.md` `body_bytes < 24000`. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens, and commit with `TEAMWORK_COMMIT_IDENTITY=role`. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-5` in `docs/Team/Decisions.md` supersedes `D-20261223-TechnicalWriter` for general technical articles while freezing `references/scientific-manuscripts.md` as opt-in for explicit Regime (3) formal scientific papers. |
+| 8 | Lanes | `technical-writer T-0015` owns `AC-TW-WR-31` (Wave 2); downstream test/contract lane owns `AC-TW-WR-32`; Reviewer verifies and merges locally; CEO/deployment lane closes `AC-TW-WR-33`. |
+| 9 | Unknowns and assumptions | Target `21500-23500` body bytes in `SKILL.md` leaves headroom below Antigravity's `24000`-byte cap while keeping all core explainer rules always loaded. |
+| 10 | Evidence plan | `_parse_frontmatter` byte checks on all 3 skill files, `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
