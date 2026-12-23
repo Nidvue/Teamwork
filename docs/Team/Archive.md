@@ -6205,3 +6205,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diffstat: 1 file changed, 42 insertions(+), 21 deletions(-) (tests/acceptance/test_context_loop.py only; 0 added # lines; 13/13 cli() calls routed through _run_cli() enforcing PER_COMMAND_BUDGET_SECONDS=8.0; SERIAL_LOOP_BUDGET_SECONDS=10.0 on uncontended Linux and CONTENDED_LOOP_BUDGET_SECONDS=30.0 when PYTEST_XDIST_WORKER is set or sys.platform != linux; docstring updated); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); pytest -q tests/acceptance/test_context_loop.py -> 1 passed in 1.09s; PYTEST_XDIST_WORKER=gw0 pytest -q tests/acceptance/test_context_loop.py -> 1 passed in 1.09s; pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py -> 5 passed in 1.22s @e81e7ccd | baseline: CI run 51462183686 job 159030362871 macos-26-intel failed tests/acceptance/test_context_loop.py:164 (12.3s vs 10.0s) | replay: .venv/bin/pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py
 - findings history: 
 - branch / merge: tester-1/t-0002-isolate-xdist-and-non-linux-subprocess-t / de63028e
+
+## T-0006 · Refresh clean AuditManifest after tester timing fix  (architect)
+- date: 2026-12-24
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on 637113976434. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +19/-19). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=54d32702caba0c04c339b5941727a105c1e2a415, ledger.records=999, ledger.checkpoint_n=999, ledger.verified=true, ledger.problems=[]. Preflight PF-4b3e73f43db5 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0006 --run @637113976434 -> exit 0, PF-4b3e73f43db5, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @54d32702 pointed to git cad6d746ed5b and ledger 968 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='54d32702caba0c04c339b5941727a105c1e2a415' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-4b3e73f43db5 @637113976434 (11 checks, 0 failed)
+- author evidence: commit 63711397
+- reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 19+/19-); JSON invariants verified: git.dirty=False, git.head='54d32702caba0c04c339b5941727a105c1e2a415' (ancestor of 63711397), ledger.verified=True, ledger.problems=[], ledger.records=999; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 1003 records chain intact (head fea06d251dcc8f94) @63711397
+- findings history: 
+- branch / merge: architect/t-0006-refresh-clean-auditmanifest-after-tester / pending
