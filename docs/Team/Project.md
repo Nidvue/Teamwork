@@ -1488,3 +1488,28 @@ Owner: CEO (intake `P-0013`, Technical Writer deliverable `T-0011`).
 | 8 | Lanes | `technical-writer T-0011` owns `AC-TW-WR-19`; `developer T-0014` owns `AC-TW-WR-20`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-21` and syncs both global copies. |
 | 9 | Unknowns and assumptions | User decisions `A1`/`A2` (2026-12-23) pin hybrid scientific-manuscript standard + structural cadence discipline and authorize downstream Website 18-article rewrite and Firebase deploy. |
 | 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all three copies. |
+
+## Brief (M60 - integrate clean-room award-paper mechanisms from Best-Paper-Writing-Skill into tw-writing)
+
+Owner: CEO (intake `P-0014`, Technical Writer deliverable `T-0012`).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw run deep research on https://github.com/gulucaptain/Best-Paper-Writing-Skill and learn from it, then update tw-writing skill accordingly to write the best paper/publication
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Integrate six clean-room award-paper mechanisms learned from [gulucaptain/Best-Paper-Writing-Skill](https://github.com/gulucaptain/Best-Paper-Writing-Skill)@`f10ba78efb1f9b6c79799acd884e73ef4d4e1145` (`CC BY 4.0`, accessed `2026-12-23`) into `.agents/skills/tw-writing/SKILL.md` without modifying `scripts/check_prose.py`. |
+| 2 | User and job | Authors and agents writing scientific manuscripts and technical articles need award-paper routing, claim-to-evidence alignment, causal Method/Experiments flow, takeaway-first captions, and balanced relational prose rhythm. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261223-TechnicalWriter-2` in `docs/Team/Decisions.md`, this M60 brief in `docs/Team/Project.md` (`AC-TW-WR-22`), and contract tests in `tests/unit/test_skill_contracts.py` (`AC-TW-WR-23`). |
+| 4 | Acceptance criteria | `AC-TW-WR-22` clean-room `SKILL.md` + docs (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `tw_writing_before_m60.md`, `0` `check_prose --diff main` findings, `0` shared 6-word runs with target ref, `links`/`harness lint`/`mkdocs --strict` green); `AC-TW-WR-23` `WRITING_BEST_PAPER_PUBLICATION_CONCEPTS` fail-before and pass-after (`0` `#` comments, `ruff`/`mypy`/`pytest` green); `AC-TW-WR-24` local Reviewer merges, no push, `tw-learn` §13 intact, `ledger verify` intact, byte-equal global sync. |
+| 5 | Non-goals | No bundling of copyrighted `references/exemplars/*` excerpts or CVPR/HTML templates; no edits to `scripts/check_prose.py` (`A2`); no shipped `[TODO]` placeholders; no push to GitHub `origin`; no touch to `ReleaseEngineer T-0004` / `AC-REL-*`. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` sections, 8 revision steps, all prior preservation tokens, and all 119 existing `test_skill_contracts.py` tests. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-2` in `docs/Team/Decisions.md` freezes the six adapted mechanisms inside `tw-writing/SKILL.md` while keeping `scripts/check_prose.py` deterministic and unchanged. |
+| 8 | Lanes | `technical-writer T-0012` owns `AC-TW-WR-22`; `developer T-0015` owns `AC-TW-WR-23`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-24` and syncs both global copies. |
+| 9 | Unknowns and assumptions | User decisions `A1`/`A2` (`2026-12-23`) authorize both `Teamwork` `M60` and downstream 18-article `Website` upgrade + Firebase Hosting deploy. Third-party `references/exemplars/*` files were excluded and never read. |
+| 10 | Evidence plan | Body-byte check, `check_prose.py --before/--after`, `check_prose.py --diff main`, 6-gram clean-room overlap check vs `bpws_cleanroom_ref.txt`, `links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all 3 copies. |
