@@ -6113,4 +6113,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 667882de
 - reviewer evidence: 3-file diff inspected (CHANGELOG.md, CITATION.cff, docs/Team/Project.md; 31+/3-); zero bare v1.9.2/v1.9.3 hits in added lines; CITATION.cff version: 1.9.2 & date-released: "2026-12-23"; CHANGELOG 176/287/474 kB and RULE_HELPER facts confirmed vs v1.9.1..main; check_prose.py --diff main -> 0 finding(s) in 4 added prose line(s); check_release_consistency.py --offline -> R1/R2/R6/R7/R9/R10 ok, 0 problem(s); links -> 140 files, 664 internal links, 0 issues; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s) @667882de
 - findings history: 
-- branch / merge: technicalwriter/t-0017-complete-1-9-2-changelog-md-citation-cff / pending
+- branch / merge: technicalwriter/t-0017-complete-1-9-2-changelog-md-citation-cff / 013aa0e5
