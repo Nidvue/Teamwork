@@ -6100,4 +6100,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit b5676369
 - reviewer evidence: diffstat: 1 file changed, 54 insertions(+) (tests/unit/test_skill_contracts.py only; 0 added '#' lines; 10 M64 tuples pinning SKILL.md[:9] and corpus[10] with tuple 10 in detectors-and-evidence.md only); fail-before vs 132c151f (IGNORECASE): 0/10 corpus, 0/9 SKILL.md; pass-after on HEAD: 10/10 corpus, 9/9 SKILL.md; check_comments.py -> 0 explanatory commentary (exit 0); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 124 passed in 0.71s (exit 0) @b5676369 | baseline: pre-M64 132c151f (0/10 M64 corpus, 0/9 SKILL.md); main @c7c5254a (123 tests before T-0021) | replay: .venv/bin/pytest -W error -q tests/unit/test_skill_contracts.py
 - findings history: 
-- branch / merge: developer-1/t-0021-pin-m64-writing-accessible-scientific-ri / pending
+- branch / merge: developer-1/t-0021-pin-m64-writing-accessible-scientific-ri / c82c9c63
