@@ -5958,3 +5958,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diff=3 files (52+,5-); body=37233B(<37500); check_prose before/after=0 lost; check_prose --diff main=0 findings; 6-gram=0 prose overlaps (URL citation only); pytest=139 passed; links=0; harness lint=0; release_consistency=0 @e4ccc59b745ba38214f5bef8caa39d95bb0755ba
 - findings history: 
 - branch / merge: technicalwriter/t-0012-integrate-best-paper-writing-skill-award / 892abc07
+
+## T-0015 · Pin M60 best-paper publication concepts in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M60 AC-TW-WR-23: added WRITING_BEST_PAPER_PUBLICATION_CONCEPTS (10 tuples) and test in tests/unit/test_skill_contracts.py (0 # comments). 10/10 fail-before vs tw_writing_before_m60.md, 10/10 pass-after vs merged M60 SKILL.md. | test: pytest -q tests/unit/test_skill_contracts.py @443e40728fde2231290bce460da1a194ea1092b8 -> 120 passed; ruff/format/mypy/check_comments -> exit 0 | preflight: PF-775c43f5deed @443e40728fde (11 checks, 0 failed)
+- author evidence: commit 443e4072
+- reviewer evidence: WT diff=tests/unit/test_skill_contracts.py (+52/-0, docstring only); check_comments=exit 0 (0 comments); ruff format --check=exit 0; ruff check=exit 0; mypy=exit 0 (no issues); pytest -q tests/unit/test_skill_contracts.py=120 passed in 0.76s; assert_concepts fail_before=10/10 vs tw_writing_before_m60.md, pass_after=10/10 vs .agents/skills/tw-writing/SKILL.md @443e40728fde2231290bce460da1a194ea1092b8
+- findings history: 
+- branch / merge: developer-1/t-0015-pin-m60-best-paper-publication-concepts / pending
