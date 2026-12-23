@@ -1513,3 +1513,28 @@ Owner: CEO (intake `P-0014`, Technical Writer deliverable `T-0012`).
 | 8 | Lanes | `technical-writer T-0012` owns `AC-TW-WR-22`; `developer T-0015` owns `AC-TW-WR-23`; `Reviewer-1` and `Reviewer-2` verify and merge locally; CEO closes `AC-TW-WR-24` and syncs both global copies. |
 | 9 | Unknowns and assumptions | User decisions `A1`/`A2` (`2026-12-23`) authorize both `Teamwork` `M60` and downstream 18-article `Website` upgrade + Firebase Hosting deploy. Third-party `references/exemplars/*` files were excluded and never read. |
 | 10 | Evidence plan | Body-byte check, `check_prose.py --before/--after`, `check_prose.py --diff main`, 6-gram clean-room overlap check vs `bpws_cleanroom_ref.txt`, `links`, `harness lint`, `check_release_consistency.py --offline`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `preflight`, `selfcheck`, PR, Reviewer verdicts, and `cmp -s` across all 3 copies. |
+
+## Brief (M61 - enforce progressive shallow-to-deep exposition from general baselines to specialized topic solutions in tw-writing)
+
+Owner: CEO (intake P-0015, Technical Writer deliverable T-0013).
+
+### Original prompt (verbatim)
+
+~~~text
+/tw 更新技能 tw-writing 让文章呈现为层层递进由浅入深的形式，从通用和常见的概念、手段和方案开始逐渐过渡到文章专题的概念、手段和方案
+~~~
+
+### Rewritten brief
+
+| # | Part | Content |
+|---|---|---|
+| 1 | Objective | Upgrade `.agents/skills/tw-writing/SKILL.md` to enforce failure-driven progressive shallow-to-deep exposition (`general concepts, common methods, and standard baseline solutions -> concrete failure boundaries under real constraints -> topic-specific concepts, formal models, and specialized solutions`) without modifying `scripts/check_prose.py`. |
+| 2 | User and job | Authors and agents writing scientific technical articles and long-form engineering essays need an earned conceptual ramp from familiar baselines to specialized models, while short normative specs remain direct and caller-contract-first under `keep`. |
+| 3 | Deliverables | Updated `.agents/skills/tw-writing/SKILL.md`, ADR `D-20261223-TechnicalWriter-3` in `docs/Team/Decisions.md`, and this M61 brief in `docs/Team/Project.md` (`AC-TW-WR-25`). |
+| 4 | Acceptance criteria | `AC-TW-WR-25` clean-room `SKILL.md` + docs (`body_bytes < 37500` / `< 38000` cap, `0` lost tokens vs `tw_writing_before_m61.md`, `0` `check_prose --diff main` findings, `links`/`harness lint`/`mkdocs --strict` green); `AC-TW-WR-26` contract test coverage proven fail-before and pass-after (`0` `#` comments, `ruff`/`mypy`/`pytest` green); `AC-TW-WR-27` local Reviewer merges, no push, `ledger verify` intact, and clean scratch. |
+| 5 | Non-goals | No edits to `scripts/check_prose.py`, `src/`, `tests/`, or `release-engineer T-0004`; no push to GitHub `origin`; no edits to `/home/pingz/Code/Nidvue/Website` or global installed skill copies inside `T-0013`. |
+| 6 | Constraints and invariants | Preserve all 10 `tw-writing` sections, 8 revision steps, all prior preservation tokens, and all 120 existing `test_skill_contracts.py` tests. Wrap verbatim prompts in tilde fences, emit zero unmarked release tokens (`R9`), keep `TEAMWORK_COMMIT_IDENTITY=role`, and use Reviewer-only merges. |
+| 7 | Interfaces to freeze | `D-20261223-TechnicalWriter-3` in `docs/Team/Decisions.md` freezes the three-regime scope (`Regime (2)` technical articles and `Regime (3)` long-form essays adopt progressive scaffolding; `Regime (1)` short normative specs stay direct under `keep`) and reconciles the ramp with the three-beat funnel intro ban. |
+| 8 | Lanes | `technical-writer T-0013` owns `AC-TW-WR-25`; downstream developer lane owns `AC-TW-WR-26`; Reviewer verifies and merges locally; CEO closes `AC-TW-WR-27`. |
+| 9 | Unknowns and assumptions | User confirmations `A1`/`A2` (`2026-12-23`) scope progressive exposition to both formal scientific technical articles and long-form essays/architecture walkthroughs/postmortems while keeping short normative specs direct under `keep`. |
+| 10 | Evidence plan | Body-byte check (`host_adapters`), `check_prose.py --before/--after`, `check_prose.py --diff main`, `links`, `harness lint`, `harness budget`, `check_release_consistency.py`, `privacy_scan.py`, `mkdocs build --strict`, `pytest`, `TS-0015`, `preflight`, `selfcheck`, PR, and Reviewer verdict. |
