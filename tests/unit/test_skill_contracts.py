@@ -19,6 +19,8 @@ from types import ModuleType
 import pytest
 from tests.gitenv import child_env
 
+from teamwork.host_adapters import _parse_frontmatter
+
 ROLES = (
     "architect",
     "ceo",
@@ -2875,3 +2877,68 @@ def test_the_writing_skill_enforces_progressive_shallow_to_deep_conceptual_scaff
     """Pin the P-0015 M61 progressive shallow-to-deep exposition contracts."""
     text = writing_skill_corpus(root)
     assert_concepts(text, WRITING_PROGRESSIVE_DEPTH_CONCEPTS)
+
+
+def test_the_writing_skill_splits_progressive_disclosure_references_under_antigravity_24kb_cap(
+    root: Path,
+) -> None:
+    """Pin the P-0016 M62 Antigravity 24,000-byte body cap and progressive-disclosure split."""
+    skill_dir = root / ".agents" / "skills" / "tw-writing"
+    skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    parsed = _parse_frontmatter(skill_text)
+    assert parsed is not None, "tw-writing/SKILL.md must declare YAML frontmatter"
+    _, body = parsed
+    body_bytes = len(body.encode("utf-8"))
+    assert 0 < body_bytes < 24_000, f"tw-writing body is {body_bytes} bytes (>= 24000)"
+
+    headings = (
+        "## 1. What it is",
+        "## 2. Scope, exclusions and Reader",
+        "## 3. Claim and contract",
+        "## 4. Draft",
+        "## 5. Revise",
+        "## 6. Read",
+        "## 7. Agents and detectors",
+        "## 8. Gate",
+        "## 9. Evidence",
+        "## 10. Guardrails",
+    )
+    for heading in headings:
+        assert heading in skill_text, f"missing heading in SKILL.md: {heading}"
+
+    revision_steps = (
+        "1. **Preserve first.**",
+        "2. **HEAD vantage.**",
+        "3. **Outline test.**",
+        "4. **Paragraph audit.**",
+        "5. **Middle third.**",
+        "6. **Sentences.**",
+        "7. **Relation test.**",
+        "8. **Register.**",
+    )
+    for step in revision_steps:
+        assert step in skill_text, f"missing revision step in SKILL.md: {step}"
+
+    assert "verdict: no observed effect" in skill_text
+    assert "references/scientific-manuscripts.md" in skill_text
+    assert "references/detectors-and-evidence.md" in skill_text
+    assert_concepts(flat(skill_text), WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9])
+
+    refs = (
+        skill_dir / "references" / "scientific-manuscripts.md",
+        skill_dir / "references" / "detectors-and-evidence.md",
+    )
+    for ref in refs:
+        assert ref.is_file(), f"missing reference file: {ref.relative_to(root)}"
+        ref_text = ref.read_text(encoding="utf-8")
+        assert "../SKILL.md" in ref_text, f"reference does not link back to ../SKILL.md: {ref.name}"
+        assert "../../../../AGENTS.md" not in ref_text, f"stale parent link in {ref.name}"
+
+    corpus = writing_skill_corpus(root)
+    assert_concepts(
+        corpus,
+        (
+            ("M62 falsifier D-20261223-TechnicalWriter-4", r"D-20261223-TechnicalWriter-4"),
+            ("M62 intake P-0016 provenance date", r"intake P-0016.*2026-12-23"),
+        ),
+    )
