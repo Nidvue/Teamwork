@@ -6231,3 +6231,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 2 deletions(-) (tests/unit/test_init_board.py only; 0 added # lines; asserts time.process_time() - cpu_start < 0.1 and time.monotonic() - wall_start < 5.0); ruff format --check tests/unit/test_init_board.py -> 1 file already formatted (exit 0); ruff check tests/unit/test_init_board.py -> All checks passed! (exit 0); scripts/check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); .venv/bin/pytest -q tests/unit/test_init_board.py -> 6 passed in 0.49s (exit 0) @89d33123 | baseline: CI run 51468694285 job 159052293705 (macos-26-intel): 0.121s vs 0.1s wall-clock flake at tests/unit/test_init_board.py:189 | replay: .venv/bin/pytest -q tests/unit/test_init_board.py
 - findings history: 
 - branch / merge: developer-1/t-0023-measure-in-process-cpu-time-via-time-pro / 0cf2e403
+
+## T-0007 · Refresh clean AuditManifest after test_init_board process_time fix  (architect)
+- date: 2026-12-24
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on 2302fa4f3a76. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +19/-19). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=4aa07eaa13c45c3173b0cd58f57edac2ca4c571c, ledger.records=1027, ledger.checkpoint_n=1027, ledger.verified=true, ledger.problems=[]. Preflight PF-787e49db5aa4 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0007 --run @2302fa4f3a76 -> exit 0, PF-787e49db5aa4, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @4aa07eaa pointed to git 54d32702caba and ledger 999 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='4aa07eaa13c45c3173b0cd58f57edac2ca4c571c' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-787e49db5aa4 @2302fa4f3a76 (11 checks, 0 failed)
+- author evidence: commit 2302fa4f
+- reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 19+/19-); JSON invariants verified: git.dirty=False, git.head='4aa07eaa13c45c3173b0cd58f57edac2ca4c571c' (ancestor of 2302fa4f), ledger.verified=True, ledger.problems=[], ledger.records=1027; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 1031 records chain intact (head 749bdb66edf2cc6a) @2302fa4f
+- findings history: 
+- branch / merge: architect/t-0007-refresh-clean-auditmanifest-after-test-i / pending
