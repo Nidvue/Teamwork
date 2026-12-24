@@ -6230,4 +6230,4 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - author evidence: commit 89d33123
 - reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 2 deletions(-) (tests/unit/test_init_board.py only; 0 added # lines; asserts time.process_time() - cpu_start < 0.1 and time.monotonic() - wall_start < 5.0); ruff format --check tests/unit/test_init_board.py -> 1 file already formatted (exit 0); ruff check tests/unit/test_init_board.py -> All checks passed! (exit 0); scripts/check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); .venv/bin/pytest -q tests/unit/test_init_board.py -> 6 passed in 0.49s (exit 0) @89d33123 | baseline: CI run 51468694285 job 159052293705 (macos-26-intel): 0.121s vs 0.1s wall-clock flake at tests/unit/test_init_board.py:189 | replay: .venv/bin/pytest -q tests/unit/test_init_board.py
 - findings history: 
-- branch / merge: developer-1/t-0023-measure-in-process-cpu-time-via-time-pro / pending
+- branch / merge: developer-1/t-0023-measure-in-process-cpu-time-via-time-pro / 0cf2e403
