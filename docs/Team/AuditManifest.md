@@ -1,11 +1,11 @@
 # Audit report
 
-- generated: 2026-12-24T00:58:32
+- generated: 2026-12-24T01:24:32
 - team: Teamwork
-- ledger: 999 records, chain verified: True
-- checkpoint: record #999 (the ledger.export event behind this manifest; later records are work that happened after it)
-- head hash: `b3addfe51f525e7ace67c8b96fe6bdd7`
-- git: 54d32702caba on main, dirty: False
+- ledger: 1027 records, chain verified: True
+- checkpoint: record #1027 (the ledger.export event behind this manifest; later records are work that happened after it)
+- head hash: `4a67e4f68c5c04e3cc3e81530caf21f6`
+- git: 4aa07eaa13c4 on main, dirty: False
 - externally verifiable artifacts: 4
 - local-only state files: 34
 
