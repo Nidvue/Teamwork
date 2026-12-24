@@ -6218,3 +6218,16 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 19+/19-); JSON invariants verified: git.dirty=False, git.head='54d32702caba0c04c339b5941727a105c1e2a415' (ancestor of 63711397), ledger.verified=True, ledger.problems=[], ledger.records=999; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 1003 records chain intact (head fea06d251dcc8f94) @63711397
 - findings history: 
 - branch / merge: architect/t-0006-refresh-clean-auditmanifest-after-tester / e4b7f5a8
+
+## T-0023 · Measure in-process CPU time via time.process_time in test_init_board ReDoS check  (developer)
+- date: 2026-12-24
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read tests/unit/test_init_board.py @89d33123: replaced wall-clock <0.1s ReDoS assertion with time.process_time() <0.1s plus time.monotonic() <5.0s ceiling. Strictly 1 file, zero # comments, ruff/check_comments/pytest all green. Preflight PF-09474435de1c pass (11 checks, 0 failed). | test: pytest -q tests/unit/test_init_board.py @89d33123 -> 6 passed in 0.67s; ruff format --check & ruff check exit 0; check_comments.py -> 496 files, 0 findings; PF-09474435de1c @89d33123 -> pass | baseline: CI run 51468694285 job 159052293705 (macos-26-intel): 0.121s vs 0.1s wall-clock flake at tests/unit/test_init_board.py:189 | replay: pytest -q tests/unit/test_init_board.py | preflight: PF-09474435de1c @89d33123869d (11 checks, 0 failed)
+- author evidence: commit 89d33123
+- reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 2 deletions(-) (tests/unit/test_init_board.py only; 0 added # lines; asserts time.process_time() - cpu_start < 0.1 and time.monotonic() - wall_start < 5.0); ruff format --check tests/unit/test_init_board.py -> 1 file already formatted (exit 0); ruff check tests/unit/test_init_board.py -> All checks passed! (exit 0); scripts/check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); .venv/bin/pytest -q tests/unit/test_init_board.py -> 6 passed in 0.49s (exit 0) @89d33123 | baseline: CI run 51468694285 job 159052293705 (macos-26-intel): 0.121s vs 0.1s wall-clock flake at tests/unit/test_init_board.py:189 | replay: .venv/bin/pytest -q tests/unit/test_init_board.py
+- findings history: 
+- branch / merge: developer-1/t-0023-measure-in-process-cpu-time-via-time-pro / pending
