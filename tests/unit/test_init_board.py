@@ -184,6 +184,8 @@ def test_row_patterns_match_escaped_pipes_and_reject_adversarial_backslashes_qui
         (boardlib.FLIGHT_ROW, f"| developer | T-0001 title | P1 | doing | {backslashes}"),
     )
     for pattern, line in adversarial_cases:
-        start = time.monotonic()
+        cpu_start = time.process_time()
+        wall_start = time.monotonic()
         assert pattern.search(line) is None
-        assert time.monotonic() - start < 0.1
+        assert time.process_time() - cpu_start < 0.1
+        assert time.monotonic() - wall_start < 5.0
