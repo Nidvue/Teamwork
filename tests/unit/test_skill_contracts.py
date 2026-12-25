@@ -3050,3 +3050,53 @@ def test_the_writing_skill_balances_accessible_plain_language_with_scientific_ri
     assert_concepts(skill_text, WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS[:9])
     corpus = writing_skill_corpus(root)
     assert_concepts(corpus, WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS)
+
+
+WRITING_NARRATIVE_AND_CASE_CRAFT_CONCEPTS: tuple[tuple[str, str], ...] = (
+    (
+        "M2 reader-problem centering and dry-run failure simulation banning system-as-hero copy and sales CTAs",
+        r"Center Regime \(2\) guides, walkthroughs, and explainers on the reader's operational goal and feared live fault mode.*actionable plan and dry-run failure simulation.*self-congratulatory system-as-hero copy or sales CTAs",
+    ),
+    (
+        "M3a mechanism-subtraction test cutting scenarios surviving subtraction of mechanism, invariant, or threshold",
+        r"mechanism-subtraction test.*scenario or anecdote surviving subtraction of the specific mechanism, invariant, or threshold",
+    ),
+    (
+        "M3b single end-to-end walked case over shallow lists of interchangeable surface examples",
+        r"one end-to-end walked case.*concrete input -> failure boundary -> state change.*shallow list of interchangeable surface examples",
+    ),
+    (
+        "M1 turning-point backward design opening on prior mistaken assumption with Regime (1) keep and Regime (3) credit-before-gap",
+        r"turning-point observation where a naive baseline model or prior assumption broke first.*work backward.*prior mistaken assumption before the breaking measurement.*Regime \(1\).*keep.*Regime \(3\).*credit-before-gap.*never universal hero-journey arcs",
+    ),
+    (
+        "R2 ban on persona confession hooks and fabricated emotion or inner monologue",
+        r"prior mistaken assumption or failing baseline contrast rather than chronological preamble.*I'm the kind of person who\.\.\..*persona hooks",
+    ),
+    (
+        "M4a event-to-decision causality pairing logs, commits, or metrics with falsified expectation or trade-off ruling",
+        r"pair external event chronology.*logs, commits, or metrics.*falsified engineering expectation or trade-off ruling.*commits, failed runs, or incident records.*never fabricated emotion or invented inner monologue",
+    ),
+    (
+        "M4b single-frame scene scoping one bounded bottleneck frame before macro reorganisation",
+        r"Draft complex multi-section pieces one bounded bottleneck frame at a time before macro reorganisation",
+    ),
+    (
+        "Revise paragraph audit enforces mechanism-subtraction, single walked case, and falsified expectation check",
+        r"Apply the mechanism-subtraction test to anecdotes, collapse interchangeable surface-example lists into one walked end-to-end case, and verify incident chronology names the falsified expectation or decision pivot",
+    ),
+    (
+        "M10 falsifier D-20261225-CEO-2, dated lannieFaFa source, and intake P-0010 provenance",
+        r"D-20261225-CEO-2.*https://x\.com/lanniefafa/status/2136084496185426246.*2026-12-24.*2026-12-25.*intake P-0010",
+    ),
+)
+
+
+def test_the_writing_skill_enforces_turning_point_case_subtraction_and_decision_causality(
+    root: Path,
+) -> None:
+    """Pin the M10 clean-room narrative causality, case-subtraction, and regime contracts."""
+    skill_text = flat(read(root, ".agents", "skills", "tw-writing", "SKILL.md"))
+    assert_concepts(skill_text, WRITING_NARRATIVE_AND_CASE_CRAFT_CONCEPTS[:8])
+    corpus = writing_skill_corpus(root)
+    assert_concepts(corpus, WRITING_NARRATIVE_AND_CASE_CRAFT_CONCEPTS)
