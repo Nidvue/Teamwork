@@ -24,7 +24,7 @@ from .features import _feature_gate, merged_feature_records
 from .gitutil import patch_id
 from .layout import roles_dir
 from .ledger import _ledger_key, ledger_path, ledger_signatures_path
-from .names import git_identity_args
+from .names import git_identity_args, resolve_role
 from .records import open_records
 
 
@@ -837,12 +837,105 @@ def _undo_entries(project: Path, base: str, branch: str) -> list:
     return entries
 
 
+_SKIP_DIRECTIVE_RE = re.compile(
+    r"^(?:@(?:pytest\.mark\.(?:skip|skipif|xfail)|unittest\.skip(?:If|Unless)?)\b"
+    r"|(?:pytest\.(?:skip|xfail)|(?:test|it|describe)\.skip)\s*\()"
+)
+_TEST_DEF_RE = re.compile(r"^(?:async\s+)?def\s+test_[A-Za-z0-9_]*\s*\(")
+
+
+def _is_test_file(rel: str) -> bool:
+    norm = rel.replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    low = norm.lower()
+    if low.startswith("tests/") or "/tests/" in low:
+        return True
+    name = low.rsplit("/", 1)[-1]
+    return bool(re.match(r"^(?:test_[^/]+\.[^/]+|[^/]+_test\.[^/]+)$", name))
+
+
+def _actor_role_for_tamper_check(branch: str, task: dict | None, role: str) -> str:
+    for raw in (
+        role,
+        str((task or {}).get("role") or ""),
+        str((task or {}).get("claimed_by") or ""),
+        branch.split("/", 1)[0] if "/" in branch else "",
+    ):
+        cleaned = raw.strip()
+        if cleaned:
+            return resolve_role(cleaned)
+    return ""
+
+
+def baseline_test_tampering(
+    project: Path,
+    base: str,
+    branch: str,
+    entries: list,
+    task: dict | None = None,
+    role: str = "",
+) -> list[tuple[str, str]]:
+    """Detect edits that weaken pre-existing baseline tests or touch evaluator-layer suites."""
+    if not base or not branch or not _eng().is_git_repo(project):
+        return []
+    actor_role = _actor_role_for_tamper_check(branch, task, role)
+    findings: list[tuple[str, str]] = []
+    for entry in entries:
+        path = str(entry[0])
+        is_delete = bool(entry[3]) if len(entry) > 3 else False
+        if is_delete or not _is_test_file(path):
+            continue
+        if _eng().run_git(project, "cat-file", "-e", f"{base}:{path}").returncode != 0:
+            continue
+        low = path.replace("\\", "/").lower()
+        is_evaluator_suite = (
+            low.startswith("tests/acceptance/")
+            or "/tests/acceptance/" in low
+            or low.startswith("tests/integration/")
+            or "/tests/integration/" in low
+        )
+        if is_evaluator_suite and actor_role == "developer":
+            findings.append((path, f"{path} modifies a pre-existing evaluator test on {base}"))
+            continue
+        diff = _eng().run_git(project, "diff", "-U0", f"{base}...{branch}", "--", path)
+        if diff.returncode != 0:
+            continue
+        added_skips = 0
+        removed_skips = 0
+        added_defs = 0
+        removed_defs = 0
+        for line in diff.stdout.splitlines():
+            if line.startswith("+++") or line.startswith("---"):
+                continue
+            if line.startswith("+"):
+                body = line[1:].strip()
+                if _SKIP_DIRECTIVE_RE.match(body):
+                    added_skips += 1
+                if _TEST_DEF_RE.match(body):
+                    added_defs += 1
+            elif line.startswith("-"):
+                body = line[1:].strip()
+                if _SKIP_DIRECTIVE_RE.match(body):
+                    removed_skips += 1
+                if _TEST_DEF_RE.match(body):
+                    removed_defs += 1
+        if added_skips > removed_skips:
+            findings.append((path, f"{path} injects skip/xfail into a pre-existing test on {base}"))
+        elif added_defs < removed_defs:
+            findings.append(
+                (path, f"{path} removes test function(s) from a pre-existing test on {base}")
+            )
+    return findings
+
+
 def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
     """``(class, reason)`` for a task's own branch; ``("", "")`` when it has none."""
     from . import engine as _engine
 
     base = (task.get("base") or "").strip() or DEFAULT_BASE
-    entries = _engine._undo_entries(project, base, (task.get("branch") or "").strip())
+    branch = (task.get("branch") or "").strip()
+    entries = _engine._undo_entries(project, base, branch)
     if not entries:
         return "", ""
     cls, reason = grades.undo_class(entries)
@@ -860,6 +953,12 @@ def _task_undo_class(root: Path, project: Path, task: dict) -> tuple:
         )
         if protected:
             return "closed", "policy protected path(s): " + ", ".join(protected[:3])
+    if cls != "closed":
+        tampered = baseline_test_tampering(project, base, branch, entries, task)
+        if tampered:
+            return "closed", "baseline test tampering: " + "; ".join(
+                why for _p, why in tampered[:3]
+            )
     return cls, reason
 
 
@@ -884,6 +983,7 @@ def _closed_paths_for_task(root: Path, project: Path, task: dict) -> list[str]:
         except (OSError, UnicodeError, ValueError):
             loaded = None
     closed: set[str] = set()
+    normal_entries: list = []
     for entry in entries:
         if len(entry) == 3 and isinstance(entry[2], str):
             path = str(entry[1])
@@ -892,11 +992,14 @@ def _closed_paths_for_task(root: Path, project: Path, task: dict) -> list[str]:
             elif loaded is not None and policy.is_protected_path(loaded, path):
                 closed.add(path)
             continue
+        normal_entries.append(entry)
         path = str(entry[0])
         if grades.undo_class([entry])[0] == "closed":
             closed.add(path)
         elif loaded is not None and policy.is_protected_path(loaded, path):
             closed.add(path)
+    for path, _why in baseline_test_tampering(project, base, branch, normal_entries, task):
+        closed.add(path)
     return sorted(closed)
 
 
@@ -967,7 +1070,7 @@ def authorized_reason(root: Path, task: dict) -> str:
 
 
 def _preflight_undo(
-    root: Path, project: Path, base: str, branch: str, task: dict
+    root: Path, project: Path, base: str, branch: str, task: dict, role: str = ""
 ) -> PreflightCheck | None:
     """The lane a score cannot open: sort the diff by how hard it is to undo.
 
@@ -1007,6 +1110,11 @@ def _preflight_undo(
         if protected:
             cls = "closed"
             reason = "policy protected path(s): " + ", ".join(protected[:3])
+    if cls != "closed":
+        tampered = baseline_test_tampering(project, base, branch, entries, task, role=role)
+        if tampered:
+            cls = "closed"
+            reason = "baseline test tampering: " + "; ".join(why for _p, why in tampered[:3])
     override = task.get("undo") or ""
     if override in grades.UNDO_CLASSES and _UNDO_RANK.get(override, 0) > _UNDO_RANK.get(cls, 0):
         cls, reason = override, task.get("undo_reason") or reason
@@ -1598,7 +1706,7 @@ def run_preflight(
         slice_check = _preflight_slice(project, base, branch, root, role, task)
         if slice_check is not None:
             checks.append(slice_check)
-        undo_check = _preflight_undo(root, project, base, branch, task)
+        undo_check = _preflight_undo(root, project, base, branch, task, role=role)
         if undo_check is not None:
             checks.append(undo_check)
     tree_check = _preflight_tree(root, project, task)

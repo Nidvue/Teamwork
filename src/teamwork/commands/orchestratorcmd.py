@@ -86,6 +86,14 @@ def _print_status(cfg: dict, root: Path, as_json: bool) -> int:
         f"planner_tokens={spend['planner_tokens']} expensive_runs={spend['expensive_runs']} "
         f"cost_usd={spend['cost_usd']} estimated_cost_usd={spend['estimated_cost_usd']}"
     )
+    tpv = spend.get("tokens_per_verified_task")
+    cpv = spend.get("estimated_cost_per_verified_task")
+    print(
+        f"- efficiency: verified_tasks={spend.get('verified_tasks', 0)} "
+        f"tokens_per_verified={tpv if tpv is not None else 'n/a'} "
+        f"estimated_cost_per_verified_usd={cpv if cpv is not None else 'n/a'} "
+        f"executor_token_share={spend.get('executor_token_share', 0.0)}"
+    )
     if cfg.get("allow_reason"):
         print(f"- allow_reason: {cfg['allow_reason']}")
     if cfg.get("disabled_reason") and not cfg["enabled"]:

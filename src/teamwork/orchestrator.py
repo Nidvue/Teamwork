@@ -13,7 +13,7 @@ import math
 import os
 import re
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +27,7 @@ from .config import (
 )
 from .gitutil import is_git_repo, run_git
 from .io import atomic_write, lock
-from .layout import agent_dir, task_file, work_repo
+from .layout import agent_dir, list_roles, task_file, work_repo
 from .names import resolve_role, safe_component
 from .records import find_task, parse_tasks, today_iso, write_tasks
 
@@ -42,6 +42,9 @@ PLAN_TRIGGER_FAILS = 2
 REPLAN_MARKER = "replan"
 MAX_PLAN_PACKET_BYTES = 6000
 TASK_BODY_CLIP_BYTES = 1200
+MAX_REJECTED_ITEMS = 8
+MAX_REJECTED_CHARS = 240
+MAX_ATTEMPT_METRICS = 12
 
 COST_TIERS = ("economy", "balanced", "expensive")
 TIER_RATES_PER_1M: dict[str, tuple[float, float]] = {
@@ -890,7 +893,7 @@ def save_state(root: Path, role: str, task_id: str, state: dict[str, Any]) -> Pa
 
 
 def _normalize_candidate_path(raw: str) -> str:
-    cleaned = raw.strip().strip("`'\".,;:")
+    cleaned = raw.strip().strip("`'\",;:").rstrip(".")
     if not cleaned or any(ch in cleaned for ch in ("<", ">", "*", " ")):
         return ""
     for sep in ("#", ":"):
@@ -898,12 +901,84 @@ def _normalize_candidate_path(raw: str) -> str:
             head, tail = cleaned.split(sep, 1)
             if sep == "#" or tail.isdigit() or tail.startswith("L"):
                 cleaned = head
-    cleaned = cleaned.replace("\\", "/").lstrip("./")
+    cleaned = cleaned.replace("\\", "/")
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
     if not cleaned or cleaned.startswith("http"):
         return ""
-    if "/" in cleaned or cleaned.endswith(_KNOWN_FILE_SUFFIXES):
+    low = cleaned.lower()
+    name = low.rsplit("/", 1)[-1]
+    if (
+        "/" in cleaned
+        or cleaned.startswith("/")
+        or re.match(r"^[A-Za-z]:/", cleaned)
+        or cleaned == ".."
+        or cleaned.endswith(_KNOWN_FILE_SUFFIXES)
+        or name == ".env"
+        or name.startswith(".env.")
+        or name.endswith(".env")
+        or name == ".git"
+        or name in ("ledger.jsonl", "ledger.jsonl.sig")
+    ):
         return cleaned
     return ""
+
+
+def _plan_path_problem(path: str) -> str:
+    if path.startswith("/") or re.match(r"^[A-Za-z]:/", path):
+        return f"section 2 path {path!r} must be repository-relative"
+    if ".." in path.split("/"):
+        return f"section 2 path {path!r} escapes repository root ('..')"
+    low = path.lower()
+    if low == ".git" or low.startswith(".git/") or "/.git/" in low or low.endswith("/.git"):
+        return f"section 2 path {path!r} targets protected git internals"
+    name = low.rsplit("/", 1)[-1]
+    if (
+        name == ".env"
+        or (name.startswith(".env.") and not name.endswith((".example", ".sample", ".template")))
+        or (
+            name.endswith(".env")
+            and not name.endswith((".env.example", ".env.sample", ".env.template"))
+        )
+    ):
+        return f"section 2 path {path!r} targets a secret .env file"
+    if name in ("ledger.jsonl", "ledger.jsonl.sig"):
+        return f"section 2 path {path!r} targets protected ledger state"
+    return ""
+
+
+def _extract_section2_candidates(lines: list[str]) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for line in lines:
+        for match in _FILE_PATH_RE.finditer(line):
+            raw = match.group(1) or match.group(2) or ""
+            candidate = _normalize_candidate_path(raw)
+            if candidate and candidate not in seen:
+                seen.add(candidate)
+                found.append(candidate)
+        for token in line.split():
+            stripped = token.strip("()[]{}`'\",;:").rstrip(".")
+            if not stripped:
+                continue
+            low = stripped.lower()
+            looks_suspicious_or_path = (
+                stripped.startswith(("/", "../", "..\\"))
+                or re.match(r"^[A-Za-z]:[/\\]", stripped)
+                or low == ".env"
+                or low.startswith(".env.")
+                or low.endswith(".env")
+                or low == ".git"
+                or low.startswith((".git/", ".git\\"))
+                or "ledger.jsonl" in low
+                or "/../" in stripped
+            )
+            if looks_suspicious_or_path:
+                candidate = _normalize_candidate_path(stripped)
+                if candidate and candidate not in seen:
+                    seen.add(candidate)
+                    found.append(candidate)
+    return found
 
 
 def _extract_sections(text: str) -> dict[str, list[str]]:
@@ -945,14 +1020,19 @@ def validate_plan_packet(text: str) -> tuple[bool, list[str], list[str]]:
 
     owned_files: list[str] = []
     seen_files: set[str] = set()
-    for line in sections.get(REQUIRED_PLAN_HEADINGS[1], []):
-        for match in _FILE_PATH_RE.finditer(line):
-            raw = match.group(1) or match.group(2) or ""
-            candidate = _normalize_candidate_path(raw)
-            if candidate and candidate not in seen_files:
-                seen_files.add(candidate)
-                owned_files.append(candidate)
-    if REQUIRED_PLAN_HEADINGS[1] in sections and not owned_files:
+    for candidate in _extract_section2_candidates(sections.get(REQUIRED_PLAN_HEADINGS[1], [])):
+        path_err = _plan_path_problem(candidate)
+        if path_err:
+            problems.append(path_err)
+            continue
+        if candidate not in seen_files:
+            seen_files.add(candidate)
+            owned_files.append(candidate)
+    if (
+        REQUIRED_PLAN_HEADINGS[1] in sections
+        and not owned_files
+        and not any(p.startswith("section 2 path ") for p in problems)
+    ):
         problems.append("section 2 (Owned Files & Symbol Targets) must list at least 1 file path")
 
     step_lines = [
@@ -1096,6 +1176,8 @@ def ensure_state(
             "plan_path": "",
             "plan_base_rev": head,
             "owned_files": [],
+            "rejected": [],
+            "attempt_metrics": [],
             "last_reason": "",
             "history": [
                 {
@@ -1194,12 +1276,123 @@ def record_plan(
             "plan_path": str(target),
             "plan_base_rev": head,
             "owned_files": owned_files,
+            "rejected": list(state.get("rejected") or []),
+            "attempt_metrics": list(state.get("attempt_metrics") or []),
             "last_reason": f"plan v{version} frozen",
             "history": history,
         }
         _save_state_unlocked(root, norm_role, tid, updated)
     _populate_empty_task_files(root, norm_role, tid, owned_files)
     return True, [], updated
+
+
+def _normalize_rejected(note: str, plan_version: int = 0) -> str:
+    cleaned = " ".join((note or "").split())
+    if not cleaned:
+        return ""
+    entry = f"v{int(plan_version)}: {cleaned}" if plan_version >= 0 else cleaned
+    return entry[:MAX_REJECTED_CHARS]
+
+
+def _append_rejected(existing: Sequence[Any], note: str, plan_version: int) -> list[str]:
+    items = [str(item) for item in existing if str(item).strip()]
+    entry = _normalize_rejected(note, plan_version)
+    if entry and entry not in items:
+        items.append(entry)
+    return items[-MAX_REJECTED_ITEMS:]
+
+
+def record_rejection(root: Path, role: str, task_id: str, note: str) -> list[str]:
+    """Append one normalized rejected-approach note under the orchestrator lock."""
+    norm_role = resolve_role(role)
+    tid = task_id.strip().upper()
+    with lock(_orchestrator_lock(root)):
+        state = load_state(root, norm_role, tid)
+        if not state:
+            return []
+        plan_version = int(state.get("plan_version") or 0)
+        updated = _append_rejected(state.get("rejected") or [], note, plan_version)
+        state["rejected"] = updated
+        _save_state_unlocked(root, norm_role, tid, state)
+        return updated
+
+
+def check_execution_stagnation(
+    metrics: Sequence[Mapping[str, Any]],
+    *,
+    plan_version: int | None = None,
+) -> tuple[bool, str]:
+    """Detect non-shrinking failure counts (3+) or repeated identical failure signatures (2+)."""
+    scoped: list[Mapping[str, Any]] = []
+    for item in metrics:
+        if not isinstance(item, Mapping):
+            continue
+        if plan_version is not None and int(item.get("plan_version") or 0) != int(plan_version):
+            continue
+        scoped.append(item)
+    counts = [
+        item["failure_count"]
+        for item in scoped
+        if isinstance(item.get("failure_count"), int)
+        and not isinstance(item.get("failure_count"), bool)
+        and item["failure_count"] >= 0
+    ]
+    if len(counts) >= 3 and counts[-1] > 0 and counts[-1] >= counts[-2] >= counts[-3]:
+        return (
+            True,
+            f"failure count did not shrink across 2 consecutive retries "
+            f"({counts[-3]} -> {counts[-2]} -> {counts[-1]})",
+        )
+    if len(scoped) >= 2:
+        prev_sig = str(scoped[-2].get("signature") or "").strip()
+        last_sig = str(scoped[-1].get("signature") or "").strip()
+        if prev_sig and prev_sig == last_sig:
+            return (
+                True,
+                f"identical failure signature across 2 consecutive attempts ({last_sig[:80]})",
+            )
+    return False, ""
+
+
+def record_execute_attempt(
+    root: Path,
+    role: str,
+    task_id: str,
+    *,
+    plan_version: int,
+    failure_count: int | None = None,
+    signature: str = "",
+) -> tuple[bool, str, dict[str, Any]]:
+    """Record one failed execute attempt and report whether execution is stagnating."""
+    norm_role = resolve_role(role)
+    tid = task_id.strip().upper()
+    fc: int | None = None
+    if (
+        isinstance(failure_count, int)
+        and not isinstance(failure_count, bool)
+        and failure_count >= 0
+    ):
+        fc = failure_count
+    sig = " ".join((signature or "").split())[:MAX_REJECTED_CHARS]
+    with lock(_orchestrator_lock(root)):
+        state = load_state(root, norm_role, tid)
+        if not state:
+            return False, "", {}
+        metrics = list(state.get("attempt_metrics") or [])
+        metrics.append(
+            {
+                "at": _stamp(),
+                "plan_version": int(plan_version),
+                "failure_count": fc,
+                "signature": sig,
+            }
+        )
+        state["attempt_metrics"] = metrics[-MAX_ATTEMPT_METRICS:]
+        stalled, why = check_execution_stagnation(
+            state["attempt_metrics"], plan_version=int(plan_version)
+        )
+        _save_state_unlocked(root, norm_role, tid, state)
+        return stalled, why, state
 
 
 def transition_handoff(
@@ -1232,6 +1425,8 @@ def transition_handoff(
             "plan_path": "",
             "plan_base_rev": computed_head,
             "owned_files": [],
+            "rejected": [],
+            "attempt_metrics": [],
             "history": [],
         }
         max_replans = int(state.get("max_replans", cfg["max_replans"]))
@@ -1254,6 +1449,11 @@ def transition_handoff(
         else:
             effective = "done"
             tier = str(state.get("tier") or "executor")
+        if target_phase in ("replan", "escalated") and note:
+            state["rejected"] = _append_rejected(state.get("rejected") or [], note, plan_version)
+        else:
+            state.setdefault("rejected", [])
+        state.setdefault("attempt_metrics", [])
         history = list(state.get("history") or [])
         history.append(
             {
@@ -1311,6 +1511,12 @@ def should_trigger_replan(
     baseline_fails = int(state.get("plan_review_fails") or 0)
     if fails >= PLAN_TRIGGER_FAILS and fails > baseline_fails:
         return True, f"review_fails={fails}"
+    stalled, stall_why = check_execution_stagnation(
+        state.get("attempt_metrics") or [],
+        plan_version=int(state.get("plan_version") or 0),
+    )
+    if stalled:
+        return True, f"stalled: {stall_why}"
     drifted = owned_files_drifted(root, state, base_branch=base_branch)
     if drifted:
         return True, f"base modified owned file(s): {', '.join(drifted[:5])}"
@@ -1355,6 +1561,7 @@ def build_planner_packet(
     message_lines: list[str] | None = None,
     returned: list[str] | None = None,
     retry_delta: list[str] | None = None,
+    rejected: list[str] | None = None,
 ) -> str:
     """Build the read-only Planner Packet forbidding commit/selfcheck/PR mutations."""
     lines = [
@@ -1384,6 +1591,14 @@ def build_planner_packet(
         lines += list(returned)
     if retry_delta:
         lines += list(retry_delta)
+    if rejected:
+        lines += [
+            "## Rejected approaches (do not repeat)",
+            "```text",
+            *[f"- {entry}" for entry in rejected],
+            "```",
+            "",
+        ]
     if message_lines:
         lines += [*message_lines, ""]
     if owned_files:
@@ -1438,6 +1653,7 @@ def build_executor_packet(
     owned_files: list[str] | None = None,
     returned: list[str] | None = None,
     retry_delta: list[str] | None = None,
+    rejected: list[str] | None = None,
     workspace: str = "",
     project: str = "",
     engine_note: str = "",
@@ -1468,6 +1684,14 @@ def build_executor_packet(
         lines += list(returned)
     if retry_delta:
         lines += list(retry_delta)
+    if rejected:
+        lines += [
+            "## Rejected approaches (do not repeat)",
+            "```text",
+            *[f"- {entry}" for entry in rejected],
+            "```",
+            "",
+        ]
     if message_lines:
         lines += [*message_lines, ""]
     plan_body = (plan_text or "").strip()
@@ -1712,6 +1936,31 @@ def estimate_tokens_and_cost_from_file(
     )
 
 
+def _verified_task_keys(root: Path) -> tuple[set[tuple[str, str]], set[str]]:
+    verified_pairs: set[tuple[str, str]] = set()
+    verified_ids: set[str] = set()
+    for role_name in list_roles(root):
+        qpath = task_file(root, role_name)
+        if not qpath.is_file():
+            continue
+        try:
+            rows = parse_tasks(qpath)
+        except (OSError, ValueError):
+            continue
+        norm_role = resolve_role(role_name)
+        for row in rows:
+            tid = str(row.get("id") or "").strip().upper()
+            if not tid:
+                continue
+            status = str(row.get("status") or "").strip().lower()
+            review = str(row.get("review") or "").strip().lower()
+            review_status = str(row.get("review_status") or "").strip().lower()
+            if status == "done" and (review == "na" or review_status == "passed"):
+                verified_pairs.add((norm_role, tid))
+                verified_ids.add(tid)
+    return verified_pairs, verified_ids
+
+
 def aggregate_lane_spend(root: Path) -> dict[str, Any]:
     """Sum lane byte, token, USD, tier, and per-task telemetry under ``Runtime/Lanes``."""
     base = root / DIR_RUNTIME / "Lanes"
@@ -1729,10 +1978,17 @@ def aggregate_lane_spend(root: Path) -> dict[str, Any]:
         "expensive_runs": 0,
         "planner_tokens": 0,
         "expensive_tokens": 0,
+        "verified_tasks": 0,
+        "executor_token_share": 0.0,
+        "tokens_per_verified_task": None,
+        "estimated_cost_per_verified_task": None,
         "by_task": by_task,
     }
     if not base.is_dir():
         return totals
+    verified_pairs, verified_ids = _verified_task_keys(root)
+    seen_verified_pairs: set[tuple[str, str]] = set()
+    seen_legacy_verified_ids: set[str] = set()
     for path in sorted(base.glob("L-*.json")):
         if not re.fullmatch(r"L-\d{4,}", path.stem):
             continue
@@ -1785,6 +2041,13 @@ def aggregate_lane_spend(root: Path) -> dict[str, Any]:
             totals["expensive_tokens"] += tot_tok
         task_id = str(data.get("task") or "").strip().upper()
         if task_id:
+            run_role_raw = str(data.get("role") or "").strip()
+            if run_role_raw:
+                pair = (resolve_role(run_role_raw), task_id)
+                if pair in verified_pairs:
+                    seen_verified_pairs.add(pair)
+            elif task_id in verified_ids:
+                seen_legacy_verified_ids.add(task_id)
             row = by_task.setdefault(
                 task_id,
                 {
@@ -1814,4 +2077,21 @@ def aggregate_lane_spend(root: Path) -> dict[str, Any]:
                 row["expensive_tokens"] += tot_tok
     totals["cost_usd"] = round(totals["cost_usd"], 6)
     totals["estimated_cost_usd"] = round(totals["estimated_cost_usd"], 6)
+    explicit_verified_ids = {tid for _r, tid in seen_verified_pairs}
+    verified_count = len(seen_verified_pairs) + len(
+        seen_legacy_verified_ids - explicit_verified_ids
+    )
+    tot_tokens = int(totals["total_tokens"])
+    plan_tokens = int(totals["planner_tokens"])
+    est_usd = float(totals["estimated_cost_usd"])
+    totals["verified_tasks"] = verified_count
+    totals["executor_token_share"] = (
+        round(max(tot_tokens - plan_tokens, 0) / tot_tokens, 4) if tot_tokens > 0 else 0.0
+    )
+    totals["tokens_per_verified_task"] = (
+        round(tot_tokens / verified_count) if verified_count > 0 else None
+    )
+    totals["estimated_cost_per_verified_task"] = (
+        round(est_usd / verified_count, 6) if verified_count > 0 else None
+    )
     return totals

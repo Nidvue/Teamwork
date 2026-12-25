@@ -1296,6 +1296,11 @@ def build_packet(
     retry_delta = retry_delta_lines(root, first)
     msg_lines = messages.packet_lines(root, instance)
     sandbox_lines = _sandbox_packet_lines(root, run_id)
+    orch_rejected: list[str] = []
+    if first.task and not first.review_owner:
+        orch_rejected = list(
+            _orchestrator.load_state(root, query_role, first.task).get("rejected") or []
+        )
     if phase in ("plan", "replan") and not first.review_owner and first.task:
         text = _orchestrator.build_planner_packet(
             run_id=run_id,
@@ -1321,6 +1326,7 @@ def build_packet(
             message_lines=msg_lines,
             returned=returned,
             retry_delta=retry_delta,
+            rejected=orch_rejected,
         )
         if sandbox_mode(root) == "agent-container":
             text = containerize_packet(text, root)
@@ -1347,6 +1353,7 @@ def build_packet(
             engine_note=engine_note,
             sandbox_lines=sandbox_lines,
             message_lines=msg_lines,
+            rejected=orch_rejected,
         )
         if sandbox_mode(root) == "agent-container":
             text = containerize_packet(text, root)
@@ -1372,6 +1379,14 @@ def build_packet(
             *retry_delta,
             *([*msg_lines, ""] if msg_lines else []),
         ]
+        if orch_rejected:
+            out += [
+                "## Rejected approaches (do not repeat)",
+                "```text",
+                *[f"- {entry}" for entry in orch_rejected],
+                "```",
+                "",
+            ]
         if owned and "## 2. Owned Files & Symbol Targets" not in (plan_text or ""):
             out += [
                 "## Files you own (do not touch any other)",
@@ -2604,6 +2619,67 @@ def refresh(root: Path, run: dict) -> dict:
                     )
                     run["plan_stall_escalated"] = True
                     run["next_phase"] = esc.get("phase") or "escalated"
+        elif (
+            str(run.get("phase") or "") == "execute"
+            and run.get("task")
+            and run.get("role")
+            and not run.get("review_owner")
+            and res_verdict not in ("ok", "replan")
+            and not run.get("exec_stall_replanned")
+        ):
+            from . import orchestrator as _orchestrator
+            from .layout import task_file as _task_file
+            from .records import find_task as _find_task
+            from .records import parse_tasks as _parse_tasks
+
+            run_role = str(run["role"])
+            run_task = str(run["task"])
+            task_status = ""
+            qpath = _task_file(root, run_role)
+            if qpath.is_file():
+                try:
+                    trows = _parse_tasks(qpath)
+                    tidx = _find_task(trows, run_task)
+                    if tidx is not None:
+                        task_status = str(trows[tidx].get("status") or "").strip().lower()
+                except (OSError, ValueError):
+                    task_status = ""
+            orch_state = _orchestrator.load_state(root, run_role, run_task)
+            if (
+                task_status not in ("selfcheck", "review", "done")
+                and orch_state
+                and str(orch_state.get("phase") or "") == "execute"
+            ):
+                note_text = res_note or str(run.get("error") or "")
+                fail_match = re.search(
+                    r"\b([1-9]\d*)\s+(?:failed|failures?|errors?)\b", note_text, re.IGNORECASE
+                )
+                failure_count = int(fail_match.group(1)) if fail_match else None
+                one_line = " ".join(note_text.split())[:120]
+                sig = (
+                    f"{res_verdict or str(run.get('state') or '')}|"
+                    f"{one_line}|"
+                    f"{_task_branch_head(root, run_role, run_task)}"
+                )
+                run_pv = int(run.get("plan_version") or orch_state.get("plan_version") or 0)
+                stalled, stall_why, _updated = _orchestrator.record_execute_attempt(
+                    root,
+                    run_role,
+                    run_task,
+                    plan_version=run_pv,
+                    failure_count=failure_count,
+                    signature=sig,
+                )
+                if stalled:
+                    new_state = _orchestrator.transition_handoff(
+                        root,
+                        run_role,
+                        run_task,
+                        "replan",
+                        reason=f"execution stalled: {stall_why}",
+                    )
+                    run["exec_stall_replanned"] = True
+                    run["next_phase"] = new_state.get("phase") or "replan"
         capture_short_layer(root, run)
         if release_slot(
             root, str(run.get("provider") or ""), str(run.get("agent") or ""), finished
