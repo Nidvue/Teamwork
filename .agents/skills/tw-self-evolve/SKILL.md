@@ -65,14 +65,22 @@ screen.
    row past `re_measure_by`, an `EV-` row without a valid verdict, a `PB-` row
    without a level, an empty metric command, or a missing/empty table. Then
    `teamwork ledger verify`.
+8. **Run harness decay subtraction on every model or tier upgrade.** Guardrails,
+   skills, and rules written for an older model's blind spots add token cost and
+   can hurt newer models. For each candidate rule, skill, or check: record the
+   weakness it was added for, disable it on an isolated branch, run a 3-repeat
+   evaluation (`scripts/ablation.py` or `teamwork tests run`), and retire it when
+   results hold steady or improve so `AlwaysOnBudgetKb` never grows monotonically.
+   Keep it only with recorded regression evidence.
 
 ## Guardrails
 
 - A skill never replaces a gate and never weakens one.
 - The framework may not raise a cap, skip a layer or delete a record to make a
   number look better.
-- A change to this skill is normal work: branch, commit, PR, independent review,
-  merge.
+- An `L5` evolution loop proposes changes on a branch; it never self-merges or
+  edits its own hooks. Every change goes through normal branch, commit, PR,
+  independent review, and merge.
 
 ## Verdict on this skill
 

@@ -1,4 +1,4 @@
-# Loops and graphs
+# Harness, loops and graphs
 
 Owner: Architect.
 
@@ -7,24 +7,30 @@ operating procedure.
 
 Related: [SKILL](../SKILL.md)
 
-Two layers make a run stop needing a person, and the team shipped the first one
-long before it could name the second:
+Three nested layers make a run stop needing a person:
 
-- **a loop** makes one unit of work correct without a person reading it;
-- **a graph** decides which units exist, in what order, and where a person signs off.
+- **a harness** owns *space*: what an agent can see, touch, remember, and prove;
+- **a loop** owns *time*: how one unit verifies, retries, receives feedback, and stops;
+- **a graph** owns *structure*: which steps exist, what flows on each edge, where work fans out, and where a gate stands.
 
-A loop without a graph is one excellent step in a badly designed process. A graph
-without loops is a lot of unchecked output, fast. Every layer skipped comes back as
-manual work: without a harness you click "allow", without a loop you read every
-output, without a graph you approve every step.
+Every model runs inside a loop, every loop runs inside a graph node, and the graph runs inside a harness. When a run fails, diagnose the layer before blaming or swapping the model: a missing stop rule lives in the loop, a false serial wait lives in the graph, and a readable secret or missing sensor lives in the harness.
 
-## The check is the loop
+## 1. The three-layer boundary
+
+Separate the **brain** (model + loop), the **hands** (disposable sandbox or worktree + tools), and the **session** (append-only log in `Ledger.jsonl` and state files). The context window is working memory, never the system of record.
+
+| Layer | Owns | Fails when |
+|---|---|---|
+| Harness | Files, tools, sandboxes, permissions, state files, sensors, traces | Edits escape scope, tool output floods context, decisions vanish on compaction, secrets leak |
+| Loop | Checks, exact error feedback, retries, stop rules (`L0`-`L5`) | Claims done on red checks, repeats the same failing edit, weakens baseline tests, runs without exit |
+| Graph | Nodes, typed edge contracts, routers, fan-out joins, gates | False dependencies serialize work, crashes duplicate side effects, untrusted prose reaches write tools |
+
+## 2. The check is the loop
 
 A loop is only as good as the thing waiting at the end of it. A second model
-reading the first model's output is a model grading its own homework with a friend:
-it feels like review and catches very little. Rank what a gate accepts, strongest
-first - `src/teamwork/grades.py` implements exactly this ladder and the gates read
-the grade:
+reading the first model's output without deterministic evidence is a model
+grading its own homework with a friend. Rank what a gate accepts, strongest
+first. `src/teamwork/grades.py` implements this ladder and the gates read it:
 
 | Grade | What it is | Example |
 |---|---|---|
@@ -36,134 +42,140 @@ the grade:
 | WEAK | a reviewer agent approves | a verdict with no command |
 | NOISE | "looks good to me", "no errors were thrown" | refused on a pass |
 
-The last row is the one that hurts experienced people: an empty error log means
-nothing was *reported*, not that nothing went wrong. A loop that treats silence as
-success repeats one mistake until the budget is gone, and every log line looks
-clean. Write the check before you write the task; a project with a test suite can
-take agent work without a person reading every diff, and a project without one
-cannot.
+Empty error logs report silence, not proof. Write the check before the task, and protect baseline tests from the actor being graded: `src/teamwork/preflight.py` classifies edits to pre-existing acceptance/integration tests by a developer, skip/xfail injections, and net `def test_` removals as `closed` on the real git diff so shell commands cannot bypass the rule.
 
-## Every cycle needs five things
+## 3. The loop ladder and three honest exits
 
-"Keep going until it is good" has no end. Count something instead:
+Climb one rung only when the rung below it is solid:
+
+| Level | Loop | Horizon | Teamwork mechanism |
+|---|---|---|---|
+| `L0` | Execution loop (model -> tool -> result) | seconds | Host tool loop inside one lane |
+| `L1` | Verification loop (edit -> check -> fix) | minutes | `teamwork preflight --run` and `tests run` |
+| `L2` | Evaluator loop (builder -> independent judge) | minutes-hours | `teamwork review --packet` + `grades.py` |
+| `L3` | Session loop (fresh context resumes from disk) | hours-days | `Runtime/Orchestrator/` state + `rejected` list |
+| `L4` | Triggered loop (event/timer starts work) | days-weeks | `teamwork pulse --commit` and `swarm run` |
+| `L5` | Improvement loop (traces update harness) | weeks-months | `tw-self-evolve` + `teamwork evolution check` |
+
+Every bounded cycle needs five items: a check that says done, a round limit, a
+budget, memory of past attempts (including rejected approaches), and an alert on
+stall. Three honest exits end a loop: **success** (evidence passes), **budget**
+(round/minute/tool cap reached), and **stall** (distance to goal stopped
+shrinking for 2 consecutive retries, or two consecutive identical failure
+signatures). The model saying "done" is never an honest exit.
+
+`teamwork hunt` applies this pattern to discovery sweeps:
 
 | Need | Command |
 |---|---|
 | a test that says done | a round that adds no fresh finding is dry |
-| a round limit | `hunt <topic> --run '<cmd>' --rounds 6` |
+| a round limit | `teamwork hunt <topic> --run '<cmd>' --rounds 6` |
 | a budget | `--timeout` per round, plus the round limit |
-| memory of past attempts | `Runtime/Hunt/<topic>.json`: every key seen **and** every key rejected |
+| memory of past attempts | `Runtime/Hunt/<topic>.json`: seen **and** rejected keys |
 | a person paged if it stalls | an attention item and exit 1, never a silent stop |
 
-`teamwork hunt` is that loop. It runs the command, treats each output line as a
-finding, and stops after two consecutive dry rounds. The seen set includes rejected
-findings, because a loop that forgets what it already threw away rediscovers the
-same dead end and pays for it every round. A loop that spends its rounds still
-finding things has not converged - it is stalled, and it pages.
+For execution lanes, `Runtime/Orchestrator/<role>-<T-id>.json` stores both
+`rejected` dead ends (injected into planner, executor, and delta packets) and
+`attempt_metrics`. Two consecutive non-shrinking retries (`c[-1] >= c[-2] >= c[-3]`
+with `c[-1] > 0`) or identical failure signatures transition the task back to
+`replan` (and `escalated` past `max_replans`).
 
-For a *delivery* unit the same five exist in a different shape: the check is the
-test layer, the round limit is `review --result fail` returning the task, the budget
-is the lane's tool and minute budget, the memory is the findings on the record, and
-the page is the third review fail opening a dispute.
+## 4. The graph between the nodes
 
-## The graph between the nodes
-
-A graph has nodes (one job each, one input, one output) and edges (this node's
-output is that node's input). Nothing else. Most agent pipelines are drawn as
-straight lines because that is how instructions are written, not because the work
-is serial: the pricing step never reads the repository.
+A graph has five parts: **nodes** (one job each), **edges** (typed data passing
+between nodes), **state** (durable disk record), **routers** (code or model
+picking the next edge with logged reasons), and **gates** (proof or human sign-off).
 
 **Test every arrow by naming the payload that travels along it.** If you cannot
 name it, delete the arrow and let both steps run in parallel. `teamwork graph`
-answers the question with numbers: for every edge it reports how many waves the
-arrow costs, and it lists the edges whose two ends share no feature, area or tag as
-*unproved*. `teamwork graph --cut '<dep> <- <task>'` prints the same graph without
-that one arrow, so the decision is a measurement rather than an opinion.
-
-Only wait for everything to finish when the next node needs the full set - ranking
-all candidates, deduplicating across sources. Otherwise the wave number is what
-matters, and every task in one wave can run in one lane at the same time.
-
-## Four shapes, and where they live
+reports how many waves each arrow costs and flags edges whose ends share no
+feature, area, or tag as *unproved*. `teamwork graph --cut '<dep> <- <task>'`
+measures the graph without that arrow.
 
 | Shape | When | In this protocol |
 |---|---|---|
-| chain | each step really reads the previous one | `deps` between two tasks, one wave per link |
-| fan-out and join | research, reviews, audits | one task per role, one lane each, join at the Reviewer |
-| router | a cheap classifier picks a short or a long path | `review_profile_for`: fast/standard/deep from the diff |
-| bounded cycle | repair until the check passes, with a hard cap | self-check -> review fail -> fix, capped at 3 before a dispute |
+| chain | each step reads the previous output | `deps` between two tasks, one wave per link |
+| router | a cheap classifier picks short vs long path | `review_profile_for`: fast/standard/deep |
+| fan-out and join | research, reviews, audits | parallel lanes joining at Reviewer |
+| bounded cycle | repair until check passes, hard cap | self-check -> review fail (cap 3) / execute stall (cap 2) |
 
-One rule across all four: **parallel workers need separate contexts**. Put four
-reviewers in one shared window and the first comment shapes the other three - you
-pay for four reviews and get one, copied three times. That is why every lane is its
-own process with its own packet and its own worktree.
+Choose the join rule before fanning out:
 
-## Where a node needs a model, and where it does not
+| Join | Semantics | Example |
+|---|---|---|
+| `ALL` | every branch must succeed | unit, lint, types, and security checks |
+| `ANY` | first passing candidate wins | bounded multi-approach spike |
+| `QUORUM` | `K` of `N` agree | tribunal sign-off (`dispute escalate`) |
+| `SETTLED` | keep every result and note gaps | parallel research probes |
 
-Ask of each node: does it judge, decide, assess or summarise? If yes it needs a
-model, sized by the job - small for extraction, strong for synthesis. If no, it is
-code: merging lists, removing duplicates, sorting, joining records and classifying
-evidence all have one correct answer, and running them through a model makes them
-slower, pricier and occasionally wrong. `grades.py` is that rule applied to the
-team's own gate.
+**Checkpoints and side effects.** Resuming after a crash or approval pause often
+re-runs the interrupted step. Place irreversible side effects *after* pauses, or
+make them idempotent (check for an existing PR, branch, or record before creating
+another).
 
-## When a node fails, send back the unit, not the batch
+**Edges are security boundaries (Trifecta isolation).** Combining private data,
+untrusted input, and external action lets hidden instructions exfiltrate data.
+In two-phase mode, only the read-only planner reads raw `task_body` prose; the
+executor receives only the validated 5-section plan contract. Because injection
+can survive inside a planner-written plan, `src/teamwork/orchestrator.py`
+rejects absolute paths, `..` traversal, `.git` internals, secret `.env*` files,
+and ledger paths in code before executor tokens run.
+
+## 5. Symptom-to-layer diagnostic table
+
+| Symptom | Layer | First check / fix |
+|---|---|---|
+| Edits outside owned files or secrets in plan | Harness / Graph | `teamwork preflight` (`files`), `validate_plan_packet` path quarantine |
+| Repeats a rejected approach after compaction | Harness | `rejected` list in `Runtime/Orchestrator/<role>-<T-id>.json` |
+| Claims done on red tests or broken build | Loop | `teamwork preflight --run` (`gate`, `evidence`) |
+| Edits or skips existing tests to turn green | Loop | `baseline_test_tampering` closed lane (`teamwork authorize` only) |
+| Repeats identical failure without progress | Loop | 2-round stall exit -> `replan` / `teamwork hunt` |
+| Steps wait on outputs they never read | Graph | `teamwork graph` / `teamwork graph --cut` |
+| Monotonic bloat in rules or prompts | Harness | `teamwork harness budget` + `tw-self-evolve` decay subtraction |
+| Low per-run cost hides high retry spend | Loop / Graph | `teamwork orchestrator status` (`estimated_cost_per_verified_task`) |
+
+## 6. Where a node needs a model, and where it does not
+
+Ask of each node: does it judge, decide, assess, or summarize? If yes, use a
+model sized to the job (balanced planner for design/replan, economy executor for
+bounded execution). If no, run code: merging lists, removing duplicates, sorting,
+checking path boundaries, and classifying evidence have one right answer.
+
+## 7. When a node fails, send back the unit, not the batch
 
 | Failure | Response |
 |---|---|
 | tool or network blip | RETRY the same unit |
 | model or source down | FALLBACK to another provider or model |
 | optional branch failed | SKIP it and record why |
-| output failed its check | REPAIR that unit only |
-| 3 repairs failed | ESCALATE: the plan is wrong, not the unit |
+| output failed its check | REPAIR that unit only (`--scope '<paths>'`) |
+| 2 stalled retries or 3 review fails | ESCALATE: replan or dispute, do not spin |
 | budget or permission hit | STOP and wake a person |
 
-The costly mistake is returning the whole batch: four slices of a port, one fails
-its tests, all four go back, three correct slices are rewritten into different
-versions, and the run stops converging. A returned unit carries the failing check,
-the evidence and a **scope** - `review --result fail --scope '<what the fix may
-touch>'` - and the retried lane packet opens with it. Without the scope line the
-agent fixes the bug plus two things it noticed nearby, and a one-line fix becomes a
-four-file diff.
+After a fix passes, turn the cause into a check (`teamwork lesson fix <L-id> --check '<cmd>'`) so the same mistake stops costing tokens.
 
-After a fix passes, the cause becomes a rule for whoever splits the work next time
-(`teamwork lesson fix <L-id> --check '<cmd>'`). Almost nobody builds this step,
-which is why most agent setups are fast but never improve.
+## 8. The gate opens by what a mistake would cost
 
-## The gate opens by what a mistake would cost
-
-Confidence is the one number a model produces about itself, and a threshold is a
-number someone can lower on a busy Friday. Sort by how hard a change is to undo
-instead - `grades.undo_class`:
+Sort diffs by how hard they are to undo (`grades.undo_class` plus `baseline_test_tampering`):
 
 | Class | Meaning | Gate |
 |---|---|---|
-| `revert` | a copy fix, a new test, an isolated function | one revert undoes it, merge |
-| `evidence` | the constitution, the frozen contract, the build config | needs strong evidence |
-| `closed` | migration or schema, payment, secret or auth path, a workflow on merge, a deleted file | stays closed until the CEO records who authorized it |
+| `revert` | copy fix, new test, isolated function | one revert undoes it, merge |
+| `evidence` | constitution, frozen contract, build config | needs strong evidence |
+| `closed` | migration/schema, payment, secret/auth, merge workflow, deleted file, baseline test tampering | stays closed until signed CEO authorization |
 
-A closed lane has no number to lower. Check evidence in this order: the tests, the
-run's history, how often this node's work has been rolled back, the reviewer
-agent's opinion, and the model's own claim last.
-
-## Who draws the graph
-
-Two things decide it: how often the job runs, and how hard a mistake is to undo.
+## 9. Who draws the graph
 
 | Job | Graph |
 |---|---|
-| one-off refactor or audit | let the model generate the workflow, throw it away |
-| one-off migration on production data | let the model draft the plan; a person reads the plan |
-| weekly low-risk job | a fixed graph in the repository |
-| weekly job touching money or users | fixed graph, and a person signs the last step |
+| one-off refactor or audit | generate once, throw away after close |
+| one-off migration on production data | model drafts plan; person approves plan |
+| weekly low-risk job | fixed graph in the repository |
+| weekly job touching money or users | fixed graph with human sign-off at the final edge |
 
-The trap is letting a model regenerate a weekly workflow from scratch every run: it
-splits the work differently each time, so nothing it learns carries over. This
-protocol is a fixed graph - roles, gates, layers - and the *wave* is what is
-computed per run (`swarm run` sizes it from the board). That is the split that
-keeps the learning.
+This protocol keeps a fixed role/gate graph and computes each wave per run (`teamwork swarm run`).
 
-## The commands
+## 10. Commands
 
 ```sh
 teamwork.py graph                      # waves, critical path, what each arrow costs
@@ -173,23 +185,19 @@ teamwork.py graph --json
 teamwork.py hunt '<topic>' --run '<cmd printing one finding per line>' --by <you>
 teamwork.py hunt '<topic>' --reject '<dead end>' --by <you>
 teamwork.py hunt '<topic>'             # what the loop already saw and threw away
+teamwork.py orchestrator status        # spend, efficiency per verified task, tier routing
+teamwork.py harness budget             # always-on surface byte budget
 ```
 
-`--run` is split with `shlex.split` and executed without a shell, so a round that
-needs a pipeline or a redirect belongs in a small script the command calls.
+`--run` splits with `shlex.split` without a shell; put pipelines or redirects in a small script.
 
-## What is still a person's decision
+## 11. What is still a person's decision
 
-The graph says what runs and in what order; it does not decide whether a unit
-should exist. That stays with the CEO, at the two points where a mistake cannot be
-undone: approving the merge of a closed lane, and signing off the plan a migration
-will execute.
+The graph says what runs and in what order; the CEO decides whether a unit should
+exist, approves closed-lane authorizations (including baseline test changes), and
+approves harness or skill changes proposed by `L5` loops.
 
 ## Source
 
-The doctrine above was distilled from an article supplied in the session on
-2026-11-13 (X/Twitter, `@HoodieFade_`, "Loops & Graphs"). No stable URL was
-available to link, so its empirical claims - the Bun port line count, the test-suite
-percentage, the 31-to-17-minute example - are **UNVERIFIED** and are not repeated
-here as facts. Only the rules were adopted, and each is bound to a command this
-repository runs.
+- 2026-11-13 session article (`@HoodieFade_`, "Loops & Graphs", no stable URL; empirical claims `UNVERIFIED`, rules bound to commands above).
+- [akari (@akarixbt), Harness, Loop and Graph: The Three Layers Every AI Agent Runs On](https://x.com/akarixbt/status/2129927765109416007) (published 2026-12-07) - accessed 2026-12-25. Clean-room synthesis of the three-layer coordinate system, `L0`-`L5` ladder, honest exits, Trifecta edge isolation, cost-per-verified-task framing, and harness decay; third-party benchmark numbers from the essay are omitted as `UNVERIFIED`.
