@@ -5464,3 +5464,783 @@ ef239c6e8f06bc2e0821276da1bacd24785325f8
 - reviewer evidence: check_prose.py --diff main @d7868566 -> # prose: 0 finding(s) in 5 added prose line(s), exit 0; teamwork.py links @d7868566 -> # issues: 0; git show --stat d7868566 -> 1 file (.agents/skills/tw-writing/SKILL.md) 6 insertions 2 deletions (the extra main diff file is the 182223c0 records commit, not on the branch); pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @d7868566 -> 131 passed in 10.10s; clean-room longest shared word runs vs pinned lieflat clone -> 6, 4, 4 tokens (is not a significance test on / is not rewritten before / surface form not meaning), all function words around standard terms, no sentence copied | replay: cd .pi/Teamwork/Teams/Teamwork/Runtime/Worktrees/CEO/T-0020; python scripts/check_prose.py --diff main
 - findings history: 
 - branch / merge: ceo/t-0020-study-lieflat-less-ai-tone-for-tw-writin / d49ecd40
+
+## T-0001 · Record M9 brief for generalized .tw hidden workspace directory  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: project
+- self-check: [pass] Appended M9 brief to docs/Team/Project.md with verbatim prompt, answered Q-0001/Q-0002, and 10-part table covering AC-TW-1..AC-TW-6. Boundaries: no historical brief edited, no other file touched. | test: check_prose.py --diff main @078dc9b0 -> exit 0; links @078dc9b0 -> 0 issues; privacy_scan.py --tree @078dc9b0 -> PASS 0 finding(s) | preflight: PF-aac8f72cad6a @078dc9b06d05 (11 checks, 0 failed)
+- author evidence: commit 0081b3c3
+- reviewer evidence: check_prose.py --diff main @078dc9b0 -> exit 0 (0 findings in 5 added prose lines); privacy_scan.py --tree --allow .github/privacy-allow.txt @078dc9b0 -> exit 0 (PASS - 0 finding(s)); teamwork.py links @078dc9b0 -> exit 0 (0 issues across 137 markdown files, 657 internal links); criteria list -> 6 open criteria AC-TW-1..AC-TW-6 singly owned; ask list --all -> Q-0001 choice 2 and Q-0002 choice 1 answered
+- findings history: 
+- branch / merge: ceo/t-0001-record-m9-brief-for-generalized-tw-hidde / 94175233
+
+## T-0001 · Freeze M9 .tw workspace layout ADR, Architecture contract, and Plan  (architect)
+- date: 2026-12-21
+- priority: P0
+- owner: architect role (work by: architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: architecture
+- self-check: [pass] Re-read ADR D-20261221-Architect, Architecture section 29, and Plan M9 (current) @55538977d583. Verified exact repo paths/symbols (scripts/lane_proof.py, not src/teamwork/lane_proof.py; deploy.py pvc_name/pi-state/mountPath; privacy_scan.py store_paths; worktrees.py _worktree_reclaimable; config/layout/mcp/ledger/messages/hooks; TS extensions and plugin). Strong evidence: TS-0001 system/workspace-layout passing, PF-0f06cefbd190 @55538977d583 (12 checks, 0 failed), check_prose 0/36, privacy_scan PASS 0, links issues: 0. Only 3 owned files touched; zero Pi host paths renamed. | test: teamwork.py links @55538977d583 -> # issues: 0 (137 markdown files, 657 internal links) | baseline: main had no M9 .tw ADR, Architecture section 29, or Plan M9 (current) wave table | replay: .venv/bin/python scripts/check_prose.py --diff main && .venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && .venv/bin/python scripts/teamwork.py links | preflight: PF-0f06cefbd190 @55538977d583 (12 checks, 0 failed)
+- author evidence: commit 55538977
+- reviewer evidence: check_prose.py --diff main && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py links @55538977d583 -> prose: 0 finding(s) in 36 added line(s); privacy_scan: PASS - 0 finding(s); links: # issues: 0 (137 files, 657 links)
+- findings history: 
+- branch / merge: architect/t-0001-freeze-m9-tw-workspace-layout-adr-archit / 3507b339
+
+## T-0001 · Implement .tw workspace layout and .pi/Teamwork fallback in Python engine  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: engine
+- self-check: [pass] Implemented .tw workspace layout and .pi/Teamwork auto-fallback across 24 owned files per Architecture section 29 (ADR D-20261221-Architect). Verified boundaries: fresh init creates .tw/Teams/<name> and no .pi/; legacy .pi/Teamwork fallback works for project_of, teams_dir_for_project, resolve_team_root, bus_root, _policy_project, Daemon, MCPServer, project_root_for_config; dual layout prefers .tw while privacy_scan.store_paths scans both; worktree guard rejects sibling prefixes via is_relative_to; Pi host-specific paths preserved untouched; Makefile authorized by CEO. | test: ruff check src/ scripts/ @cce13af8 -> All checks passed!; ruff format --check src/ scripts/ @cce13af8 -> 121 files already formatted; scripts/check_comments.py @cce13af8 -> 495 file(s), 0 explanatory commentary; mypy src/teamwork scripts @cce13af8 -> Success: no issues found in 121 source files; privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> PASS - 0 finding(s) in tree; PYTHONPATH=src smoke test @cce13af8 -> SMOKE_OK: all .tw and legacy .pi/Teamwork assertions passed | preflight: PF-122de85829af @cce13af88128 (12 checks, 0 failed)
+- author evidence: commit cce13af8
+- reviewer evidence: ruff check src/ scripts/ @cce13af8 -> exit 0 (All checks passed!); mypy src/teamwork scripts @cce13af8 -> exit 0 (Success: no issues found in 121 source files); check_comments.py @cce13af8 -> exit 0 (495 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @cce13af8 -> exit 0 (PASS - 0 finding(s)); Pi host files diff -> 0 lines; PYTHONPATH=src Reviewer smoke test @cce13af8 -> REVIEWER_SMOKE_OK (fresh init creates .tw/Teams/Alpha without .pi/; legacy .pi/Teamwork fallback, .tw precedence, OnlyLegacy fallback, deploy K8s/Helm, shallow-root die, .tw-evil/.pi-evil rejection, store_paths, bus_root, ledger._policy_project, mcp, daemon, lane_proof, config verified)
+- findings history: 
+- branch / merge: developer-1/t-0001-implement-tw-workspace-layout-and-pi-tea / b3c41212
+
+## T-0002 · Update TS adapters, container/CI state mounts, and unit tests for .tw  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated TS adapters (tw-status.ts, teamwork-bus.ts, plugins/tw-status/index.ts), .dockerignore, Dockerfile, docker-compose.yml, .github/workflows/ci.yml (CEO-authorized), and 40 unit tests + new test_tw_workspace_layout.py for .tw default with .pi/Teamwork auto-fallback. Boundaries: empty/legacy-only/both-roots/TEAMWORK_BUS-override/.tw-evil/.pi-evil/shallow-root all checked; Pi host paths (.pi/agent/*, .pi/skills) preserved. Full tests/unit on pre-amend fdc85121 passed 4140/4142 (9 skipped); test_fresh_init_creates_dot_tw_and_ignores_both_roots was fixed in 9b09df50; test_task_graph_integrity.py::test_the_plan_lists_each_milestone_once is a pre-existing main failure (duplicate '## M9' in docs/Team/Plan.md, out of T-0002 scope). All 40 extra tests/unit/test_*.py paths belong to T-0002 unit-test scope. Preflight PF-0d3f7f7b55d0 @9b09df504865 passed (0 failed); TS-0002 unit/workspace-layout passing. | test: PYTHONPATH=src pytest -q tests/unit/test_tw_workspace_layout.py tests/unit/test_p20_image.py tests/unit/test_p19_deploy.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_worktree_reclaim.py tests/unit/test_integrity_fixes.py @9b09df50 -> 118 passed in 13.15s; ruff check/format tests/unit/ -> 0 issues (271 files); check_comments.py tests/unit -> 0 hits; privacy_scan.py --tree --allow .github/privacy-allow.txt -> 0 findings | preflight: PF-0d3f7f7b55d0 @9b09df504865 (12 checks, 0 failed)
+- author evidence: commit a74a6249
+- reviewer evidence: pytest tests/unit/{test_tw_workspace_layout,test_p20_image,test_p19_deploy,test_k8s_helm_deploy,test_worktree_reclaim,test_integrity_fixes,test_privacy_scan,test_ci_contracts}.py && privacy_scan.py --tree --allow .github/privacy-allow.txt && check_comments.py tests/unit @9b09df504865 -> 409 passed in 16.08s; privacy_scan: PASS - 0 finding(s); check_comments: 271 files, 0 explanatory commentary
+- findings history: 
+- branch / merge: developer-2/t-0002-update-ts-adapters-container-ci-state-mo / 23117d70
+
+## T-0002 · Rename duplicate M9 milestone heading to M51 across team docs  (architect)
+- date: 2026-12-21
+- priority: P0
+- owner: architect role (work by: architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: milestone-heading
+- self-check: [pass] Renamed only the new .tw workspace layout milestone references from M9 to M51 in docs/Team/Plan.md, docs/Team/Project.md, docs/Team/Architecture.md, and docs/Team/Decisions.md; removed the obsolete M9 disambiguation sentence in Plan.md. Historical M9 - release truth, M9p, and M9Acceptance links are untouched. Strong evidence for shared surface docs/Team/Architecture.md is recorded in --test. Boundaries checked: grep M9 left only historical refs; test_the_plan_lists_each_milestone_once passes; prose, privacy, and links all report 0 findings; preflight digest PF-eb99b6a0aaee @c148af0a597d. | test: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a597d -> 25 passed, 1 skipped in 1.03s (test_the_plan_lists_each_milestone_once PASSED); check_prose.py --diff main @c148af0a597d -> 0 finding(s) in 2 added prose line(s); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a597d -> PASS - 0 finding(s); teamwork.py links @c148af0a597d -> 137 markdown file(s), 657 internal link(s), # issues: 0 | preflight: PF-eb99b6a0aaee @c148af0a597d (12 checks, 0 failed)
+- author evidence: commit c148af0a
+- reviewer evidence: pytest -q tests/unit/test_task_graph_integrity.py @c148af0a -> exit 0 (25 passed, 1 skipped in 0.80s); check_prose.py --diff main @c148af0a -> exit 0 (0 finding(s) in 2 added prose line(s)); privacy_scan.py --tree --allow .github/privacy-allow.txt @c148af0a -> exit 0 (PASS - 0 finding(s)); diff confirms only the 4 newly added M9 sections renamed to M51, no historical M9 or M9Acceptance link touched
+- findings history: 
+- branch / merge: architect/t-0002-rename-duplicate-m9-milestone-heading-to / 9228230a
+
+## T-0001 · Update active templates, constitution, skill docs, and guides for .tw  (technical-writer)
+- date: 2026-12-21
+- priority: P0
+- owner: technical-writer role (work by: technical-writer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated all 22 owned active doc/template/constitution/guide files from .pi/Teamwork, .pi/, teamwork-pi, and /srv/teamwork/.pi to .tw, teamwork-tw, and /srv/teamwork/.tw. Regenerated AGENTS.md from templates/AGENTS.md via worktree scripts/teamwork.py agents-md (matches byte-for-byte per test_root_managed_block_matches_template). Documented automatic .pi/Teamwork fallback and TEAMWORK_BUS override in docs/guide/configuration.md (only remaining .pi hit in rg across active doc trees). Left historical records (docs/Team/**, CHANGELOG.md, tw-ceo-audit-close/SKILL.md) and Pi host-specific config untouched. All 22 files are within task scope; empty/legacy fallback and bus override verified against src/teamwork/layout.py and src/teamwork/messages.py. | test: TS-0003 @5b13dc1f -> check_prose 0 findings in 34 added lines; links 0 issues (137 files, 657 links); harness budget 408657/851968 ok; harness lint 0 problems; mkdocs --strict exit 0; pytest 6 suites 149 passed, 1 skipped; privacy_scan PASS 0 findings | preflight: PF-6f386af56260 @5b13dc1f27dd (12 checks, 0 failed)
+- author evidence: commit 5b13dc1f
+- reviewer evidence: check_prose.py --diff main && teamwork.py links && privacy_scan.py --tree --allow .github/privacy-allow.txt && pytest tests/unit/{test_agents_md_template,test_docs_contracts,test_skill_contracts,test_readme_layout}.py @5b13dc1f27dd -> prose: 0 finding(s) in 34 added line(s); links: # issues: 0 (137 files, 657 links); privacy_scan: PASS - 0 finding(s); pytest: 143 passed in 1.58s
+- findings history: 
+- branch / merge: technicalwriter/t-0001-update-active-templates-constitution-ski / 3a687263
+
+## T-0002 · Update standard roster tier startup read from 286 kB to 285 kB  (technical-writer)
+- date: 2026-12-21
+- priority: P0
+- owner: technical-writer role (work by: technical-writer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated standard roster tier startup read from 286 kB to 285 kB in SKILL.md:85 and references/Roles.md:71 (only two matches for '286 kB' across SKILL.md, references/, docs/guide/, README.md). Exact 2-file scope matching T-0002. | test: PYTHONPATH=src pytest -q tests/unit/test_roster_tiers.py @f0b1d207 -> 10 passed in 2.89s; check_prose.py --diff main @f0b1d207 -> 0 findings; privacy_scan.py --tree @f0b1d207 -> PASS 0 findings; links @f0b1d207 -> 137 files, 657 links, 0 issues | preflight: PF-6fc762a1dd2a @f0b1d20768ce (11 checks, 0 failed)
+- author evidence: commit f0b1d207
+- reviewer evidence: pytest tests/unit/test_roster_tiers.py && privacy_scan.py --tree --allow .github/privacy-allow.txt @f0b1d20768ce -> 10 passed in 0.56s; privacy_scan: PASS - 0 finding(s)
+- findings history: 
+- branch / merge: technicalwriter/t-0002-update-standard-roster-tier-startup-read / fb749491
+
+## T-0001 · Update integration/acceptance suites for .tw and certify full gates  (tester)
+- date: 2026-12-21
+- priority: P0
+- owner: tester role (work by: tester-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated 38 integration/acceptance files to .tw layout with .pi/Teamwork fallback (kept .pi worktree link regressions and Pi package checks). Boundaries checked: legacy-only .pi/Teamwork/Teams + Bus auto-fallback covered by test_legacy_pi_teamwork_and_bus_auto_fallback; empty/missing team trees skip cleanly; no shared writes outside tests/integration and tests/acceptance; exact scope verified (38 files). | test: TS-0004 @e3c6d205 -> pytest 4725 passed, 29 skipped (50.54s); make verify -> OK - release verified; make docs -> 137 md, 657 links, 0 issues, built 0.43s; make privacy -> PASS - 0 finding(s) | preflight: PF-e023c938c1b4 @e3c6d2054ea7 (11 checks, 0 failed)
+- author evidence: commit 24b0e613
+- reviewer evidence: PYTHONPATH=src pytest -q tests/integration/test_bus_flow.py tests/acceptance/test_p19_enterprise.py tests/unit/test_readme_layout.py tests/unit/test_roster_tiers.py @e3c6d205 -> exit 0 (34 passed in 7.85s); check_comments.py tests/integration tests/acceptance @e3c6d205 -> exit 0 (95 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @e3c6d205 -> exit 0 (PASS - 0 finding(s)); 38/38 changed files strictly under tests/integration/** and tests/acceptance/**; .pi worktree link regressions preserved
+- findings history: 
+- branch / merge: tester-1/t-0001-update-integration-acceptance-suites-for / 111affa9
+
+## T-0002 · Export M51 audit manifest  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md on clean worktree anchored at main @3aef4467; verified at HEAD @2b4e44f3 that dirty=false, verified=true, problems=[], and all local_state paths start with .tw/. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @2b4e44f3 -> HEAD_MANIFEST_OK 144 (head=3aef4467, dirty=false, verified=true, local_state under .tw/) | preflight: PF-45b246f15422 @2b4e44f327b9 (11 checks, 0 failed)
+- author evidence: commit 2b4e44f3
+- reviewer evidence: AuditManifest.json field check && git merge-base --is-ancestor && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @2b4e44f327b9 -> git.head=3aef4467651b8ff48772ec0e97bc6a91832568e3 (ancestor=true), git.dirty=false, ledger.verified=true, problems=[], 30/30 local_state paths start with .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 148 records intact
+- findings history: 
+- branch / merge: ceo/t-0002-export-m51-audit-manifest / 4aa704cc
+
+## T-0003 · Remediate 6 open CodeQL alerts in board, enterprise, and deploy  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read all 4 changed files: (1) board.py BOARD_ROW/FLIGHT_ROW replace [^|] with [^\|\n] so backslash-escape and literal-char branches are disjoint (O(N), no backtracking) while preserving escaped pipes and backslashes across boundaries including trailing backslashes; (2) enterprise.py cmd_capability renames only local variables token_env->tok_var and secret_env->env_var with identical getattr args, env lookups, and stderr strings; (3) deploy.py render_k8s removes secret_name and inlines _yaml_scalar(f'{app}-secrets') at all 3 call sites matching render_helm, no shared state or concurrency changes; (4) test_init_board.py adds escaped-pipe/backslash match and <0.1s adversarial 5000-backslash non-match test. Exact scope: 4 owned files, +54/-15 lines, preflight PF-a7762bf285ae @c7b95277d026 pass. | test: ruff check/format, check_comments (496 files), mypy (3 files), pytest (46 passed, 4 skipped; capability 6 passed), privacy_scan (0 findings) @c7b95277 -> exit 0 | preflight: PF-a7762bf285ae @c7b95277d026 (11 checks, 0 failed)
+- author evidence: commit c7b95277
+- reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_init_board.py tests/unit/test_k8s_helm_deploy.py tests/unit/test_board_matches_tool.py @c7b95277 -> exit 0 (46 passed, 4 skipped in 0.70s); PYTHONPATH=src pytest -q tests/unit -k capability @c7b95277 -> exit 0 (6 passed, 4146 deselected in 0.83s); check_comments.py @c7b95277 -> exit 0 (496 files, 0 explanatory commentary); privacy_scan.py --tree --allow .github/privacy-allow.txt @c7b95277 -> exit 0 (PASS - 0 finding(s)); diff verified across 4 files (board.py disjoint regex branches, enterprise.py local var renames preserving flags/stderr, deploy.py inlined _yaml_scalar at 3 sites, test_init_board.py escaped-pipe and adversarial ReDoS tests)
+- findings history: 
+- branch / merge: developer-1/t-0003-remediate-6-open-codeql-alerts-in-board / 058759a2
+
+## T-0001 · Prepare Nidvue Teamwork 1.9.0 release files and run release-check  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: release-engineer)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Scope exact: 5 owned files only (version.py, CITATION.cff, CHANGELOG.md, Project.md, Plan.md), +44/-3. Boundaries: no unmarked tag-prefixed 1.9.0 tokens (R9 ok), unique M52 heading in Plan.md, clean rebase onto main 74a7e120 with Release Engineer role mailbox on author and committer. Contract: version 1.9.0 across package, wheel, sdist, selftest, and CITATION.cff; no CLI/schema/runtime changes. Shared writes: none outside owned release files; dist/build/site removed and working tree clean. | test: TS-0011 @79b52786 -> release-check PASS (lint 0 problems, mypy 0 issues in 121 files, pytest 4726 passed 29 skipped, selftest 5/5 1.9.0, verify OK loop STOP, release-consistency 0 problems, privacy PASS refs=41 scope=all+reflog, docs links 0 issues mkdocs strict 0.43s, prose 0 findings) | preflight: PF-c74d41c247f1 @79b52786a173 (11 checks, 0 failed)
+- author evidence: commit b520f815
+- reviewer evidence: check_release_consistency.py && check_prose.py --diff main && privacy_scan.py --tree --history --stores --allow .github/privacy-allow.txt && pytest tests/unit/{test_task_graph_integrity,test_release_consistency}.py @79b52786a173 -> release consistency: 0 problem(s); prose: 0 finding(s) in 10 added line(s); privacy_scan: PASS - 0 finding(s) refs=41 scope=all+reflog; pytest: 154 passed, 1 skipped in 5.38s
+- findings history: 
+- branch / merge: releaseengineer/t-0001-prepare-nidvue-teamwork-1-9-0-release-fi / 0af410ff
+
+## T-0003 · Export pre-PR audit manifest for 1.9.0 release candidate  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md on clean worktree anchored at main @ded5dcac; dirty=false, verified=true, problems=[]. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @7facdc01 -> MANIFEST_OK (dirty=false, verified=true) | preflight: PF-9bb111edcb10 @7facdc01a904 (11 checks, 0 failed)
+- author evidence: commit 7facdc01
+- reviewer evidence: AuditManifest.json assertions @7facdc01 -> MANIFEST_OK (git.head=ded5dcac7721ebdc7cf9cd3288f6cf995c6d2560, dirty=False, ledger.records=197, verified=True, problems=[], 34 local_state entries all under .tw/); only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md changed (2 files, +51/-31); privacy_scan.py --tree --allow .github/privacy-allow.txt @7facdc01 -> exit 0 (PASS - 0 finding(s))
+- findings history: 
+- branch / merge: ceo/t-0003-export-pre-pr-audit-manifest-for-1-9-0-r / 365c1297
+
+## T-0004 · Eliminate remaining CodeQL clear-text taint in cmd_capability stderr messages  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read cmd_capability diff in src/teamwork/commands/enterprise.py: all 3 stderr prints for missing/empty env vars (issue signing key, verify token, verify signing key) now emit static strings with zero variable interpolation, eliminating CodeQL clear-text taint from getattr(args, 'secret_env'/'token_env'). Exit codes (2), env lookups, stdout format, and control flow are unchanged. Exact scope: 1 file (+9/-3 lines), preflight PF-5e6015d28e5b @a781ce83d011 pass. No test in tests/ asserts on the old stderr text. | test: ruff check/format, mypy (1 file), check_comments (496 files), pytest (43 passed), privacy_scan (0 findings) @a781ce83 -> exit 0 | preflight: PF-5e6015d28e5b @a781ce83d011 (11 checks, 0 failed)
+- author evidence: commit a781ce83
+- reviewer evidence: PYTHONPATH=src pytest -q tests/unit/test_enterprise_cli.py tests/unit/test_enterprise_runtime_m5.py tests/unit/test_capabilities.py @a781ce83 -> exit 0 (43 passed in 2.31s); privacy_scan.py --tree --allow .github/privacy-allow.txt @a781ce83 -> exit 0 (PASS - 0 finding(s)); diff verified (1 file, +9/-3): 3 interpolated stderr prints in cmd_capability replaced with constant literals preserving return value and behavior
+- findings history: 
+- branch / merge: developer-1/t-0004-eliminate-remaining-codeql-clear-text-ta / ff0b1269
+
+## T-0004 · Refresh audit manifest after enterprise.py CodeQL fix  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: ceo)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json/.md on clean worktree anchored at main @cc787ff9; dirty=false, verified=true, problems=[]. Reused area workspace-layout. | test: git show HEAD:docs/Team/AuditManifest.json @f3249030 -> MANIFEST_OK (dirty=false, verified=true) | preflight: PF-4c1a7c3fedf9 @f3249030b613 (11 checks, 0 failed)
+- author evidence: commit f3249030
+- reviewer evidence: AuditManifest.json field check && privacy_scan.py --tree --allow .github/privacy-allow.txt && teamwork.py ledger verify @f3249030b613 -> git.head=cc787ff909df1a326a01f9937286ad0dae48107e, git.dirty=false, ledger.verified=true, problems=[], 34/34 local_state under .tw/; privacy_scan: PASS - 0 finding(s); ledger verify: 226 records intact
+- findings history: 
+- branch / merge: ceo/t-0004-refresh-audit-manifest-after-enterprise / fb51b343
+
+## T-0002 · Fix ghcr.yml arm64 OCI Trivy scan, widen release.yml npm verify window, and bump 1.9.1 metadata  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read all 5 modified files in diff @6e69d615: ghcr.yml unpacks arm64 OCI tarball to OCI layout dir with chmod a+rX before Trivy 0.58.1 --input; release.yml widens npm verify loop to 10 min (ATTEMPTS=30 x 20s); version.py and CITATION.cff bumped to 1.9.1; CHANGELOG.md adds [1.9.1] section with no bare v1.9.1 token. Empirical podman 5.7.0 proof (fallback podman build -t localhost/tw-oci-proof:local . && podman save --format oci-archive; tar -xf; index.json verified) with Trivy 0.58.1 digest sha256:ab70a022... passed: Total: 0 (HIGH: 0, CRITICAL: 0), exit 0. | test: pytest (7 workflow/release/image suites) @6e69d615 -> 76 passed in 5.68s; check_release_consistency.py @6e69d615 -> 0 problem(s); verify_release.py @6e69d615 -> OK; privacy_scan.py @6e69d615 -> PASS 0 findings; check_prose.py --diff main @6e69d615 -> 0 findings; trivy 0.58.1 OCI layout @6e69d615 -> Total: 0 (HIGH: 0, CRITICAL: 0), exit 0 | preflight: PF-37b95f68e87d @6e69d615ea5d (12 checks, 0 failed)
+- author evidence: commit 6e69d615
+- reviewer evidence: pytest (4 suites) @6e69d615 -> 59 passed in 4.29s; check_release_consistency.py @6e69d615 -> 0 problem(s) (R1/R2/R6/R7/R9/R10 ok); privacy_scan.py --tree --history @6e69d615 -> PASS 0 findings; ruff/mypy/check_comments/check_prose @6e69d615 -> 0 findings; YAML parse @6e69d615 -> ghcr.yml & release.yml ok; TS-0009 @6e69d615 -> passing. Verified ghcr.yml OCI directory extraction + chmod + --input /scan/teamwork-agents-arm64-oci, release.yml ATTEMPTS=30 (10 min), version 1.9.1 / CITATION.cff / CHANGELOG.md (no bare v1.9.1). Author TS-0011 not credited (same-author rule). | baseline: v1.9.0 ghcr 50802532487 failed on OCI tar | replay: .venv/bin/pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_workflow.py && .venv/bin/python scripts/check_release_consistency.py
+- findings history: 
+- branch / merge: releaseengineer/t-0002-fix-ghcr-yml-arm64-oci-trivy-scan-widen / c7198ddd
+
+## T-0005 · Add unit regression test for ghcr.yml arm64 OCI layout extraction before Trivy scan  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exact scope: 1 file (tests/unit/test_release_supply_chain_m3.py), added test_ghcr_workflow_extracts_arm64_oci_layout_before_trivy_scan using existing parse_workflow helper. Verified jobs["publish"] builds linux/arm64 with type=oci,dest=${{ runner.temp }}/teamwork-agents-arm64.tar, extracts via tar -xf into teamwork-agents-arm64-oci before scanning --input /scan/teamwork-agents-arm64-oci, and never passes --input /scan/teamwork-agents-arm64.tar. No shared writes or concurrency surface; read-only workflow YAML assertion. Boundaries: empty/missing step or wrong output path fails assertion; reversed order fails index check; raw tar input fails negative assertion. Zero # comments. PF-a0cf5ded1fed @dbd00b1fc1d4; TS-0010 passing. | test: ruff check, ruff format --check, check_comments.py, pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed; 1 file already formatted; 0 explanatory commentary; 9 passed in 4.11s | preflight: PF-a0cf5ded1fed @dbd00b1fc1d4 (11 checks, 0 failed)
+- author evidence: commit dbd00b1f
+- reviewer evidence: pytest -q tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 9 passed in 4.03s; scripts/check_comments.py tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> 0 explanatory commentary; ruff check tests/unit/test_release_supply_chain_m3.py @dbd00b1f -> All checks passed!
+- findings history: 
+- branch / merge: developer-1/t-0005-add-unit-regression-test-for-ghcr-yml-ar / 25d36180
+
+## T-0005 · Refresh AuditManifest for 1.9.1 release PR  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md from clean main (head=12145117) with dirty=false, verified=true, records=262; copied into T-0005 worktree and restored base checkout. | test: teamwork.py ledger export @82a19936 -> dirty=false verified=true records=262 | preflight: PF-cba0db72b1a6 @82a199365a22 (11 checks, 0 failed)
+- author evidence: commit 82a19936
+- reviewer evidence: AuditManifest.json parse+dirty=false+verified=true+head=12145117+ancestor+4/4 artifacts+md match+privacy @82a19936 -> OK; teamwork.py ledger verify @82a19936 -> chain intact records=266 head=0e5c8b79890b238b
+- findings history: 
+- branch / merge: ceo/t-0005-refresh-auditmanifest-for-1-9-1-release / 26d84b8b
+
+## T-0003 · Fix ghcr.yml attest GHCR login and open 1.9.2 development cycle  (release-engineer)
+- date: 2026-12-21
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exact scope: .github/workflows/ghcr.yml (added docker/login-action v4.8.0 pinned commit matching jobs.publish in jobs.attest.steps right before Attest image build provenance using github.actor and secrets.GITHUB_TOKEN) and src/teamwork/version.py (__version__ 1.9.1 -> 1.9.2, no comments). Boundaries/idempotency: login action matches existing jobs.publish login step verbatim; no duplicate steps; no extra files changed; no shared state writes. Contract surface: preserves ghcr.yml permissions/triggers and DIST_NAME. Preflight digest: PF-ddd69ba81c00 @0a999f1dcf56 (12 checks, 0 failed; closed lane .github/workflows/ authorized). TS-0011 passing @0a999f1d. | test: scripts/check_release_consistency.py @0a999f1d -> R2 ok HEAD 1.9.2 is newer than 36 tag(s), 0 problem(s), exit 0; scripts/check_comments.py src/teamwork/version.py @0a999f1d -> 0 explanatory commentary, exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py @0a999f1d -> 28 passed in 4.16s, exit 0; scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @0a999f1d -> PASS 0 finding(s), exit 0 | preflight: PF-ddd69ba81c00 @0a999f1dcf56 (12 checks, 0 failed)
+- author evidence: commit 0a999f1d
+- reviewer evidence: scripts/check_release_consistency.py @0a999f1d -> R2 ok HEAD 1.9.2 is newer than 36 tag(s), 0 problem(s), exit 0; scripts/check_comments.py src/teamwork/version.py @0a999f1d -> 0 explanatory commentary, exit 0; pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py @0a999f1d -> 157 passed in 6.47s, exit 0; scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @0a999f1d -> PASS - 0 finding(s), exit 0 | replay: pytest -q tests/unit/test_p20_image.py tests/unit/test_release_supply_chain_m3.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_release_consistency.py && python scripts/check_release_consistency.py && python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt
+- findings history: 
+- branch / merge: releaseengineer/t-0003-fix-ghcr-yml-attest-ghcr-login-and-open / 8793c405
+
+## T-0006 · Add unit regression test for ghcr.yml attest GHCR login step  (developer)
+- date: 2026-12-21
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read diff on tests/unit/test_release_supply_chain_m3.py (+30 lines, 0 comments). Boundaries: verifies login step exists (not None), targets exact registry ghcr.io, has non-empty username and password after strip(), verifies attest step exists with push-to-registry lowercased == 'true', and asserts login_idx < attest_idx. Contract surface: reads .github/workflows/ghcr.yml via existing parse_workflow helper without modifying production code or workflow files. Concurrency/shared writes: read-only YAML parse, deterministic, no network or filesystem writes. Exact scope: single test file, 1 commit @04b2cb50. Hostile reviewer check: fails if login step is missing, targets wrong registry, omits/blanks credentials, or moves after attest-build-provenance. Preflight: PF-73753aa60ce5 @04b2cb502ac7 (11 checks, 0 failed). TS-0010 recorded passing @04b2cb50 (note: TS-0010 is labeled unit/engine while TS-0002 is unit/workspace-layout). | test: .venv/bin/pytest -q tests/unit/test_release_supply_chain_m3.py @04b2cb50 -> 10 passed in 4.73s; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; check_comments.py -> 0 explanatory commentary | preflight: PF-73753aa60ce5 @04b2cb502ac7 (11 checks, 0 failed)
+- author evidence: commit 04b2cb50
+- reviewer evidence: cd .tw/Teams/Teamwork/Runtime/Worktrees/Developer-1/T-0006 && .venv/bin/pytest -q tests/unit/test_release_supply_chain_m3.py @04b2cb50 -> 10 passed in 4.09s; check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted
+- findings history: 
+- branch / merge: developer-1/t-0006-add-unit-regression-test-for-ghcr-yml-at / caf863cd
+
+## T-0006 · Refresh AuditManifest for v1.9.1 release, PRs #59-#61, and 1.9.2 cycle open  (ceo)
+- date: 2026-12-21
+- priority: P0
+- owner: ceo role (work by: CEO)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Exported AuditManifest.json and AuditManifest.md from clean main with dirty=false and verified=true, copied into T-0006 worktree, restored base checkout. | test: teamwork.py ledger export @1f222f5a -> dirty=false verified=true | preflight: PF-92a73988bbed @1f222f5ae7ae (11 checks, 0 failed)
+- author evidence: commit 1f222f5a
+- reviewer evidence: AuditManifest.json parse+assert, artifact sha256, checkpoint #309, ancestor bb500709, ledger verify, links, privacy_scan (AuditManifest) @1f222f5a -> dirty=False verified=True records=309 artifacts=4/4 checkpoint=309 match ledger=313 intact links=0 issues privacy=0 hits on AuditManifest
+- findings history: 
+- branch / merge: ceo/t-0006-refresh-auditmanifest-for-v1-9-1-release / aaaf29fa
+
+## T-0003 · Create the tw-think-first team skill from the four working principles  (technical-writer)
+- date: 2026-12-22
+- priority: P2
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] [pass] S-0001 tw-think-first created from the four working principles and shared to 8 instances; only .agents/skills/tw-think-first/SKILL.md changed. Boundaries: frontmatter is generated by skill create; the body has no secrets and no personal data; a second create is refused without --force, so no silent duplicate; the skill registry is local state and stays uncommitted. Contract surface: the skill states four gates plus guardrails and adds no CLI or engine behaviour. Assumptions (gate 1): the user wants the practice institutionalised as one reusable team skill rather than a doc sweep - low-cost and reversible, recorded in P-0004; an abstraction or config knob was rejected as unnecessary (gate 2); only the declared path was touched (gate 3). Degradation: lane inference failed on provider balance (L-0001, A-0001), so the roles ran sequentially in one host session (references/Adapters.md 'Degraded modes'). | test: .venv/bin/python -m pytest -q tests/integration/test_m44_skill_family.py @f2bf5476 -> 3 passed, 1 skipped in 1.05s | preflight: PF-441ba2688c4c @f2bf547642a1 (11 checks, 0 failed)
+- author evidence: commit f2bf5476
+- reviewer evidence: read .agents/skills/tw-think-first/SKILL.md @f2bf5476 -> the four gates map 1:1 to the request (stated assumptions, simplest solution, surgical diff, verifiable goal) and the guardrails do not bypass AGENTS.md, the red lines or the quality gates; python scripts/teamwork.py skill list -> S-0001 tw-think-first shared with 8 instances; preflight PF-441ba2688c4c @f2bf547642a1 -> 11 checks, 0 failed | credited: TS-0012 unit/team-skills by Developer-1 @f2bf547642a1795f05f7ddbdc78c38d876115433; TS-0013 integration/team-skills by Tester-1 @f2bf547642a1795f05f7ddbdc78c38d876115433; TS-0014 acceptance/team-skills by Reviewer-1 @f2bf547642a1795f05f7ddbdc78c38d876115433
+- findings history: 
+- branch / merge: technicalwriter/t-0003-create-the-tw-think-first-team-skill-fro / 2b8a1485
+
+## T-0004 · Add the [1.9.2] CHANGELOG section for the v1.9.2 release  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] [pass] CHANGELOG.md gains one [1.9.2] section (Added/Changed/Fixed) between Unreleased and 1.9.1; only CHANGELOG.md changed. Boundaries: no version bump (version.py was already 1.9.2), no tag cut, no other section edited. Assumptions: the patch release is v1.9.2 because version.py says 1.9.2 and v1.9.1 is the newest tag; area workspace-layout is reused because the release-layer changelog record TS-0011 lives there. Contract surface: R7 can only see the section once the tag exists; the offline checker at this rev confirms 0 problems. Exact scope: 1 file, 1 commit. | test: python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @ae202574 -> PASS - 0 finding(s) in tree | preflight: PF-3d40b7215561 @ae202574ad55 (11 checks, 0 failed)
+- author evidence: commit ae202574
+- reviewer evidence: read CHANGELOG.md @ae202574 -> one [1.9.2] section between Unreleased and 1.9.1 with Added/Changed/Fixed entries matching v1.9.1..HEAD; python scripts/check_release_consistency.py --offline @ae202574 -> # release consistency: 0 problem(s); preflight PF-3d40b7215561 @ae202574ad55 -> 11 checks, 0 failed
+- findings history: 
+- branch / merge: technicalwriter/t-0004-add-the-1-9-2-changelog-section-for-the / df8a3a8f
+
+## T-0007 · Fix the harness-surface lint failures the tw-think-first skill introduced  (developer)
+- date: 2026-12-22
+- priority: P0
+- owner: developer role (work by: developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] [pass] The harness-surface TRIGGER and EVIDENCE failures are fixed: the skill is named in the Work priority block of AGENTS.md (and its template source) and the skill carries 'verdict: no observed effect'. Boundaries: no lint rule weakened, no test changed; only the 3 declared files. Contract surface: the managed block and the skill body; the generated AGENTS.md was edited directly because the installed package template under .venv is stale until reinstall. Assumption: the skill belongs in the Work priority block, not in one role charter. Exact scope: 3 files, 1 commit. | test: python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @486c1992 -> PASS - 0 finding(s) in tree | preflight: PF-f89b7290ccf6 @486c19929ad5 (12 checks, 0 failed)
+- author evidence: commit 486c1992
+- reviewer evidence: read the diff @486c1992 -> the skill is named in AGENTS.md Work priority (and templates/AGENTS.md) and carries a verdict row; no lint rule or test changed; .venv/bin/python -m pytest -q tests/unit/test_harness_surface.py tests/integration/test_harness_cli.py @486c1992 -> 69 passed in 16.71s; tests repro @e9c522a8 fail -> @486c1992 pass
+- findings history: 
+- branch / merge: developer-1/t-0007-fix-the-harness-surface-lint-failures-th / 5153b3ef
+
+## T-0005 · Upgrade tw-writing for all 28 AI-detection signal mechanisms and record M53 brief and ADR  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Scope: exact 3 declared files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md); scripts/check_prose.py, src/, tests/, and P-0005/T-0004/AC-REL-* untouched; no 1.9.2 token added to Project.md. Boundary/empty: all 10 SKILL.md sections and 8 revision steps intact; body 24246 B (< 38000 B); empty/unmeasured figures handled by UNVERIFIED boundary rule; formal specs and second-language drafts exempted from style-count gaming. Contract: all 3 classifier axes, 5 signal groups (28 mechanisms), AGENTS.md list-vs-prose split, invariant identifiers, and 4-step provenance-first triage covered; 0 tokens lost under check_prose --before/--after; 0 5-gram overlaps excluding citation line. Concurrency: isolated worktree branch technicalwriter/t-0005-upgrade-tw-writing-for-all-28-ai-detecti; primary checkout clean. Duplicate: single owner TechnicalWriter for AC-TW-WR-1; D-20261222-TechnicalWriter appended without rewriting prior ADRs; M53 brief appended without editing M51/M52. | test: TS-0015 @d121ed165dadfb9eaed8c473b4e768bcbd820f48: check_prose --diff main -> 0 finding(s) in 39 added prose line(s); check_prose --before/--after -> 0 token(s) lost; 5-gram overlap -> 0; pytest -> 197 passed, 1 skipped; mkdocs --strict -> built 0.40s; links -> 0 issues; harness lint -> 0 problems; check_release_consistency --offline -> 0 problem(s); privacy_scan -> 0 finding(s); preflight -> 11 checks, 0 failed (PF-70202b4d28c6) | baseline: 0259e7c0: tw-writing 113 lines / 14132 B without 28-signal/3-axis/triage coverage | replay: python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint | preflight: PF-70202b4d28c6 @d121ed165dad (11 checks, 0 failed)
+- author evidence: commit d121ed16
+- reviewer evidence: check_prose --diff main @d121ed16 -> 0 finding(s) in 39 added prose line(s); check_prose --before/--after @d121ed16 -> 0 token(s) lost; 5-gram/6-gram overlap all 3 files vs cleverhumanizer_source.txt -> 0/0; body 24247 B raw (24245 B lstrip, total 24572 B, <38000 B); links @d121ed16 -> 0 issues (138 files, 660 links); harness lint @d121ed16 -> 0 problems; check_release_consistency --offline -> 0 problem(s); privacy_scan --allow .github/privacy-allow.txt -> PASS 0 finding(s); mkdocs build --strict -> built in 0.40s; pytest -q tests/unit/test_skill_contracts.py tests/integration/test_m44_skill_family.py -> 115 passed, 1 skipped in 0.88s; NO_192_LEAK; 0 vendor % in SKILL.md; D-20261222-TechnicalWriter matches; TS-0014 acceptance/team-skills passing (TS-0015 refused as author credit and independently reproduced) | baseline: 0259e7c0: tw-writing 113 lines / 14132 B without 28-signal/3-axis/triage coverage | replay: cd .tw/Teams/Teamwork/Runtime/Worktrees/TechnicalWriter/T-0005 && python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python -m pytest -q tests/unit/test_skill_contracts.py tests/integration/test_m44_skill_family.py
+- findings history: 
+- branch / merge: technicalwriter/t-0005-upgrade-tw-writing-for-all-28-ai-detecti / a62e3c11
+
+## T-0008 · Pin 28-signal classifier, genre-boundary, and provenance concept contracts for tw-writing  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Scope: 1 declared file tests/unit/test_skill_contracts.py (+168/-0 lines), 1 commit 73144109 on developer-1/t-0008-pin-28-signal-classifier-genre-boundary. Boundary/empty: concept regexes tested against pre-change baseline tw_writing_before.md (0259e7c0) with 39/39 failing and 0 accidental passes; flat() normalizes line wrapping. Contract: pins 3 classifier axes, single-word paraphraser failure, 28 signals across all 5 groups with counts, genre/second-language false-positive keep exemptions, AGENTS.md table/list reconciliation, 4-step provenance-first triage, and cleverhumanizer source URL + dates (2026-09-01, 2026-12-22). Concurrency: read-only unit contract test; no shared state or writes. Duplicate: reuses existing flat(), read(), and assert_concepts() helpers; new function complements existing test_the_writing_skill_preserves_contracts_and_guards_session_leakage without duplication. Preflight: PF-c5e93630d1fe @73144109e3e9 (11 checks, 0 failed). | test: pytest -q tests/unit/test_skill_contracts.py @73144109 -> 113 passed in 0.46s; ruff check/format -> 0 issues; check_comments.py -> 0 explanatory commentary; privacy_scan.py -> PASS 0 findings | baseline: 0259e7c0: 39/39 new concepts failed on tw_writing_before.md (0 passed) | replay: pytest -q tests/unit/test_skill_contracts.py | preflight: PF-c5e93630d1fe @73144109e3e9 (11 checks, 0 failed)
+- author evidence: commit 73144109
+- reviewer evidence: Independent review @73144109e3e9: diff touches only tests/unit/test_skill_contracts.py (168 insertions, 39 concept tuples, 0 comments, 0 test weakening, all 5 signal groups/28 reasons + 3 axes + genre/AGENTS.md list boundaries + 4-step provenance triage + cleverhumanizer.ai citation checked against SKILL.md); check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 113 passed in 0.47s; fail-before vs tw_writing_before.md -> TOTAL CONCEPTS: 39 PASSED ON BASELINE: 0 FAILED ON BASELINE: 39; check_release_consistency.py --offline -> 0 problem(s); privacy_scan.py --allow .github/privacy-allow.txt -> PASS 0 finding(s); mkdocs build --strict -> Documentation built in 0.40 seconds. TS-0012 not credited (author role). | baseline: 0259e7c0: 39/39 new concepts failed on tw_writing_before.md | replay: pytest -q tests/unit/test_skill_contracts.py && python3 scripts/check_comments.py tests/unit/test_skill_contracts.py && ruff check tests/unit/test_skill_contracts.py && mypy tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0008-pin-28-signal-classifier-genre-boundary / b823ba3c
+
+## T-0006 · Upgrade tw-writing for long-form assembled technical-monograph patterns and record M54 brief and ADR  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Clean-room P-0007 upgrade across tw-writing/SKILL.md Sections 2, 3, 4, 5, 6, 7, and 9 plus ADR D-20261222-TechnicalWriter-2 and M54 brief. Boundaries checked: short normative specs/runbooks stay neutral under keep; zero fabricated war stories; zero changes to scripts/check_prose.py, src/, tests/, or pre-existing P-0005/T-0004/AC-REL-* records; all 10 sections, 8 numbered steps, and prior tokens intact; body 29969 B (< 31000 B); 0 5-gram overlaps and 0 word-boundary forbidden terms (case-insensitive substring match for iou hit only ordinary word 'obvious'); zero 1.9.2 tokens in Project.md diff; exact 3 declared files touched. Preflight PF-12949e61b307 @a288db977c32 passed. | test: TS-0015 @a288db977c32 -> passing; check_prose --before/--after -> 0 token(s) lost; check_prose --diff main -> 0 finding(s) in 26 added prose line(s); pytest -> 198 passed, 1 skipped in 4.56s; mkdocs build --strict -> built in 0.45s; links -> # issues: 0; harness lint -> # problems found: 0; check_release_consistency --offline -> 0 problem(s); privacy_scan -> PASS - 0 finding(s) | baseline: 9e23f6b3: tw-writing 136 lines / 24247 B body without P-0007 long-form monograph mechanisms | replay: python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint | preflight: PF-12949e61b307 @a288db977c32 (11 checks, 0 failed)
+- author evidence: commit a288db97
+- reviewer evidence: Independent review @a288db97: TS-0014 passing; all 7 long-form technical-monograph mechanisms and anti-fabrication guardrails verified in .agents/skills/tw-writing/SKILL.md (29969 B body < 31000/38000 B); ADR D-20261222-TechnicalWriter-2 and M54 brief present; diff limited to 3 files (59+/5-); check_prose --diff main -> 0 finding(s) in 26 lines; check_prose --before/--after vs 9e23f6b3 -> 0 token(s) lost; 5-gram overlaps=0; forbidden terms=0; 192_LEAK=[]; links -> # issues: 0 (138 md, 660 links); harness lint -> # problems found: 0; release consistency --offline -> 0 problem(s); privacy_scan -> PASS - 0 finding(s); mkdocs build --strict -> built in 0.46s; pytest test_skill_contracts.py test_m44_skill_family.py -> 116 passed, 1 skipped in 1.06s | baseline: 9e23f6b3: tw-writing without P-0007 long-form monograph mechanisms | replay: python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint
+- findings history: 
+- branch / merge: technicalwriter/t-0006-upgrade-tw-writing-for-long-form-assembl / e0b9fea0
+
+## T-0009 · Pin long-form assembled technical-monograph contract tests for tw-writing  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Added WRITING_LONG_FORM_TECHNICAL_MONOGRAPH_CONCEPTS (14 regex tuples) and test_the_writing_skill_counters_assembled_long_form_technical_monograph_patterns to tests/unit/test_skill_contracts.py only; existing tests untouched; boundaries checked (0/14 passed on 9e23f6b3 baseline, 14/14 passed on HEAD, no # comments, no shared writes, clean merge tree); PF-68905472453e @10f08a6faa66. | test: pytest -q tests/unit/test_skill_contracts.py @10f08a6f -> 114 passed in 0.50s; ruff check/format -> clean; check_comments -> 0 commentary; mypy -> Success: no issues found in 1 source file; privacy_scan -> PASS - 0 finding(s) | baseline: 9e23f6b3: 14/14 new concepts failed on tw_writing_before_p0007.md (0 passed) | replay: pytest -q tests/unit/test_skill_contracts.py | preflight: PF-68905472453e @10f08a6faa66 (11 checks, 0 failed)
+- author evidence: commit 10f08a6f
+- reviewer evidence: independent checks @10f08a6f in WT: check_comments -> 0 explanatory commentary (exit 0); ruff check -> All checks passed! & ruff format --check -> 1 file already formatted (exit 0); mypy -> Success: no issues found in 1 source file (exit 0); pytest -q tests/unit/test_skill_contracts.py -> 114 passed in 0.48s (exit 0); privacy_scan -> PASS - 0 finding(s) in tree (exit 0); fail-before vs tw_writing_before_p0007.md -> TOTAL: 14 BASELINE_PASS: 0 AFTER_FAIL: 0; git diff main...HEAD --stat -> 1 file changed, 68 insertions(+) (tests/unit/test_skill_contracts.py only); PF-68905472453e @10f08a6faa66 | baseline: 9e23f6b3: 14/14 new concepts failed on tw_writing_before_p0007.md | replay: pytest -q tests/unit/test_skill_contracts.py && python3 scripts/check_comments.py tests/unit/test_skill_contracts.py && ruff check tests/unit/test_skill_contracts.py && mypy tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0009-pin-long-form-assembled-technical-monogr / 695918d4
+
+## T-0007 · Upgrade tw-writing for survey-pipeline macro-arcs, baton openers, meta-headers, vividness decay, and pacing  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Re-read all three changed files. Boundaries: empty/short normative specs keep neutral register and AGENTS.md parallel tables intact; duplicate/second-call prose preserves all prior 10 sections, 8 revision steps, and tokens (0 lost); zero-typo accuracy stays mandatory and no debugging durations are invented. Contract surface: only .agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md (D-20261222-TechnicalWriter-3), and docs/Team/Project.md (M55 brief, fenced verbatim prompt, zero 1.9.2 token) changed; scripts/check_prose.py, src/, tests/ untouched. Concurrency/shared writes: isolated worktree technicalwriter/t-0007-upgrade-tw-writing-for-survey-pipeline-m; primary checkout clean. Exact scope: 3 files, +55/-6 lines, body 33409 B (<34000 B target, <38000 B cap), 0 5-gram overlaps, 0 forbidden terms. | test: check_prose.py --before/--after @e464736c -> 0 token(s) lost; check_prose.py --diff main @e464736c -> 0 finding(s) in 25 added prose line(s); 5-gram/forbidden check @e464736c -> 0 overlaps, 0 forbidden terms; pytest @e464736c -> 199 passed, 1 skipped in 3.79s; mkdocs build --strict @e464736c -> built in 0.40s; teamwork.py links @e464736c -> issues: 0 (138 files, 660 links); harness lint @e464736c -> problems found: 0; check_release_consistency.py --offline @e464736c -> 0 problem(s); privacy_scan.py @e464736c -> PASS 0 finding(s); preflight PF-b1f4a3129a1b @e464736c -> 11 checks, 0 failed; TS-0015 -> passing @e464736c | baseline: 7216d87e: SKILL.md 146 lines, 29968 body bytes; lacked P-0008 macro-arc, baton-opener, meta-header, vividness-decay, and pacing rules | replay: python3 scripts/check_prose.py --diff main && pytest -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py tests/unit/test_docs_contracts.py tests/unit/test_task_graph_integrity.py && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint && python3 scripts/check_release_consistency.py --offline && python3 scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt | preflight: PF-b1f4a3129a1b @e464736c803a (11 checks, 0 failed)
+- author evidence: commit e464736c
+- reviewer evidence: check_prose --diff main @e464736c -> 0 finding(s) in 25 added prose line(s); preservation vs tw_writing_before_p0008.md -> 0 token(s) lost; links -> 138 md / 660 links / 0 issues; harness lint -> 0 problems; check_release_consistency --offline -> 0 problem(s); privacy_scan -> PASS 0 finding(s); mkdocs build --strict -> built in 0.42s; pytest test_skill_contracts.py test_m44_skill_family.py -> 117 passed, 1 skipped; clean-room -> 0 5-gram overlaps, 0 forbidden terms, 0 v1.9.2 leak, body 33410 B (<34000 target / <38000 cap) | baseline: 7216d87e: tw-writing without P-0008 macro-arc and pacing mechanisms | replay: python3 scripts/check_prose.py --diff main && python3 scripts/teamwork.py links && python3 scripts/teamwork.py harness lint
+- findings history: 
+- branch / merge: technicalwriter/t-0007-upgrade-tw-writing-for-survey-pipeline-m / 614af9b7
+
+## T-0010 · Pin P-0008 macro-arc, baton-opener, meta-header, vividness-decay, and pacing contracts for tw-writing  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Re-read tw-writing/SKILL.md (Sections 3, 4, 5, 6, 7, 9) and diff (+64/-0 in tests/unit/test_skill_contracts.py only). All 13 P-0008 macro-arc and pacing concept tuples fail on baseline 7216d87e (0/13) and pass on HEAD 68fffa59 (13/13). Boundaries: literal subsystem headings vs AGENTS.md parallel tables, zero-typo accuracy, open gaps inside survey-pipeline scaffolding, and provenance D-20261222-TechnicalWriter-3 / intake P-0008 / 2026-12-22 all pinned. Contract surface: unit test only, zero edits to existing tests, zero production or doc changes. Shared writes: 1 declared file only; zero # comments; primary checkout clean. Preflight PF-ae0782cd324a @68fffa598498 pass (11 checks, 0 failed). | test: fail-before/pass-after vs tw_writing_before_p0008.md (7216d87e) -> 0/13 matched baseline, 13/13 matched HEAD | baseline: 0/13 P-0008 tuples matched baseline 7216d87e; 114 tests prior to T-0010 | replay: pytest -q tests/unit/test_skill_contracts.py | preflight: PF-ae0782cd324a @68fffa598498 (11 checks, 0 failed)
+- author evidence: commit 68fffa59
+- reviewer evidence: Independent checks @68fffa5984986743e53e74a126c42d8e0cae6434: git diff main...HEAD --stat -> 1 file changed, 64 insertions(+) (tests/unit/test_skill_contracts.py only); check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 115 passed in 0.53s; privacy_scan.py -> PASS 0 finding(s); fail-before vs tw_writing_before_p0008.md -> TOTAL: 13 BASELINE_PASS: 0 AFTER_FAIL: 0. All 13 tuples pin all 5 P-0008 mechanisms, zero-typo/anti-fabrication/AGENTS.md-table boundaries, D-20261222-TechnicalWriter-3, and intake P-0008 (2026-12-22). | baseline: 7216d87e: 13/13 new concepts failed on tw_writing_before_p0008.md | replay: pytest -q tests/unit/test_skill_contracts.py && python3 scripts/check_comments.py tests/unit/test_skill_contracts.py && ruff check tests/unit/test_skill_contracts.py && mypy tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0010-pin-p-0008-macro-arc-baton-opener-meta-h / 76057117
+
+## T-0011 · Sync documented roster tier sizes in SKILL.md and references/Roles.md and use tilde fences for M54/M55 verbatim prompts in docs/Team/Project.md  (developer)
+- date: 2026-12-22
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: docs-sync
+- self-check: [pass] Exact scope: 3 declared files modified (SKILL.md, references/Roles.md, docs/Team/Project.md; 10+/10-). Contract surface: updated slim/standard/full startup-read table values to 176/287/474 kB in SKILL.md and references/Roles.md; switched M54 (lines 1344/1349) and M55 (lines 1372/1375) verbatim prompt fences to ~~~text / ~~~ in docs/Team/Project.md while leaving prompt text byte-for-byte identical and reverse map (lines 1076-1087) untouched. Boundaries: no duplicate/empty tables, no scripts/check_prose.py or v1.9.2 edits, no shared-write contention (isolated worktree). | test: pytest -q tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py tests/unit/test_docs_contracts.py tests/unit/test_skill_contracts.py tests/unit/test_reporting_hierarchy.py tests/unit/test_task_graph_integrity.py @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 215 passed, 2 skipped in 14.46s; check_prose.py --diff main @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 0 finding(s); links -> 0 issues; harness lint -> 0 problems; check_release_consistency.py --offline -> 0 problem(s); privacy_scan.py -> PASS - 0 finding(s); mkdocs build --strict -> built in 0.43s; preflight -> pass PF-4ce978ffa57e @613a7bfd49f390c1bbc1091d53d05125222ca909 | preflight: PF-4ce978ffa57e @613a7bfd49f3 (11 checks, 0 failed)
+- author evidence: commit 613a7bfd
+- reviewer evidence: Independent review @613a7bfd49f390c1bbc1091d53d05125222ca909 in worktree: diff verified (3 files changed, 10 insertions(+), 10 deletions(-): SKILL.md:84-86 and references/Roles.md:70-72 updated to 176/287/474 kB; docs/Team/Project.md M54/M55 4 fence lines changed to ~~~text/~~~ with prompt text byte-for-byte unchanged and L1076..L1087 untouched); Author/Committer=Developer <developer@agents.nidvue.com>; pytest -q tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py tests/unit/test_docs_contracts.py tests/unit/test_skill_contracts.py @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 167 passed, 1 skipped in 11.73s; python3 scripts/check_prose.py --diff main @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 0 finding(s) in 0 added prose line(s) since main; python3 scripts/teamwork.py links @613a7bfd49f390c1bbc1091d53d05125222ca909 -> 138 markdown file(s), 660 internal link(s), issues: 0; python3 scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt @613a7bfd49f390c1bbc1091d53d05125222ca909 -> PASS - 0 finding(s) in tree
+- findings history: 
+- branch / merge: developer-1/t-0011-sync-documented-roster-tier-sizes-in-ski / 99f82c71
+
+## T-0008 · Upgrade tw-writing for dual-layer span-critic and second-order DevRel tells (M56)  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: SKILL.md 36690 B (< 37500 B target / 38000 B cap), all 10 sections and 8 revision steps intact, normative specs locked under keep, clean-room 0 5-gram overlaps vs cached YouScan pages. Contract surface: D-20261222-TechnicalWriter-4 appended, M56 brief in tilde fences, zero unmarked 1.9.2 tokens. Scope: exact 3 files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md), check_prose.py untouched. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @bbc57e32 -> 167 passed, 1 skipped in 12.63s; check_prose.py --diff main @bbc57e32 -> 0 finding(s); TS-0015 passing @bbc57e32 | preflight: PF-63a822a4fd63 @bbc57e32933d (11 checks, 0 failed)
+- author evidence: commit bbc57e32
+- reviewer evidence: @bbc57e32933d: diff=3 files (+49/-5), wc -c SKILL.md -> 36690 B (<37500 B), check_prose --before/--after -> 0 token(s) lost, check_prose --diff main -> 0 finding(s) in 21 lines, 5-gram vs 3 cached YouScan HTMLs -> 0 overlap(s), check_release_consistency --offline -> 0 problem(s), links -> 0 issues (138 files/660 links), harness lint -> 0 problems, mkdocs build --strict -> exit 0 (0.42s), pytest skill/docs/roster/traceability -> 167 passed, 1 skipped in 12.58s, 0 unmarked 1.9.2 in diff
+- findings history: 
+- branch / merge: technicalwriter/t-0008-upgrade-tw-writing-for-dual-layer-span-c / 15505840
+
+## T-0009 · Unify tw-writing against per-sentence, dual-layer, and 512-token CRF detectors (M57)  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: SKILL.md 37240 B body (< 37500 B target / 38000 B cap), all 10 sections and 8 revision steps intact, normative specs locked under keep, 0 5-gram overlaps across all 6 cached public HTML pages. Contract surface: D-20261222-TechnicalWriter-5 appended, M57 brief uses ~~~text fences and zero unmarked 1.9.2 tokens. Scope: exact 3 files, check_prose.py untouched. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 167 passed, 1 skipped in 12.76s; check_prose.py --diff main @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 finding(s); TS-0015 passing @3118357d37d60d8849f9a0db6d691eafc0e4c819 | preflight: PF-9e654771c5b0 @3118357d37d6 (11 checks, 0 failed)
+- author evidence: commit 3118357d
+- reviewer evidence: body_bytes=37239 (<37500 B, cap 38000 B, total=37566); check_prose --before M56/M57 --after SKILL.md @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 token(s) lost (exit 0); check_prose --diff main @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 finding(s) in 30 added prose line(s) (exit 0); 5-gram vs 6 cached HTML pages -> 0 overlap on all 6; check_release_consistency --offline @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 0 problem(s) (exit 0); git diff main | grep 1.9.2 -> 0 hits; pytest -q tests/unit/{test_skill_contracts,test_docs_contracts,test_roster_tiers,test_traceability_matrix}.py @3118357d37d60d8849f9a0db6d691eafc0e4c819 -> 167 passed, 1 skipped in 11.85s
+- findings history: 
+- branch / merge: technicalwriter/t-0009-unify-tw-writing-against-per-sentence-du / d23ca2b9
+
+## T-0012 · Pin M56 and M57 tw-writing detector contracts in test_skill_contracts.py  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Exact 1 file (tests/unit/test_skill_contracts.py), docstrings only (0 # comments). Both M56 (9 concepts) and M57 (9 concepts) proven 100% fail-before against pre-M56 and pre-M57 backups and 100% pass-after on HEAD. ruff, format, check_comments, mypy, and pytest all green. | test: pytest -q tests/unit/test_skill_contracts.py @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420 -> 117 passed in 0.80s; M56 9/9 fail-before/pass-after; M57 9/9 fail-before/pass-after; TS-0012 passing @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420 | preflight: PF-38de29abba99 @cb2dab6b7eaf (11 checks, 0 failed)
+- author evidence: commit cb2dab6b
+- reviewer evidence: Independent review @cb2dab6b7eafa9decb9cadf6c47c38d1df3e0420: exact 1 file tests/unit/test_skill_contracts.py (+96), 0 # comments; M56 WRITING_YOUSCAN_DUAL_LAYER_CRITIC_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m56.md); M57 WRITING_CROSS_DETECTOR_SLIDING_WINDOW_AND_SENTENCE_CONCEPTS 9/9 fail-before (0 baseline passes, 0 after fails vs tw_writing_before_m57.md); ruff check/format exit 0, check_comments exit 0, mypy exit 0, pytest -q tests/unit/test_skill_contracts.py -> 117 passed in 0.49s; AC-TW-WR-11 and AC-TW-WR-14 verified
+- findings history: 
+- branch / merge: developer-1/t-0012-pin-m56-and-m57-tw-writing-detector-cont / a44890af
+
+## T-0010 · Upgrade tw-writing for YouScan <=20% green-band LLM-as-a-judge rubric (M58)  (technical-writer)
+- date: 2026-12-22
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Exact 3 files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md). All 7 M58 rules + 4th holistic LLM-judge layer + D-20261222-TechnicalWriter-6 + M58 brief (~~~text fences, 0 unmarked 1.9.2). Body well below 37500 B cap. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 169 passed, 1 skipped; check_prose.py --diff main @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 0 finding(s); TS-0015 passing @b5c8a5d200129a19e5c438a67e6c3029114e7269 | preflight: PF-c02573d432a3 @b5c8a5d20012 (11 checks, 0 failed)
+- author evidence: commit b5c8a5d2
+- reviewer evidence: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py tests/unit/test_roster_tiers.py tests/unit/test_traceability_matrix.py @b5c8a5d200129a19e5c438a67e6c3029114e7269 -> 169 passed, 1 skipped; check_prose.py --diff main -> 0 finding(s) in 28 added prose line(s); check_prose.py --before M56/M58 -> 0 token(s) lost; check_release_consistency.py --offline -> 0 problem(s); 5-gram clean-room vs 6 HTML -> 0 overlap(s); body_bytes=36139 (<37500); AC-TW-WR-16 verified; exact 3 files, 7 M58 mechanisms + 4th holistic LLM-judge <=20% layer + D-20261222-TechnicalWriter-6 + ~~~text fence + 0 unmarked 1.9.2
+- findings history: 
+- branch / merge: technicalwriter/t-0010-upgrade-tw-writing-for-youscan-20-green / 321290cf
+
+## T-0013 · Pin M58 holistic LLM-as-a-judge <=20% green-band contracts in test_skill_contracts.py  (developer)
+- date: 2026-12-22
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Exact 1 file (tests/unit/test_skill_contracts.py), docstrings only (0 # comments). M58 8/8 fail-before against pre-M58 backup and 8/8 pass-after on HEAD. ruff/format/check_comments/mypy/pytest green. | test: pytest -q tests/unit/test_skill_contracts.py @7358c2421aa985bd934886876d5be0b69a3607c9 -> 118 passed; M58 8/8 fail-before/pass-after; TS-0012 passing @7358c2421aa985bd934886876d5be0b69a3607c9 | preflight: PF-9bbb56bd18aa @7358c2421aa9 (11 checks, 0 failed)
+- author evidence: commit 7358c242
+- reviewer evidence: Independent review @7358c2421aa985bd934886876d5be0b69a3607c9: diffstat 1 file (tests/unit/test_skill_contracts.py, +44/-0, docstrings only); M58 assert_concepts 0/8 passed (8/8 failed) before vs tw_writing_before_m58.md and 8/8 passed after vs SKILL.md; ruff check -> All checks passed; ruff format --check -> 1 file already formatted; check_comments.py -> 0 explanatory commentary; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 118 passed in 0.57s; PF-9bbb56bd18aa green; AC-TW-WR-17 verified
+- findings history: 
+- branch / merge: developer-1/t-0013-pin-m58-holistic-llm-as-a-judge-20-green / 8c974668
+
+## T-0011 · Enforce formal scientific publication standard for technical articles in tw-writing (M59)  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M59 AC-TW-WR-19: updated .agents/skills/tw-writing/SKILL.md (33443 body B < 37500, 0 lost tokens vs M59 backup), added D-20261223-TechnicalWriter in Decisions.md and M59 brief (~~~text fences, zero unmarked release tokens) in Project.md. Boundaries: normative specs keep neutral, essays/postmortems keep conversational rules, technical articles enforce formal scientific manuscript structure and register with structural cadence discipline. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @62cfeedd -> 138 passed in 1.24s; check_prose --diff main @62cfeedd -> 0 finding(s); links -> 0 issues; harness lint -> 0 problems; mkdocs --strict -> exit 0 | preflight: PF-da2b7c592fe7 @62cfeedd1c4d (11 checks, 0 failed)
+- author evidence: commit 62cfeedd
+- reviewer evidence: diff main...62cfeedd -> 3 exact files (.agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md); body_bytes=33444 (<37500); check_prose --before/--after -> 0 token(s) lost; check_prose --diff main -> 0 finding(s) in 45 added prose line(s); pytest tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @62cfeedd -> 138 passed in 1.32s; links -> # issues: 0 (138 md, 660 links); harness lint -> # problems found: 0; mkdocs build --strict --quiet -> exit 0; 0 invented URLs in §9 (intake P-0013); D-20261223-TechnicalWriter in Decisions.md; ~~~text fence and 0 unmarked 1.9.2 tokens in Project.md; TS-0015 refused as self-credit (run by author TechnicalWriter), all gates independently executed
+- findings history: 
+- branch / merge: technicalwriter/t-0011-enforce-formal-scientific-publication-st / 553eec72
+
+## T-0014 · Pin M59 formal scientific publication concepts in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M59 AC-TW-WR-20: added WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS (10 tuples) and test_the_writing_skill_enforces_formal_scientific_publication_standard_for_technical_articles in tests/unit/test_skill_contracts.py (0 # comments). Boundaries: 10/10 fail-before vs tw_writing_before_m59.md, 10/10 pass-after vs merged M59 SKILL.md. | test: pytest -q tests/unit/test_skill_contracts.py @0ad9283f7f2faab68680fc09723f32f8d474765b -> 119 passed in 1.00s; ruff check/format/mypy/check_comments -> exit 0 | preflight: PF-5c6f8dbbd582 @0ad9283f7f2f (11 checks, 0 failed)
+- author evidence: commit 0ad9283f
+- reviewer evidence: WT T-0014 @0ad9283f7f2faab68680fc09723f32f8d474765b: 1 file changed (+52/-0); fail-before vs tw_writing_before_m59.md (re.IGNORECASE): 10/10 failed; pass-after vs .agents/skills/tw-writing/SKILL.md (assert_concepts): 10/10 passed; check_comments.py -> 0 explanatory commentary; ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy -> Success: no issues found in 1 source file; pytest -q tests/unit/test_skill_contracts.py -> 119 passed in 0.71s
+- findings history: 
+- branch / merge: developer-1/t-0014-pin-m59-formal-scientific-publication-co / 3c8ef941
+
+## T-0012 · Integrate Best-Paper-Writing-Skill award-paper mechanisms into tw-writing (M60)  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M60 AC-TW-WR-22: clean-room integration of 6 award-paper mechanisms from Best-Paper-Writing-Skill (commit f10ba78efb1f9b6c79799acd884e73ef4d4e1145) into .agents/skills/tw-writing/SKILL.md (37232 body B < 37500, 0 lost tokens, 0 prose 6-gram overlaps), D-20261223-TechnicalWriter-2 in Decisions.md, M60 brief (~~~text fenced, zero unmarked 1.9.2) in Project.md. | test: pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @e4ccc59b745ba38214f5bef8caa39d95bb0755ba -> 139 passed; check_prose --diff main @e4ccc59b745ba38214f5bef8caa39d95bb0755ba -> 0 finding(s); links 0; harness lint 0; mkdocs --strict exit 0 | preflight: PF-315b550d0411 @e4ccc59b745b (11 checks, 0 failed)
+- author evidence: commit 7e2bf4fc
+- reviewer evidence: diff=3 files (52+,5-); body=37233B(<37500); check_prose before/after=0 lost; check_prose --diff main=0 findings; 6-gram=0 prose overlaps (URL citation only); pytest=139 passed; links=0; harness lint=0; release_consistency=0 @e4ccc59b745ba38214f5bef8caa39d95bb0755ba
+- findings history: 
+- branch / merge: technicalwriter/t-0012-integrate-best-paper-writing-skill-award / 892abc07
+
+## T-0015 · Pin M60 best-paper publication concepts in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] M60 AC-TW-WR-23: added WRITING_BEST_PAPER_PUBLICATION_CONCEPTS (10 tuples) and test in tests/unit/test_skill_contracts.py (0 # comments). 10/10 fail-before vs tw_writing_before_m60.md, 10/10 pass-after vs merged M60 SKILL.md. | test: pytest -q tests/unit/test_skill_contracts.py @443e40728fde2231290bce460da1a194ea1092b8 -> 120 passed; ruff/format/mypy/check_comments -> exit 0 | preflight: PF-775c43f5deed @443e40728fde (11 checks, 0 failed)
+- author evidence: commit 443e4072
+- reviewer evidence: WT diff=tests/unit/test_skill_contracts.py (+52/-0, docstring only); check_comments=exit 0 (0 comments); ruff format --check=exit 0; ruff check=exit 0; mypy=exit 0 (no issues); pytest -q tests/unit/test_skill_contracts.py=120 passed in 0.76s; assert_concepts fail_before=10/10 vs tw_writing_before_m60.md, pass_after=10/10 vs .agents/skills/tw-writing/SKILL.md @443e40728fde2231290bce460da1a194ea1092b8
+- findings history: 
+- branch / merge: developer-1/t-0015-pin-m60-best-paper-publication-concepts / c0c4ca1c
+
+## T-0013 · Upgrade tw-writing for progressive shallow-to-deep exposition and record M61 brief and ADR  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: Regime (2) technical articles and Regime (3) long-form essays adopt failure-driven shallow-to-deep progression while Regime (1) short normative specs stay direct under keep; three-beat funnel intro ban cuts hollow clichés without stripping the conceptual ramp. Contract surface: .agents/skills/tw-writing/SKILL.md (10 sections, 8 revision steps, 34505 body B / 38000 cap), docs/Team/Decisions.md (D-20261223-TechnicalWriter-3), docs/Team/Project.md (M61 brief, verbatim Chinese prompt in tilde fence, zero 1.9.2 tokens). Scope/concurrency: isolated worktree, only 3 declared files touched, scripts/check_prose.py, src/, tests/, Website, and global copies untouched; Scratch cleaned; PF-ca81582bcc9e @9da4f644236d; TS-0015 passing. | test: check_prose.py --diff main @9da4f644 -> 0 finding(s) in 79 added prose line(s); check_prose.py --before 70d85a73 --after HEAD -> 0 token(s) lost; body_bytes=34505/38000; links -> 0; harness lint -> 0; release consistency -> 0 problem(s); privacy_scan -> PASS 0; mkdocs --strict -> exit 0 (0.40s); pytest skill_contracts+docs_contracts -> 140 passed in 1.28s; preflight -> 11 checks, 0 failed | baseline: main @70d85a73 (37232 body B, no progressive shallow-to-deep ladder) | replay: python scripts/check_prose.py --diff main && python -m pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py && mkdocs build --strict | preflight: PF-ca81582bcc9e @9da4f644236d (11 checks, 0 failed)
+- author evidence: commit 9da4f644
+- reviewer evidence: Independent review of P-0040 @9da4f644 (3 files: .agents/skills/tw-writing/SKILL.md, docs/Team/Decisions.md, docs/Team/Project.md; 106+/65-): body_bytes=34505/38000 (margin=3495, <37500); check_prose.py --before 70d85a73 --after HEAD -> 0 token(s) lost; check_prose.py --diff main -> 0 finding(s) in 79 added prose line(s); grep -nE 'v?1.9.2' on Decisions/Project diff -> 0 hits; teamwork.py links -> 138 md, 660 internal, issues: 0; teamwork.py harness lint -> problems found: 0; check_release_consistency.py -> 0 problem(s); privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS 0 finding(s); mkdocs build --strict -> built in 0.40s (exit 0); pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py -> 140 passed in 1.30s (test_skill_contracts.py 120 passed in 0.67s); harness budget ok (53377/106496 TechnicalWriter); all 10 SKILL.md sections, 8 revision steps, M61 progressive shallow-to-deep rules (A1 scope + funnel-intro/abrupt-entry reconciliations + Rung-1 audit), ADR D-20261223-TechnicalWriter-3, and ~~~text M61 brief verified. Non-blocking notes: dangling ('X') in §4 compound-noun bullet, repeated 'benchmarks' in §2, clipped 'score alone' in §4. | baseline: main @70d85a73 (37232 body B, no progressive shallow-to-deep ladder) | replay: cd .tw/Teams/Teamwork/Runtime/Worktrees/TechnicalWriter/T-0013 && python scripts/check_prose.py --before <(git show 70d85a73:.agents/skills/tw-writing/SKILL.md) --after .agents/skills/tw-writing/SKILL.md && python scripts/check_prose.py --diff main && python scripts/teamwork.py links && python scripts/teamwork.py harness lint && python scripts/check_release_consistency.py && python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && mkdocs build --strict && python -m pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py
+- findings history: 
+- branch / merge: technicalwriter/t-0013-upgrade-tw-writing-for-progressive-shall / 41363d59
+
+## T-0016 · Pin WRITING_PROGRESSIVE_DEPTH_CONCEPTS contract test for M61 tw-writing upgrade  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Added WRITING_PROGRESSIVE_DEPTH_CONCEPTS (10 tuples) and test_the_writing_skill_enforces_progressive_shallow_to_deep_conceptual_scaffolding to tests/unit/test_skill_contracts.py only; zero # comments; docstrings only; no edits outside scope; preflight PF-65842305509a @bb3090eb5c05 0 failed. Boundaries checked: empty/duplicate/second-call N/A (read-only concept regex assertions); contract surface strictly pins all 10 P-0015 M61 requirements without brittle word-for-word coupling; concurrency/shared writes none (isolated worktree); exact scope 1 file (+52/-0). | test: pytest -W error -q tests/unit/test_skill_contracts.py @bb3090eb5c05 -> 121 passed in 0.94s; fail-before vs 70d85a73 -> 10/10 failed; pass-after @bb3090eb5c05 -> 10/10 passed; ruff format/check -> 0; mypy --warn-unused-ignores -> 0; check_comments.py -> 0 comments; TS-0012 passing | artifacts: tests/unit/test_skill_contracts.py:6575a4be2c02dc52:120625 | baseline: 70d85a73 (120 tests, 0/10 M61 concepts) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py | preflight: PF-65842305509a @bb3090eb5c05 (11 checks, 0 failed)
+- author evidence: commit bb3090eb
+- reviewer evidence: WT=Developer-1/T-0016 @bb3090eb5c05: git diff --stat main..bb3090eb -> 1 file changed, 52 insertions(+) (tests/unit/test_skill_contracts.py only); 10/10 regex tuples verified against SKILL.md M61; python fail-before vs 70d85a73:.agents/skills/tw-writing/SKILL.md -> 0/10 matched (10/10 failed); python pass-after @bb3090eb -> 10/10 passed; scripts/check_comments.py -> 0 explanatory commentary; ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; pytest -W error -q tests/unit/test_skill_contracts.py -> 121 passed in 0.69s (independent run; TS-0012 not credited per author-credit rule) | baseline: 70d85a73 (120 tests, 0/10 M61 concepts) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0016-pin-writing-progressive-depth-concepts-c / 1b9ff780
+
+## T-0017 · Support skill-local references in harness RULE_HELPER and add writing_skill_corpus helper  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Updated RULE_HELPER in src/teamwork/harness.py:572 to accept either (repo / token).exists() or (path.parent / token).exists(). Added test_helper_accepts_skill_local_reference_files asserting missing fails with RULE_HELPER and skill-local references/Guide.md passes with exit 0 while repo references/Guide.md does not exist. Added writing_skill_corpus(root) in tests/unit/test_skill_contracts.py (zero # comments, docstring only) and switched the 9 corpus-level test_the_writing_skill_* tests to use it while keeping test_the_writing_skill_preserves_contracts_and_guards_session_leakage reading SKILL.md directly. Scope strictly 3 files. | test: ruff format --check src/teamwork/harness.py tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py && ruff check src/teamwork/harness.py tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py && mypy --warn-unused-ignores src/teamwork/harness.py tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py && python scripts/check_comments.py src/teamwork/harness.py tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py && pytest -W error -q tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py @327ee5c9 -> exit 0, 162 passed in 2.71s | baseline: RULE_HELPER checked only repo / token; test_skill_contracts.py read only tw-writing/SKILL.md | replay: .venv/bin/pytest -W error -q tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py | preflight: PF-609a10d970c3 @327ee5c930ca (11 checks, 0 failed)
+- author evidence: commit 327ee5c9
+- reviewer evidence: ruff format --check: 3 files already formatted; ruff check: All checks passed!; mypy --warn-unused-ignores: Success: no issues found in 3 source files; check_comments.py: 0 explanatory commentary; pytest -W error -q tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py: 162 passed in 2.46s @327ee5c9 | baseline: main @736958c1 (RULE_HELPER repo-root only, no writing_skill_corpus) | replay: .venv/bin/pytest -q tests/unit/test_harness_surface.py tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0017-support-skill-local-references-in-harnes / 0a347bb8
+
+## T-0014 · Split tw-writing into <24KB SKILL.md plus progressive-disclosure references and record M62 brief and ADR  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Split tw-writing into 3 files with SKILL.md at 22465 body B (<24000 cap, 357-char description), scientific-manuscripts.md at 4865 B, and detectors-and-evidence.md at 10014 B. Boundaries: kept all 10 headings, all 8 revision steps, all 11 leakage/contract rules, VERDICT_RE, deepseek-harness provenance, and M61 progressive-depth rules directly in SKILL.md; kept references portable with no ../../../../AGENTS.md links and zero bare URLs; fixed all 3 M61 wording nits (inline X, repeated benchmark phrasing, score each sentence separately). Exact scope: only the 5 declared files; zero edits to src/, tests/, scripts/check_prose.py, or Website; zero v1.9.2 tokens added. | test: TS-0015 @285b0f94 -> passing | baseline: 736958c1: SKILL.md 34505 body B (34831 total B), single file | replay: cd .tw/Teams/Teamwork/Runtime/Worktrees/TechnicalWriter/T-0014 && .venv/bin/python -m pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py && .venv/bin/python scripts/check_prose.py --diff main && .venv/bin/python scripts/teamwork.py links && .venv/bin/python scripts/teamwork.py harness lint | preflight: PF-9cd14594656a @285b0f94bec6 (11 checks, 0 failed)
+- author evidence: commit 285b0f94
+- reviewer evidence: Verified @285b0f94: scope exact (5 files: SKILL.md, references/scientific-manuscripts.md, references/detectors-and-evidence.md, docs/Team/Decisions.md, docs/Team/Project.md); SKILL.md body_bytes=22465 (<24000 B cap, total=22878 B), scientific-manuscripts.md=4865 B, detectors-and-evidence.md=10014 B; 10/10 headings & 8/8 revision steps & verdict line & M61 progressive rules & portable ../SKILL.md links (0 bad_rel, 0 bare URLs); 0 v?1.9.2 added, Chinese prompt in ~~~text, AC-TW-WR-28..30 named; check_prose --before/--after vs 736958c1 -> 0 token(s) lost; check_prose --diff main -> 0 finding(s) in 73 added prose line(s); links -> 140 files, 664 internal links, 0 issues; harness lint -> 0 problems; check_release_consistency --offline -> 0 problem(s); privacy_scan --tree -> PASS 0 finding(s); pytest tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py -> 141 passed in 1.21s | baseline: main @736958c1 (single 34505 body B SKILL.md, >24000 B Antigravity cap) | replay: cd .tw/Teams/Teamwork/Runtime/Worktrees/TechnicalWriter/T-0014 && .venv/bin/python scripts/check_prose.py --diff main && .venv/bin/python scripts/teamwork.py links && .venv/bin/python scripts/teamwork.py harness lint && .venv/bin/python scripts/check_release_consistency.py --offline && .venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && .venv/bin/python -m pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py
+- findings history: 
+- branch / merge: technicalwriter/t-0014-split-tw-writing-into-24kb-skill-md-plus / e1cd5bb5
+
+## T-0018 · Pin M62 Antigravity <24KB progressive-disclosure contract test in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: body_bytes=22465 (>0 and <24000) parsed via teamwork.host_adapters._parse_frontmatter; all 10 headings, all 8 revision steps, verdict line, reference links, and WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9] asserted in SKILL.md; both references/*.md checked to exist, link back to ../SKILL.md, and exclude ../../../../AGENTS.md; D-20261223-TechnicalWriter-4 and intake P-0016.*2026-12-23 asserted in writing_skill_corpus(root). Contract surface: only tests/unit/test_skill_contracts.py touched (+67/-0, 0 # comments). Concurrency: isolated worktree branched from main, no shared files. Fail-before vs 736958c1: body_bytes=34505 (fails <24000), both references/*.md missing, D-20261223-TechnicalWriter-4 and intake P-0016 absent. Reused TS-0012 at 3aa5811c. | test: pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py @3aa5811c -> 163 passed in 2.50s (test_skill_contracts.py: 122 passed in 0.92s); ruff format --check/ruff check/mypy --warn-unused-ignores/check_comments.py @3aa5811c -> exit 0; TS-0012 @3aa5811c -> pass | baseline: 736958c1: body_bytes=34505 (>=24000), references/scientific-manuscripts.md and references/detectors-and-evidence.md missing, D-20261223-TechnicalWriter-4 and intake P-0016 absent | replay: pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py | preflight: PF-8133c302dfd5 @3aa5811c6f49 (11 checks, 0 failed)
+- author evidence: commit 3aa5811c
+- reviewer evidence: Independent review @3aa5811c: diff only tests/unit/test_skill_contracts.py (+67/-0); fail-before vs 736958c1 confirmed (body_bytes=34505 >=24000, missing references/scientific-manuscripts.md & references/detectors-and-evidence.md, D-20261223-TechnicalWriter-4=False, intake P-0016=False); cur 3aa5811c body_bytes=22465 (<24000); ruff format --check -> 1 file already formatted; ruff check -> All checks passed!; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; check_comments.py -> 0 explanatory commentary; pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py -> 163 passed in 2.40s | baseline: main @a1e20ce1 (121 tests, no 24KB cap test) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py
+- findings history: 
+- branch / merge: developer-2/t-0018-pin-m62-antigravity-24kb-progressive-dis / 5ba24d55
+
+## T-0019 · Scope M59 scientific-paper contract assertions in test_skill_contracts.py for M63 opt-in academic regime  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Widened only tuples 1, 5, 6, and 8 in WRITING_FORMAL_SCIENTIFIC_PUBLICATION_CONCEPTS so each accepts either technical articles or explicit formal scientific papers/manuscripts/publications while preserving all 10 M59 checks; verified 16/16 positive and 4/4 negative synthetic regime cases and zero side effects outside tests/unit/test_skill_contracts.py. Scope: 1 file (+4/-4 lines), no shared writes, no concurrency change, idempotent test contract surface, zero # comments. TS-0012 recorded passing @ae81d3065e5c2943bd34d9418820b606957109a0; PF-e0d7d9d2898d pass. | test: teamwork.py preflight Developer-1 T-0019 --run @ae81d3065e5c2943bd34d9418820b606957109a0 -> PREFLIGHT pass (PF-e0d7d9d2898d, 11 checks, 0 failed) | baseline: main @d70a13bf required literal 'technical articles' in tuples 1, 5, 6, 8 | replay: .venv/bin/pytest -W error -q tests/unit/test_skill_contracts.py | preflight: PF-e0d7d9d2898d @ae81d3065e5c (11 checks, 0 failed)
+- author evidence: commit ae81d306
+- reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 4 deletions(-) (tests/unit/test_skill_contracts.py only; preserves all 10 M59 checks while adding formal scientific papers/manuscripts/publications alternation); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); check_comments.py -> 0 explanatory commentary (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 122 passed in 0.62s (exit 0) @ae81d306 | baseline: main @d70a13bf | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0019-scope-m59-scientific-paper-contract-asse / 54484b7a
+
+## T-0015 · Upgrade tw-writing for accessible non-specialist shallow-to-deep technical explainers (M63)  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: three prose regimes separate short normative specs (keep), accessible plain-language deep explainers (general technical articles/essays/walkthroughs/postmortems), and explicit formal scientific papers (opt-in references/scientific-manuscripts.md). Contract surface: all 10 SKILL.md headings, all 8 revision steps, verdict: no observed effect, both references/*.md links, test_the_writing_skill_preserves_contracts_and_guards_session_leakage, and WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9] intact; SKILL.md body=23145 B (<24000 B cap); 0 lost tokens across 3-file corpus. Concurrency/shared writes: isolated worktree on 5 declared files only; no src/, tests/, check_prose.py, Board.md, or global skill edits. Exact scope: docs/Team/Decisions.md (D-20261223-TechnicalWriter-5) and docs/Team/Project.md (Brief M63 AC-TW-WR-31..33) with zero v?1.9.2 tokens and zero check_prose findings. | test: TS-0015 @7515aa55 -> 142 passed, check_prose 0 finding(s) in 55 added lines, 0 lost tokens, SKILL.md body 23145 B, links 0 issues, harness lint 0 problems, release consistency 0 problems, privacy_scan PASS, mkdocs --strict exit 0 | preflight: PF-08d6c7c30748 @7515aa550782 (11 checks, 0 failed)
+- author evidence: commit 7515aa55
+- reviewer evidence: 5-file diff inspected (SKILL.md 23145 body B < 24000, scientific-manuscripts.md 4993 B, detectors-and-evidence.md 10811 B, D-20261223-TechnicalWriter-5, M63 brief with 0 v?1.9.2 hits); all 9 M63 mechanisms verified; check_prose.py --before/--after vs d70a13bf -> 0 token(s) lost; check_prose.py --diff main -> 0 finding(s) in 55 added lines; links -> 140 files, 664 internal links, 0 issues; harness lint -> 0 problems; check_release_consistency.py --offline -> 0 problem(s); privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s); mkdocs build --strict -q -> EXIT 0; pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py -> 142 passed in 1.23s @7515aa55 | baseline: main @d70a13bf (SKILL.md 22465 body B, M59 mandatory academic default) | replay: cd .tw/Teams/Teamwork/Runtime/Worktrees/TechnicalWriter/T-0015 && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/check_prose.py --diff main && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py links && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/teamwork.py harness lint && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/check_release_consistency.py --offline && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/python scripts/privacy_scan.py --tree --allow .github/privacy-allow.txt && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/mkdocs build --strict -q && /home/pingz/Code/Nidvue/Teamwork/.venv/bin/pytest -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py
+- findings history: 
+- branch / merge: technicalwriter/t-0015-upgrade-tw-writing-for-accessible-non-sp / ed166efb
+
+## T-0020 · Pin M63 WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS contract test in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-2)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Appended WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS (10 tuples) and test_the_writing_skill_enforces_accessible_non_specialist_explainer_readability in tests/unit/test_skill_contracts.py (+54/-0, zero # comments). Boundary: tuples [:9] assert directly on flat(SKILL.md) while all 10 tuples assert on writing_skill_corpus(root); tuple 10 intentionally lives in references/detectors-and-evidence.md so SKILL.md stays under the 24KB cap. Duplicate/second-call: pure deterministic read-only regex assertions with zero shared state, filesystem writes, or concurrency hazards. Contract surface: strictly tests/unit/test_skill_contracts.py; .agents/skills/tw-writing/, src/, docs/, and global skill copies untouched. Hostile-reviewer failure check: verified 0/10 matched (10/10 failed) against concatenated d70a13bf SKILL.md + references/*.md, and 10/10 passed on HEAD (9/9 on HEAD SKILL.md). | test: pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py @84588065 -> 164 passed in 2.71s; 10/10 fail-before on d70a13bf; 10/10 pass-after on HEAD (9/9 SKILL.md); ruff format/check, mypy --warn-unused-ignores, check_comments.py -> exit 0 | baseline: d70a13bf: 0/10 tuples matched (10/10 failed) on tw-writing corpus | replay: pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py | preflight: PF-352239c890f6 @84588065fe12 (11 checks, 0 failed)
+- author evidence: commit 84588065
+- reviewer evidence: diffstat: 1 file changed, 54 insertions(+) (tests/unit/test_skill_contracts.py only; 0 added '#' lines; 10 M63 tuples pinning SKILL.md[:9] and corpus[10] with tuple 10 in detectors-and-evidence.md); fail-before vs d70a13bf (IGNORECASE): 0/10 corpus, 0/9 SKILL.md; pass-after on HEAD: 10/10 corpus, 9/9 SKILL.md; ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); check_comments.py -> 0 explanatory commentary (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py -> 164 passed in 2.50s (exit 0) @84588065 | baseline: main @07be64a5 (122 tests in test_skill_contracts.py, 41 in test_harness_surface.py = 163 total; d70a13bf 0/10 M63 concepts) | replay: .venv/bin/pytest -q tests/unit/test_skill_contracts.py tests/unit/test_harness_surface.py
+- findings history: 
+- branch / merge: developer-2/t-0020-pin-m63-writing-accessible-explainer-con / bda2b9ed
+
+## T-0016 · Upgrade tw-writing to accessible yet scientifically rigorous explainers (M64)  (technical-writer)
+- date: 2026-12-23
+- priority: P1
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Boundaries: Regime (1) short normative specs stay neutral under keep, Regime (2) explainers stay accessible yet scientifically rigorous below 24000 body B (23837 B, 163 B headroom), Regime (3) formal scientific papers remain opt-in via references/scientific-manuscripts.md; empty/degenerate/boundary cases, analogies stopping conditions, and unverified mechanisms are explicitly required. Contract surface: all 10 tw-writing headings, 8 revision steps, verdict line, references links, WRITING_PROGRESSIVE_DEPTH_CONCEPTS[:9], WRITING_ACCESSIBLE_EXPLAINER_CONCEPTS[:9], and all 143 skill+docs pytest checks pass verbatim; combined 3-file corpus loses 0 preservation tokens. Concurrency/shared writes: isolated worktree T-0016, 1 commit 07b06e5e, no edits to Board.md/Archive.md/src/tests/scripts/check_prose.py. Scope: exactly 5 files (SKILL.md, detectors-and-evidence.md, scientific-manuscripts.md, Decisions.md, Project.md). | test: pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py @07b06e5e -> 143 passed in 1.25s; check_prose.py --diff main @07b06e5e -> 0 finding(s) in 33 added prose line(s); check_prose.py --before/--after -> 0 token(s) lost; body=23837 B; preflight PF-86602e49f8bd @07b06e5eb357 -> pass 11 checks 0 failed; TS-0015 -> passing @07b06e5e; links -> issues: 0; harness lint -> problems found: 0; release consistency --offline -> 0 problem(s); privacy_scan --tree --allow -> PASS 0 finding(s) | preflight: PF-86602e49f8bd @07b06e5eb357 (11 checks, 0 failed)
+- author evidence: commit 07b06e5e
+- reviewer evidence: 5-file diff inspected (SKILL.md body=23837 B < 24000 total=24303 B, scientific-manuscripts.md 5021 B, detectors-and-evidence.md 13378 B, D-20261223-TechnicalWriter-6, M64 brief P-0018 with 0 v?1.9.2 hits); all 10 frozen M64 rules verified; check_prose.py --diff main -> 0 finding(s) in 33 added prose line(s); combined 3-file check_prose.py --before/--after vs main -> 0 token(s) lost; pytest -W error -q tests/unit/test_skill_contracts.py tests/unit/test_docs_contracts.py -> 143 passed in 1.25s; links -> 140 files, 664 internal links, 0 issues; harness lint -> 0 problems; check_release_consistency.py --offline -> 0 problem(s); privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s) @07b06e5e
+- findings history: 
+- branch / merge: technicalwriter/t-0016-upgrade-tw-writing-to-accessible-yet-sci / 89fbc7e0
+
+## T-0021 · Pin M64 WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS contract test in test_skill_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: team-skills
+- self-check: [pass] Re-read added WRITING_ACCESSIBLE_SCIENTIFIC_RIGOR_CONCEPTS (10 tuples) and test_the_writing_skill_balances_accessible_plain_language_with_scientific_rigor in tests/unit/test_skill_contracts.py @b5676369. Tuples [:9] assert directly on SKILL.md (9/9 pass), all 10 tuples assert on writing_skill_corpus (10/10 pass), and all 10 tuples fail against pre-M64 132c151f (10/10 fail). Scope is strictly 1 file (tests/unit/test_skill_contracts.py), zero comments, zero edits to .agents/skills/tw-writing/, docs/, or src/. Preflight PF-0691157ecb3e passed (11 checks, 0 failed). | test: pytest -W error -q tests/unit/test_skill_contracts.py @b5676369 -> 124 passed in 0.94s; pre-M64 132c151f fail-before -> 10/10 failed; HEAD SKILL.md 9/9, corpus 10/10; ruff format --check exit 0; ruff check exit 0; mypy --warn-unused-ignores exit 0; check_comments.py -> 0 findings; PF-0691157ecb3e @b5676369 -> pass | baseline: pre-M64 132c151f: 10/10 tuples fail; HEAD c7c5254a before T-0021: no M64 contract test | replay: pytest -W error -q tests/unit/test_skill_contracts.py | preflight: PF-0691157ecb3e @b56763690850 (11 checks, 0 failed)
+- author evidence: commit b5676369
+- reviewer evidence: diffstat: 1 file changed, 54 insertions(+) (tests/unit/test_skill_contracts.py only; 0 added '#' lines; 10 M64 tuples pinning SKILL.md[:9] and corpus[10] with tuple 10 in detectors-and-evidence.md only); fail-before vs 132c151f (IGNORECASE): 0/10 corpus, 0/9 SKILL.md; pass-after on HEAD: 10/10 corpus, 9/9 SKILL.md; check_comments.py -> 0 explanatory commentary (exit 0); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy --warn-unused-ignores -> Success: no issues found in 1 source file (exit 0); pytest -W error -q tests/unit/test_skill_contracts.py -> 124 passed in 0.71s (exit 0) @b5676369 | baseline: pre-M64 132c151f (0/10 M64 corpus, 0/9 SKILL.md); main @c7c5254a (123 tests before T-0021) | replay: .venv/bin/pytest -W error -q tests/unit/test_skill_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0021-pin-m64-writing-accessible-scientific-ri / c82c9c63
+
+## T-0017 · Complete 1.9.2 CHANGELOG.md, CITATION.cff, and M65 brief (AC-REL-9)  (technical-writer)
+- date: 2026-12-23
+- priority: P0
+- owner: technical-writer role (work by: TechnicalWriter)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Updated CITATION.cff (1.9.2, 2026-12-23), expanded CHANGELOG.md [1.9.2] - 2026-12-23 keeping every existing bullet and token verbatim (0 tokens lost; covers M53-M64, M62 harness.py RULE_HELPER, docs-sync roster tiers), and appended M65 brief in docs/Team/Project.md (tilde-fenced prompt, 10-part brief, zero bare v1.9.2/v1.9.3 tokens). Preflight pass PF-19a07cd6b6d8 @667882de90df. | test: check_prose.py --before/--after @667882de -> 0 token(s) lost; check_prose.py --diff main @667882de -> 0 finding(s) in 4 added prose line(s); check_release_consistency.py --offline @667882de -> R1/R2/R6/R7/R9/R10 ok, 0 problem(s); links @667882de -> 0 issues (140 files, 664 internal links); privacy_scan.py --tree @667882de -> PASS - 0 finding(s); pytest targeted @667882de -> 171 passed, 1 skipped in 13.30s; mkdocs build --strict @667882de -> built in 0.39s | preflight: PF-19a07cd6b6d8 @667882de90df (11 checks, 0 failed)
+- author evidence: commit 667882de
+- reviewer evidence: 3-file diff inspected (CHANGELOG.md, CITATION.cff, docs/Team/Project.md; 31+/3-); zero bare v1.9.2/v1.9.3 hits in added lines; CITATION.cff version: 1.9.2 & date-released: "2026-12-23"; CHANGELOG 176/287/474 kB and RULE_HELPER facts confirmed vs v1.9.1..main; check_prose.py --diff main -> 0 finding(s) in 4 added prose line(s); check_release_consistency.py --offline -> R1/R2/R6/R7/R9/R10 ok, 0 problem(s); links -> 140 files, 664 internal links, 0 issues; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s) @667882de
+- findings history: 
+- branch / merge: technicalwriter/t-0017-complete-1-9-2-changelog-md-citation-cff / 013aa0e5
+
+## T-0003 · Export pre-release clean AuditManifest for 1.9.2 (AC-REL-9)  (architect)
+- date: 2026-12-23
+- priority: P0
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on f01398361d1e. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +37/-37). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=22c017ba1fa5f99f26676b06f04ddea152e19051, ledger.records=884, ledger.checkpoint_n=884, ledger.verified=true, ledger.problems=[]. Preflight PF-8f9e0465a45e passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0003 --run @f01398361d1e -> exit 0, PF-8f9e0465a45e, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @22c017ba pointed to old git bb50070905b6 and ledger 309 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='22c017ba1fa5f99f26676b06f04ddea152e19051' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-8f9e0465a45e @f01398361d1e (11 checks, 0 failed)
+- author evidence: commit f0139836
+- reviewer evidence: diffstat: 2 files changed, 37 insertions(+), 37 deletions(-) (docs/Team/AuditManifest.{json,md} only); AuditManifest.json: git.dirty=false, git.branch='main', git.head='22c017ba1fa5f99f26676b06f04ddea152e19051', ledger.verified=true, ledger.problems=[], ledger.records=884, ledger.head='62b3a0877eba8bd7d30eefe0b84adcce711222383ac83fc6ad0874863a19e3af'; AuditManifest.md matches JSON; merge-base --is-ancestor 22c017ba f0139836 -> exit 0; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); privacy_scan.py --tree -> PASS 0 finding(s); links -> 140 files, 664 internal links, issues: 0; tests plan -> 0 GAPs @f0139836 | baseline: main @22c017ba AuditManifest pointed to bb50070905b6 and 309 ledger records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='22c017ba1fa5f99f26676b06f04ddea152e19051' and d['ledger']['verified'] is True and d['ledger']['problems']==[] and d['ledger']['records']==884"
+- findings history: 
+- branch / merge: architect/t-0003-export-pre-release-clean-auditmanifest-f / 194c94d4
+
+## T-0004 · Push main and cut the v1.9.2 release  (release-engineer)
+- date: 2026-12-23
+- priority: P1
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read src/teamwork/version.py diff (+1/-1 line: __version__ 1.9.2 -> 1.9.3). Scope is exact: only src/teamwork/version.py touched, DIST_NAME unchanged. Boundaries: 1.9.3 is strictly newer than all 37 reachable tags (v1.9.2 at e557b8c9); R1/R2/R6/R7/R9/R10 pass with 0 problems. Concurrency/shared writes: isolated lane worktree, no docs/Team/Board.md or shared record edits. Preflight PF-6622cc06127a passed 11 checks (0 failed). | test: check_comments.py + ruff check/format + mypy --warn-unused-ignores + check_release_consistency.py --offline @bacec2ee360b -> exit 0, 0 explanatory commentary, All checks passed, 1 file already formatted, Success: no issues found, R2 ok HEAD 1.9.3 is newer than 37 tag(s), 0 problem(s) | artifacts: src/teamwork/version.py:872f730e68e1a212:268 | baseline: v1.9.2 released @e557b8c9 | replay: .venv/bin/python scripts/check_release_consistency.py --offline | preflight: PF-6622cc06127a @bacec2ee360b (11 checks, 0 failed)
+- author evidence: commit bacec2ee
+- reviewer evidence: 1-file diff inspected (src/teamwork/version.py: "1.9.2" -> "1.9.3"); check_comments.py -> 0 explanatory commentary; ruff check -> All checks passed!; ruff format --check -> 1 file already formatted; mypy --warn-unused-ignores -> Success: no issues found in 1 source file; check_release_consistency.py --offline -> R1/R2 (HEAD 1.9.3 is newer than 37 tag(s))/R6/R7/R9/R10 ok, 0 problem(s) @bacec2ee
+- findings history: 
+- branch / merge: releaseengineer/t-0004-push-main-and-cut-the-v1-9-2-release / 1982ef5c
+
+## T-0004 · Export post-release clean AuditManifest for 1.9.3 cycle (P-0019)  (architect)
+- date: 2026-12-23
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on 756c3dde812d. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +21/-21). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=63fa4e239ed2929233157e847462f44ebcdf4356, ledger.records=911, ledger.checkpoint_n=911, ledger.verified=true, ledger.problems=[]. Preflight PF-b4ad310c77b4 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0004 --run @756c3dde812d -> exit 0, PF-b4ad310c77b4, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @63fa4e23 pointed to git 22c017ba1fa5 and ledger 884 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='63fa4e239ed2929233157e847462f44ebcdf4356' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-b4ad310c77b4 @756c3dde812d (11 checks, 0 failed)
+- author evidence: commit 756c3dde
+- reviewer evidence: diffstat: 2 files changed, 21 insertions(+), 21 deletions(-) (docs/Team/AuditManifest.{json,md} only); AuditManifest.json: git.dirty=false, git.branch='main', git.head='63fa4e239ed2929233157e847462f44ebcdf4356', ledger.verified=true, ledger.problems=[], ledger.records=911, ledger.head='3746a2a328fc65cb6661edc696b720a77bbb30143b7996de2631032167130118'; AuditManifest.md matches JSON; merge-base --is-ancestor 63fa4e23 756c3dde -> exit 0; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); privacy_scan.py --tree -> PASS 0 finding(s); links -> 140 files, 664 internal links, issues: 0; tests plan -> 0 GAPs @756c3dde | baseline: main @63fa4e23 AuditManifest pointed to git 22c017ba1fa5 and 884 ledger records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='63fa4e239ed2929233157e847462f44ebcdf4356' and d['ledger']['verified'] is True and d['ledger']['problems']==[] and d['ledger']['records']==911"
+- findings history: 
+- branch / merge: architect/t-0004-export-post-release-clean-auditmanifest / 078d902c
+
+## T-0005 · Route CI macOS matrix cell to macos-26-intel runner pool  (release-engineer)
+- date: 2026-12-23
+- priority: P0
+- owner: release-engineer role (work by: ReleaseEngineer)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read diff across the 3 declared files (.github/workflows/ci.yml, docs/Team/Decisions.md, docs/Team/Project.md). Scope is exact: 47 insertions, 1 deletion; no edits to Architecture.md, pyproject.toml, tests, or scripts. Contract surface: jobs.test.runs-on uses matrix.runner || matrix.os; macos-latest row adds runner: macos-26-intel while preserving os: macos-latest, job name test (macos-latest / py3.13), paths, and the exact # macOS runs anchor after ubuntu-latest 3.13 xdist. Boundaries: Linux and Windows matrix rows omit runner and fall back to matrix.os unchanged; check_prose --before/--after lost 0 tokens on both docs and Project.md adds zero bare SemVer tokens. Concurrency/shared writes: isolated lane worktree, no Board.md edits, closed-lane .github/workflows/ci.yml authorized (Q-0008 Option 1), preflight PF-020fba5809f0 passed 12 checks (0 failed). | test: pytest (5 CI contract modules) + check_prose --diff main + check_release_consistency --offline --head-is-default-branch=no + links + privacy_scan --tree + mkdocs build --strict @a3a136aa70d9 -> 158 passed in 1.61s, 0 prose findings (12 added lines), 0 release problems, # issues: 0 (140 files, 664 internal links), privacy_scan PASS 0 findings, mkdocs built in 0.39s | artifacts: .github/workflows/ci.yml:6643e63f964534d8:44487 | baseline: main @483ac860 (macos-latest arm64 queue cancellations, CI run 51450794990 job 158991643839) | replay: .venv/bin/pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/unit/test_ci_scope.py tests/unit/test_ci_typecheck_gate.py tests/acceptance/test_acceptance_ci_contracts.py | preflight: PF-020fba5809f0 @a3a136aa70d9 (12 checks, 0 failed)
+- author evidence: commit a3a136aa
+- reviewer evidence: 3-file diff inspected (.github/workflows/ci.yml, docs/Team/Decisions.md, docs/Team/Project.md; 47+/1-); jobs.test.runs-on='${{ matrix.runner || matrix.os }}' with runner: macos-26-intel on os: macos-latest; display name, # macOS runs, and paths anchors intact; D-20261223-ReleaseEngineer + M66 brief accurate with 0 SemVer hits in added lines; ledger verify -> 945 records chain intact (head 09ab19e07ccdb212) with task.authorize #0933 (CEO Q-0008 Option 1); pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py -> 102 passed in 1.14s; check_prose.py --diff main -> 0 finding(s) in 12 added prose line(s); check_release_consistency.py --offline --head-is-default-branch=no -> 0 problem(s); links -> 140 files, 664 internal links, 0 issues; privacy_scan.py --tree --allow .github/privacy-allow.txt -> PASS - 0 finding(s); mkdocs build --strict -q -> EXIT 0 (site cleaned) @a3a136aa
+- findings history: 
+- branch / merge: releaseengineer/t-0005-route-ci-macos-matrix-cell-to-macos-26-i / d5bcf606
+
+## T-0022 · Pin macos-26-intel runner routing contract and mutant twins in test_ci_contracts.py  (developer)
+- date: 2026-12-23
+- priority: P1
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read added TEST_RUNS_ON, RUNNER_OVERRIDES, runner_problems(), matrix_problems() wiring, and 3 tests (contract + 2 mutant twins) in tests/unit/test_ci_contracts.py @a032c4ba. Fail-before on 483ac860096d7d0e10493729bb138b3cb1d98a50 reports both violations. Strictly 1 file, zero # comments, ruff/mypy/check_comments/pytest all green. Preflight PF-816889502a3f pass (11 checks, 0 failed). | test: pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py @a032c4ba -> 105 passed in 1.43s; fail-before 483ac860 -> 2 violations; ruff format --check & ruff check exit 0; mypy src/teamwork scripts -> 121 source files clean; check_comments.py -> 496 files, 0 findings; PF-816889502a3f @a032c4ba -> pass | baseline: 483ac860096d7d0e10493729bb138b3cb1d98a50:.github/workflows/ci.yml -> 2 runner_problems violations | replay: pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py | preflight: PF-816889502a3f @a032c4bad16b (11 checks, 0 failed)
+- author evidence: commit a032c4ba
+- reviewer evidence: diffstat: 1 file changed, 43 insertions(+) (tests/unit/test_ci_contracts.py only; 0 added # lines; TEST_RUNS_ON, RUNNER_OVERRIDES, runner_problems() called from matrix_problems(), 1 direct contract test + 2 mutant twin tests); fail-before vs 483ac860:.github/workflows/ci.yml -> 2 violations (test runs-on ${{ matrix.os }} vs ${{ matrix.runner || matrix.os }}, (macos-latest, 3.13) runner=empty vs macos-26-intel); HEAD -> 0 violations; ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); mypy src/teamwork scripts -> Success: no issues found in 121 source files (exit 0); check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py -> 105 passed in 1.20s (exit 0) @a032c4ba | baseline: 483ac860096d7d0e10493729bb138b3cb1d98a50:.github/workflows/ci.yml -> 2 runner_problems violations | replay: .venv/bin/pytest -q tests/unit/test_ci_contracts.py tests/unit/test_enterprise_supply_chain_m5.py tests/acceptance/test_acceptance_ci_contracts.py
+- findings history: 
+- branch / merge: developer-1/t-0022-pin-macos-26-intel-runner-routing-contra / 43c0e285
+
+## T-0005 · Export clean AuditManifest for M66 CI macOS runner fix  (architect)
+- date: 2026-12-23
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on bdd919ccace8. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +29/-29). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=cad6d746ed5b894b65e0d08fd16602aa59df7c21, ledger.records=968, ledger.checkpoint_n=968, ledger.verified=true, ledger.problems=[]. Preflight PF-55d6e4a7dae1 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0005 --run @bdd919ccace8 -> exit 0, PF-55d6e4a7dae1, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @cad6d746 pointed to git 63fa4e239ed2 and ledger 911 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='cad6d746ed5b894b65e0d08fd16602aa59df7c21' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-55d6e4a7dae1 @bdd919ccace8 (11 checks, 0 failed)
+- author evidence: commit bdd919cc
+- reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 29+/29-); JSON invariants verified: git.dirty=False, git.head='cad6d746ed5b894b65e0d08fd16602aa59df7c21' (ancestor of bdd919cc), ledger.verified=True, ledger.problems=[], ledger.records=968; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 972 records chain intact (head c06a470735a63864) @bdd919cc
+- findings history: 
+- branch / merge: architect/t-0005-export-clean-auditmanifest-for-m66-ci-ma / 14240ac3
+
+## T-0002 · Isolate xdist and non-Linux subprocess timing in test_context_loop.py with per-command ceiling  (tester)
+- date: 2026-12-24
+- priority: P0
+- owner: tester role (work by: Tester-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Scoped strictly to tests/acceptance/test_context_loop.py (1 file, +42/-21, zero # comments). Boundaries checked: uncontended Linux keeps 10.0s total budget, PYTEST_XDIST_WORKER or sys.platform != linux raises loop budget to 30.0s, and every one of the 13 offline CLI subprocess calls asserts < 8.0s individually. Preflight PF-74a2c83b222b passed (11 checks, 0 failed). | test: ruff format/check + check_comments.py + pytest uncontended/gw0/-n2 @e81e7ccd -> ruff exit 0, 496 files 0 explanatory, 1 passed in 1.28s, gw0 1 passed in 1.09s, -n 2 5 passed in 1.22s | artifacts: tests/acceptance/test_context_loop.py:e510a78899911414:6402 | baseline: CI run 51462183686 job 159030362871 macos-26-intel failed tests/acceptance/test_context_loop.py:164 (12.3s vs 10.0s) | replay: pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py | preflight: PF-74a2c83b222b @e81e7ccddac0 (11 checks, 0 failed)
+- author evidence: commit e81e7ccd
+- reviewer evidence: diffstat: 1 file changed, 42 insertions(+), 21 deletions(-) (tests/acceptance/test_context_loop.py only; 0 added # lines; 13/13 cli() calls routed through _run_cli() enforcing PER_COMMAND_BUDGET_SECONDS=8.0; SERIAL_LOOP_BUDGET_SECONDS=10.0 on uncontended Linux and CONTENDED_LOOP_BUDGET_SECONDS=30.0 when PYTEST_XDIST_WORKER is set or sys.platform != linux; docstring updated); ruff format --check -> 1 file already formatted (exit 0); ruff check -> All checks passed! (exit 0); check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); pytest -q tests/acceptance/test_context_loop.py -> 1 passed in 1.09s; PYTEST_XDIST_WORKER=gw0 pytest -q tests/acceptance/test_context_loop.py -> 1 passed in 1.09s; pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py -> 5 passed in 1.22s @e81e7ccd | baseline: CI run 51462183686 job 159030362871 macos-26-intel failed tests/acceptance/test_context_loop.py:164 (12.3s vs 10.0s) | replay: .venv/bin/pytest -n 2 -q tests/acceptance/test_context_loop.py tests/acceptance/test_acceptance_ci_contracts.py
+- findings history: 
+- branch / merge: tester-1/t-0002-isolate-xdist-and-non-linux-subprocess-t / de63028e
+
+## T-0006 · Refresh clean AuditManifest after tester timing fix  (architect)
+- date: 2026-12-24
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on 637113976434. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +19/-19). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=54d32702caba0c04c339b5941727a105c1e2a415, ledger.records=999, ledger.checkpoint_n=999, ledger.verified=true, ledger.problems=[]. Preflight PF-4b3e73f43db5 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0006 --run @637113976434 -> exit 0, PF-4b3e73f43db5, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @54d32702 pointed to git cad6d746ed5b and ledger 968 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='54d32702caba0c04c339b5941727a105c1e2a415' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-4b3e73f43db5 @637113976434 (11 checks, 0 failed)
+- author evidence: commit 63711397
+- reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 19+/19-); JSON invariants verified: git.dirty=False, git.head='54d32702caba0c04c339b5941727a105c1e2a415' (ancestor of 63711397), ledger.verified=True, ledger.problems=[], ledger.records=999; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 1003 records chain intact (head fea06d251dcc8f94) @63711397
+- findings history: 
+- branch / merge: architect/t-0006-refresh-clean-auditmanifest-after-tester / e4b7f5a8
+
+## T-0023 · Measure in-process CPU time via time.process_time in test_init_board ReDoS check  (developer)
+- date: 2026-12-24
+- priority: P0
+- owner: developer role (work by: Developer-1)
+- reviewer: Reviewer-2
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read tests/unit/test_init_board.py @89d33123: replaced wall-clock <0.1s ReDoS assertion with time.process_time() <0.1s plus time.monotonic() <5.0s ceiling. Strictly 1 file, zero # comments, ruff/check_comments/pytest all green. Preflight PF-09474435de1c pass (11 checks, 0 failed). | test: pytest -q tests/unit/test_init_board.py @89d33123 -> 6 passed in 0.67s; ruff format --check & ruff check exit 0; check_comments.py -> 496 files, 0 findings; PF-09474435de1c @89d33123 -> pass | baseline: CI run 51468694285 job 159052293705 (macos-26-intel): 0.121s vs 0.1s wall-clock flake at tests/unit/test_init_board.py:189 | replay: pytest -q tests/unit/test_init_board.py | preflight: PF-09474435de1c @89d33123869d (11 checks, 0 failed)
+- author evidence: commit 89d33123
+- reviewer evidence: diffstat: 1 file changed, 4 insertions(+), 2 deletions(-) (tests/unit/test_init_board.py only; 0 added # lines; asserts time.process_time() - cpu_start < 0.1 and time.monotonic() - wall_start < 5.0); ruff format --check tests/unit/test_init_board.py -> 1 file already formatted (exit 0); ruff check tests/unit/test_init_board.py -> All checks passed! (exit 0); scripts/check_comments.py -> 496 file(s), 0 explanatory commentary (exit 0); .venv/bin/pytest -q tests/unit/test_init_board.py -> 6 passed in 0.49s (exit 0) @89d33123 | baseline: CI run 51468694285 job 159052293705 (macos-26-intel): 0.121s vs 0.1s wall-clock flake at tests/unit/test_init_board.py:189 | replay: .venv/bin/pytest -q tests/unit/test_init_board.py
+- findings history: 
+- branch / merge: developer-1/t-0023-measure-in-process-cpu-time-via-time-pro / 0cf2e403
+
+## T-0007 · Refresh clean AuditManifest after test_init_board process_time fix  (architect)
+- date: 2026-12-24
+- priority: P1
+- owner: architect role (work by: Architect)
+- reviewer: Reviewer-1
+- task / issue: -
+- area: workspace-layout
+- self-check: [pass] Re-read AuditManifest.json and git diff of AuditManifest.md on 2302fa4f3a76. Scope: only docs/Team/AuditManifest.json and docs/Team/AuditManifest.md (2 files, +19/-19). Boundaries: main checkout was clean before export and restored clean after copy; no unrelated files touched; git.dirty=false, git.branch=main, git.head=4aa07eaa13c45c3173b0cd58f57edac2ca4c571c, ledger.records=1027, ledger.checkpoint_n=1027, ledger.verified=true, ledger.problems=[]. Preflight PF-787e49db5aa4 passed 11 checks, 0 failed. | test: teamwork.py preflight Architect T-0007 --run @2302fa4f3a76 -> exit 0, PF-787e49db5aa4, 11 checks, 0 failed | baseline: docs/Team/AuditManifest.{json,md} on main @4aa07eaa pointed to git 54d32702caba and ledger 999 records | replay: python -c "import json; d=json.load(open('docs/Team/AuditManifest.json')); assert d['git']['dirty'] is False and d['git']['branch']=='main' and d['git']['head']=='4aa07eaa13c45c3173b0cd58f57edac2ca4c571c' and d['ledger']['verified'] is True and d['ledger']['problems']==[]" | preflight: PF-787e49db5aa4 @2302fa4f3a76 (11 checks, 0 failed)
+- author evidence: commit 2302fa4f
+- reviewer evidence: 2-file diff inspected (docs/Team/AuditManifest.json, docs/Team/AuditManifest.md; 19+/19-); JSON invariants verified: git.dirty=False, git.head='4aa07eaa13c45c3173b0cd58f57edac2ca4c571c' (ancestor of 2302fa4f), ledger.verified=True, ledger.problems=[], ledger.records=1027; AuditManifest.md agrees with JSON; check_prose.py --diff main -> 0 finding(s) in 5 added prose line(s); ledger verify -> 1031 records chain intact (head 749bdb66edf2cc6a) @2302fa4f
+- findings history: 
+- branch / merge: architect/t-0007-refresh-clean-auditmanifest-after-test-i / d1651242

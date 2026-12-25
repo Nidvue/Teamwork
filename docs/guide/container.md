@@ -55,7 +55,7 @@ $ TEAMWORK_IMAGE=teamwork-agents:local docker compose up --detach
 Inside the container, `Dockerfile` binds `0.0.0.0:8765` (`--host 0.0.0.0 --port 8765`)
 so container port forwarding works across the bridge, while `docker-compose.yml`
 publishes `"127.0.0.1:8765:8765"` so only the host loopback interface is exposed.
-State lives in the named volume `teamwork-pi`, `read_only: true` pairs with
+State lives in the named volume `teamwork-tw`, `read_only: true` pairs with
 `tmpfs` mounts at `/tmp`, `/var/tmp` and `/home/tw` (`rw,noexec,nosuid,size=64m`),
 and the signing key comes from `TEAMWORK_WEBHOOK_KEY` (never baked into the
 image). `Dockerfile` `HEALTHCHECK` probes `GET http://127.0.0.1:8765/healthz`
@@ -97,7 +97,7 @@ account and `--port` to change the bind port.
 | Doctor | `docker compose exec teamwork teamwork doctor --json` | `teamwork doctor --json` |
 | Upgrade | `docker compose pull && docker compose up --detach` | regenerate with `deploy apply`, then restart the service |
 | Rollback | set `TEAMWORK_IMAGE` to the previous tag and re-run compose | restore the previous service definition and env file |
-| Backup | `docker compose down`, copy the `teamwork-pi` volume, `up` | copy the generated data directory |
+| Backup | `docker compose down`, copy the `teamwork-tw` volume, `up` | copy the generated data directory |
 | Restore | reverse the backup after stopping the stack | copy the directory back and apply the key with mode 0600 |
 
 Secrets are masked as `<set>` in every doctor/config report. Never commit a

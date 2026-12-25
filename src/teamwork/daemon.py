@@ -141,7 +141,9 @@ class Daemon:
     def __init__(self, root: Path, team: str | None = None) -> None:
         self.root = Path(root)
         self.team = safe_component(team if team is not None else self.root.name)
-        self.team_root = self.root / ".pi" / "Teamwork" / "Teams" / self.team
+        primary = self.root / ".tw" / "Teams" / self.team
+        legacy = self.root / ".pi" / "Teamwork" / "Teams" / self.team
+        self.team_root = primary if primary.exists() or not legacy.exists() else legacy
         self.pid_path = self.team_root / "Runtime" / "Daemon" / f"{self.team}.pid"
         self.meta_path = self.pid_path.with_name("Daemon.json")
         self.lock_path = self.pid_path.with_name(f"{self.team}.lock")

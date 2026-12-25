@@ -298,7 +298,7 @@ def test_replan_triggers_on_owned_file_drift_review_fails_and_lane_result(
 ) -> None:
     """Base drift, review_fails >= 2, and LANE-RESULT: replan all trigger replan without crashing."""
     _git(project, "init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\n", encoding="utf-8", newline="\n")
+    (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8", newline="\n")
     (project / "src").mkdir(parents=True, exist_ok=True)
     (project / "src" / "widget.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
     _git(project, "add", ".")

@@ -195,7 +195,7 @@ def test_preset_optin_changes_init_roster(
     (preset_dir / "slim.toml").write_text('roles = ["ceo", "tester"]\n', encoding="utf-8")
     monkeypatch.setenv("TEAMWORK_PRESET", "slim")
     assert cli("init", "--project", str(project)) == 0
-    root = project / ".pi" / "Teamwork" / "Teams" / "SampleProject"
+    root = project / ".tw" / "Teams" / "SampleProject"
     assert engine.list_roles(root) == ["ceo", "tester"]
 
 

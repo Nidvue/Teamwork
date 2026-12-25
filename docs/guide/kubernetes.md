@@ -36,7 +36,7 @@ and apply a hardened pod and container `SecurityContext`:
 
 Because `readOnlyRootFilesystem` is `true`, both generators mount an `emptyDir`
 at `/tmp` (`64Mi`), an `emptyDir` at `/home/tw` (`16Mi`), and a
-PersistentVolumeClaim at `/srv/teamwork/.pi` (`ReadWriteOnce` for `replicas=1`;
+PersistentVolumeClaim at `/srv/teamwork/.tw` (`ReadWriteOnce` for `replicas=1`;
 switch to `ReadWriteMany` when `replicas > 1` or share state via `PostgresStore`
 and `RedisLockBackend`). Add a dedicated writable mount
 when `--db` uses a local SQLite file. Keep every secret (`TEAMWORK_WEBHOOK_KEY`,

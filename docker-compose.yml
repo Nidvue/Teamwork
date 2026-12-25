@@ -19,9 +19,9 @@ services:
       - TEAMWORK_CONTROLPLANE_TOKEN
       - TEAMWORK_WEBHOOK_KEY
       - TEAMWORK_SKIP_GIT_CHECK=1
-      - TEAMWORK_ROOT=/srv/teamwork/.pi/Teamwork/Teams/Teamwork
+      - TEAMWORK_ROOT=/srv/teamwork/.tw/Teams/Teamwork
     volumes:
-      - teamwork-pi:/srv/teamwork/.pi
+      - teamwork-tw:/srv/teamwork/.tw
       - ${TEAMWORK_PROJECT_REPO:-.}:/srv/teamwork/project:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).status == 200 else 1)"]
@@ -43,4 +43,4 @@ services:
       - /home/tw:rw,noexec,nosuid,size=64m
 
 volumes:
-  teamwork-pi:
+  teamwork-tw:

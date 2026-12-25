@@ -100,6 +100,7 @@ def test_oci_plan_mounts_only_worktree_and_state(backend: str, tmp_path: Path) -
     assert plan.isolation == ("vm" if backend == "apple-container" else "container")
     assert "target=/workspace" in joined or f"{plan.worktree}:/workspace" in joined
     assert "target=/state" in joined or f"{plan.state}:/state" in joined
+    assert str(tmp_path / ".tw") not in joined
     assert str(tmp_path / ".pi") not in joined
     assert "API_TOKEN=secret" not in joined
     assert "HOME=/state/home" in joined

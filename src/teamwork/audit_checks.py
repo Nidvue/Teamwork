@@ -102,6 +102,7 @@ __all__ = [
 
 SKIP_DIRS = {
     ".git",
+    ".tw",
     ".pi",
     "node_modules",
     "target",
@@ -1097,7 +1098,9 @@ def _workspace_non_ignored_binaries(project: Path) -> tuple[list[str], list[str]
             rel_parts = p_.relative_to(project).parts
         except ValueError:
             rel_parts = p_.parts
-        if not p_.is_file() or any(part in {".git", ".pi"} | SKIP_DIRS for part in rel_parts):
+        if not p_.is_file() or any(
+            part in {".git", ".tw", ".pi"} | SKIP_DIRS for part in rel_parts
+        ):
             continue
         all_files.append(p_.relative_to(project).as_posix())
     big: list[str] = []

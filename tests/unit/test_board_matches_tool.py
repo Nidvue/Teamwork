@@ -81,7 +81,8 @@ from teamwork.board import (
 from teamwork.config import ROLE_PARENT
 
 REPO = Path(__file__).resolve().parents[2]
-TEAM_REL = Path(".pi") / "Teamwork" / "Teams" / "Teamwork"
+TEAM_REL = Path(".tw") / "Teams" / "Teamwork"
+LEGACY_TEAM_REL = Path(".pi") / "Teamwork" / "Teams" / "Teamwork"
 BOARD = REPO / "docs" / "Team" / "Board.md"
 OPEN = {"todo", "doing", "selfcheck", "review", "blocked"}
 ROLE_CELL = re.compile(r"[a-z][a-z-]*")
@@ -89,7 +90,10 @@ ROLE_CELL = re.compile(r"[a-z][a-z-]*")
 
 def team_root() -> Path | None:
     override = os.environ.get("TEAMWORK_ROOT")
-    for candidate in ([Path(override)] if override else []) + [REPO / TEAM_REL]:
+    for candidate in ([Path(override)] if override else []) + [
+        REPO / TEAM_REL,
+        REPO / LEGACY_TEAM_REL,
+    ]:
         if (candidate / "Roles").is_dir():
             return candidate
     return None

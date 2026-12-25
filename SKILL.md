@@ -81,9 +81,9 @@ them.
 
 | Tier | Instances | Startup read |
 |---|---|---|
-| `slim` (default) | 6 | 175 kB |
-| `standard` | 10 | 286 kB |
-| `full` | 17 | 471 kB |
+| `slim` (default) | 6 | 176 kB |
+| `standard` | 10 | 287 kB |
+| `full` | 17 | 474 kB |
 
 Startup read sums every instance's `templates/AGENTS.md` plus its charter; `full`
 costs 2.7x `slim`. Dropped-role mapping: [references/Roles.md](references/Roles.md).
@@ -99,7 +99,7 @@ Local team state is hidden and gitignored; committed output stays clean:
 - `<project>/AGENTS.md` - managed teamwork block (auto-loaded)
 - `<project>/.agents/skills/tw-<name>/SKILL.md` - team skills
 - `<project>/docs/Team/` - committed project docs and `AuditManifest.json/.md`
-- `<project>/.pi/Teamwork/Teams/<Team>/` - `TeamMap.md`, `Settings.json`, `Criteria.md`, `Tests.md`, `TestPlan.md`, `Reviews.md`, `Disputes.md`, `Skills.md`, `Knowledge.md`, `Ledger.jsonl`, `Global/`, `Roles/<Role>/` (shared), `Agents/<Instance>/` (private), `Runtime/`
+- `<project>/.tw/Teams/<Team>/` - `TeamMap.md`, `Settings.json`, `Criteria.md`, `Tests.md`, `TestPlan.md`, `Reviews.md`, `Disputes.md`, `Skills.md`, `Knowledge.md`, `Ledger.jsonl`, `Global/`, `Roles/<Role>/` (shared), `Agents/<Instance>/` (private), `Runtime/`
 
 Team names come from the project or `--team`/`TEAMWORK_TEAM`. Scale roles with
 `instance add <role> --count N`. One instance holds a role's memory pen at a

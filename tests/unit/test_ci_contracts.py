@@ -106,6 +106,12 @@ MATRIX_CELLS = (
     ("windows-latest", "3.13"),
 )
 
+TEST_RUNS_ON = "${{ matrix.runner || matrix.os }}"
+
+RUNNER_OVERRIDES = {
+    ("macos-latest", "3.13"): "macos-26-intel",
+}
+
 COVERAGE_CELL = ("ubuntu-latest", "3.11")
 
 COVERAGE_FLOOR = "--cov-fail-under=84"
@@ -393,6 +399,21 @@ def shard_file_problems(document: dict, repo_root: Path = REPO_ROOT) -> list[str
     return problems
 
 
+def runner_problems(document: dict) -> list[str]:
+    """The test job honors per-row runner overrides, and only contracted rows set one."""
+    problems: list[str] = []
+    runs_on = str((jobs(document).get("test") or {}).get("runs-on") or "")
+    if runs_on != TEST_RUNS_ON:
+        problems.append(f"test runs-on is {runs_on!r}, contract says {TEST_RUNS_ON!r}")
+    for entry in matrix_entries(document):
+        cell = (str(entry.get("os")), str(entry.get("python-version")))
+        runner = str(entry.get("runner") or "")
+        expected = RUNNER_OVERRIDES.get(cell, "")
+        if runner != expected:
+            problems.append(f"{cell} sets runner={runner!r}, contract says {expected!r}")
+    return problems
+
+
 def matrix_problems(document: dict) -> list[str]:
     """The five-cell matrix, its fail-fast policy and the single coverage lane."""
     problems: list[str] = []
@@ -409,6 +430,7 @@ def matrix_problems(document: dict) -> list[str]:
     cells = sorted({(os_name, version) for os_name, version, _coverage in rows})
     if cells != sorted(MATRIX_CELLS):
         problems.append(f"test matrix is {cells}, contract says {sorted(MATRIX_CELLS)}")
+    problems.extend(runner_problems(document))
     problems.extend(shard_problems(document))
     problems.extend(subset_problems(document))
     problems.extend(parallel_problems(document))
@@ -730,6 +752,27 @@ def test_mutant_a_boundary_interpreter_on_the_subset_is_reported():
     mutant = workflow_text().replace(old, old + f'            paths: "{SUBSET_PATHS}"\n', 1)
     problems = subset_problems(parse_workflow(mutant))
     assert any("must run the whole suite" in problem for problem in problems), problems
+
+
+def test_the_macos_cell_routes_to_the_standard_x64_runner_pool(ci):
+    """macOS routes to the standard x64 pool while preserving the check context name."""
+    assert runner_problems(ci) == []
+
+
+def test_mutant_a_test_job_ignoring_matrix_runner_is_reported():
+    """A test job hardcoded to matrix.os silently bypasses per-row runner overrides."""
+    old = "    runs-on: ${{ matrix.runner || matrix.os }}\n"
+    assert workflow_text().count(old) == 1, "the test job runs-on line moved"
+    mutant = workflow_text().replace(old, "    runs-on: ${{ matrix.os }}\n", 1)
+    assert any("test runs-on is" in problem for problem in matrix_problems(parse_workflow(mutant)))
+
+
+def test_mutant_a_macos_row_without_the_x64_runner_override_is_reported():
+    """Dropping the macOS runner override reverts the cell to the arm64 pool."""
+    old = "            runner: macos-26-intel\n"
+    assert workflow_text().count(old) == 1, "the macOS runner override moved"
+    mutant = workflow_text().replace(old, "", 1)
+    assert any("macos-26-intel" in problem for problem in matrix_problems(parse_workflow(mutant)))
 
 
 CENSUS_DOCS = ("docs/Team/Architecture.md", "pyproject.toml")
@@ -1354,7 +1397,7 @@ def _grade_git(project: Path, *args: str) -> str:
 
 def _grade_seed(cli, project: Path) -> Path:
     _grade_git(project, "init", "-q", "-b", "main")
-    (project / ".gitignore").write_text(".pi/\n", encoding="utf-8")
+    (project / ".gitignore").write_text(".tw/\n.pi/\n", encoding="utf-8")
     (project / "README.md").write_text("base\n", encoding="utf-8")
     _grade_git(project, "add", ".")
     _grade_git(project, "commit", "-qm", "base")

@@ -274,7 +274,7 @@ jobs:
 
   test:
     name: test (${{ matrix.os }} / py${{ matrix.python-version }}${{ matrix.shard && format(' / {0}', matrix.shard) || '' }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
     # Capacity, not a gate: every test still runs. Measured 18 min on ubuntu 3.13
     # and 30 on macos 3.13; windows hit the old 60-minute cap twice (runs
     # 42530928486, 42533590196) because this suite spawns hundreds of processes
@@ -313,7 +313,12 @@ jobs:
           # both Linux boundaries already run the whole integration tree, so the
           # rest of it stays off this cell: one 12-18 minute full-suite job was
           # the second-longest lane in runs 43000716956 and 43014809518.
+          # runner: macos-26-intel routes this cell to GitHub's standard 4-vCPU /
+          # 14 GB macOS 26 Intel x64 hosted pool to eliminate 15-minute
+          # macos-latest arm64 runner-acquisition cancellations while preserving
+          # the required check context `test (macos-latest / py3.13)`.
           - os: macos-latest
+            runner: macos-26-intel
             python-version: "3.13"
             coverage: false
             xdist: "--numprocesses=auto"
@@ -792,10 +797,10 @@ jobs:
             --input /scan/teamwork-agent.tar
       - name: Seed the smoke team ledger
         run: |
-          docker volume create teamwork_teamwork-pi
-          docker run --rm --user root --volume teamwork_teamwork-pi:/srv/teamwork/.pi \
+          docker volume create teamwork_teamwork-tw
+          docker run --rm --user root --volume teamwork_teamwork-tw:/srv/teamwork/.tw \
             teamwork-agents:ci sh -c \
-            'mkdir -p /srv/teamwork/.pi/Teamwork/Teams/Teamwork && : > /srv/teamwork/.pi/Teamwork/Teams/Teamwork/Ledger.jsonl && chown -R tw:tw /srv/teamwork/.pi'
+            'mkdir -p /srv/teamwork/.tw/Teams/Teamwork && : > /srv/teamwork/.tw/Teams/Teamwork/Ledger.jsonl && chown -R tw:tw /srv/teamwork/.tw'
       - name: Bring compose up
         run: docker compose up --detach --build
       - name: Probe /healthz and /readyz

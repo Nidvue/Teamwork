@@ -21,7 +21,7 @@ FRESH_ROW = "| developer | T-0001 | - | todo | - | - |"
 
 
 def team_root(project: Path) -> Path:
-    """The hidden tree ``<project>/.pi/Teamwork/Teams/<Team>/``."""
+    """The hidden tree ``<project>/.tw/Teams/<Team>/``."""
     slug = engine.team_slug(project)
     return (project / engine.TEAM_ROOT_DIR / engine.TEAMS_SUBDIR / slug).resolve()
 

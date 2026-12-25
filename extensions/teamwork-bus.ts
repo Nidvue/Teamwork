@@ -16,7 +16,8 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const KEY = "teamwork-bus";
-const BUS = [".pi", "Teamwork", "Bus"];
+const BUS = [".tw", "Bus"];
+const LEGACY_BUS = [".pi", "Teamwork", "Bus"];
 const CLAIMS = "claims";
 const WRITE_TOOLS = new Set(["write", "edit"]);
 const PRIORITY: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -71,6 +72,9 @@ function stripTeamSuffix(dir: string): string {
   const parent = dirname(full);
   const grand = dirname(parent);
   const great = dirname(grand);
+  if (basename(parent) === "Teams" && basename(grand) === ".tw") {
+    return dirname(grand);
+  }
   if (
     basename(parent) === "Teams" &&
     basename(grand) === "Teamwork" &&
@@ -85,6 +89,9 @@ function rootFromBus(bus: string): string {
   const full = resolve(bus);
   const parent = dirname(full);
   const grand = dirname(parent);
+  if (basename(full) === "Bus" && basename(parent) === ".tw") {
+    return dirname(parent);
+  }
   if (
     basename(full) === "Bus" &&
     basename(parent) === "Teamwork" &&
@@ -132,14 +139,26 @@ export function projectRoot(cwd: string, env: NodeJS.ProcessEnv = process.env): 
   const set = (env.TEAMWORK_ROOT || "").trim();
   if (set) return stripTeamSuffix(set);
   for (const dir of ancestors(cwd)) {
-    if (existsSync(join(dir, ...BUS))) return dir;
+    if (
+      existsSync(join(dir, ...BUS)) ||
+      existsSync(join(dir, ".tw", "Teams")) ||
+      existsSync(join(dir, ...LEGACY_BUS)) ||
+      existsSync(join(dir, ".pi", "Teamwork", "Teams"))
+    ) {
+      return dir;
+    }
   }
   return stripTeamSuffix(cwd);
 }
 
 export function busRoot(root: string, env: NodeJS.ProcessEnv = process.env): string {
   const set = (env.TEAMWORK_BUS || "").trim();
-  return set ? resolve(set) : join(stripTeamSuffix(root), ...BUS);
+  if (set) return resolve(set);
+  const proj = stripTeamSuffix(root);
+  if (!existsSync(join(proj, ".tw")) && existsSync(join(proj, ".pi", "Teamwork"))) {
+    return join(proj, ...LEGACY_BUS);
+  }
+  return join(proj, ...BUS);
 }
 
 export function sessionId(env: NodeJS.ProcessEnv = process.env): string {

@@ -558,7 +558,7 @@ def build_container_argv(
     argv.extend(command)
     notes = [
         "OCI containers share the host kernel; use Kata/gVisor for hostile code.",
-        "Only the task worktree and lane state are mounted; .pi, HOME and sockets are not.",
+        "Only the task worktree and lane state are mounted; .tw, HOME and sockets are not.",
     ]
     if backend == "apple-container":
         notes.append("Apple container is a lightweight VM per container (macOS 26, Apple silicon).")

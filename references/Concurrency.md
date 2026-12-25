@@ -16,12 +16,12 @@ Run everything as parallel as the providers allow, never past their caps.
 | Ollama Cloud | 64 | focused reasoning lanes: architecture, review, disputes, analysis |
 | DeepSeek official API | ~2500 | wide independent fanout: many developer/tester/designer sub-tasks, bulk docs and research |
 
-Caps live in `.pi/Teamwork/Teams/<Team>/Settings.json` and are overridable with
+Caps live in `.tw/Teams/<Team>/Settings.json` and are overridable with
 `TEAMWORK_PROVIDER_LIMITS="ollama-cloud=64,deepseek=2500"`.
 
 ### Slots are leases
 
-Every model-heavy task holds a lease in `.pi/Teamwork/Teams/<Team>/Runtime/Slots/<provider>/`.
+Every model-heavy task holds a lease in `.tw/Teams/<Team>/Runtime/Slots/<provider>/`.
 Leases expire after `TEAMWORK_SLOT_TTL_MINUTES` (90) so a crashed lane cannot
 leak capacity.
 

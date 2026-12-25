@@ -866,7 +866,10 @@ def cmd_capability(args: argparse.Namespace) -> int:
         name = str(getattr(args, "secret_env", "") or "")
         secret = os.environ.get(name, "")
         if not secret:
-            print(f"teamwork: capability secret {name!r} is missing or empty", file=sys.stderr)
+            print(
+                "teamwork: capability signing key environment variable is missing or empty",
+                file=sys.stderr,
+            )
             return 2
         scopes = list(getattr(args, "scopes", None) or [])
         token = capabilities.issue_token(secret, scopes, str(args.subject))
@@ -888,21 +891,24 @@ def cmd_capability(args: argparse.Namespace) -> int:
         return 0
 
     raw_token = getattr(args, "token", None)
-    token_env = getattr(args, "token_env", None)
-    if (raw_token is None and not token_env) or (raw_token is not None and token_env):
+    tok_var = getattr(args, "token_env", None)
+    if (raw_token is None and not tok_var) or (raw_token is not None and tok_var):
         print("teamwork: pass exactly one of --token or --token-env", file=sys.stderr)
         return 2
-    if token_env:
-        token = os.environ.get(str(token_env), "")
+    if tok_var:
+        token = os.environ.get(str(tok_var), "")
         if not token:
-            print(f"teamwork: capability token {token_env!r} is missing or empty", file=sys.stderr)
+            print(
+                "teamwork: capability token environment variable is missing or empty",
+                file=sys.stderr,
+            )
             return 2
     else:
         token = str(raw_token)
 
-    secret_env = str(getattr(args, "secret_env", None) or "TEAMWORK_CAPABILITY_SECRET")
-    secret = os.environ.get(secret_env, "")
-    if not secret and secret_env == "TEAMWORK_CAPABILITY_SECRET":
+    env_var = str(getattr(args, "secret_env", None) or "TEAMWORK_CAPABILITY_SECRET")
+    secret = os.environ.get(env_var, "")
+    if not secret and env_var == "TEAMWORK_CAPABILITY_SECRET":
         legacy = os.environ.get("TEAMWORK_CAPABILITY_KEY", "")
         if legacy:
             print(
@@ -912,7 +918,7 @@ def cmd_capability(args: argparse.Namespace) -> int:
             secret = legacy
     if not secret:
         print(
-            f"teamwork: capability secret {secret_env!r} is missing or empty",
+            "teamwork: capability signing key environment variable is missing or empty",
             file=sys.stderr,
         )
         return 2

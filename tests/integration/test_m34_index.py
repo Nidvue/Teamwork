@@ -232,7 +232,7 @@ def test_criteria_list_contract_holds() -> None:
     The original count named AC-P0/AC-M33 records that a published-history rewrite
     replaced; the invariant that survives is that no criterion is left unverified.
     """
-    if not (REPO_ROOT / ".pi" / "Teamwork" / "Teams" / "Teamwork" / "Criteria.md").is_file():
+    if not (REPO_ROOT / ".tw" / "Teams" / "Teamwork" / "Criteria.md").is_file():
         pytest.skip("no local team tree in CI")
     env = os.environ.copy()
     env.pop("TEAMWORK_ROOT", None)

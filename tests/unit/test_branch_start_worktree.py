@@ -117,10 +117,10 @@ def test_a_second_start_reuses_the_registered_worktree(cli, project: Path) -> No
 
 def test_the_check_matches_whole_paths_only(cli, project: Path) -> None:
     _repo(cli, project)
-    ten = project / ".pi" / "worktrees" / "Developer-10"
+    ten = project / ".tw" / "worktrees" / "Developer-10"
     engine.run_git(project, "worktree", "add", "--detach", str(ten), "HEAD")
     assert engine._worktree_registered(project, ten)
-    assert not engine._worktree_registered(project, project / ".pi" / "worktrees" / "Developer-1")
+    assert not engine._worktree_registered(project, project / ".tw" / "worktrees" / "Developer-1")
 
 
 def test_the_toolchain_link_never_leaves_the_branch_unreviewable(

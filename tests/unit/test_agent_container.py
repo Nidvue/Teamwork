@@ -13,14 +13,14 @@ from teamwork import engine, gitutil, lanes, sandbox
 
 
 def _team_root(project: Path) -> Path:
-    root = project / ".pi" / "Teamwork" / "Teams" / "Teamwork"
+    root = project / ".tw" / "Teams" / "Teamwork"
     root.mkdir(parents=True)
     return root
 
 
 def test_relative_gitfile_makes_worktree_and_registration_portable(tmp_path: Path) -> None:
     project = tmp_path / "project"
-    worktree = project / ".pi" / "Runtime" / "Worktrees" / "Developer" / "T-0001"
+    worktree = project / ".tw" / "Runtime" / "Worktrees" / "Developer" / "T-0001"
     registration = project / ".git" / "worktrees" / "T-0001"
     worktree.mkdir(parents=True)
     registration.mkdir(parents=True)
@@ -42,7 +42,7 @@ def test_relative_gitfile_resolves_registration_when_dot_git_is_already_relative
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     project = tmp_path / "project"
-    worktree = project / ".pi" / "Runtime" / "Worktrees" / "Developer" / "T-0002"
+    worktree = project / ".tw" / "Runtime" / "Worktrees" / "Developer" / "T-0002"
     registration = project / ".git" / "worktrees" / "T-0002"
     worktree.mkdir(parents=True)
     registration.mkdir(parents=True)
@@ -63,8 +63,8 @@ def test_containerize_packet_rewrites_project_and_cli(tmp_path: Path) -> None:
     root = _team_root(project)
     host = project.as_posix()
     text = (
-        f"Workspace: `{host}/.pi/Teamwork/Teams/Teamwork`. Project: `{host}`.\n"
-        f"- `{host}/.pi/Teamwork/Teams/Teamwork/Roles/Developer/Role.md` - charter.\n"
+        f"Workspace: `{host}/.tw/Teams/Teamwork`. Project: `{host}`.\n"
+        f"- `{host}/.tw/Teams/Teamwork/Roles/Developer/Role.md` - charter.\n"
         f'The CLI for every command is `"{sys.executable}" "{host}/scripts/teamwork.py"`; '
         "this packet calls it `tw`.\n"
     )
@@ -72,9 +72,9 @@ def test_containerize_packet_rewrites_project_and_cli(tmp_path: Path) -> None:
     out = lanes.containerize_packet(text, root)
 
     assert f"`{host}" not in out
-    assert "Workspace: `/project/.pi/Teamwork/Teams/Teamwork`" in out
+    assert "Workspace: `/project/.tw/Teams/Teamwork`" in out
     assert "Project: `/project`" in out
-    assert "`/project/.pi/Teamwork/Teams/Teamwork/Roles/Developer/Role.md`" in out
+    assert "`/project/.tw/Teams/Teamwork/Roles/Developer/Role.md`" in out
     assert "The CLI for every command is `python /project/scripts/teamwork.py`;" in out
 
 
@@ -82,7 +82,7 @@ def test_containerize_packet_rewrites_project_and_cli(tmp_path: Path) -> None:
 def test_agent_container_plan_mounts_project_state_and_auth(tmp_path: Path, backend: str) -> None:
     project = tmp_path / "project"
     root = _team_root(project)
-    worktree = project / ".pi" / "Runtime" / "Worktrees" / "Developer" / "T-0001"
+    worktree = project / ".tw" / "Runtime" / "Worktrees" / "Developer" / "T-0001"
     worktree.mkdir(parents=True)
     state = root / "Runtime" / "Lanes" / "L-0001" / "state"
     state.mkdir(parents=True)
@@ -111,8 +111,8 @@ def test_agent_container_plan_mounts_project_state_and_auth(tmp_path: Path, back
     assert f"source={project},target=/project" in joined
     assert f"source={state},target=/state" in joined
     assert "target=/state/home/.local/share/opencode/auth.json,readonly" in joined
-    assert "-w /project/.pi/Runtime/Worktrees/Developer/T-0001" in joined
-    assert env["TEAMWORK_ROOT"] == "/project/.pi/Teamwork/Teams/Teamwork"
+    assert "-w /project/.tw/Runtime/Worktrees/Developer/T-0001" in joined
+    assert env["TEAMWORK_ROOT"] == "/project/.tw/Teams/Teamwork"
     assert env["TEAMWORK_TEAM"] == "Teamwork"
     if backend == "podman":
         assert "--userns=keep-id" in argv

@@ -1,9 +1,9 @@
 """`clean` reclaims only worktrees that cannot lose work.
 
-T-0040: 43 worktrees / 267 MB accumulated under `.pi/` because nothing ever
+T-0040: 43 worktrees / 267 MB accumulated under `.tw/` (formerly `.pi/`) because nothing ever
 removed them, and a hand-deleted worktree is how a lane silently loses a commit.
 The reclaimer is allowed to touch a worktree only when it is inside the project's
-own `.pi/`, is not the main checkout, has a clean status, and its HEAD is reachable
+own `.tw/` (or legacy `.pi/`), is not the main checkout, has a clean status, and its HEAD is reachable
 from the default branch.
 """
 
@@ -29,8 +29,8 @@ def _repo_with_team(cli, project: Path) -> Path:
     return _team_root(project).resolve()
 
 
-def _add_worktree(project: Path, name: str, rev: str = "HEAD") -> Path:
-    path = project / ".pi" / "worktrees" / name
+def _add_worktree(project: Path, name: str, rev: str = "HEAD", root_dir: str = ".tw") -> Path:
+    path = project / root_dir / "worktrees" / name
     engine.run_git(project, "worktree", "add", "--detach", str(path), rev)
     return path
 
@@ -122,6 +122,28 @@ def test_a_worktree_holding_only_ignored_build_output_is_kept(cli, project: Path
     (wt / "build" / "obj.o").write_bytes(b"x")
     _age(wt, 120)
     assert engine.reclaimable_worktrees(root, 60) == []
+
+
+def test_a_directory_sharing_the_tw_prefix_is_not_ours(cli, project: Path) -> None:
+    """`.tw-evil/x` starts with the same characters as `.tw` but is not our tree."""
+    root = _repo_with_team(cli, project)
+    outside = project / ".tw-evil" / "x"
+    engine.run_git(project, "worktree", "add", "--detach", str(outside), "HEAD")
+    _age(outside, 120)
+    listed = engine.run_git(project, "worktree", "list", "--porcelain").stdout
+    assert any(
+        Path(ln.split(" ", 1)[1]) == outside
+        for ln in listed.splitlines()
+        if ln.startswith("worktree ")
+    ), "the probe worktree must really be registered"
+    assert engine.reclaimable_worktrees(root, 60) == []
+
+
+def test_a_legacy_dot_pi_worktree_is_still_reclaimed(cli, project: Path) -> None:
+    root = _repo_with_team(cli, project)
+    wt = _add_worktree(project, "legacy-gone", root_dir=".pi")
+    _age(wt, 120)
+    assert [Path(w["path"]) for w in engine.reclaimable_worktrees(root, 60)] == [wt]
 
 
 def test_a_directory_sharing_the_pi_prefix_is_not_ours(cli, project: Path) -> None:

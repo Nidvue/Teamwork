@@ -104,7 +104,7 @@ def test_the_checkout_shim_runs_from_a_path_with_a_space(spaced_checkout: Path) 
 
 
 def test_the_shim_runs_from_a_working_directory_with_a_space(spaced_checkout: Path) -> None:
-    """The cwd needs quoting too: `teamwork` writes `.pi/` and `docs/` under it."""
+    """The cwd needs quoting too: `teamwork` writes `.tw/` and `docs/` under it."""
     cwd = spaced_checkout / "work dir with a space"
     cwd.mkdir()
     argv = [sys.executable, str(spaced_checkout / "scripts" / "teamwork.py"), "--version"]

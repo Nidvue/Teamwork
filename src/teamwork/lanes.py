@@ -1151,7 +1151,7 @@ def _sandbox_packet_lines(root: Path, run_id: str) -> list[str]:
     if mode == "agent-container":
         return [
             "Sandbox: the agent runs inside a Docker container. The whole project is "
-            f"mounted at `{AGENT_CONTAINER_PROJECT}` (git, `.pi` team tree and your "
+            f"mounted at `{AGENT_CONTAINER_PROJECT}` (git, `.tw` team tree and your "
             "worktree), so every path below is the in-container form. Run repository "
             "commands directly; there is no `sandbox exec` hop."
         ]

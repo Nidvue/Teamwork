@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """teamwork.py - workspace + memory manager for the /teamwork skill.
 
-Everything is plain markdown under <project>/.pi/Teamwork/Teams/<Team>/.
+Everything is plain markdown under <project>/.tw/Teams/<Team>/.
 Names are PascalCase; the tree is hidden and independent of project output.  Standard library
 only, so every teammate can run it with the system python3.
 
@@ -392,6 +392,7 @@ from .config import (
     LAYER_CELL,
     LAYER_OWNER,
     LAYER_WHAT,
+    LEGACY_TEAM_ROOT_DIR,
     LFS_MAX_BYTES,
     LONG_CAP,
     MAX_ROUNDS,
@@ -538,6 +539,7 @@ from .layout import (
     docs_dir,
     global_dir,
     instances_of,
+    is_legacy_team_root,
     knowledge_path,
     known_instances,
     lessons_path,
@@ -550,6 +552,7 @@ from .layout import (
     project_root,
     prompt_path,  # noqa: F401
     questions_path,  # noqa: F401
+    resolve_team_root,
     retired_dir,  # noqa: F401
     reviews_path,
     role_dir,
@@ -561,6 +564,7 @@ from .layout import (
     team_root_from,
     team_root_from_cwd,
     team_root_or_die,
+    teams_dir_for_project,
     testplan_path,
     tests_path,
     work_docs_dir,
@@ -1145,6 +1149,7 @@ __all__ = [
     "TEMPLATES_DIR",
     "DIR_TEAM_MAP_TPL",
     "TEAM_ROOT_DIR",
+    "LEGACY_TEAM_ROOT_DIR",
     "TEAMS_SUBDIR",
     "DIR_GLOBAL",
     "DIR_ROLES",
@@ -1268,6 +1273,9 @@ __all__ = [
     "work_docs_dir",
     "team_root_from_cwd",
     "project_root",
+    "resolve_team_root",
+    "teams_dir_for_project",
+    "is_legacy_team_root",
     "team_root_or_die",
     "agents_dir",
     "agent_dir",

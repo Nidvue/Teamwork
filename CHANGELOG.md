@@ -11,6 +11,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-23
+
+### Added
+
+- **Think-first team skill** - `.agents/skills/tw-think-first/SKILL.md` states the four pre-code gates (stated assumptions, simplest solution, surgical diff, verifiable success criteria) and is shared with every staffed role (`S-0001`).
+- **Skill-local progressive-disclosure reference resolution** - `src/teamwork/harness.py` resolves skill-local relative `references/` paths in `RULE_HELPER` with contract coverage in `tests/unit/test_harness_surface.py` (`M62`).
+
+### Changed
+
+- **Dependency upkeep** - `redis>=5,<9`, `mkdocs-material>=9.8.3,<10` and `@opencode/plugin` `2.6.3`, with their contract pins synced.
+- **`tw-writing` progressive-disclosure split and accessible-yet-scientifically-rigorous explainer standard** - `.agents/skills/tw-writing/` splits into a `<24,000`-byte `SKILL.md` plus on-demand `references/scientific-manuscripts.md` and `references/detectors-and-evidence.md`, defaults general technical articles to failure-driven shallow-to-deep explainers anchored to formal definitions, domains, boundary conditions, worked numerical micro-examples, calibrated epistemic verbs, structured validity limits, and a dignified plain-language register, keeps formal academic papers opt-in, and covers four-architecture detector provenance triage with contract tests in `tests/unit/test_skill_contracts.py` (`M53`-`M64`, `2026-12-22` to `2026-12-23`).
+- **Roster startup-read tier synchronization** - aligns documented `slim`/`standard`/`full` startup-read budgets (`176` / `287` / `474` kB) in `SKILL.md` and `references/Roles.md` and wraps M54/M55 verbatim prompts in tilde fences (`docs-sync`).
+
+### Fixed
+
+- **GHCR attestation on tag publishes** - `.github/workflows/ghcr.yml` logs in to GHCR before the attest step, with unit coverage in `tests/unit/test_release_supply_chain_m3.py`.
+
+## [1.9.1] - 2026-12-21
+
+### Fixed
+
+- **GHCR multi-arch Trivy OCI layout scan** - `.github/workflows/ghcr.yml` unpacks the `linux/arm64` Buildx OCI archive into an OCI layout directory before running `trivy image --input`, fixing the `1.9.0` container publish failure, and `.github/workflows/release.yml` widens post-publish npm registry verification to 10 minutes (`M52`).
+
+## [1.9.0] - 2026-12-21
+
+### Added
+
+- **Generalized `.tw/` hidden workspace layout** - new workspaces default to `<project>/.tw/Teams/<Team>/` and `<project>/.tw/Bus/` with automatic fallback to existing `.pi/Teamwork/` workspaces across Python and TypeScript adapters (`M51`).
+- **Universal agent-harness registry** - `src/teamwork/host_adapters.py` adds launcher builders, JSONC/TOML model discovery, and `teamwork deploy harness` cross-harness skill sync and rule bridges (`M8`).
+- **Default-on two-tier orchestrator** - `TEAMWORK_ORCHESTRATOR=two-phase` runs a balanced planner and economy executor by default with an expensive opt-in guard and token/memory efficiency improvements (`M6`-`M7`).
+
+### Changed
+
+- **Container, Compose, CI, Kubernetes, and Helm mounts** - persistent state mounts move to `/srv/teamwork/.tw`, `teamwork-tw`, `tw-state`, and `<app>-tw`, while Pi host paths stay unchanged (`M51`).
+- **Engine modularization** - core modules (`commit_identity.py`, `ledger.py`, `memory_lease.py`, and related helpers) are extracted from `src/teamwork/engine.py` with hardened storage, locks, controlplane, daemon, and MCP paths (`M5`-`M7`).
+
+### Security
+
+- **Runtime and supply-chain hardening** - bundle verification, policy merging, sandbox bounds, controlplane/daemon/MCP protections, and privacy-scan fixtures are tightened (`M5`-`M7`).
+- **CodeQL alert fixes** - resolves the `py/redos` alert in `src/teamwork/board.py` and clear-text taint findings in `src/teamwork/commands/enterprise.py` and `src/teamwork/deploy.py` (`M52`).
+
 ## [1.8.3] - 2026-12-19
 
 ### Added

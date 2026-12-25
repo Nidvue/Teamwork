@@ -54,6 +54,7 @@ ROOT_ALLOWLIST = {
     ".pi",
     ".pytest_cache",
     ".ruff_cache",
+    ".tw",
     ".venv",
     "AGENTS.md",
     "CHANGELOG.md",
@@ -211,6 +212,7 @@ def test_no_editor_or_os_noise_on_disk(root):
     skip = {
         ".git",
         ".pi",
+        ".tw",
         ".venv",
         "site",
         "dist",

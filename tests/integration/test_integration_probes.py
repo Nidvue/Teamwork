@@ -19,7 +19,7 @@ lookup is measured (import the module in the candidate interpreter), not read
 from a requirements file.
 
 The team tree is **not** an absence to skip. The `records` probe used to read the
-live `.pi/Teamwork/Teams/<Team>/`, which is gitignored - so a clean checkout had
+live `.tw/Teams/<Team>/`, which is gitignored - so a clean checkout had
 none - and which a running lane appends to while the suite reads it: on this host
 the live read failed with `ledger verify` reporting `digest mismatch (record
 altered)` for the record a lane was writing (T-0002). Each case now builds its

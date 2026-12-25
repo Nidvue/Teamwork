@@ -35,7 +35,7 @@ def test_pyproject_extras_and_backend_hints_match_distribution_name() -> None:
     assert project["name"] == "teamwork-agents"
     extras = project["optional-dependencies"]
     assert extras["postgres"] == ["psycopg[binary]>=3,<4"]
-    assert extras["redis"] == ["redis>=5,<7"]
+    assert extras["redis"] == ["redis>=5,<9"]
     assert extras["enterprise"] == ["teamwork-agents[postgres,redis]"]
     assert "pip install teamwork-agents[postgres]" in backends._PG_EXTRA
     assert "pip install teamwork-agents[redis]" in backends._REDIS_EXTRA
@@ -294,3 +294,57 @@ def test_dependabot_covers_pip_actions_docker_and_npm_without_uv() -> None:
             "update-types": ["version-update:semver-major"],
         },
     ]
+
+
+def test_ghcr_workflow_extracts_arm64_oci_layout_before_trivy_scan() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ghcr.yml").read_text(encoding="utf-8")
+    publish_steps = parse_workflow(text)["jobs"]["publish"]["steps"]
+
+    assert any(
+        str(step.get("uses") or "").startswith("docker/build-push-action@")
+        and str((step.get("with") or {}).get("platforms") or "") == "linux/arm64"
+        and str((step.get("with") or {}).get("outputs") or "")
+        == "type=oci,dest=${{ runner.temp }}/teamwork-agents-arm64.tar"
+        for step in publish_steps
+    )
+
+    publish_runs = "\n".join(str(step.get("run") or "") for step in publish_steps)
+    extract_cmd = (
+        'tar -xf "${RUNNER_TEMP}/teamwork-agents-arm64.tar" '
+        '-C "${SCAN_DIR}/teamwork-agents-arm64-oci"'
+    )
+    scan_cmd = "--input /scan/teamwork-agents-arm64-oci"
+    assert extract_cmd in publish_runs
+    assert scan_cmd in publish_runs
+    assert publish_runs.index(extract_cmd) < publish_runs.index(scan_cmd)
+    assert "--input /scan/teamwork-agents-arm64.tar" not in publish_runs
+
+
+def test_ghcr_attest_job_logs_in_before_pushing_to_registry() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ghcr.yml").read_text(encoding="utf-8")
+    attest_steps = parse_workflow(text)["jobs"]["attest"]["steps"]
+
+    login_idx = next(
+        (
+            idx
+            for idx, step in enumerate(attest_steps)
+            if str(step.get("uses") or "").startswith("docker/login-action@")
+            and (step.get("with") or {}).get("registry") == "ghcr.io"
+            and bool(str((step.get("with") or {}).get("username") or "").strip())
+            and bool(str((step.get("with") or {}).get("password") or "").strip())
+        ),
+        None,
+    )
+    attest_idx = next(
+        (
+            idx
+            for idx, step in enumerate(attest_steps)
+            if str(step.get("uses") or "").startswith("actions/attest-build-provenance@")
+            and str((step.get("with") or {}).get("push-to-registry")).lower() == "true"
+        ),
+        None,
+    )
+
+    assert login_idx is not None
+    assert attest_idx is not None
+    assert login_idx < attest_idx

@@ -37,7 +37,7 @@ def _backend_install_extras() -> dict[str, set[str]]:
 def test_optional_extras_declare_exact_requirements() -> None:
     extras = _project()["optional-dependencies"]
     assert extras["postgres"] == ["psycopg[binary]>=3,<4"]
-    assert extras["redis"] == ["redis>=5,<7"]
+    assert extras["redis"] == ["redis>=5,<9"]
     assert extras["enterprise"] == ["teamwork-agents[postgres,redis]"]
 
 

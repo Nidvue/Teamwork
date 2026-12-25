@@ -938,8 +938,8 @@ jobs:
           # printed `published @nidvue/teamwork@1.5.3` and the tarball was on the
           # registry minutes later, but all 12 verify attempts (224 s) saw the
           # cached E404 and the job went red. `--prefer-online` forces a staleness
-          # check on every poll, and the window is 6 min (18 x 20 s).
-          ATTEMPTS = 18
+          # check on every poll, and the window is 10 min (30 x 20 s).
+          ATTEMPTS = 30
           RETRY_SECONDS = 20
 
           head = subprocess.run(

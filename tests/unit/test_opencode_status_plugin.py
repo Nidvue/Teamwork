@@ -287,7 +287,7 @@ def test_the_tui_plugin_ships_at_an_opencode_discoverable_path(tmp_path: Path) -
 
     nested = json.loads((shipped / "package.json").read_text(encoding="utf-8"))
     assert nested["exports"]["./tui"] == "./tui.tsx", nested["exports"]
-    assert nested["dependencies"] == {"@opencode/plugin": "2.5.1"}, nested["dependencies"]
+    assert nested["dependencies"] == {"@opencode/plugin": "2.6.3"}, nested["dependencies"]
     exact = re.compile(r"^\d+\.\d+\.\d+$")
     assert nested["peerDependencies"], "the JSX peers are declared"
     assert all(exact.match(version) for version in nested["peerDependencies"].values()), nested

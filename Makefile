@@ -104,7 +104,7 @@ clean: ## Remove build artefacts and local tool caches (keeps .venv).
 	rm -rf $(DIST) build site
 	rm -rf src/*.egg-info *.egg-info
 	rm -rf .pytest_cache .mypy_cache .ruff_cache htmlcov .coverage coverage.xml
-	find . \( -path ./.venv -o -path ./.git -o -path ./.pi \) -prune -o \
+	find . \( -path ./.venv -o -path ./.git -o -path ./.tw -o -path ./.pi \) -prune -o \
 		-type d -name __pycache__ -exec rm -rf {} +
 	@printf 'clean: removed build output and caches\n'
 
@@ -118,7 +118,7 @@ ci-fast: python-floor lint typecheck prose test-scope ## The single local gate: 
 	$(PYTHON) $(HERE)scripts/teamwork.py links
 	$(PYTHON) -m pytest -q tests/unit/test_docs_contracts.py
 	@base=$$(git rev-parse --git-common-dir 2>/dev/null | xargs -r dirname); \
-	if [ -n "$$base" ] && [ -d "$$base/.pi/Teamwork/Teams" ]; then \
+	if [ -n "$$base" ] && { [ -d "$$base/.tw/Teams" ] || [ -d "$$base/.pi/Teamwork/Teams" ]; }; then \
 		$(PYTHON) $(HERE)scripts/teamwork.py ledger verify && \
 		$(PYTHON) $(HERE)scripts/teamwork.py audit --no-gates; \
 	else \

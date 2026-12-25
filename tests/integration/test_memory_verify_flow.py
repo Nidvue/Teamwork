@@ -50,7 +50,7 @@ FOOTER_RE = re.compile(
 
 
 def team_root(project: Path) -> Path:
-    """The hidden tree ``<project>/.pi/Teamwork/Teams/<Team>/``."""
+    """The hidden tree ``<project>/.tw/Teams/<Team>/``."""
     return (
         project / config.TEAM_ROOT_DIR / config.TEAMS_SUBDIR / engine.team_slug(project)
     ).resolve()
