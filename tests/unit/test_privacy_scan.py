@@ -913,6 +913,7 @@ def test_shipped_allowlist_entries_are_narrow_and_justified():
         r"@path=tests/unit/test_enterprise_security_m7.py ^rare-word$",
         r"@path=commit:2c6ee87877d3 ^rare-word$",
         r"@path=tests/unit/test_universal_harnesses_m8.py ^placeholder-not-real$",
+        r"@path=tests/unit/test_learn_hlg_m9.py ^RAW_TASK_BRIEF_SENTINEL $",
     ]
     historical = {
         r"^s3[cc]r3t@db\.internal$",
