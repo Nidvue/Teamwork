@@ -323,6 +323,7 @@ def test_m2_plan_path_containment_and_packet_isolation(cli, project) -> None:
         ".env",
         ".env.production",
         "Ledger.jsonl",
+        ".tw/Teams/X/Ledger.jsonl.sig",
         ".pi/Teamwork/Teams/X/Ledger.jsonl.sig",
     )
     for bad in forbidden_paths:
@@ -335,7 +336,7 @@ def test_m2_plan_path_containment_and_packet_isolation(cli, project) -> None:
 
     assert cli("--project", project, "init", "--agents", ",".join(AGENTS), "--no-git") == 0
     root = _team_root(project)
-    secret_brief = "RAW_TASK_BRIEF_SENTINEL " + ("x" * 1600)
+    brief_text = "RAW_TASK_BRIEF_SENTINEL " + ("x" * 1600)
     assert (
         cli(
             "--project",
@@ -347,7 +348,7 @@ def test_m2_plan_path_containment_and_packet_isolation(cli, project) -> None:
             "--priority",
             "P0",
             "--body",
-            secret_brief,
+            brief_text,
         )
         == 0
     )
@@ -372,8 +373,8 @@ def test_m2_plan_path_containment_and_packet_isolation(cli, project) -> None:
     )
     assert "## Task brief" in planner_pkt
     assert "RAW_TASK_BRIEF_SENTINEL" in planner_pkt
-    assert len(secret_brief) > orchestrator.TASK_BODY_CLIP_BYTES
-    assert secret_brief not in planner_pkt
+    assert len(brief_text) > orchestrator.TASK_BODY_CLIP_BYTES
+    assert brief_text not in planner_pkt
 
     exec_pkt = lanes.build_packet(
         root,

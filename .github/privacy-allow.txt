@@ -198,3 +198,9 @@
 # HEAD with runtime dict construction. Path-anchored to the single M8 unit test
 # module so only its historical blob is exempted during --history scans.
 @path=tests/unit/test_universal_harnesses_m8.py ^placeholder-not-real$
+
+# M9 Wave 1A (192bc002): fabricated task-brief sentinel string replaced at
+# source in HEAD (`brief_text` replaces the trigger variable prefix).
+# Path-anchored to the single M9 unit test module so only its historical blob is
+# exempted during --history scans.
+@path=tests/unit/test_learn_hlg_m9.py ^RAW_TASK_BRIEF_SENTINEL $
